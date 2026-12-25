@@ -91,11 +91,13 @@ export function hubAmbientBark(station: StationKind, seed: number): NarratorLine
   };
 }
 
-/** A single line returned by the narrator, keeping any chapter title card attached by ink. */
+/** A single line returned by the narrator, keeping any chapter title card and audio cues attached by ink. */
 export interface NarratorLine {
   speaker: string;
   line: string;
   card?: string;
+  sfx?: string;
+  mood?: string;
 }
 
 /** Live Compliance / Friction snapshot synchronized between Ink choices and Simulation Run state. */
@@ -181,10 +183,13 @@ export interface StoryNarrator extends Narrator {
   collapse(): readonly NarratorLine[];
 }
 
-const toLine = (l: StoryLine): NarratorLine =>
-  l.card !== undefined
-    ? { speaker: l.speaker, line: l.line, card: l.card }
-    : { speaker: l.speaker, line: l.line };
+const toLine = (l: StoryLine): NarratorLine => {
+  const line: NarratorLine = { speaker: l.speaker, line: l.line };
+  if (l.card !== undefined) line.card = l.card;
+  if (l.sfx !== undefined) line.sfx = l.sfx;
+  if (l.mood !== undefined) line.mood = l.mood;
+  return line;
+};
 
 function extractKnotNames(storyJson: string | object): ReadonlySet<string> {
   try {

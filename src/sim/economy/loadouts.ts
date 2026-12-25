@@ -154,20 +154,11 @@ function applyPresetObject(
   const missingItems: MissingLoadoutItem[] = [];
   const warnings: string[] = [];
 
+  // Pass 1: equip/swap all target slots first so equipping into empty slots frees bag space.
   for (const slot of ITEM_SLOTS) {
     const targetId = preset.equipped[slot];
+    if (targetId === null) continue;
     const current = inv.equipped[slot];
-
-    if (targetId === null) {
-      if (current !== null) {
-        if (inv.items.length >= INVENTORY_CAPACITY) {
-          warnings.push(`Cannot unequip ${slot} (#${current.id}): inventory is full`);
-        } else if (unequip(inv, slot)) {
-          unequippedSlots.push(slot);
-        }
-      }
-      continue;
-    }
 
     if (current?.id === targetId) {
       equippedSlots.push(slot);
@@ -199,6 +190,19 @@ function applyPresetObject(
     } else {
       missingItems.push({ slot, itemId: targetId, status: 'missing' });
       warnings.push(`Item #${targetId} for ${slot} is missing (scrapped or sold)`);
+    }
+  }
+
+  // Pass 2: process unequip slots once any bag space freed by Pass 1 is available.
+  for (const slot of ITEM_SLOTS) {
+    if (preset.equipped[slot] !== null) continue;
+    const current = inv.equipped[slot];
+    if (current !== null) {
+      if (inv.items.length >= INVENTORY_CAPACITY) {
+        warnings.push(`Cannot unequip ${slot} (#${current.id}): inventory is full`);
+      } else if (unequip(inv, slot)) {
+        unequippedSlots.push(slot);
+      }
     }
   }
 

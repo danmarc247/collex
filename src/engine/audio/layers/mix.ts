@@ -67,7 +67,11 @@ export function layerGains(
   const out: Record<string, number> = {};
   for (const layer of LAYERS) {
     if (layer.id === FINALE_EMITTER_WHINE_ID) {
-      out[layer.id] = fs?.emitterOn && !fs.emitterOff ? 0.85 : 0;
+      let g = fs?.emitterOn && !fs.emitterOff ? 0.85 : 0;
+      if (mix.storyMood === 'hush') g *= 0.55;
+      else if (mix.storyMood === 'hold') g *= 0.25;
+      else if (mix.storyMood === 'void') g = 0;
+      out[layer.id] = g;
       continue;
     }
     let g = 0;
@@ -98,6 +102,9 @@ export function layerGains(
     ) {
       g = 0;
     }
+    if (mix.storyMood === 'hush') g *= 0.55;
+    else if (mix.storyMood === 'hold') g *= 0.25;
+    else if (mix.storyMood === 'void') g = 0;
     out[layer.id] = clamp01(g);
   }
   return out;

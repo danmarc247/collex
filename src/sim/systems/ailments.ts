@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
 import type { StatKey } from '../items';
-import { round4 } from '../math/rounding';
+import { round1, round4 } from '../math/rounding';
 import { Paint, type PaintId } from '../world/events';
 import type { Sim } from '../world/sim';
 import { Health, Player, Position } from '../world/traits';
@@ -12,6 +12,7 @@ import { playerDies } from './playerDeath';
 import { interceptTrainingDeath } from './provingBay/playerSafety';
 import {
   getPassiveSkillsState,
+  PASSIVE_DEFS,
   thermalGroundingBuildupMult,
   thermalGroundingDotMult,
 } from './survivalPassives';
@@ -154,11 +155,7 @@ function emptySlot(): AilmentSlot {
 
 /** Creates a fresh, cleared AilmentState for all registered ailments. */
 export function createAilmentState(): AilmentState {
-  return {
-    burn: emptySlot(),
-    poison: emptySlot(),
-    shock: emptySlot(),
-  };
+  return { burn: emptySlot(), poison: emptySlot(), shock: emptySlot() };
 }
 
 /** Returns the simulation's player AilmentState, initializing it on first access. */
@@ -174,9 +171,7 @@ export function getAilmentState(sim: Sim): AilmentState {
 /** Clears all ailment buildups, active timers, stacks, and immunities on the simulation. */
 export function resetAilmentState(sim: Sim): AilmentState {
   const state = getAilmentState(sim);
-  for (const id of AILMENT_IDS) {
-    Object.assign(state[id], emptySlot());
-  }
+  for (const id of AILMENT_IDS) Object.assign(state[id], emptySlot());
   return state;
 }
 
@@ -211,11 +206,8 @@ export function ailmentPaintModifiers(paint: PaintId | number): AilmentPaintModi
 /** Reads the player's current floor cell and returns its ailment paint modifiers. */
 export function playerAilmentPaintModifiers(sim: Sim): AilmentPaintModifiers {
   const s = sim as SimInternal;
-  const pe = s.player;
-  if (!pe) return ailmentPaintModifiers(Paint.NONE);
-  const pos = pe.get(Position);
-  if (!pos) return ailmentPaintModifiers(Paint.NONE);
-  return ailmentPaintModifiers(paintAt(s, pos.x, pos.z));
+  const pos = s.player?.get(Position);
+  return ailmentPaintModifiers(pos ? paintAt(s, pos.x, pos.z) : Paint.NONE);
 }
 
 /**
@@ -300,9 +292,7 @@ export function ailmentStep(sim: Sim): void {
     const def = AILMENT_DEFS[id];
     const slot = state[id];
 
-    if (slot.immunitySteps > 0) {
-      slot.immunitySteps--;
-    }
+    if (slot.immunitySteps > 0) slot.immunitySteps--;
 
     if (slot.buildup > 0) {
       slot.sinceBuildupSteps++;
@@ -311,9 +301,7 @@ export function ailmentStep(sim: Sim): void {
         slot.buildup = Math.max(0, slot.buildup - def.decayPerStep * decayMult);
         if (slot.buildup === 0) slot.sinceBuildupSteps = 0;
       }
-    } else {
-      slot.sinceBuildupSteps = 0;
-    }
+    } else slot.sinceBuildupSteps = 0;
 
     if (!slot.active) continue;
 
@@ -323,12 +311,36 @@ export function ailmentStep(sim: Sim): void {
 
     if (slot.tickTimer <= 0) {
       slot.tickTimer = def.tickIntervalSteps;
-      const groundingDotMult = thermalGroundingDotMult(getPassiveSkillsState(s));
+      const passiveState = getPassiveSkillsState(s);
+      const groundingDotMult = thermalGroundingDotMult(passiveState);
       const damage = def.dotPerStack * slot.stacks * groundingDotMult;
       const energyDrain = def.energyDrainPerTick * slot.stacks;
 
       if (damage > 0) {
-        const nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
+        let nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
+        const capDef = PASSIVE_DEFS.emergency_capacitor;
+        if (
+          nextHp <= 0 &&
+          !s.god &&
+          passiveState.unlocked.emergency_capacitor &&
+          passiveState.cooldowns.emergency_capacitor === 0
+        ) {
+          const maxHp = Math.max(1, h.max);
+          nextHp = Math.max(1, round1(maxHp * capDef.hpFloorPct));
+          const shieldAmount = Math.max(capDef.minShieldAmount, Math.round(maxHp * capDef.shieldMaxPct));
+          passiveState.capacitorShield = Math.max(passiveState.capacitorShield, shieldAmount);
+          passiveState.capacitorShieldMax = Math.max(passiveState.capacitorShieldMax, shieldAmount);
+          passiveState.capacitorShieldSteps = capDef.shieldDurationSteps;
+          passiveState.cooldowns.emergency_capacitor = capDef.cooldownSteps;
+          emit(s, {
+            type: 'passiveProc',
+            passiveId: 'emergency_capacitor',
+            phase: 'cheatDeath',
+            value: nextHp,
+            cooldownSteps: passiveState.cooldowns.emergency_capacitor,
+          });
+        }
+
         if (nextHp <= 0 && interceptTrainingDeath(s)) return;
         const hpLost = Math.max(0, h.hp - nextHp);
         h.hp = nextHp;
@@ -348,13 +360,7 @@ export function ailmentStep(sim: Sim): void {
         pe.set(Player, P);
       }
 
-      emitAilment(sim, {
-        type: 'ailmentTick',
-        ailment: id,
-        stacks: slot.stacks,
-        damage,
-        energyDrain,
-      });
+      emitAilment(sim, { type: 'ailmentTick', ailment: id, stacks: slot.stacks, damage, energyDrain });
 
       if (h.hp <= 0) {
         playerDies(s);
@@ -368,11 +374,7 @@ export function ailmentStep(sim: Sim): void {
       slot.remainingSteps = 0;
       slot.tickTimer = 0;
       slot.immunitySteps = def.immunitySteps;
-      emitAilment(sim, {
-        type: 'ailmentExpire',
-        ailment: id,
-        immunitySteps: slot.immunitySteps,
-      });
+      emitAilment(sim, { type: 'ailmentExpire', ailment: id, immunitySteps: slot.immunitySteps });
     }
   }
 }
@@ -392,16 +394,9 @@ export function cleanseAilment(sim: Sim, ailment: AilmentId, reason: string): bo
   slot.tickTimer = 0;
   slot.buildup = 0;
   slot.sinceBuildupSteps = 0;
-  if (reason === 'stim') {
-    slot.immunitySteps = def.immunitySteps;
-  }
+  if (reason === 'stim') slot.immunitySteps = def.immunitySteps;
 
-  emitAilment(sim, {
-    type: 'ailmentCleanse',
-    ailment,
-    reason,
-    immunitySteps: slot.immunitySteps,
-  });
+  emitAilment(sim, { type: 'ailmentCleanse', ailment, reason, immunitySteps: slot.immunitySteps });
   return true;
 }
 
@@ -453,33 +448,23 @@ export function ailmentHealMult(simOrState: Sim | AilmentState): number {
   return clamp(mult, 0, 1);
 }
 
+function summarizeSlot(slot: AilmentSlot, def: AilmentDef): AilmentSnapshotEntry {
+  return {
+    active: slot.active,
+    buildup: round4(slot.buildup),
+    threshold: def.threshold,
+    stacks: slot.stacks,
+    remainingSteps: slot.remainingSteps,
+    immunitySteps: slot.immunitySteps,
+  };
+}
+
 /** Plain-JSON snapshot of all ailment slots for `snapshot().player.ailments`. */
 export function summarizeAilments(simOrState: Sim | AilmentState): AilmentsSnapshot {
   const state = resolveState(simOrState);
   return {
-    burn: {
-      active: state.burn.active,
-      buildup: round4(state.burn.buildup),
-      threshold: AILMENT_DEFS.burn.threshold,
-      stacks: state.burn.stacks,
-      remainingSteps: state.burn.remainingSteps,
-      immunitySteps: state.burn.immunitySteps,
-    },
-    poison: {
-      active: state.poison.active,
-      buildup: round4(state.poison.buildup),
-      threshold: AILMENT_DEFS.poison.threshold,
-      stacks: state.poison.stacks,
-      remainingSteps: state.poison.remainingSteps,
-      immunitySteps: state.poison.immunitySteps,
-    },
-    shock: {
-      active: state.shock.active,
-      buildup: round4(state.shock.buildup),
-      threshold: AILMENT_DEFS.shock.threshold,
-      stacks: state.shock.stacks,
-      remainingSteps: state.shock.remainingSteps,
-      immunitySteps: state.shock.immunitySteps,
-    },
+    burn: summarizeSlot(state.burn, AILMENT_DEFS.burn),
+    poison: summarizeSlot(state.poison, AILMENT_DEFS.poison),
+    shock: summarizeSlot(state.shock, AILMENT_DEFS.shock),
   };
 }

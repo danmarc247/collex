@@ -6,6 +6,17 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 25 December 2026 — Polish: Progressive Onboarding, Story Audio, Finale Parity, Hazards/Grading & Class Edge Cases
+
+**Nothing in flight.** Archived OpenSpec change `polish-onboarding-finale-and-atmosphere` (`2026-12-25-polish-onboarding-finale-and-atmosphere`) and closed `Collex-c0zf` (`.1`–`.5`):
+
+- **Story `#sfx:` & `#mood:` audio (`Collex-c0zf.1`):** Synthesized all 11 authored `#sfx:` diegetic foley cues in `src/engine/audio/sounds/storySfx.ts` and wired `#mood:` ambience ducking (`hush` 0.55×, `hold` 0.25×, `void` 0× + light-voice mute) through `narrator.ts`, `conversation.ts`, `storyFrame.ts`, `hubAccess.ts`, `audioMix.ts`, and `game/index.ts`.
+- **Pale Sovereign finale parity (`Collex-c0zf.2`):** Annular ring windup with inner melee pocket (`2.6 m`), Phase 0 fissure pressure, 50/50 Phase 1 `['ring','fissure']` alternation, paused stock `understudy` sweeps during specials, `bossDamageMult: 1.85`, chase speed `3.4 m/s`, and `operativeHpMult: 122`. All 4 weapons pass `finaleLength.test.ts` and all 3 Lv 30 playthrough templates clear cleanly.
+- **Sector IV–V floor hazards & regular-play colour grading (`Collex-c0zf.3`):** Flipped `LATE_ZONE_HAZARDS_IN_PLAY = true` and enabled restrained (`0.65`) per-tileset colour grading in regular play (`?grade=0` opt-out; neutral on `reference`, title, world map, and `?test=1` golden screenshots untouched).
+- **4-stage progressive onboarding & uncluttered first Outpost/vendor UX (`Collex-c0zf.4`):** Pure `src/sim/systems/onboardingStage.ts` (Stages 0–3, `?test=1` bypass to Stage 3); hides late-game HUD/bag chrome in Prologue; stops Kroll's & Pell's first-arrival intro talks during `shiftIntro` from auto-opening Bounty/Merchant modals; suppresses unguided distant Outpost-04 nameplates during `shiftIntro`; hides empty `SELL FROM BAG` and presents a compact starter Merchant view with a calm 0-Scrip hint.
+- **Class & build edge-case fixes (`Collex-c0zf.5`):** Fixed verified bugs across melee `Player` trait sync, level-up chassis perk sync, non-dodge-cancelable skill guards, out-of-energy dodge-cancel guard, weapon-swap skill cooldown/charge persistence, prologue respawn ailment cleanup, boss invulnerability/immunity ailment guards, shield absorption preserving `dealtDamage`, Optic Marksman 2-decimal execution, `Load-Bearing Line` + same-hit Shatter & blocked-shot handling, `Emergency Capacitor` cheat-death on lethal DoT, kill streak 180-step boundary, `NaN`/non-finite rating guards, locked socketed-gem protection, `foundry_smelt_reforge` no-op guard, and two-pass full-bag loadout swaps.
+- **Verification:** `typecheck`, `lint` (0 warnings), `architecture:check` (0 cycles, 0 violations, 0 size issues), `policy:check`, `policy:test`, `build` + `bundleBudget`, all 703 unit test files, all 175 Chromium browser test files, all 110 Playwright E2E tests, `openspec validate --all` (157/157), and `spec:trace` (0 regressions) passed.
+
 ## 25 December 2026 — Performance Optimization & Dead Code Cleanup
 
 **Nothing in flight.** Zero-fidelity-loss performance pass + dead-code cleanup verified and pushed on `main`:

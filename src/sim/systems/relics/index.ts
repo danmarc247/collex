@@ -44,12 +44,17 @@ export function relicShotHit(
   target: Entity,
   kind: string,
   at: { x: number; z: number },
+  crit?: boolean,
 ): void {
   noteWeaponHit(sim, target, at);
   if (kind === 'round' && sim.p.effects.has('load_bearing_line')) {
-    // The newest hit event of this enemy belongs to this shot, until the charge below goes off.
-    const hit = sim.events.findLast((ev) => ev.type === 'hit' && ev.target === (target as number));
-    if (hit?.type === 'hit' && hit.crit) drawLine(sim, at.x, at.z);
+    const isCrit =
+      crit ??
+      (() => {
+        const hit = sim.events.findLast((ev) => ev.type === 'hit' && ev.target === (target as number));
+        return hit?.type === 'hit' && hit.crit;
+      })();
+    if (isCrit) drawLine(sim, at.x, at.z);
   }
   chargeFromShot(sim, target);
 }

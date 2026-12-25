@@ -12,6 +12,7 @@ import { LOOT_SOUNDS } from './sounds/loot';
 import { MOVEMENT_SOUNDS } from './sounds/movement';
 import { type AudioRoutingEvent, eventKeys } from './sounds/routing';
 import { SERVICES_SOUNDS } from './sounds/services';
+import { STORY_SFX_SOUNDS } from './sounds/storySfx';
 import { WORLD_SOUNDS } from './sounds/world';
 import { UI_SOUND_DEFS } from './uiSounds';
 
@@ -36,6 +37,7 @@ export {
   throwFor,
   weaponClassOf,
 } from './sounds/routing';
+export { STORY_SFX, type StoryMood } from './sounds/storySfx';
 
 /** zzfx 1.4.0 parameter order. Randomness is always 0: pitch variation is applied at playback. */
 export function zzfxArray(s: ZzfxSpec): number[] {
@@ -71,6 +73,7 @@ export const SOUNDS: Record<string, SoundDef> = {
   ...SERVICES_SOUNDS,
   ...WORLD_SOUNDS,
   ...FINALE_SILENCE_SOUNDS,
+  ...STORY_SFX_SOUNDS,
   ...UI_SOUND_DEFS,
   ...SET_SOUNDS,
 };

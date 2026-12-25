@@ -189,21 +189,24 @@ export function createHubBountyPanel(
   }
 
   function update(
-    state: HubBountiesState | null | undefined,
+    state: (HubBountiesState & { readonly onboardingStage?: 0 | 1 | 2 | 3 }) | null | undefined,
     dossier?: Sector1ThreatDossier | null,
     _wings?: readonly Sector1DeploymentOption[] | null,
     outpost2?: Outpost2ServiceHudStateContract | null,
     hubDepth = 0,
+    onboardingStage?: 0 | 1 | 2 | 3,
   ): void {
     if (disposed) return;
 
     const focusKey = captureFocusKey(el);
+    const stage = onboardingStage ?? state?.onboardingStage ?? 3;
     const isOutpost2 = hubDepth === 1;
     setAttr(el, 'data-hub-depth', String(hubDepth));
     setText(
       titleEl,
       isOutpost2 ? 'SECTOR 02 // FOUNDRY DISPATCH BOARD' : 'SECTOR 01 // DISPATCH & BOUNTY BOARD',
     );
+    setHidden(shiftMetaEl, stage <= 1);
     setHidden(bounties.el, isOutpost2);
     setHidden(dossier1.el, isOutpost2);
 

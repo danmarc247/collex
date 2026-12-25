@@ -117,8 +117,8 @@ export function skillsStep(
     tickSlotCooldown(sim, i as SkillSlotIndex, loadout.slots[i as SkillSlotIndex], events);
   }
 
-  // 2. Dodge-cancel active skill if requested (or if player already entered dodge state).
-  if (isValidSlotIndex(loadout.activeSlot) && (actions.dodge || P.state === 'dodge')) {
+  // 2. Dodge-cancel active skill only when the player actually entered dodge state.
+  if (isValidSlotIndex(loadout.activeSlot) && P.state === 'dodge') {
     cancelSkillOnDodge(loadout);
   }
 

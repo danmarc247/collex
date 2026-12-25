@@ -3,7 +3,7 @@
  * knowing the sector. Hooks run in registration order and must return early outside their zones.
  */
 import type { Entity } from 'koota';
-import type { EnemyAilmentId } from './ailmentCombos';
+import type { EnemyAilmentId } from './ailmentCombos/types';
 import type { SimInternal } from './internal';
 
 /** The loop's own copies. A hook that turns the projectile writes into `vel`. */

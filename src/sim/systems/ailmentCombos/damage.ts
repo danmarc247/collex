@@ -2,6 +2,8 @@ import type { Entity } from 'koota';
 import { round2 } from '../../math/rounding';
 import type { Sim } from '../../world/sim';
 import { Corpse, Enemy, Health, Position } from '../../world/traits';
+import { isBossInvulnerable } from '../bossChoreography';
+import { isEnemyImmune } from '../combatHooks';
 import { opensCore } from '../finaleHold';
 import { emit, must, type SimInternal } from '../internal';
 import { damageShareAgainst } from '../levelGap';
@@ -26,10 +28,12 @@ export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
  */
 export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number): number {
   if (!isLivingEnemy(sim, enemy)) return 0;
+  const E = must(enemy.get(Enemy));
+  if (E.kind === 'understudy' && isBossInvulnerable(sim.world, enemy)) return 0;
+  if (isEnemyImmune(sim, enemy)) return 0;
   const dmg = round2(Math.max(0, rawAmount) * damageShareAgainst(sim, enemy));
   if (dmg <= 0) return 0;
 
-  const E = must(enemy.get(Enemy));
   const h = must(enemy.get(Health));
   const pos = must(enemy.get(Position));
 

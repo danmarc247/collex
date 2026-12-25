@@ -10,12 +10,18 @@ import { createRollingText, type RollingText } from './rollingText';
 import { STR } from './strings';
 import { SILENT_REVEAL } from './wordReveal';
 
-export type CurrenciesPart = Omit<Part, 'update'> & { update(s: HudCurrenciesView): void };
+export type CurrenciesViewInput = HudCurrenciesView & {
+  readonly onboardingStage?: 0 | 1 | 2 | 3;
+  readonly friction?: number;
+};
+
+export type CurrenciesPart = Omit<Part, 'update'> & { update(s: CurrenciesViewInput): void };
 
 export function createCurrencies(): CurrenciesPart {
   const keys: CurrencyKey[] = ['scrip', 'tape', 'redactions'];
   const names = { scrip: STR.hud.scrip, tape: STR.hud.tape, redactions: STR.hud.redactions };
   const vals = {} as Record<CurrencyKey, RollingText>;
+  const rows = {} as Record<CurrencyKey, HTMLElement>;
   const el = h('div', {
     class: 'currencies',
     'data-hud-region': 'currencies',
@@ -32,12 +38,18 @@ export function createCurrencies(): CurrenciesPart {
       v,
       h('span', { class: 'cur-name', text: names[k] }),
     );
+    rows[k] = row;
     el.append(row);
   }
   return {
     el,
-    update(s: HudCurrenciesView) {
+    update(s: CurrenciesViewInput) {
+      const stage = s.onboardingStage ?? 3;
+      setHidden(el, stage === 0);
       for (const k of keys) vals[k].set(Math.floor(s.currencies[k]));
+      setHidden(rows.scrip, false);
+      setHidden(rows.tape, stage <= 1 && s.currencies.tape <= 0);
+      setHidden(rows.redactions, stage < 3 && s.currencies.redactions <= 0 && (s.friction ?? 0) <= 0);
     },
   };
 }

@@ -25,6 +25,7 @@ import {
   eventPosition,
   pitchFor,
   SOUNDS,
+  STORY_SFX,
   TENSION_SOUNDS,
   tensionCueForTransition,
   throwFor,
@@ -108,7 +109,6 @@ export class AudioEngineCore implements AudioEngine {
   get musicInput(): AudioNode {
     return this.graph.master;
   }
-
   get unlocked(): boolean {
     return this._unlocked;
   }
@@ -125,12 +125,8 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   setVolumes(v: AudioVolumes): void {
-    const clampGain = (val: number) => (Number.isFinite(val) ? clamp01(val) : 0);
-    this.volumes = {
-      master: clampGain(v.master),
-      effects: clampGain(v.effects),
-      ambience: clampGain(v.ambience),
-    };
+    const c = (val: number) => (Number.isFinite(val) ? clamp01(val) : 0);
+    this.volumes = { master: c(v.master), effects: c(v.effects), ambience: c(v.ambience) };
     this.graph.master.gain.value = Math.min(1.0, this.volumes.master);
     const fx = T.effectsLevel * this.volumes.effects;
     this.graph.fxBus.gain.value = fx;
@@ -161,7 +157,6 @@ export class AudioEngineCore implements AudioEngine {
   update(listener: ListenerState, mix: AudioMix, dt: number): void {
     this.tick(listener, mix, Math.min(Math.max(dt, 0), 0.25));
   }
-
   /** Jumps every layer to its target gain (tests and offline measurement). */
   settle(listener: ListenerState, mix: AudioMix): void {
     this.tick(listener, mix, 1000);
@@ -251,7 +246,8 @@ export class AudioEngineCore implements AudioEngine {
       this.frameCount.delete(TENSION_SOUNDS.boss_klaxon);
       // Tinks are limited per update, independently of handle()'s per-frame counter.
       this.frameCount.delete('ballast_tink');
-      this.lights.update(listener, dt, now, Boolean(mix.finaleSilence?.emitterOff));
+      const muteLights = Boolean(mix.finaleSilence?.emitterOff || mix.storyMood === 'void');
+      this.lights.update(listener, dt, now, muteLights);
       this.warmBuffers(3);
     } catch {
       this.errors++;
@@ -297,6 +293,10 @@ export class AudioEngineCore implements AudioEngine {
     this.speech(name, glyph);
   }
 
+  storySfx(name: string): void {
+    const id = !this.disposed && this._unlocked && !this.paused ? STORY_SFX[name] : undefined;
+    if (id) this.play(id, null);
+  }
   private readonly uiCue = createUiCues();
   ui(name: UiSoundName): void {
     if (this.disposed || !this._unlocked || this.paused) return;

@@ -93,6 +93,8 @@ export function prepareReview(sim: Sim, review: Review) {
     if (!jumpToZone(sim, review.hazard)) throw Error('Missing hazard zone');
     setLateZoneHazards(sim, true);
     actions.commands.push({ type: 'clear_enemies' });
+  } else {
+    setLateZoneHazards(sim, false);
   }
   if ('profile' in review) setActiveChassisProfile(sim, review.profile);
   if ('profile' in review || review.scene === 'foundry') {

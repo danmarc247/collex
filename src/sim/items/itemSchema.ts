@@ -29,6 +29,23 @@ export function collectItemTreeIds(item: ItemIdNode | null | undefined, out: num
   return out;
 }
 
+/** True when the item itself or any socketed lens/cue gem is locked. */
+export function isItemOrSocketLocked(
+  item:
+    | {
+        readonly locked?: boolean;
+        readonly sockets?: {
+          readonly lens?: { readonly locked?: boolean } | null;
+          readonly cue?: { readonly locked?: boolean } | null;
+        } | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!item) return false;
+  return item.locked === true || item.sockets?.lens?.locked === true || item.sockets?.cue?.locked === true;
+}
+
 export interface SavedItem extends Item {
   locked?: boolean;
   grantedSkills?: string[];

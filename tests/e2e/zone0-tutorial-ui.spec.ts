@@ -192,11 +192,9 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(talk).toBeVisible();
   await page.keyboard.press('Escape');
   await settled(talk).toBeHidden();
-  // Closing Kroll's talk opens the bounty board on a later frame, so wait for it instead of looking once.
+  // First-arrival intro talk with Kroll does not hijack the screen with the bounty board.
   const closeBoard = page.getByTestId('hub-bounty-close');
-  await settled(closeBoard).toBeVisible();
-  await closeBoard.click();
-  await settled(closeBoard).toBeHidden();
+  await expect(closeBoard).toBeHidden();
   await settled(page.locator('.bark:visible').first()).toBeHidden();
   await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('pell.png') });

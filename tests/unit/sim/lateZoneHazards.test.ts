@@ -27,11 +27,11 @@ afterEach(() => {
   for (const s of sims.splice(0)) destroySim(s);
 });
 
-function zone(id: string, on = true, seed = 7): SimInternal {
+function zone(id: string, on?: boolean, seed = 7): SimInternal {
   const sim = createSim({ seed, scene: 'foundry' }) as SimInternal;
   sims.push(sim);
   sim.level.tilesetId = id;
-  if (on) setLateZoneHazards(sim, true);
+  if (on !== undefined) setLateZoneHazards(sim, on);
   for (const e of [...sim.world.query(Enemy)]) e.destroy();
   step(sim, noActions());
   return sim;
@@ -51,9 +51,13 @@ function ready(sim: SimInternal, h: LateHazard): void {
 }
 
 describe('late zone hazards', () => {
-  test('are off in play until they are drawn', () => {
-    expect(LATE_ZONE_HAZARDS_IN_PLAY).toBe(false);
-    for (const id of ZONES) expect(readLateZoneHazards(zone(id, false))).toBeUndefined();
+  test('are active in play by default and can be disabled per world', () => {
+    expect(LATE_ZONE_HAZARDS_IN_PLAY).toBe(true);
+    for (const id of ZONES) {
+      const active = readLateZoneHazards(zone(id));
+      expect(active?.hazards.length, id).toBeGreaterThan(0);
+      expect(readLateZoneHazards(zone(id, false)), id).toBeUndefined();
+    }
   });
 
   test.each(ZONES)('%s: stand on the route, clear of start, exit and stations', (id) => {

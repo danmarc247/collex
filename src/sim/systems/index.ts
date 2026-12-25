@@ -204,6 +204,11 @@ export {
   spawnDrops,
 } from './loot';
 export { npcStep } from './npcs';
+export {
+  getOnboardingStage,
+  type OnboardingStage,
+  type OnboardingStageOptions,
+} from './onboardingStage';
 export { repairSignatures, signForBeat } from './operatorSignatures';
 export {
   type CatalogHubId,

@@ -1,6 +1,8 @@
 import { DODGE } from '../tuning';
 import { stepDodgeBuffer } from './heroLocomotion';
 import type { SimInternal } from './internal';
+import { SKILL_DEFS } from './skills/definitions.data';
+import { getSkillLoadout, isValidSlotIndex } from './skills/loadout';
 
 /**
  * What a press during a swing or a roll leads to. A dodge cancels the wind-up at once and is
@@ -56,6 +58,18 @@ interface DodgeState {
  * for the first recovery step.
  */
 export function dodgeStarts(sim: SimInternal, P: DodgeState, pressed: boolean, inRecovery: boolean): boolean {
+  const loadout = getSkillLoadout(sim);
+  if (isValidSlotIndex(loadout.activeSlot)) {
+    const activeSkill = loadout.slots[loadout.activeSlot];
+    if (
+      activeSkill.skillId &&
+      activeSkill.phase !== 'idle' &&
+      SKILL_DEFS[activeSkill.skillId].dodgeCancelable === false
+    ) {
+      sim.p.dodgeBufferSteps = 0;
+      return false;
+    }
+  }
   const { windup, active } = sim.p;
   const swinging = P.state === 'attack';
   const paid = P.energy >= DODGE.cost;

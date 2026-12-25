@@ -115,6 +115,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const queue: Command[] = [];
   const command = (cmd: Command): void => void queue.push(cmd);
   const audio = modules.audio;
+  const storyMood = audioMix.createStoryMood();
+  const playStorySfx = (name: string) => audio?.storySfx?.(name);
   const score = opts.musicDriver ? undefined : ownerMusic(audio, sim, opts.hudRoot);
   const offUiAudio = audioMix.bindUiAudio(audio, testMode);
   applyUiSkin(settings.current.uiSkin);
@@ -132,9 +134,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const room =
     opts.review?.id === 'dialogue-room' ? await (await import('./dialogueRoom')).dialogueRoom(ctx) : null;
   const intents: HudIntents = {
-    stopWaypointTravel: () => {
-      if (playerInput.actions.waypointTravel) playerInput.pause();
-    },
+    stopWaypointTravel: () => void (playerInput.actions.waypointTravel && playerInput.pause()),
     travelToWaypoint: (point) => playerInput.travel(point),
     command: playerCommands(command, (cmd) => steps.purchase(cmd)),
     ...createFlowIntents({
@@ -150,9 +150,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     toggleInventory: (open) => hud.toggleInventory(open),
     captureBinding: (pad, done) => input.capture(pad, done),
     settings: createSettingsIntent({
-      onPaintDecay(mode) {
-        applyPaintDecay(sim, mode);
-      },
+      onPaintDecay: (mode) => applyPaintDecay(sim, mode),
       settings,
       testMode,
       ctx,
@@ -163,6 +161,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
     musicStatus: () => score?.status() ?? 'silent',
     dialogueVoice: (name, glyph) => audio?.dialogueVoice?.(name, glyph),
+    storySfx: playStorySfx,
+    storyMood: storyMood.setConversation,
     uiSound: (name) => audio?.ui(name),
     postponeStory: room?.close ?? (() => hubAccess.talkPostponed()),
     chooseStory: room?.choose ?? createStoryIntent({ modules, command }),
@@ -171,9 +171,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       return current?.visitCount ? { visitCount: current.visitCount.bind(current) } : null;
     },
     runStorySample: async (json) => (await import('../story/index')).runStorySample(json),
-    activateSkill: (slot) => {
-      if (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured()) playerInput.castSlot(slot);
-    },
+    activateSkill: (slot) =>
+      void (flow.state === 'playing' && !levels.rebuilding && !isUiCaptured() && playerInput.castSlot(slot)),
     pickupDrop: (dropEntityId, worldX, worldZ) => playerInput.pickUp(dropEntityId, worldX, worldZ),
     debugAction: debug.act,
   };
@@ -266,6 +265,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     sim,
     rumble: () => tension.state.audioHints.subBassRumble,
     inMenu: () => audioMix.menuOpen(hud.capturesInput(), flow.state),
+    storyMood: storyMood.current,
   });
   rig.snap(focus.x, focus.z);
 
@@ -297,6 +297,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     known: { seenBeatIds: save?.seenBeatIds ?? [], clearedZones: save?.sectorProgress?.clearedZones ?? [] },
     command,
     bark: (speaker, line) => sync.bark(speaker, line),
+    onBarkMood: storyMood.setBark,
     inputCaptured: () => isUiCaptured() || flow.state !== 'playing',
     persist,
   });
@@ -341,19 +342,29 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       reduceFlashing: () => settings.current.reduceFlashing,
       mixFor,
       musicOnly: () => flow.state === 'title' || collapse.phase === 'prompt',
-      score: (mix) => {
+      score: (mix) =>
         score?.update(
           mix,
           settings.current,
           flow.state === 'title',
           Boolean(store.getState().conversation),
           collapse.refusalStep === undefined ? collapse.phase : 'running',
-        );
-      },
+        ),
     }),
     story: room
       ? (_, at) => room.update(at, flow.state === 'playing' && !hud.capturesInput())
-      : createStoryFrame({ sim, ...saveMode, modules, collapse, rig, pipeline, hudSync: sync, persist }),
+      : createStoryFrame({
+          sim,
+          ...saveMode,
+          modules,
+          collapse,
+          rig,
+          pipeline,
+          hudSync: sync,
+          onStorySfx: playStorySfx,
+          onBarkMood: storyMood.setBark,
+          persist,
+        }),
     showHud: createHudFrame({
       rehearsal: room?.conversation,
       sim,
@@ -367,13 +378,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       collapse,
       fps: () => (opts.showFps ? loop.fps : 0),
     }),
-    showTitle: createTitleView({
-      scene,
-      camera: rig.camera,
-      sculpture: titleSculpture,
-      levels,
-      input,
-    }),
+    showTitle: createTitleView({ scene, camera: rig.camera, sculpture: titleSculpture, levels, input }),
   });
 
   const loop = createLoop({
@@ -435,9 +440,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       return true;
     },
     setMusicDriver: tension.setMusicDriver,
-    async hotSwapViews(next) {
-      await levels.build(next);
-    },
+    hotSwapViews: (next) => levels.build(next),
     dispose() {
       if (disposed) return;
       disposed = true;

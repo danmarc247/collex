@@ -2,6 +2,7 @@ import {
   findOwned,
   freezeReturns,
   isItemLockedForCrafting,
+  isItemOrSocketLocked,
   recomputeValue,
   removeItem,
   rerollAffix,
@@ -31,7 +32,7 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
     case 'foundry_smelt_gear': {
       const item = inv.items.find((it) => it.id === req.itemId);
       if (!item) return failCraft(hubId, req.recipeId, 'item_not_found', progress.standingTier);
-      if (isItemLockedForCrafting(item)) {
+      if (isItemLockedForCrafting(item) || isItemOrSocketLocked(item)) {
         return failCraft(hubId, req.recipeId, 'item_locked', progress.standingTier);
       }
       removeItem(inv, item.id);
@@ -86,19 +87,30 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
         return failCraft(hubId, req.recipeId, 'insufficient_currencies', progress.standingTier);
       }
       const rng = craftRngFor(state, hubId, req.recipeId, item.id);
-      spendServiceCost(inv.currencies, cost);
-      freezeReturns(item);
-      if (item.tier < 3) {
-        const nextTier = (item.tier + 1) as Tier;
-        item.tier = nextTier;
-        rebuildGearStatsForTier(item, nextTier);
-        fillAffixesToTier(rng, item, nextTier);
-      } else if (item.affixes.length > 0) {
-        rerollAffix(rng, item, 0);
-      }
       const foundryCap = CALIBRATION_TIER_SPECS[1].maxPip;
-      if (item.calibration < foundryCap) {
-        item.calibration += 1;
+      if (item.tier >= 3 && item.calibration >= foundryCap) {
+        const prevResale = item.resale;
+        freezeReturns(item);
+        if (item.affixes.length === 0 || !rerollAffix(rng, item, 0)) {
+          if (prevResale === undefined) delete item.resale;
+          else item.resale = prevResale;
+          return failCraft(hubId, req.recipeId, 'no_alternative', progress.standingTier);
+        }
+        spendServiceCost(inv.currencies, cost);
+      } else {
+        spendServiceCost(inv.currencies, cost);
+        freezeReturns(item);
+        if (item.tier < 3) {
+          const nextTier = (item.tier + 1) as Tier;
+          item.tier = nextTier;
+          rebuildGearStatsForTier(item, nextTier);
+          fillAffixesToTier(rng, item, nextTier);
+        } else if (item.affixes.length > 0) {
+          rerollAffix(rng, item, 0);
+        }
+        if (item.calibration < foundryCap) {
+          item.calibration += 1;
+        }
       }
       recomputeValue(item);
       const st = awardOutpostStanding(state, hubId, OUTPOST_CRAFT_STANDING_GAIN, 'craft');

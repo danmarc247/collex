@@ -110,14 +110,16 @@ export function enemyAilmentStep(sim: Sim): void {
         slot.tickTimer = def.tickIntervalSteps;
         const damage = def.dotPerStack * slot.stacks;
         if (damage > 0) {
-          applyElementalDamage(s, enemy, damage);
-          emitEnemyAilment(sim, {
-            type: 'enemyAilmentTick',
-            entity: enemy as number,
-            ailment: id,
-            stacks: slot.stacks,
-            damage,
-          });
+          const dealt = applyElementalDamage(s, enemy, damage);
+          if (dealt > 0) {
+            emitEnemyAilment(sim, {
+              type: 'enemyAilmentTick',
+              entity: enemy as number,
+              ailment: id,
+              stacks: slot.stacks,
+              damage: dealt,
+            });
+          }
           if (!isLivingEnemy(sim, enemy)) {
             ws.enemies.delete(enemy);
             break;

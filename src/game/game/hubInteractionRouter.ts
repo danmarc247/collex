@@ -14,6 +14,7 @@ import {
   getActiveChassisProfile,
   getActiveChassisProfileModifiers,
   getChassisRespecCost,
+  getOnboardingStage,
   getSector1Progress,
   normalizeCharacterLevel,
   noteStationVisit,
@@ -184,78 +185,37 @@ export function applyCalibrationBenchRespec(options: {
   const scripCost = getChassisRespecCost(unitLevel);
   const availableScrip = Math.max(0, Math.floor(inv?.currencies.scrip ?? 0));
 
-  if (!Object.hasOwn(CHASSIS_PROFILES, profileId)) {
-    return {
-      ok: false,
-      reason: 'invalid_profile',
-      previousProfileId,
-      nextProfileId: previousProfileId,
-      unitLevel,
-      scripCost,
-      free: scripCost === 0,
-      remainingScrip: availableScrip,
-      modifiers: null,
-    };
-  }
+  const fail = (
+    reason: CalibrationRespecFailureReason,
+    nextProfileId = previousProfileId,
+    remainingScrip = availableScrip,
+  ): CalibrationRespecResult => ({
+    ok: false,
+    reason,
+    previousProfileId,
+    nextProfileId,
+    unitLevel,
+    scripCost,
+    free: scripCost === 0,
+    remainingScrip,
+    modifiers: null,
+  });
 
-  if (run?.scene !== 'hub') {
-    return {
-      ok: false,
-      reason: 'outside_hub',
-      previousProfileId,
-      nextProfileId: previousProfileId,
-      unitLevel,
-      scripCost,
-      free: scripCost === 0,
-      remainingScrip: availableScrip,
-      modifiers: null,
-    };
-  }
-
-  if (previousProfileId === profileId) {
-    return {
-      ok: false,
-      reason: 'already_active',
-      previousProfileId,
-      nextProfileId: profileId,
-      unitLevel,
-      scripCost,
-      free: scripCost === 0,
-      remainingScrip: availableScrip,
-      modifiers: null,
-    };
-  }
-
-  if (scripCost > 0 && availableScrip < scripCost) {
-    return {
-      ok: false,
-      reason: 'insufficient_funds',
-      previousProfileId,
-      nextProfileId: previousProfileId,
-      unitLevel,
-      scripCost,
-      free: false,
-      remainingScrip: availableScrip,
-      modifiers: null,
-    };
-  }
+  if (!Object.hasOwn(CHASSIS_PROFILES, profileId)) return fail('invalid_profile');
+  if (run?.scene !== 'hub') return fail('outside_hub');
+  if (previousProfileId === profileId) return fail('already_active', profileId);
+  if (scripCost > 0 && availableScrip < scripCost) return fail('insufficient_funds');
 
   localSession(sim).transact({ type: 'respec_chassis', profileId });
 
   const nextProfileId = getActiveChassisProfile(sim);
   const remainingScrip = Math.max(0, Math.floor(observeInventory(sim)?.currencies.scrip ?? 0));
   if (nextProfileId !== profileId) {
-    return {
-      ok: false,
-      reason: scripCost > 0 && remainingScrip < scripCost ? 'insufficient_funds' : 'outside_hub',
-      previousProfileId,
+    return fail(
+      scripCost > 0 && remainingScrip < scripCost ? 'insufficient_funds' : 'outside_hub',
       nextProfileId,
-      unitLevel,
-      scripCost,
-      free: scripCost === 0,
       remainingScrip,
-      modifiers: null,
-    };
+    );
   }
 
   const modifiers = getActiveChassisProfileModifiers(sim);
@@ -338,7 +298,8 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   const refreshBounties = (): void => {
     if (!hud.updateBounties) return;
     const snap = buildHubBountiesSnapshot(sim);
-    hud.updateBounties(snap.state, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
+    const staged = Object.assign({}, snap.state, { onboardingStage: getOnboardingStage(sim) });
+    hud.updateBounties(staged, snap.dossier, snap.wings, snap.outpost2, snap.hubDepth);
   };
 
   /** Runs one panel command without advancing the clock, then shows and saves the outcome at once. */
@@ -351,16 +312,22 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     return ok;
   };
 
+  const refreshStash = (): void => {
+    hud.updateStash?.(
+      Object.assign({}, buildStashPanelViewModel(sim), { onboardingStage: getOnboardingStage(sim) }),
+    );
+  };
+
   const runStashCommand = (command: Command): void => {
     const ok = runHubCommand(command);
-    hud.updateStash?.(buildStashPanelViewModel(sim));
+    refreshStash();
     deps.onPlayAudio?.(ok ? 'equip' : 'deny');
   };
 
   const openStash = (): boolean => {
     if (!isHubActive()) return false;
     pendingFallback = null;
-    hud.updateStash?.(buildStashPanelViewModel(sim));
+    refreshStash();
     hud.toggleStash?.(true);
     return true;
   };
@@ -394,16 +361,11 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       return;
     }
     if (!deps.narrator) return;
-    const lines = deps.narrator.greet(sim, station, resolvedKnot);
-    for (const l of lines ?? []) {
-      deps.onBark?.(l.speaker, l.line);
-    }
+    for (const l of deps.narrator.greet(sim, station, resolvedKnot) ?? []) deps.onBark?.(l.speaker, l.line);
   };
 
-  const hasConversation = (): boolean => {
-    if (deps.hasActiveConversation) return deps.hasActiveConversation();
-    return Boolean(deps.narrator?.conversation?.());
-  };
+  const hasConversation = (): boolean =>
+    deps.hasActiveConversation ? deps.hasActiveConversation() : Boolean(deps.narrator?.conversation?.());
 
   const openActivity = (
     activity: ExtendedStationActivityInput,
@@ -496,6 +458,15 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         }
         const fallbackStation = EXTENDED_ACTIVITY_TO_STATION[resolution.fallbackActivity] ?? station;
         greetWithKnot(station, resolution.beat?.inkKnot ?? resolution.knot ?? undefined);
+        const suppressAutoOpen =
+          getOnboardingStage(sim) === 1 &&
+          Boolean(sim.shiftIntro && !sim.shiftIntro.complete) &&
+          (beatId === 'supervisor_sector01_briefing' || beatId === 'merchant_arrival');
+        if (suppressAutoOpen) {
+          pendingFallback = null;
+          if (hasConversation()) deps.onPlayAudio?.('open');
+          return;
+        }
         if (hasConversation()) {
           pendingFallback = {
             station:

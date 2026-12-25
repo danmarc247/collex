@@ -1,6 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { observeWorld } from '../../sim/observations';
-import { currencyReach } from '../../sim/systems';
+import { currencyReach, getOnboardingStage, type OnboardingStage } from '../../sim/systems';
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
@@ -71,6 +71,26 @@ export function createHudSync(
   let sector1Gate: Sector1GateState | null = null;
   const me = { x: 0, z: 0, angle: 0 };
   const patch: Partial<HudState> = {};
+  let activePanelHud: OutpostHudTarget | null = null;
+  let activeStage: OnboardingStage = 3;
+  const stagedBase: OutpostHudTarget = {
+    updateStash(viewModel) {
+      if (!activePanelHud) return;
+      activePanelHud.updateStash(Object.assign({}, viewModel, { onboardingStage: activeStage }));
+    },
+    updateBounties(state, dossier, wings, outpost2, hubDepth) {
+      if (!activePanelHud) return;
+      const stagedState = state ? Object.assign({}, state, { onboardingStage: activeStage }) : state;
+      activePanelHud.updateBounties(stagedState, dossier, wings, outpost2, hubDepth);
+    },
+    updateTelemetryWall(wall, debriefs, outpost2, hubDepth) {
+      activePanelHud?.updateTelemetryWall(wall, debriefs, outpost2, hubDepth);
+    },
+  };
+  const stagedPanelHud: OutpostHudTarget = {
+    ...stagedBase,
+    getActiveOutpostPanel: () => activePanelHud?.getActiveOutpostPanel?.() ?? null,
+  };
 
   return {
     bark: floats.bark,
@@ -107,9 +127,20 @@ export function createHudSync(
       const ailments = world.ailments;
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);
 
+      const testMode =
+        Boolean((rig as { testMode?: boolean } | null)?.testMode) ||
+        (typeof window !== 'undefined' &&
+          typeof window.location?.search === 'string' &&
+          new URLSearchParams(window.location.search).get('test') === '1');
+      const onboardingStage = getOnboardingStage(sim, { testMode });
+      activeStage = onboardingStage;
+
       const panelHud = outpostHud !== undefined ? outpostHud : boundHud;
       if (!inOutpost) panels.forget();
-      else if (panelHud) panels.update(panelHud, sim, ailments);
+      else if (panelHud) {
+        activePanelHud = panelHud;
+        panels.update(panelHud.getActiveOutpostPanel ? stagedPanelHud : stagedBase, sim, ailments);
+      }
 
       me.x = focus.x;
       me.z = focus.z;
@@ -167,6 +198,7 @@ export function createHudSync(
         run.depth === 0 && run.sectorsCleared === 0,
         run.depth <= 1 ? sim.shiftIntro?.beat : undefined,
         world.npcs,
+        onboardingStage,
       );
       patch.loot = loot.labels;
       patch.nearbyScrip = loot.nearbyScrip;
@@ -185,6 +217,7 @@ export function createHudSync(
       patch.provingMode = inOutpost ? (sim.provingBay?.mode ?? null) : null;
       patch.proving = proving.read(sim, focus, inOutpost);
       patch.prologue = prologueProgress(sim);
+      patch.onboardingStage = onboardingStage;
       Object.assign(patch, campaignFeed.read(sim));
       return patch;
     },

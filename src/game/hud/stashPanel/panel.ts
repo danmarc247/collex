@@ -69,6 +69,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
   });
   const loadouts = createLoadoutSection(callbacks, isDisposed);
   const services = createServiceBar(callbacks, isDisposed);
+  const compactorEl = services.el.children[1] as HTMLElement | undefined;
 
   // Root Dialog Element
   const el = h(
@@ -126,8 +127,13 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     }
   }
 
-  function update(viewModel: StashPanelViewModel): void {
+  function update(viewModel: StashPanelViewModel & { readonly onboardingStage?: 0 | 1 | 2 | 3 }): void {
     if (disposed) return;
+
+    const stage = viewModel.onboardingStage ?? 3;
+    const earlyOnboarding = stage <= 1;
+    setHidden(loadouts.el, earlyOnboarding);
+    if (compactorEl) setHidden(compactorEl, earlyOnboarding);
 
     const scrip =
       typeof viewModel.scrip === 'number' && Number.isFinite(viewModel.scrip)

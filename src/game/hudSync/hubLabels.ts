@@ -23,11 +23,13 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     guideGate = false,
     beat?: ShiftIntroStateId,
     npcs?: readonly { id: string; idleLine: string }[],
+    onboardingStage: 0 | 1 | 2 | 3 = 3,
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
     const target = shiftContact(beat);
     const moving = target && crew?.some((person) => crewServices[person.id] === target);
+    const suppressSecondary = onboardingStage === 1 && beat !== undefined && beat !== 'complete';
     for (let i = 0; i < stations.length + (crew?.length ?? 0); i++) {
       const anchor = stations[i] ?? crew?.[i - stations.length];
       if (!anchor) continue;
@@ -50,6 +52,18 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const nearby = kind
         ? kind === near
         : focus && Math.hypot(focus.x - x, focus.z - z) <= PLAYER.stationRange;
+      const stationKind = kind ?? service;
+      if (
+        suppressSecondary &&
+        !guided &&
+        !nearby &&
+        (stationKind === 'vending' ||
+          stationKind === 'proptable' ||
+          stationKind === 'dubbing' ||
+          stationKind === 'gaffer')
+      ) {
+        continue;
+      }
       if (!guided && !always && !nearby && !idleLine) {
         if (!pointer?.inside) continue;
         const px = ((pointer.x + 1) * vp.w) / 2;

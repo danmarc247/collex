@@ -205,6 +205,7 @@ export function projectileStep(sim: SimInternal): void {
             break;
           }
           const len = Math.hypot(vel.x, vel.z) || 1;
+          const evStart = sim.events.length;
           damageEnemy(sim, t, damage * (kind === 'round' ? roundScale(sim, t) : 1), {
             crit: true,
             dirX: vel.x / len,
@@ -214,7 +215,12 @@ export function projectileStep(sim: SimInternal): void {
             armorShare: ex?.armorShare,
             leech: true,
           });
-          relicShotHit(sim, t, kind, tp);
+          const shotHit = sim.events
+            .slice(evStart)
+            .find((ev) => ev.type === 'hit' && ev.target === (t as number));
+          if (shotHit?.type === 'hit') {
+            relicShotHit(sim, t, kind, tp, shotHit.crit);
+          }
           if (ex) {
             ex.hits.push(t);
             if (ex.pierce > 0) {

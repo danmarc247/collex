@@ -333,8 +333,10 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
         );
       }
       last = s;
+      const isPrologue = (s.onboardingStage ?? 3) === 0;
       setHidden(radarWrap, !!s.map.finale);
-      setHidden(coordsEl, !!s.map.finale);
+      setHidden(coordsEl, !!s.map.finale || isPrologue);
+      setHidden(zoomControls, isPrologue);
       const raw = s.minimap ?? EMPTY_FEED;
       const key = `${s.map.w}x${s.map.h}`;
       const levelChanged = s.map.rev !== mapRev || key !== mapKey;

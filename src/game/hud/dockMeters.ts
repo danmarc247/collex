@@ -1,6 +1,6 @@
 /** Compliance and Friction as one thin split line under the dock, and the spoken names of the dock's bars. */
 import type { HudVitalsView } from '../contracts';
-import { h, setAttr, setStyle } from './dom';
+import { h, setAttr, setHidden, setStyle } from './dom';
 import { labelsFor } from './strings';
 
 /** Gives a bar its name and value for screen readers. */
@@ -42,7 +42,13 @@ export function createDockMeters() {
   );
   return {
     el,
-    update(s: Pick<HudVitalsView, 'compliance' | 'friction' | 'decay'>): void {
+    update(
+      s: Pick<HudVitalsView, 'compliance' | 'friction' | 'decay'> & {
+        readonly onboardingStage?: 0 | 1 | 2 | 3;
+      },
+    ): void {
+      const stage = s.onboardingStage ?? 3;
+      setHidden(el, stage === 0 || (stage === 1 && s.compliance === 0 && s.friction === 0));
       const labels = labelsFor(s.decay);
       compliance.set(labels.compliance, s.compliance);
       friction.set(labels.friction, s.friction);

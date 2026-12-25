@@ -183,11 +183,11 @@ The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic node
 - **THEN** the corner pixel of a flat mid grey frame is darker by 20 per cent and 34 per cent respectively, within 0.02
 
 ### Requirement: Regular play uses the neutral grade
-Outside reviews and test previews the game SHALL use the neutral grade everywhere. A review SHALL use the grades only when it asks for them. In test mode the grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`. The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade in every case, so their golden screenshots do not change.
+In regular play (`!testMode`) the game SHALL apply the active tileset's colour grade at a restrained blend (`0.65` toward the tileset record) and SHALL disable grading when `?grade=0` is present. A review SHALL use the full tileset grade only when it asks for it (`graded`). In test mode the full grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`. The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade in every case, so their golden screenshots and reference exposure guard do not change.
 
 #### Scenario: Regular play
-- **WHEN** a player enters any Zone or outpost in regular play, also with `?grade=1` in the address
-- **THEN** the grade in use is the neutral grade
+- **WHEN** a player enters any Zone or outpost in regular play without `?grade=0`
+- **THEN** per-tileset grading is enabled (restrained blend) and `?grade=0` disables it
 
 #### Scenario: Reference level
 - **WHEN** the reference level renders with `?test=1&scene=reference`

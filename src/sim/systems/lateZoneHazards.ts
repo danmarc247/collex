@@ -15,10 +15,10 @@ import { hazardCause } from './damageCause';
 import { must, run, type SimInternal } from './internal';
 
 /**
- * Off until the hazards are drawn and the owner has seen them: a hazard nobody can see must not hurt
- * anybody (Collex-g8eb). Tests switch them on for one world with `setLateZoneHazards`.
+ * Active in regular campaign play across all six Sector IV–V zones (Collex-c0zf.3).
+ * Reviews and tests can still switch hazards on or off per world with `setLateZoneHazards`.
  */
-export const LATE_ZONE_HAZARDS_IN_PLAY = false;
+export const LATE_ZONE_HAZARDS_IN_PLAY = true;
 
 export type LateHazardKind =
   'glare_flash' | 'drafting_grid' | 'cryo_field' | 'overloaded_floor' | 'ring_beam' | 'synaptic_surge';

@@ -3,7 +3,7 @@ import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 
 export interface StoryDialogState {
-  lines: readonly { speaker: string; line: string }[];
+  lines: readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   choices: readonly { index: number; text: string }[];
   /** Grows when the player comes back to a talk that was closed before its last answer. */
   asked?: number;
@@ -26,9 +26,16 @@ export interface FinaleFacts {
 /** Story side: reads events, returns lines to show. Never writes to the simulation. */
 export interface Narrator {
   /** Called once per rendered frame with the events since the last call. */
-  update(sim: Sim, events: readonly SimEvent[]): readonly { speaker: string; line: string }[];
+  update(
+    sim: Sim,
+    events: readonly SimEvent[],
+  ): readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   /** Lines a station says when the player walks up and opens it. */
-  greet(sim: Sim, station: StationKind, knotOverride?: string): readonly { speaker: string; line: string }[];
+  greet(
+    sim: Sim,
+    station: StationKind,
+    knotOverride?: string,
+  ): readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   /** Active interactive chapter conversation, or null. */
   conversation?(): StoryDialogState | null;
   /** Shows a talk again that was closed at this station before its last answer. False if none waits here. */
@@ -42,7 +49,7 @@ export interface Narrator {
   ending?(): string;
   finaleFacts?(): FinaleFacts;
   /** Next echo lines during the finale collapse. */
-  collapse?(): readonly { speaker: string; line: string }[];
+  collapse?(): readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   /** 0..1 share of interface decay that comes from story progress. */
   decay(): number;
   /** Serialized story state for saving, or null when nothing changed. */

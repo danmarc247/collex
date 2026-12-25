@@ -148,7 +148,7 @@ export interface UnlockInfo {
 export type FloatText = FloatTextEntry;
 
 export interface StoryConversation {
-  lines: readonly { speaker: string; line: string }[];
+  lines: readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   /** A new number shows a talk again that the player had closed. */
   asked?: number;
   /** `note` stands directly under the choice, in plain interface text. */
@@ -208,6 +208,8 @@ export interface HudIntents {
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
   dialogueVoice?(name: string | null, glyph?: string): void;
+  storySfx?(name: string): void;
+  storyMood?(mood: 'hush' | 'hold' | 'void' | null): void;
   uiSound(name: HudUiSoundName): void;
   chooseStory?(index: number): void;
   storyVisits?(): { visitCount(path: string): number } | null;
@@ -401,6 +403,8 @@ export interface HudState {
   outpost2?: Outpost2ServiceHudState | null;
   /** Shop and standing of Outposts III to V, or null elsewhere. */
   outpostServices?: OutpostServices | null;
+  /** Progressive onboarding stage (0 prologue, 1 first outpost, 2 post-zone-1, 3 full). Undefined defaults to 3. */
+  onboardingStage?: 0 | 1 | 2 | 3;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
 }

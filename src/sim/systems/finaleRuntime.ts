@@ -77,6 +77,12 @@ export function finaleSilence(sim: Sim): FinaleSilenceState | null {
   return rt ? finaleSilenceStage(rt.finale) : null;
 }
 
+/** True while the Pale Sovereign is telegraphing or executing one of its special attacks. */
+export function isPaleSovereignCasting(sim: Sim): boolean {
+  const rt = finaleRuntime(sim);
+  return rt !== null && rt.attacks.special !== null;
+}
+
 /** Travels to the arena. The story tells how far this character has come. */
 export function enterFinale(
   sim: Sim,
@@ -140,6 +146,7 @@ function spawnSovereign(sim: SimInternal, rt: FinaleRuntime): void {
     awake: true,
     angle: 0,
     hpMult: FINALE_ARENA.bossHpMult,
+    damageMult: FINALE_ARENA.bossDamageMult,
   });
   registerLiveBoss(sim, boss, {
     zoneId: FINALE_ARENA.zoneId,

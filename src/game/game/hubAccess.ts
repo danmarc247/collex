@@ -1,5 +1,6 @@
 /** Stations, vendors and services of an outpost: what opens them, what they say, and when their panel closes. */
 
+import type { StoryMood } from '../../engine/audio/api';
 import { actionOfKey } from '../../engine/input';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
@@ -45,6 +46,7 @@ export function createHubAccess(deps: {
   known: { readonly seenBeatIds?: Iterable<string>; readonly clearedZones?: Iterable<string> };
   command(cmd: Command): void;
   bark(speaker: string, line: string): void;
+  onBarkMood?(mood: StoryMood): void;
   /** Shortcuts wait while a menu owns the keyboard or the game does not run. */
   inputCaptured(): boolean;
   persist(): void;
@@ -76,7 +78,20 @@ export function createHubAccess(deps: {
         completePrologueHubBriefing(sim);
       }
       const lines = modules.narrator?.greet?.(sim, station, inkKnot);
-      for (const l of lines ?? []) deps.bark(l.speaker, l.line);
+      const conv = modules.narrator?.conversation?.();
+      const shown = conv ? new Set(conv.lines.map((l) => l.line)) : null;
+      const played = new Set<string>();
+      for (const l of lines ?? []) {
+        deps.bark(l.speaker, l.line);
+        if (shown?.has(l.line)) continue;
+        if (l.sfx && !played.has(l.sfx)) {
+          played.add(l.sfx);
+          audio?.storySfx?.(l.sfx);
+        }
+        if (l.mood === 'hush' || l.mood === 'hold' || l.mood === 'void') {
+          deps.onBarkMood?.(l.mood);
+        }
+      }
     },
     hasActiveConversation: () => Boolean(modules.narrator?.conversation?.()),
     resumeTalk: (station) => modules.narrator?.resume?.(station) ?? false,

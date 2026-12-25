@@ -96,6 +96,11 @@ export function createConversation(
   let activeCount = 0;
   let lastChoicesCount = 0;
   let mustAnswer = false;
+  let pageIndex = 0;
+  let lastCueKey = '';
+  let activeMood: 'hush' | 'hold' | 'void' | null = null;
+  const parseMood = (m: string | undefined): 'hush' | 'hold' | 'void' | null =>
+    m === 'hush' || m === 'hold' || m === 'void' ? m : null;
   const pager = createStoryPager<StoryConversation['lines'][number]>();
   let current: { conv: StoryConversation; origin: string | null; reducedMotion: boolean } | null = null;
   let choiceIndices: number[] = [];
@@ -125,6 +130,9 @@ export function createConversation(
     dismissedKey = lastKey;
     isOpen = false;
     activeCount = 0;
+    lastCueKey = '';
+    activeMood = null;
+    intents.storyMood?.(null);
     unbindBackdrop?.();
     unbindBackdrop = null;
     cancelDialogReveal(el);
@@ -159,6 +167,7 @@ export function createConversation(
       return;
     }
     ui.sound('click');
+    pageIndex++;
     pager.next();
     renderPage();
     focusSession.focusInto(el);
@@ -208,6 +217,21 @@ export function createConversation(
     linesEl.replaceChildren(
       ...lines.map((l, i) => storyLineElement(l.line, names[i] ?? null, tags[i] ?? null)),
     );
+
+    const cueKey = `${lastKey}@${pageIndex}`;
+    if (cueKey !== lastCueKey) {
+      lastCueKey = cueKey;
+      const played = new Set<string>();
+      for (const l of lines) {
+        if (l.sfx && !played.has(l.sfx)) {
+          played.add(l.sfx);
+          intents.storySfx?.(l.sfx);
+        }
+        const mood = parseMood(l.mood);
+        if (mood !== null) activeMood = mood;
+      }
+      intents.storyMood?.(activeMood);
+    }
 
     if (talksOn) choicesEl.replaceChildren(continueButton());
     else {
@@ -307,6 +331,9 @@ export function createConversation(
           cancelDialogReveal(el);
           syncBackdropBinding();
           focusSession.restore();
+          lastCueKey = '';
+          activeMood = null;
+          intents.storyMood?.(null);
         }
         return;
       }
@@ -338,6 +365,7 @@ export function createConversation(
       }
       lastKey = key;
       lastNotes = notes;
+      pageIndex = 0;
       current = { conv, origin, reducedMotion: s.settings.reducedMotion };
       pager.open(conv.lines);
       renderPage();
@@ -351,6 +379,10 @@ export function createConversation(
     isOpen: () => isOpen,
     close: closeConversation,
     dispose() {
+      if (isOpen || activeMood !== null) {
+        activeMood = null;
+        intents.storyMood?.(null);
+      }
       announcer.dispose();
       typing.finish();
       listeners.abort();

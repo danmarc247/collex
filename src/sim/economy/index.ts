@@ -13,6 +13,7 @@ import {
   ITEM_SLOTS,
   type Item,
   type ItemSlot,
+  isItemOrSocketLocked,
   limitPurchase,
   MAX_CALIBRATION,
   MAX_STIMS,
@@ -299,7 +300,7 @@ function sell(itemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'merchant') return deny(ctx, 'merchant');
   const item = ctx.inv.items.find((it) => it.id === itemId);
   if (!item) return deny(ctx, 'merchant');
-  if (item.locked === true) {
+  if (isItemOrSocketLocked(item)) {
     emit(ctx, 'merchant', 'denied', item);
     ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before selling.' });
     return false;
@@ -348,7 +349,7 @@ function scrap(itemId: number, ctx: EconomyCtx): boolean {
   if (ctx.near !== 'proptable') return deny(ctx, 'proptable');
   const item = ctx.inv.items.find((it) => it.id === itemId);
   if (!item) return deny(ctx, 'proptable');
-  if (item.locked === true) {
+  if (isItemOrSocketLocked(item)) {
     emit(ctx, 'proptable', 'denied', item);
     ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before scrapping.' });
     return false;
@@ -397,7 +398,7 @@ function socket(frameId: number, gemId: number, ctx: EconomyCtx): boolean {
 
 function guardLockedDrop(itemId: number, ctx: EconomyCtx): boolean {
   const item = findOwned(ctx.inv, itemId);
-  if (item?.locked === true) {
+  if (isItemOrSocketLocked(item)) {
     ctx.events.push({ type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before dropping.' });
   }
   return false;
@@ -425,7 +426,7 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
       let changed = false;
       for (const item of ctx.inv.items) {
         if (cmd.type === 'mark_junk' && item.tier > cmd.through) continue;
-        const mark = cmd.type === 'mark_junk' && !item.locked;
+        const mark = cmd.type === 'mark_junk' && !isItemOrSocketLocked(item);
         if (Boolean(item.junk) === mark) continue;
         item.junk = mark;
         changed = true;

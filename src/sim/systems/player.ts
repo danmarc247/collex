@@ -45,7 +45,7 @@ import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
 import { isFoundryGround } from './zones/foundryGround';
 
-export { weaponDamage };
+export { weaponDamage, weaponLevelMult };
 
 const STEP_S = 1 / 60;
 const STREAK_SPEED_PER_KILL = 3;
@@ -53,8 +53,6 @@ const STREAK_SPEED_CAP = 36;
 const DODGE_SHATTER_PAD = 0.35;
 const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 const FOUNDRY_SLIP_BLEND = 0.75;
-
-export { weaponLevelMult };
 
 /** Attack-speed percentage bonus from the current kill streak, capped at 36%. */
 export function streakAttackSpeedPct(streak: number): number {
@@ -74,22 +72,22 @@ function startAttack(
   P: PlayerRec,
   facing: number,
   actions: Actions,
-  x: number,
-  z: number,
+  pos: { x: number; z: number },
 ): void {
   const W = WEAPONS[P.weaponClass];
   P.combo = sim.p.comboWindow > 0 ? (P.combo + 1) % 3 : 0;
   const k = P.combo as 0 | 1 | 2;
-  sim.p.windup = attackScale(sim, W.windup[k]);
-  sim.p.active = attackScale(sim, W.active[k]);
-  sim.p.recover = attackScale(sim, W.recover[k]);
+  const { windup, active, recover } = W;
+  sim.p.windup = attackScale(sim, windup[k]);
+  sim.p.active = attackScale(sim, active[k]);
+  sim.p.recover = attackScale(sim, recover[k]);
   P.attackSteps = sim.p.windup + sim.p.active + sim.p.recover;
   sim.p.swing = null;
   P.state = 'attack';
   P.stateSteps = 0;
   clearAttackTap(sim);
-  const ax = actions.aimX - x;
-  const az = actions.aimZ - z;
+  const ax = actions.aimX - pos.x;
+  const az = actions.aimZ - pos.z;
   sim.p.attackAngle = Math.hypot(ax, az) > 1e-4 ? Math.atan2(ax, az) : facing;
 }
 
@@ -192,11 +190,11 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         ailments: weaponAilments(W),
       });
       if (shearing) {
-        for (let j = 1; j < SHEARING.hits; j++) {
+        for (let j = 1; j < SHEARING.hits; j++)
           sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
-        }
       }
-      P.staticDebt += charge;
+      Object.assign(P, must(pe.get(Player)), { staticDebt: P.staticDebt + charge });
+      pe.set(Player, P);
     }
   });
   damagePropsInArc(sim, pos.x, pos.z, angle, arc, range, base);
@@ -240,7 +238,15 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   }
   if (k === 2) noteThirdHit(sim, P.weaponClass, { angle, arc, range });
   if (k === 2 && P.weaponClass === 'proptool') throwStrobe(sim, pos, angle);
+  const debtBefore = P.staticDebt;
+  Object.assign(P, must(pe.get(Player)), { staticDebt: debtBefore });
+  pe.set(Player, P);
+  const energyBefore = P.energy;
   dischargeStaticDebt(sim, P, pos);
+  const refund = P.staticDebt < debtBefore ? Math.max(0, P.energy - energyBefore) : 0;
+  Object.assign(P, must(pe.get(Player)), { staticDebt: P.staticDebt });
+  if (refund > 0) P.energy = Math.min(P.energyMax, P.energy + refund);
+  pe.set(Player, P);
 }
 
 /** Player control: timers, dodge, attacks, movement, facing, footfalls, stillness. */
@@ -352,7 +358,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   }
 
   if (attackWanted(sim, actions.attack) && (P.state === 'idle' || P.state === 'move')) {
-    startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
+    startAttack(sim, P, fac.angle, actions, pos);
   }
 
   let mx = 0;
@@ -411,13 +417,11 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     }
   }
 
-  const ox = pos.x;
-  const oz = pos.z;
+  const { x: ox, z: oz } = pos;
   if (mx !== 0 || mz !== 0) moveCircle(sim.nav, pos, mx, mz, bodyRadius);
   const moved = Math.hypot(pos.x - ox, pos.z - oz);
   P.speed = moved / STEP_S;
   if (P.state !== 'dodge' && moved < 1e-4 && (mx !== 0 || mz !== 0)) {
-    // Blocked: drop the velocity into the wall.
     vel.x = 0;
     vel.z = 0;
   }
@@ -428,13 +432,17 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   // Attack phases.
   if (P.state === 'attack') {
     fac.angle = turnToward(fac.angle, sim.p.attackAngle, PLAYER.turnRate * STEP_S);
-    if (P.stateSteps === sim.p.windup) strikeWithSwingWeapon(sim, pe, P, () => strike(sim, pe, P, pos));
+    if (P.stateSteps === sim.p.windup) {
+      pe.set(Player, P);
+      strikeWithSwingWeapon(sim, pe, P, () => strike(sim, pe, P, pos));
+      Object.assign(P, must(pe.get(Player)), { weaponClass: P.weaponClass });
+    }
     if (P.stateSteps >= P.attackSteps) {
       P.state = 'idle';
       P.stateSteps = 0;
       P.attackSteps = 0;
       sim.p.comboWindow = PLAYER.comboWindow;
-      if (attackWanted(sim, actions.attack)) startAttack(sim, P, fac.angle, actions, pos.x, pos.z);
+      if (attackWanted(sim, actions.attack)) startAttack(sim, P, fac.angle, actions, pos);
     }
   } else if (P.state !== 'dodge' && P.speed > 0.2 && Math.hypot(vel.x, vel.z) > 0.2) {
     fac.angle = turnToward(fac.angle, Math.atan2(vel.x, vel.z), PLAYER.turnRate * STEP_S);

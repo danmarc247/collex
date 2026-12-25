@@ -2,7 +2,7 @@
 
 import type { Tier } from '../../../sim/items/types';
 import { BAG_FILTERS, type BagFilter, type BagSort, cycleBagSort } from '../character/bagLogic';
-import { h, setAttr, setText, toggleClass } from '../dom';
+import { h, setAttr, setHidden, setText, toggleClass } from '../dom';
 import type { HudIntents, HudState } from '../state';
 import type { Ui } from '../ui';
 import { BAG_FILTER_LABELS } from './itemText';
@@ -107,11 +107,12 @@ export function createBagToolbar(
     testid: 'clear-junk',
     cls: 'btn-small inv-sort-btn',
   });
+  const junkMarkRow = h('div', { class: 'ucs-bag-actions' }, mark, threshold, clear);
   const bagControls = h(
     'div',
     { class: 'ucs-bag-toolbar', role: 'toolbar', 'aria-label': 'Cargo controls' },
     filterRow,
-    h('div', { class: 'ucs-bag-actions' }, mark, threshold, clear),
+    junkMarkRow,
     h('div', { class: 'ucs-bag-actions' }, sortBtn, viewToggleBtn, salvageJunkBtn),
   );
 
@@ -128,6 +129,9 @@ export function createBagToolbar(
     setAttr(sortBtn, 'data-sort', activeSort);
     setText(viewToggleBtn, `VIEW: ${bagViewMode.toUpperCase()}`);
     toggleClass(bag, 'is-list', bagViewMode === 'list');
+    const hideJunkBar = (state?.onboardingStage ?? 3) === 0 && (state?.items.length ?? 0) <= 2;
+    setHidden(junkMarkRow, hideJunkBar);
+    setHidden(salvageJunkBtn, hideJunkBar);
     const junkCount = state ? state.items.filter((it) => it.junk === true && it.locked !== true).length : 0;
     setText(salvageJunkBtn, `SALVAGE JUNK (${junkCount})`);
     salvageJunkBtn.disabled = junkCount === 0;

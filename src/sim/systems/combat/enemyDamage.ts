@@ -179,7 +179,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   if (executeThresholdPct > 0 && E.kind !== 'understudy' && h.max > 0 && h.hp > 0) {
     const postHitHp = h.hp - amount;
     if (postHitHp > 0 && (postHitHp / h.max) * 100 <= executeThresholdPct) {
-      amount = Math.max(amount, Math.round(h.hp * 10) / 10);
+      amount = Math.max(amount, h.hp);
     }
   }
 
@@ -203,15 +203,14 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     live.shieldPool = shieldRes.nextShield;
     shieldAbsorbed = shieldRes.shieldAbsorbed;
     hpDamage = shieldRes.hpDamage;
-    amount = hpDamage;
   }
 
-  const hookAbsorbed = absorbEnemyDamage(sim, e, amount, { x: o.dirX, z: o.dirZ });
+  const hookAbsorbed = absorbEnemyDamage(sim, e, hpDamage, { x: o.dirX, z: o.dirZ });
   if (hookAbsorbed > 0) {
     shieldAbsorbed += hookAbsorbed;
-    hpDamage = amount - hookAbsorbed;
-    amount = hpDamage;
+    hpDamage -= hookAbsorbed;
   }
+  const dealtDamage = hpDamage + shieldAbsorbed;
 
   h.hp -= hpDamage;
   if (h.hp <= 0 && opensCore(sim.world, e)) h.hp = 1;
@@ -227,7 +226,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     target: e as number,
     x: pos.x,
     z: pos.z,
-    amount: hpDamage + shieldAbsorbed,
+    amount: dealtDamage,
     crit,
     player: false,
     killed,
@@ -259,10 +258,10 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       z: pos.z,
     });
   }
-  if (o.leech) leechLife(sim, amount);
+  if (o.leech) leechLife(sim, hpDamage);
   if (crit && !o.forceCrit && !o.delayed && !o.secondary) {
     siphonLife(sim, 'crit');
-    critRecoil(sim, amount);
+    critRecoil(sim, hpDamage);
   }
   if (!E.awake) wakePack(sim, E.pack);
 
@@ -276,7 +275,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     if (totalChainTargets > 0 && arcChainDamagePct > 0) {
       const candidates = enemiesInRadius(sim, e, pos.x, pos.z, ARC_CHAIN_RADIUS_METERS);
       candidates.sort((a, b) => a.d2 - b.d2 || (a.entity as number) - (b.entity as number));
-      const chainDmg = Math.max(1, Math.round(amount * (arcChainDamagePct / 100) * 10) / 10);
+      const chainDmg = Math.max(1, Math.round(dealtDamage * (arcChainDamagePct / 100) * 10) / 10);
       const chainStagger = Math.round(o.stagger * 0.35 * ailmentPotencyMult);
       for (let i = 0; i < Math.min(totalChainTargets, candidates.length); i++) {
         const target = candidates[i];
@@ -299,7 +298,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       if (chassisRuntime.capacitorStacks >= ARC_HARMONIC_STACK_THRESHOLD) {
         chassisRuntime.capacitorStacks = 0;
         const burstR = ARC_HARMONIC_RADIUS_METERS;
-        const burstDmg = Math.max(4, Math.round(amount * 0.75 * ailmentPotencyMult));
+        const burstDmg = Math.max(4, Math.round(dealtDamage * 0.75 * ailmentPotencyMult));
         emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: burstR });
         for (const target of enemiesInRadius(sim, e, pos.x, pos.z, burstR)) {
           if (!sim.world.has(target.entity)) continue;
@@ -331,7 +330,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     // Kinetic shockwave splash on Crit Kills or Elite Kills for explosive pack-clearing fun!
     if ((crit || E.elite) && !o.forceCrit && !o.delayed && !o.secondary) {
       const blastR = E.elite ? 3.2 : 2.5;
-      const splashDmg = Math.max(4, Math.round(amount * (E.elite ? 0.45 : 0.32)));
+      const splashDmg = Math.max(4, Math.round(dealtDamage * (E.elite ? 0.45 : 0.32)));
       emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: blastR });
       for (const target of enemiesInRadius(sim, e, pos.x, pos.z, blastR, 0.001)) {
         if (!sim.world.has(target.entity)) continue;
@@ -348,7 +347,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
         });
       }
     }
-    return amount;
+    return dealtDamage;
   }
   // Live combat ailment buildup + Sector 2+ gated cross-ailment combo detonation (guarded against recursion).
   if (!o.secondary && sim.world.has(e) && e.has(Enemy)) {
@@ -361,7 +360,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
           secondary: o.secondary,
           source: 'combat_hit',
           tilesetId: o.tilesetId,
-          hitDamage: amount,
+          hitDamage: dealtDamage,
         });
       }
     }
@@ -370,13 +369,13 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       const allowCombo = areAilmentCombosUnlocked(r.level, r.scene, resolveCombatTilesetId(sim, o.tilesetId));
       const shatter = applyEnemyImpact(sim, e, o.stagger, SHATTER_IMPACT_THRESHOLD, {
         allowCombo,
-        hitDamage: amount,
+        hitDamage: dealtDamage,
       });
       if (shatter) {
         emit(sim, { type: 'explosion', x: shatter.x, z: shatter.z, radius: shatter.radius });
       }
     }
-    if (!sim.world.has(e) || !e.has(Enemy)) return amount;
+    if (!sim.world.has(e) || !e.has(Enemy)) return dealtDamage;
   }
   // Knockback, scaled down for heavy bodies.
   if (o.knockback > 0 && !isFixed(sim.world, e)) {
@@ -418,7 +417,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       if (!o.secondary && !o.delayed && mechanics.seismicShockwaveOnStagger === true) {
         const shockR = numericMechanic(mechanics, 'shockwaveRadiusMeters') || 4.5;
         const shockMult = numericMechanic(mechanics, 'shockwaveDamageMult') || 1.45;
-        const shockDmg = Math.max(4, Math.round(amount * shockMult));
+        const shockDmg = Math.max(4, Math.round(dealtDamage * shockMult));
         emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: shockR });
         for (const target of enemiesInRadius(sim, e, pos.x, pos.z, shockR)) {
           if (!sim.world.has(target.entity)) continue;
@@ -437,5 +436,5 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
   }
   checkBossPhase(sim, e);
-  return amount;
+  return dealtDamage;
 }

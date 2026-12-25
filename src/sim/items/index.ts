@@ -52,6 +52,7 @@ export {
   DEFAULT_ITEM_LOCKED,
   type ItemIdNode,
   ItemSchema,
+  isItemOrSocketLocked,
   MAX_ITEM_SOCKET_DEPTH,
   type ResolvedSavedItem,
   type SavedItem,

@@ -10,7 +10,7 @@ import {
 import { PLAYER, RIFLE_STILL } from '../../tuning';
 import { Body, Facing, Health, IsPlayer, Player, Position, PrevPosition, Velocity } from '../../world/traits';
 import { equipmentSheet } from '../buildSheet';
-import { syncChassisProfileStats } from '../chassisProfiles';
+import { getActiveChassisProfile, syncChassisProfileStats } from '../chassisProfiles';
 import { addStats, inventory, must, run, type SimInternal } from '../internal';
 import { maxHpFor } from '../rating';
 import { type EquippedItemsMap, getSkillLoadout, syncGrantedSkills } from '../skills';
@@ -102,6 +102,7 @@ export function syncPassivesForLevel(sim: SimInternal): void {
   const snap = equipmentSnapshots.get(sim.world);
   const level = run(sim.world).level;
   if (snap && snap.level === level) return;
+  syncChassisProfileStats(sim);
   const passiveState = getPassiveSkillsState(sim);
   const eq = inventory(sim.world).equipped;
   const nextBonus = recomputePassiveUnlocks(passiveState, {
@@ -121,13 +122,15 @@ export function syncPassivesForLevel(sim: SimInternal): void {
   const pe = sim.player;
   if (!pe) return;
   const P = must(pe.get(Player));
+  const prevEnergyMax = P.energyMax;
   P.energyMax = PLAYER.baseEnergy + (sim.p.stats.caffeine ?? 0);
-  P.energy = Math.min(P.energy, P.energyMax);
+  P.energy =
+    P.energy >= prevEnergyMax && P.energyMax > prevEnergyMax ? P.energyMax : Math.min(P.energy, P.energyMax);
   pe.set(Player, P);
   const h = must(pe.get(Health));
   const max = maxHpFor(level, sim.p.stats.retention ?? 0);
   if (max !== h.max) {
-    const hp = h.hp > 0 ? Math.min(max, Math.max(1, h.hp)) : 0;
+    const hp = h.hp > 0 ? (h.hp >= h.max && max > h.max ? max : Math.min(max, Math.max(1, h.hp))) : 0;
     pe.set(Health, { hp, max });
   }
 }
@@ -174,7 +177,10 @@ export function refreshStats(sim: SimInternal): void {
     explicit: collectExplicitPassives(sim),
     targetStats: sim.p.stats,
   });
-  syncGrantedSkills(getSkillLoadout(sim), eq as unknown as EquippedItemsMap);
+  syncGrantedSkills(getSkillLoadout(sim), eq as unknown as EquippedItemsMap, {
+    chassisProfileId: getActiveChassisProfile(sim),
+    characterLevel: run(sim.world).level,
+  });
   recordEquipmentSnapshot(sim, passiveBonus);
   sim.p.effects = new Set(itemEffects(inv.equipped));
   const weapon = inv.equipped.weapon;

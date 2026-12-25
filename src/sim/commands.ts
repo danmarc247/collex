@@ -1,6 +1,6 @@
 import { applyDebugCommand, isDebugCommand } from './debugSandbox';
 import { applyEconomyCommand, scrapValue } from './economy';
-import { exchangeSocketGem, findOwned, toggleItemLock } from './items';
+import { exchangeSocketGem, findOwned, isItemOrSocketLocked, toggleItemLock } from './items';
 import {
   applyAilmentBuildup,
   applyHubStorageCommand,
@@ -112,7 +112,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       const inv = inventory(sim.world);
       const item = inv.items.find((it) => it.id === cmd.itemId);
       if (!item) continue;
-      if (item.locked === true) {
+      if (isItemOrSocketLocked(item)) {
         item.junk = false;
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before marking as junk.' });
         continue;
@@ -126,7 +126,7 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
       let salvagedCount = 0;
       let tapeGain = 0;
       for (const item of inv.items) {
-        if (item.junk === true && item.locked !== true) {
+        if (item.junk === true && !isItemOrSocketLocked(item)) {
           salvagedCount += 1;
           tapeGain += item.kind === 'prop' ? 1 : scrapValue(item);
           emit(sim, { type: 'vendor', station: 'proptable', action: 'scrap', item });

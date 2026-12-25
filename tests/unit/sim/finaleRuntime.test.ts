@@ -297,7 +297,7 @@ describe('finale in the running simulation', () => {
         said ||= cues(log).includes('sovereign_floor_rings');
         const p = must(player(sim).get(Health));
         player(sim).set(Health, { hp: p.max, max: p.max });
-        placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 15);
+        placePlayer(sim, FINALE_CHAIR.x, FINALE_CHAIR.z + 12);
         if (getActiveLiveBossTelegraphs(sim.world).some((t) => t.attack.shape === 'halo_ring')) shown++;
       }
       expect(said).toBe(true);

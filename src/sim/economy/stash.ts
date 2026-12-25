@@ -6,6 +6,7 @@ import {
   type InventoryState,
   type Item,
   ItemSchema,
+  isItemOrSocketLocked,
   MAX_STIMS,
   removeItem,
 } from '../items';
@@ -84,8 +85,8 @@ export const StashDataSchema: z.ZodType<StashState> = z
   )
   .default(createEmptyStash);
 
-export function isItemLocked(item: Pick<StashItem, 'locked'> | null | undefined): boolean {
-  return item?.locked === true;
+export function isItemLocked(item: Parameters<typeof isItemOrSocketLocked>[0]): boolean {
+  return isItemOrSocketLocked(item);
 }
 
 /** Switches active stash tab (0..STASH_TABS-1). Returns false if out of bounds. */

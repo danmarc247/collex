@@ -1,4 +1,5 @@
 /** The story in a rendered frame: lines that are said, and the Collapse Sequence after a refusal. */
+import type { StoryMood } from '../../engine/audio/api';
 import type { Pipeline } from '../../engine/look';
 import { observeClock } from '../../sim/observations';
 import { FINALE_ARENA } from '../../sim/systems';
@@ -22,13 +23,27 @@ export function createStoryFrame(deps: {
   rig: Pick<CameraRig, 'camera'>;
   pipeline: Pick<Pipeline, 'controls'>;
   hudSync: Pick<HudSync, 'bark'>;
+  onStorySfx?(name: string): void;
+  onBarkMood?(mood: StoryMood): void;
   persist(): void;
 }): (events: readonly SimEvent[], hero: Point, dt: number) => void {
   const { sim, modules, collapse, rig, pipeline, hudSync } = deps;
   let closedAt: number | undefined;
   const collapseTrigger = createCollapseTrigger();
-  const say = (lines: readonly { speaker: string; line: string }[] | undefined): void => {
-    for (const l of lines ?? []) hudSync.bark(l.speaker, l.line);
+  const say = (
+    lines: readonly { speaker: string; line: string; sfx?: string; mood?: string }[] | undefined,
+  ): void => {
+    const played = new Set<string>();
+    for (const l of lines ?? []) {
+      hudSync.bark(l.speaker, l.line);
+      if (l.sfx && !played.has(l.sfx)) {
+        played.add(l.sfx);
+        deps.onStorySfx?.(l.sfx);
+      }
+      if (l.mood === 'hush' || l.mood === 'hold' || l.mood === 'void') {
+        deps.onBarkMood?.(l.mood);
+      }
+    }
   };
 
   return (events, hero, dt) => {

@@ -33,9 +33,11 @@ export const FINALE_ARENA = {
    * Health factors on top of the enemy's own health at its level. Goal: the twelve together last 30 to 60 s, the
    * Pale Sovereign 120 to 180 s with 30 s or more for each of its phases (tests/unit/sim/finaleLength.test.ts).
    */
-  operativeHpMult: 128,
+  operativeHpMult: 122,
   operativeRoundScale: 0.7,
   bossHpMult: 88.8,
+  /** Damage factor on top of the stock `understudy` base damage for melee and special attacks. */
+  bossDamageMult: 1.85,
   /** Metres between the chair and the place where the Pale Sovereign rises. */
   bossDistance: 4,
   /** Longer than any visit: the fallen keep lying in the water. */
@@ -45,7 +47,7 @@ export const FINALE_ARENA = {
   /** Radius factor of the paint while the operatives fight. */
   ensembleSplatScale: 1.5,
   /** Steps of calm between two special attacks. */
-  specialRestSteps: 90,
-  /** Radius of the shown warning before a shockwave leaves the Pale Sovereign. */
-  ringWarningRadius: 2.4,
+  specialRestSteps: 105,
+  /** Outer radius of the shown warning ring before a shockwave leaves the Pale Sovereign. */
+  ringWarningRadius: 3.15,
 } as const;

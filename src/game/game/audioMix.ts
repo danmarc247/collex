@@ -1,5 +1,5 @@
 /** What the sound engine hears about the game: volumes from the settings, events, and the mix for the place of the hero. */
-import type { AudioEngine, AudioMix, ListenerState } from '../../engine/audio/api';
+import type { AudioEngine, AudioMix, ListenerState, StoryMood } from '../../engine/audio/api';
 import type { MusicLoopDriver } from '../../engine/audio/musicHook';
 import { worldToHex } from '../../sim/core';
 import type { Zone } from '../../sim/level';
@@ -34,6 +34,37 @@ export function applyVolumes(
 export const menuOpen = (hudCapturesInput: boolean, flow: string): boolean =>
   hudCapturesInput || flow !== 'playing';
 
+export interface StoryMoodController {
+  setConversation(mood: StoryMood | null): void;
+  setBark(mood: StoryMood): void;
+  current(): StoryMood | null;
+}
+
+const BARK_MOOD_TTL_MS = 6000;
+
+/** Tracks active `#mood:` ducking: conversation mood takes priority; non-conversation barks expire after 6 s. */
+export function createStoryMood(now: () => number = () => performance.now()): StoryMoodController {
+  let conv: StoryMood | null = null;
+  let bark: StoryMood | null = null;
+  let barkUntil = 0;
+  return {
+    setConversation(mood) {
+      conv = mood;
+      if (mood !== null) bark = null;
+    },
+    setBark(mood) {
+      bark = mood;
+      barkUntil = now() + BARK_MOOD_TTL_MS;
+    },
+    current() {
+      if (conv !== null) return conv;
+      if (bark !== null && now() < barkUntil) return bark;
+      bark = null;
+      return null;
+    },
+  };
+}
+
 /** Returns the same object every frame, filled anew. */
 export function createAudioMix(deps: {
   sim: Sim;
@@ -41,6 +72,8 @@ export function createAudioMix(deps: {
   rumble(): number;
   /** A menu is open or the game does not run. */
   inMenu(): boolean;
+  /** Active story `#mood:` ducking, if any. */
+  storyMood?(): StoryMood | null;
 }): (hero: Point) => AudioMix {
   const { sim } = deps;
   const zones: Partial<Record<Zone, number>> = {};
@@ -96,6 +129,9 @@ export function createAudioMix(deps: {
     mix.compliance = (r?.compliance ?? 0) / 100;
     mix.friction = (r?.friction ?? 0) / 100;
     mix.menu = deps.inMenu();
+    const mood = deps.storyMood?.() ?? null;
+    if (mood !== null) mix.storyMood = mood;
+    else delete mix.storyMood;
     return mix;
   };
 }

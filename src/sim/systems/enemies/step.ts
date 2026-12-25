@@ -4,9 +4,12 @@ import { Paint } from '../../world/events';
 import { lineOfSight } from '../../world/nav';
 import { Body, Clock, Decoy, Enemy, Facing, Health, Player, Position, Velocity } from '../../world/traits';
 import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
+import { getLiveBossState } from '../bossChoreography';
 import { eventName, getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
 import { stepDeathBlasts } from '../deathBlastHits';
 import { advanceSlowed } from '../enemyPace';
+import { resolveEffectiveEnemyStats } from '../enemyStats';
+import { isPaleSovereignCasting } from '../finaleRuntime';
 import { coolantPoolsOf } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintGrid } from '../paint';
@@ -122,7 +125,11 @@ export function enemyStep(sim: SimInternal): void {
     if (!E.awake && E.state === 'dead') continue;
     const rawLive = getEnemyLiveState(world, e);
     const s2Meta = sim.sector2EntityMeta?.[e as number];
-    const S = enemyStatsOf(sim, e, E, rawLive);
+    const bossArch = E.kind === 'understudy' ? getLiveBossState(world, e)?.bossArchetype : undefined;
+    const S =
+      bossArch === 'pale_sovereign'
+        ? resolveEffectiveEnemyStats(E, rawLive, 'pale_sovereign')
+        : enemyStatsOf(sim, e, E, rawLive);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
     const live =
@@ -221,7 +228,9 @@ export function enemyStep(sim: SimInternal): void {
         }
         const los = dist < 16 && lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z);
         const reach = attackReach(S, target, radius);
-        const ready = !isS2Boss && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5);
+        const sovereignCasting = bossArch === 'pale_sovereign' && isPaleSovereignCasting(sim);
+        const ready =
+          !isS2Boss && !sovereignCasting && E.attackCooldown === 0 && dist <= reach && (los || dist < 1.5);
         if (ready && marked.take(e as number, E.kind === 'understudy' || ex.bossAdd === true)) {
           ex.held = 0;
           beginWindup(sim, e, E, S, ex, pos, fac, target);

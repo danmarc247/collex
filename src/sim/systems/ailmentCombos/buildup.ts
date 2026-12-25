@@ -1,8 +1,11 @@
 import type { Entity } from 'koota';
 import { round4 } from '../../math/rounding';
 import type { Sim } from '../../world/sim';
+import { Enemy } from '../../world/traits';
 import type { ApplyEnemyAilmentOptions } from '../ailmentOptions';
-import type { SimInternal } from '../internal';
+import { isBossInvulnerable } from '../bossChoreography';
+import { isEnemyImmune } from '../combatHooks';
+import { must, type SimInternal } from '../internal';
 import { ENEMY_AILMENT_DEFS, SHATTER_IMPACT_THRESHOLD } from './definitions.data';
 import { executeComboDetonation, findMatchingCombo } from './detonate';
 import { emitEnemyAilment, getEnemyAilmentState, isLivingEnemy } from './state';
@@ -26,11 +29,16 @@ export function applyEnemyAilmentBuildup(
   }
 
   const s = sim as SimInternal;
+  const E = must(enemy.get(Enemy));
   const def = ENEMY_AILMENT_DEFS[ailment];
   const rec = getEnemyAilmentState(sim, enemy);
   const slot = rec.slots[ailment];
 
-  if (slot.immunitySteps > 0) {
+  if (
+    slot.immunitySteps > 0 ||
+    (E.kind === 'understudy' && isBossInvulnerable(s.world, enemy)) ||
+    isEnemyImmune(s, enemy)
+  ) {
     return {
       applied: false,
       activated: false,
@@ -105,8 +113,13 @@ export function applyEnemyImpact(
   if (!Number.isFinite(impactPower) || impactPower < minImpactThreshold || !isLivingEnemy(sim, enemy)) {
     return null;
   }
+  const s = sim as SimInternal;
+  const E = must(enemy.get(Enemy));
+  if ((E.kind === 'understudy' && isBossInvulnerable(s.world, enemy)) || isEnemyImmune(s, enemy)) {
+    return null;
+  }
   const rec = getEnemyAilmentState(sim, enemy);
   const comboDef = findMatchingCombo(rec, 'impact');
   if (!comboDef) return null;
-  return executeComboDetonation(sim as SimInternal, enemy, rec, comboDef, 'impact', opts?.hitDamage);
+  return executeComboDetonation(s, enemy, rec, comboDef, 'impact', opts?.hitDamage);
 }

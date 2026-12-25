@@ -16,12 +16,20 @@ export function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKi
 
 const act2StatsCache = new Map<string, EnemyStats>();
 
+const PALE_SOVEREIGN_STATS: EnemyStats = {
+  ...ENEMY_STATS.understudy,
+  speed: 3.4,
+};
+
 export function resolveEffectiveEnemyStats(
   E: { kind: EnemyKind },
   live: EnemyLiveState | undefined,
   s2MetaArchetype?: string,
 ): EnemyStats {
   const arch = live?.archetypeId ?? s2MetaArchetype;
+  if (arch === 'pale_sovereign') {
+    return PALE_SOVEREIGN_STATS;
+  }
   if (!isAct2EnemyKind(arch)) {
     return ENEMY_STATS[E.kind];
   }

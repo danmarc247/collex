@@ -71,7 +71,7 @@ Converting currencies at an outpost SHALL NOT gain value: no chain of conversion
 - **THEN** what they bring over their price does not pay for the next restock
 
 ### Requirement: Bleached Space Zones and Cryo Hazards
-Each zone of Sector IV SHALL have one kind of floor hazard along the route from start to exit: a glare flash in `white_void`, a drafting grid in `schematic_vellum` and a cryo field in `frost_monolith`. A hazard SHALL be a circle that warns for at least 45 steps before it takes effect, SHALL leave every cell walkable, and SHALL run deterministically in the fixed step. Hazards SHALL stay off in the campaign until the owner has approved them; Debug → REVIEW switches them on.
+Each zone of Sector IV SHALL have one kind of floor hazard along the route from start to exit: a glare flash in `white_void`, a drafting grid in `schematic_vellum` and a cryo field in `frost_monolith`. A hazard SHALL be a circle that warns for at least 45 steps before it takes effect, SHALL leave every cell walkable, and SHALL run deterministically in the fixed step. Hazards SHALL be active in regular campaign play (and can be toggled off by tests via `setLateZoneHazards`).
 
 #### Scenario: Photometric glare accumulation in white void
 - **Given** a glare hazard at the end of its warning

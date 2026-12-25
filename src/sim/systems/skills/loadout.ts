@@ -1,5 +1,7 @@
 import type { SkillId } from '../../core';
 import type { Sim } from '../../world/sim';
+import { type ChassisProfileId, normalizeCharacterLevel } from '../chassisProfiles';
+import { CHASSIS_SKILL_UNLOCKS } from '../chassisSkillGrants';
 import { SKILL_DEFS } from './definitions.data';
 import { isSkillId } from './isSkillId';
 import { collectGrantedSkills } from './sources';
@@ -61,11 +63,16 @@ export function clearSlot(loadout: SkillLoadoutState, slot: SkillSlotIndex): voi
 export function syncGrantedSkills(
   loadout: SkillLoadoutState,
   equippedOrInv: EquippedItemsMap | { equipped: EquippedItemsMap },
+  chassisCtx?: { readonly chassisProfileId: ChassisProfileId; readonly characterLevel: number },
 ): void {
   const equipped = 'equipped' in equippedOrInv ? equippedOrInv.equipped : equippedOrInv;
   const grants = collectGrantedSkills(equipped);
+  const chassisLevel = chassisCtx !== undefined ? normalizeCharacterLevel(chassisCtx.characterLevel) : 0;
+  const chassisGrants = chassisCtx !== undefined ? CHASSIS_SKILL_UNLOCKS[chassisCtx.chassisProfileId] : null;
+  const isChassisUnlocked = (skillId: SkillId): boolean =>
+    chassisGrants?.some((entry) => entry.skillId === skillId && chassisLevel >= entry.unlockLevel) ?? false;
 
-  // 1. Remove any bound item-granted skill whose granting item or socket module is no longer equipped.
+  // 1. Update or remove any bound item-granted skill whose granting item or socket module changed.
   //    Chassis-unlocked bindings (sourceItemId === null && sourceSlot === null) are preserved.
   for (let i = 0; i < SLOT_COUNT; i++) {
     const idx = i as SkillSlotIndex;
@@ -76,7 +83,16 @@ export function syncGrantedSkills(
       (g) => g.skillId === s.skillId && g.sourceItemId === s.sourceItemId && g.sourceSlot === s.sourceSlot,
     );
     if (!stillGranted) {
-      clearSlot(loadout, idx);
+      const replacement = grants.find((g) => g.skillId === s.skillId);
+      if (replacement) {
+        s.sourceItemId = replacement.sourceItemId;
+        s.sourceSlot = replacement.sourceSlot;
+      } else if (isChassisUnlocked(s.skillId)) {
+        s.sourceItemId = null;
+        s.sourceSlot = null;
+      } else {
+        clearSlot(loadout, idx);
+      }
     }
   }
 

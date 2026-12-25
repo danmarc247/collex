@@ -15,9 +15,9 @@ import {
   resumePrologue,
 } from '../flowState';
 import { must, run, type SimInternal } from '../internal';
+import { clearPassingEffects } from '../playerRecovery';
 import { inActivePrologue } from '../prologueStep';
 import { cancelActiveSkill, getSkillLoadout } from '../skills';
-import { getPassiveSkillsState, resetPassiveTransientState } from '../survivalPassives';
 
 export function exitTravel(sim: SimInternal): boolean {
   const r = run(sim.world);
@@ -88,7 +88,7 @@ export function respawn(sim: SimInternal): boolean {
   pe.set(Player, P);
   const h = must(pe.get(Health));
   pe.set(Health, { hp: h.max, max: h.max });
-  resetPassiveTransientState(getPassiveSkillsState(sim));
+  clearPassingEffects(sim);
   cancelActiveSkill(getSkillLoadout(sim));
   if (sim.act2Hazards) {
     requireSector2Ops().resetAct2HazardExposure(sim);

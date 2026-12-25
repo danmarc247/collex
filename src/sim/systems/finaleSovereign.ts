@@ -1,7 +1,7 @@
 /**
- * The Pale Sovereign's own attacks in the finale: a shockwave and a ground fissure below 75 percent health,
- * and a sweeping laser as well below 40 percent. Its body and melee are those of the `understudy`. The attacks are shown through the
- * boss telegraphs the view already draws.
+ * The Pale Sovereign's own attacks in the finale: a ground fissure in Opening, a shockwave and a ground
+ * fissure below 75 percent health, and a sweeping laser as well below 40 percent. Its body and melee are
+ * those of the `understudy`. The attacks are shown through the boss telegraphs the view already draws.
  */
 import type { Entity } from 'koota';
 import {
@@ -115,9 +115,10 @@ export function announceCollapse(sim: SimInternal, boss: Entity): void {
 
 const RING = ACT5_FINALE_ATTACK_SPECS.resonance_shockwave_ring;
 const LASER = ACT5_FINALE_ATTACK_SPECS.dimensional_fold_laser_sweep;
-/** The turn of the special attacks once the rings have begun (1), in the folded room (2) and at the end (3). */
+/** The turn of the special attacks in Opening (0), once the rings have begun (1), in the folded room (2) and at the end (3). */
 const ORDER = {
-  1: ['ring', 'ring', 'fissure'],
+  0: ['fissure'],
+  1: ['ring', 'fissure'],
   2: ['laser', 'ring', 'laser', 'ring', 'fissure'],
   3: ['ring'],
 } as const;
@@ -139,7 +140,6 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
   // The finale counts from 0 (sealed); everything that shows a boss phase counts from 1.
   live.phase = Math.min(3, st.phase + 1) as LiveBossChoreographyState['phase'];
   live.activeAttackTelegraph = null;
-  if (phase === 0) return false;
 
   if (!st.special) {
     if (st.rest-- > 0) return false;
@@ -157,6 +157,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
   const player = { x: pos.x, y: pos.z, radius: must(pe.get(Body)).radius, jumping: P.state === 'dodge' };
   const damage =
     enemyDamage('understudy', must(boss.get(Enemy)).level, false) *
+    FINALE_ARENA.bossDamageMult *
     spec.damageMultiplier *
     (special.kind === 'laser' ? LASER : RING).damageMult;
   let released = false;
@@ -168,7 +169,10 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     if (special.fissure.step === attack.windupTicks) announce(sim, 'attack', live.phase, at);
     const res = stepFissure(special.fissure, { x: pos.x, z: pos.z, radius: player.radius });
     if (res.hit && !special.struck) {
-      const raw = enemyDamage('understudy', must(boss.get(Enemy)).level, false) * attack.damageMultiplier;
+      const raw =
+        enemyDamage('understudy', must(boss.get(Enemy)).level, false) *
+        FINALE_ARENA.bossDamageMult *
+        attack.damageMultiplier;
       special.struck = hurtPlayer(sim, Math.round(raw), at.x, at.z, attack.knockbackMeters, boss, {
         sourceKind: 'hazard',
         warnSteps: attack.windupTicks,
@@ -189,6 +193,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
           originZ: at.z,
           angle: 0,
           rangeMeters: FINALE_ARENA.ringWarningRadius,
+          innerRadiusMeters: RING.innerRadiusMeters,
         },
         1 - special.windup / total,
       );
@@ -283,6 +288,9 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
     if (hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss, { sourceKind }))
       special.struck = true;
   }
-  if (!st.special) st.rest = Math.round(FINALE_ARENA.specialRestSteps * spec.cadenceMultiplier);
+  if (!st.special) {
+    const restMult = phase === 0 ? 1.15 : spec.cadenceMultiplier;
+    st.rest = Math.round(FINALE_ARENA.specialRestSteps * restMult);
+  }
   return released;
 }

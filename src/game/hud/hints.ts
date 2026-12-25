@@ -7,6 +7,8 @@ import { STR } from './strings';
 
 /** Minimum horizontal displacement (metres) treated as intentional player movement. */
 const MOVE_DISTANCE_EPSILON = 0.05;
+/** Core prologue controls strip indices: LMB attack, WASD move, Space dodge, I inventory. */
+const PROLOGUE_HINT_INDICES = new Set([0, 2, 3, 6]);
 
 export interface HintsUpdateState extends HudState {
   /** Optional explicit movement signal for HUD / test drivers. */
@@ -98,6 +100,11 @@ export function createHints(isOpen?: () => boolean): HintsPart {
       }
 
       followKeys(keyHints(s.settings));
+      const isPrologue = (s.onboardingStage ?? 3) === 0;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item) setHidden(item, isPrologue && !PROLOGUE_HINT_INDICES.has(i));
+      }
 
       if (s.moved === true) {
         hide();

@@ -1,7 +1,7 @@
 /** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers & repair. */
 import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
-import { buyOffer, offer, stimOffer } from '../prices';
+import { buyOffer, emptyStockText, offer, stimOffer } from '../prices';
 import { STR } from '../strings';
 import { itemRow, offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
 import { buildFieldSupplies } from './fieldSupplies';
@@ -100,8 +100,41 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   return [supplySec, buildFieldSupplies(c), section(STR.outpost2.sectionRepair, repairRow)];
 }
 
+const expandedMerchantLocals = new WeakSet<object>();
+const STARTER_STOCK_LIMIT = 3;
+const ZERO_SCRIP_STARTER_HINT = 'Earn Scrip in Corroded Noir (Zone 1) to buy supplies and stims.';
+
+function buildStarterStockList(c: StationCtx, entries: StationCtx['s']['stock']['merchant']): HTMLElement {
+  if (entries.length === 0)
+    return h('p', {
+      class: 'muted',
+      'data-testid': 'stock-empty-merchant',
+      text: emptyStockText(c.s, 'merchant'),
+    });
+  const ul = h('ul', { class: 'rows', 'aria-label': 'stock' });
+  entries.forEach((e, index) => {
+    const o = buyOffer(c.s, e.price, e.currency);
+    const buy = offerButton(
+      c,
+      STR.actions.buy,
+      o,
+      () => c.intents.command({ type: 'buy', station: 'merchant', index }),
+      {
+        key: `buy:merchant:${index}`,
+        testid: `buy-merchant-${index}`,
+        label: `${STR.actions.buy} ${e.item.name}`,
+      },
+    );
+    ul.append(itemRow(e.item, [priceTag(e.price, e.currency), buy]));
+  });
+  return ul;
+}
+
 export function buildMerchant(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
+  const stage = s.onboardingStage ?? 3;
+  const isStarter = stage === 1;
+  const quietZeroScrip = isStarter && s.currencies.scrip === 0;
   const stimPrice = stimOffer(s);
   const stim = offerButton(
     c,
@@ -121,26 +154,53 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
       { class: 'row-main' },
       h('span', { class: 'row-name', text: STR.merchant.stim }),
       h('span', { class: 'row-extra', text: STR.merchant.stimNote }),
-      refusalLine(stimPrice),
+      quietZeroScrip ? null : refusalLine(stimPrice),
     ),
     h('div', { class: 'row-actions' }, priceTag(s.stock.stimPrice, 'scrip'), stim),
   );
-  const bag = h('ul', { class: 'rows' });
-  for (const it of s.items) {
-    const sell = itemActionButtons({ ui, intents, s }, it, `m:${it.id}`).filter((b) =>
-      b.dataset.key?.endsWith(':sell'),
-    );
-    bag.append(itemRow(it, sell));
-  }
   const sections: HTMLElement[] = [];
   if (s.depth === 1 || s.outpost2) {
     sections.push(...buildOutpost2MerchantSections(c));
   }
   sections.push(...buildOutpostShop(c));
-  sections.push(
-    section(STR.merchant.stock, stimRow, stockList(c, 'merchant', s.stock.merchant)),
-    section(STR.merchant.sellBag, bag),
-  );
+  const allStock = s.stock.merchant;
+  const compact = isStarter && !expandedMerchantLocals.has(c.local) && allStock.length > STARTER_STOCK_LIMIT;
+  const visibleStock = compact ? allStock.slice(0, STARTER_STOCK_LIMIT) : allStock;
+  const stockEl = quietZeroScrip
+    ? buildStarterStockList(c, visibleStock)
+    : stockList(c, 'merchant', visibleStock);
+  const hintBanner = quietZeroScrip
+    ? h('p', {
+        class: 'muted merchant-starter-hint',
+        'data-testid': 'merchant-zero-scrip-hint',
+        text: ZERO_SCRIP_STARTER_HINT,
+      })
+    : null;
+  const expandBtn = compact
+    ? ui.button(
+        `Show all stock (${allStock.length})`,
+        () => {
+          expandedMerchantLocals.add(c.local);
+          c.refresh();
+        },
+        {
+          key: 'merchant:show-all-stock',
+          testid: 'merchant-show-all-stock',
+          cls: 'btn-small',
+        },
+      )
+    : null;
+  sections.push(section(STR.merchant.stock, hintBanner, stimRow, stockEl, expandBtn));
+  if (s.items.length > 0) {
+    const bag = h('ul', { class: 'rows' });
+    for (const it of s.items) {
+      const sell = itemActionButtons({ ui, intents, s }, it, `m:${it.id}`).filter((b) =>
+        b.dataset.key?.endsWith(':sell'),
+      );
+      bag.append(itemRow(it, sell));
+    }
+    sections.push(section(STR.merchant.sellBag, bag));
+  }
   if (s.stock.buyback?.length) {
     const sales = h('ul', { class: 'rows' });
     for (const entry of s.stock.buyback) {

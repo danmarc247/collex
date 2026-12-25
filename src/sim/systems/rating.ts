@@ -28,7 +28,7 @@ export function killCompliance(streak: number): number {
 
 /** Grants character XP, kept with its fraction, and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
 export function grantXp(sim: SimInternal, amount: number): boolean {
-  if (amount <= 0) return false;
+  if (!Number.isFinite(amount) || amount <= 0) return false;
   const r = run(sim.world);
   if (r.level >= XP.maxLevel) {
     r.level = XP.maxLevel;
@@ -74,6 +74,7 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
 }
 
 export function addCompliance(sim: SimInternal, delta: number, reason: string): void {
+  if (!Number.isFinite(delta)) return;
   const r = run(sim.world);
   const before = Math.floor(r.compliance);
   r.compliance = clamp(r.compliance + delta, 0, 100);
@@ -83,6 +84,7 @@ export function addCompliance(sim: SimInternal, delta: number, reason: string): 
 }
 
 export function addFriction(sim: SimInternal, delta: number, reason: string): void {
+  if (!Number.isFinite(delta)) return;
   const r = run(sim.world);
   const before = r.friction;
   r.friction = clamp(r.friction + delta, 0, 100);
@@ -126,7 +128,7 @@ export function onKill(
 export function ratingStep(sim: SimInternal): void {
   const r = run(sim.world);
   let dirty = false;
-  if (r.streakSteps > 0) {
+  if (r.streakSteps > 0 && sim.noKillSteps > 0) {
     r.streakSteps--;
     if (r.streakSteps === 0) r.streak = 0;
     dirty = true;

@@ -21,20 +21,26 @@ export function buildGate(c: StationCtx): HTMLElement[] {
       ),
     );
   });
-  const transit = h('div', { class: 'gate', 'data-testid': 'gate-hub-transit' });
-  transit.append(
-    ui.button(STR.gate.outpost2, () => intents.command({ type: 'travel_hub', hubId: 'hub_foundry' }), {
-      key: 'gate:hub:hub_foundry',
-      testid: 'gate-hub-hub_foundry',
-      disabled: !gate?.outpost2Open,
-    }),
-  );
-  if (gate?.outpost2Reason)
-    transit.append(h('p', { class: 'best-depth', text: STR.gate.outpost2Locked[gate.outpost2Reason] }));
-  return [
-    section(STR.gate.sector1Title, zones),
-    section(STR.gate.transitTitle, transit),
-    h('p', { class: 'best-depth', text: `${STR.gate.cleared}: ${s.telemetry.sectorsCleared}` }),
-    h('p', { class: 'best-depth', text: STR.gate.atlasHint(keyHints(s.settings).of('worldMap')) }),
-  ];
+  const stage = s.onboardingStage ?? 3;
+  const sections: HTMLElement[] = [section(STR.gate.sector1Title, zones)];
+  if (stage !== 1) {
+    const transit = h('div', { class: 'gate', 'data-testid': 'gate-hub-transit' });
+    transit.append(
+      ui.button(STR.gate.outpost2, () => intents.command({ type: 'travel_hub', hubId: 'hub_foundry' }), {
+        key: 'gate:hub:hub_foundry',
+        testid: 'gate-hub-hub_foundry',
+        disabled: !gate?.outpost2Open,
+      }),
+    );
+    if (gate?.outpost2Reason)
+      transit.append(h('p', { class: 'best-depth', text: STR.gate.outpost2Locked[gate.outpost2Reason] }));
+    sections.push(section(STR.gate.transitTitle, transit));
+  }
+  sections.push(h('p', { class: 'best-depth', text: `${STR.gate.cleared}: ${s.telemetry.sectorsCleared}` }));
+  if (stage !== 1) {
+    sections.push(
+      h('p', { class: 'best-depth', text: STR.gate.atlasHint(keyHints(s.settings).of('worldMap')) }),
+    );
+  }
+  return sections;
 }

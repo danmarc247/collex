@@ -1,5 +1,6 @@
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
+export type StoryMood = 'hush' | 'hold' | 'void';
 export type UiSoundName =
   'typing' | 'word' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth';
 
@@ -45,6 +46,8 @@ export interface AudioMix {
     readonly emitterOff: boolean;
     readonly waterStill: boolean;
   };
+  /** Story `#mood:` ambience ducking (`hush`, `hold`, `void`), or null/absent for normal. */
+  storyMood?: StoryMood | null;
 }
 
 /** The one audio system. Created once in the root module; survives scene changes. */
@@ -70,6 +73,7 @@ export interface AudioEngine {
   handle(events: readonly SimEvent[], listener: ListenerState): void;
   /** UI sounds outside the simulation. */
   dialogueVoice?(name: string | null, glyph?: string): void;
+  storySfx?(name: string): void;
   ui(name: UiSoundName): void;
   setPaused(paused: boolean): void;
   /** For tests and the debug overlay: names of ambience layers currently audible. */

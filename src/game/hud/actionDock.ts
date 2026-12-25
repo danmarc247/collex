@@ -1,14 +1,4 @@
-/**
- * Variant A — Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`).
- *
- * Fuses the compact vitals rail (Level, HP, Energy, heat and field supplies of Sector II), core combat actions
- * (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q` with
- * `[data-testid="hud-stims"]`), compact utility buttons (`I GEAR`, `K SKILLS`), and a 4px
- * split Compliance/Friction hairline into a single bottom-center console dock.
- *
- * Strictly read-only presentation: never mutates ECS or simulation state; all player clicks
- * travel through `HudIntents` or `ActionDockOptions` callbacks.
- */
+/** Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`): vitals, core actions, 4 skills, Stim, utility buttons & compliance/friction hairline. */
 import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
 import { SKILL_DEFS, type SkillId, type SkillSlotIndex } from '../../sim/systems';
 import { DODGE } from '../../sim/tuning';
@@ -312,6 +302,11 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
 
   const updateKeys = dockKeys(dodge, stim, bag, skillsBtn, skillBtns);
+  const hotbarEl = h(
+    'div',
+    { class: 'ad-hotbar', 'data-hud-region': 'hotbar' },
+    ...skillBtns.flatMap((b) => [b.el, b.tooltip]),
+  );
   const row = h(
     'div',
     { class: 'ad-row', 'aria-label': 'Unified action and skill bar' },
@@ -319,11 +314,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     rmb.el,
     dodge.el,
     sepLeft,
-    h(
-      'div',
-      { class: 'ad-hotbar', 'data-hud-region': 'hotbar' },
-      ...skillBtns.flatMap((b) => [b.el, b.tooltip]),
-    ),
+    hotbarEl,
     sepRight,
     stim.el,
     bag.el,
@@ -463,7 +454,12 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         }
       }
 
-      // Stim & utility buttons
+      // Stim & utility buttons (Stage 0 prologue hides skill hotbar, K SKILLS, and empty Q STIM)
+      const isPrologue = (s.onboardingStage ?? 3) === 0;
+      setHidden(hotbarEl, isPrologue);
+      setHidden(sepLeft, isPrologue);
+      setHidden(skillsBtn.el, isPrologue);
+      setHidden(stim.el, isPrologue && s.stims === 0);
       stims = s.stims;
       dimStim(stims <= 0);
       setText(stim.badgeEl, String(s.stims));

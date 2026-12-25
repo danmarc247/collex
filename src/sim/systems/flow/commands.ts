@@ -1,6 +1,6 @@
 import { activeSector } from '../../content/registry';
 import { awardOutpostStanding, isOutpostUnlocked, OUTPOST_TRADE_STANDING_GAIN } from '../../economy';
-import { removeItem } from '../../items';
+import { isItemOrSocketLocked, removeItem } from '../../items';
 import type { Command } from '../../world/actions';
 import { Health, Position } from '../../world/traits';
 import { deployFinale, deployZoneFromGate, mayTravelToHub } from '../campaignGate';
@@ -39,7 +39,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const pe = sim.player;
       if (!pe) return true;
       const existing = inv.items.find((it) => it.id === cmd.itemId);
-      if (existing?.locked === true) {
+      if (isItemOrSocketLocked(existing)) {
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'Item is locked — unlock before dropping.' });
         return true;
       }
