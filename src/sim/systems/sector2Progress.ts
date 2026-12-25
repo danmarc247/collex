@@ -24,31 +24,22 @@ import {
 } from './sectorProgress';
 import { createSectorProgressEngine } from './sectorProgress/engine';
 import { buildSectorOverviewCore } from './sectorProgress/overview';
-import { OutpostGateStateSchema } from './sectorProgress/schema';
 import type {
   GateSnapshot,
-  HubTravelCheckResultOf,
   LevelResolveOptions,
-  MarkZoneClearedOptions,
-  MarkZoneInProgressOptions,
-  MarkZoneResultOf,
   NextHubUnlockedEventOf,
   OutpostGateState,
   ProgressEventOf,
-  ZoneClearanceProgressInput,
-  ZoneClearedEventOf,
   ZoneOverviewEntryOf,
   ZoneOverviewSpec,
 } from './sectorProgress/types';
 import { resolveBossLevelFor, resolveZoneLevelFor } from './sectorProgress/zoneRules';
-import { OUTPOST_3_HUB_ID, OUTPOST_GATE_STATES } from './sectorProgress/zones.data';
+import { OUTPOST_3_HUB_ID } from './sectorProgress/zones.data';
 
 export const SECTOR2_ZONE_IDS = SECTOR_CATALOG[2].zoneTilesets;
 export type Sector2ZoneId = (typeof SECTOR2_ZONE_IDS)[number];
 
-export const OUTPOST3_GATE_STATES = OUTPOST_GATE_STATES;
 export type Outpost3GateState = OutpostGateState;
-export const Outpost3GateStateSchema = OutpostGateStateSchema;
 
 export const OUTPOST3_AWAITING_EXIT_LORE_PROMPT =
   'Complete Outpost II transit authorization & foundry telemetry seal before departing to Outpost III.';
@@ -120,15 +111,9 @@ export interface Sector2ProgressState {
   readonly floorCheckpoints: Partial<Record<Sector2ZoneId, number>>;
 }
 
-export type Sector2ZoneClearedEvent = ZoneClearedEventOf<Sector2ZoneId>;
 export type Outpost3UnlockedEvent = NextHubUnlockedEventOf<'hub_gallery', Sector2ZoneId>;
 export type Sector2ProgressEvent = ProgressEventOf<'hub_gallery', Sector2ZoneId>;
-export type MarkSector2ZoneResult = MarkZoneResultOf<Sector2ProgressState, 'hub_gallery', Sector2ZoneId>;
 export type Sector2ZoneOverviewEntry = ZoneOverviewEntryOf<Sector2ZoneId, 4 | 5 | 6>;
-export type Sector2HubTravelCheckResult = HubTravelCheckResultOf<Sector2ZoneId>;
-export type MarkSector2ZoneInProgressOptions = MarkZoneInProgressOptions;
-export type MarkSector2ZoneClearedOptions = MarkZoneClearedOptions;
-export type Sector2ClearanceProgressInput = ZoneClearanceProgressInput<Sector2ZoneId>;
 
 export interface Sector2Overview {
   readonly zones: readonly Sector2ZoneOverviewEntry[];

@@ -271,20 +271,3 @@
   flex: 1;
   color: var(--ui-ink, var(--ink));
 }
-.opt-bind-alt {
-  font-size: max(var(--font-min), 0.86em);
-}
-.opt-bind-btn {
-  min-width: calc(110 * var(--ui-px));
-  padding: var(--sp-xs) var(--sp-md);
-  text-align: center;
-}
-.opt-bind-btn[data-capturing="true"] {
-  border-color: var(--ui-accent-warn, var(--amber));
-  color: var(--ui-accent-warn, var(--amber));
-}
-.opt-controls-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--sp-sm);
-}

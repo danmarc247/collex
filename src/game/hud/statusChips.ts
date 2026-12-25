@@ -78,15 +78,12 @@ interface PassiveChipRef {
 }
 
 function readAilmentThreshold(entry: AilmentSnapshotEntry | AilmentState[AilmentId], id: AilmentId): number {
-  if (
-    'threshold' in entry &&
+  return 'threshold' in entry &&
     typeof entry.threshold === 'number' &&
     Number.isFinite(entry.threshold) &&
     entry.threshold > 0
-  ) {
-    return entry.threshold;
-  }
-  return AILMENT_DEFS[id].threshold;
+    ? entry.threshold
+    : AILMENT_DEFS[id].threshold;
 }
 
 /* Layout lives in hud.css: an inline `display` would beat the `[hidden]` rule and draw every chip. */
@@ -325,6 +322,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
   const surgeChip = makeSector2Chip('sector2-chip-surge', 'SURGE');
   const viscosityChip = makeSector2Chip('sector2-chip-viscosity', 'TRACTION');
   const landmarkChip = makeSector2Chip('sector2-chip-landmark', 'BAFFLE');
+  const sector2Chips = [surgeChip, viscosityChip, landmarkChip] as const;
+  const announcedNames: string[] = [];
 
   const announcer = createStatusAnnouncer();
 
@@ -680,11 +679,13 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const anyPressure = updateAilments(ailments, armorLossSteps);
       updatePassives(passives, anyPressure);
       updateSector2(sector2);
-      const hazards = [surgeChip, viscosityChip, landmarkChip].filter((c) => !c.root.hidden);
-      announcer.show([
-        ...AILMENT_CHIP_ORDER.filter((id) => ailments?.[id]?.active).map((id) => AILMENT_CHIP_LABELS[id]),
-        ...(sector2Row.hidden ? [] : hazards.map((c) => c.code.textContent ?? '')),
-      ]);
+      announcedNames.length = 0;
+      for (const id of AILMENT_CHIP_ORDER)
+        if (ailments?.[id]?.active) announcedNames.push(AILMENT_CHIP_LABELS[id]);
+      if (!sector2Row.hidden) {
+        for (const c of sector2Chips) if (!c.root.hidden) announcedNames.push(c.code.textContent ?? '');
+      }
+      announcer.show(announcedNames);
     },
     setVisible(on: boolean) {
       if (disposed) return;
@@ -699,11 +700,9 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       visible = false;
       setHidden(el, true);
       setAttr(el, 'data-visible', 'false');
-      if (typeof el.remove === 'function') {
-        el.remove();
-      } else if (el.parentElement && typeof el.parentElement.removeChild === 'function') {
+      if (typeof el.remove === 'function') el.remove();
+      else if (el.parentElement && typeof el.parentElement.removeChild === 'function')
         el.parentElement.removeChild(el);
-      }
     },
   };
 }

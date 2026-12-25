@@ -55,6 +55,8 @@ export function projectileStep(sim: SimInternal): void {
   const shot = getStore(world, Projectile);
   const position = getStore(world, Position);
   const velocity = getStore(world, Velocity);
+  const playerRow = pe ? entityIndex(pe as number) : -1;
+  const playerR = pe ? (pe.get(Body)?.radius ?? 0) : 0;
   const hazards = getWorldFloorHazardsState(sim);
   const pos = { x: 0, z: 0 };
   const vel = { x: 0, z: 0 };
@@ -101,9 +103,9 @@ export function projectileStep(sim: SimInternal): void {
       }
       splatBlob(sim, pos.x, pos.z, ENEMY.canisterPool, Paint.OCHRE);
       if (pe) {
-        const pp = must(pe.get(Position));
-        const r = must(pe.get(Body)).radius;
-        const inPool = Math.hypot(pp.x - pos.x, pp.z - pos.z) <= ENEMY.canisterPool + r;
+        const px = position.x[playerRow] as number;
+        const pz = position.z[playerRow] as number;
+        const inPool = Math.hypot(px - pos.x, pz - pos.z) <= ENEMY.canisterPool + playerR;
         if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
           stale = true;
           hurtPlayer(sim, damage, pos.x, pos.z, 0.4, null, {
@@ -123,6 +125,8 @@ export function projectileStep(sim: SimInternal): void {
     vel.z = velocity.z[row] as number;
     const travel = Math.hypot(vel.x, vel.z) * STEP_S;
     const n = Math.max(1, Math.ceil(travel / 0.25));
+    const playerX = !fromPlayer && playerRow >= 0 ? (position.x[playerRow] as number) : 0;
+    const playerZ = !fromPlayer && playerRow >= 0 ? (position.z[playerRow] as number) : 0;
     let dead = false;
     for (let s = 0; s < n && !dead; s++) {
       pos.x += (vel.x * STEP_S) / n;
@@ -252,9 +256,7 @@ export function projectileStep(sim: SimInternal): void {
           dead = true;
           break;
         }
-        const pp = must(pe.get(Position));
-        const r = must(pe.get(Body)).radius;
-        if ((pp.x - pos.x) ** 2 + (pp.z - pos.z) ** 2 <= (r + radius) ** 2) {
+        if ((playerX - pos.x) ** 2 + (playerZ - pos.z) ** 2 <= (playerR + radius) ** 2) {
           // Iframes let a zap pass through.
           let src: Entity | null = null;
           if (ex && sim.p.effects.has('missed_mark')) {

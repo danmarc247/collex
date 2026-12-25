@@ -1,5 +1,3 @@
-import { prepareReview } from './reviewStart';
-
 /** The simulation a page load starts with: from the save, or new, at the place the address asks for. */
 
 import { parseSave } from '../../sim/save';
@@ -30,7 +28,10 @@ function openFoundryVariant(sim: Sim, zone: string | null | undefined): void {
   applyFoundryVariant(sim, variant);
 }
 
-export function createStartState(opts: GameOptions): StartState {
+export function createStartState(
+  opts: GameOptions,
+  prepareReview?: (sim: Sim, review: NonNullable<GameOptions['review']>) => void,
+): StartState {
   const { testMode, review } = opts;
   const useSaves = !review && (opts.useSaves ?? !testMode);
   const save = useSaves ? parseSave(opts.rawSave) : null;
@@ -58,7 +59,7 @@ export function createStartState(opts: GameOptions): StartState {
       session.recordProgress({ unitLevel: level, sectorClearedCount: sectorsCleared });
     }
   }
-  if (review) prepareReview(sim, review);
+  if (review) prepareReview?.(sim, review);
   else openFoundryVariant(sim, opts.zone);
   // Dev and test builds can jump straight into a Zone of Sectors III to V, through the normal deployment.
   if (!review && (testMode || import.meta.env.DEV)) jumpToZone(sim, opts.zone);

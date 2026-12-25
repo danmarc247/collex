@@ -131,6 +131,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   playerGlowRig.light.visible = false;
   const labels = new Labels();
   const labelSize = new THREE.Vector2();
+  let labelsDirty = false;
+  let lastLabelTime = 0;
+  let lastLabelFocusX = 0;
+  let lastLabelFocusZ = 0;
   const pool = new RigPool();
   const weapons = new WeaponLibrary(propMaterial);
   const ornaments = createOrnamentLibrary();
@@ -266,6 +270,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     roster.castKeys = [];
     fx.clear();
     labels.clear();
+    labelsDirty = false;
   }
 
   const lookup: ActorLookup = {
@@ -311,6 +316,22 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     return it?.name ?? UNNAMED_ITEM;
   }
 
+  function flushLabels(): void {
+    if (!labelsDirty) return;
+    labelsDirty = false;
+    const { x: wpx, y: hpx } = ctx.renderer.getSize(labelSize);
+    labels.update(
+      lastLabelTime,
+      ctx.camera,
+      wpx,
+      hpx,
+      fx.drops.items,
+      lastLabelFocusX,
+      lastLabelFocusZ,
+      itemName,
+    );
+  }
+
   return {
     group,
     ready,
@@ -342,6 +363,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       } else if (levelChanged) {
         fx.clear();
         labels.clear();
+        labelsDirty = false;
       }
       if (loaded) {
         onEvents(events, frame);
@@ -382,12 +404,20 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       }
       outlines.finish(s, sorted);
       proving.sync(s);
-      labels.onEvents(events, frame.time, lookup.player);
-      const { x: wpx, y: hpx } = ctx.renderer.getSize(labelSize);
-      labels.update(frame.time, ctx.camera, wpx, hpx, fx.drops.items, frame.focus.x, frame.focus.z, itemName);
+      if (events.length > 0) labels.onEvents(events, frame.time, lookup.player);
+      lastLabelTime = frame.time;
+      lastLabelFocusX = frame.focus.x;
+      lastLabelFocusZ = frame.focus.z;
+      labelsDirty = true;
     },
-    floats: () => labels.floats(),
-    loot: () => labels.loot(),
+    floats: () => {
+      flushLabels();
+      return labels.floats();
+    },
+    loot: () => {
+      flushLabels();
+      return labels.loot();
+    },
     debug(): ActorsDebug {
       let enemies = 0;
       let corpses = 0;

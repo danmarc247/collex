@@ -1,4 +1,6 @@
 /** What the floor hazards do to the player, the enemies and the props of the running level. */
+import { type Entity, getStore } from 'koota';
+import { entityIndex } from '../core';
 import type { Sim } from '../world/sim';
 import { Body, Enemy, Health, Player, Position } from '../world/traits';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
@@ -46,17 +48,31 @@ function findHazardSourceOrigin(
 function blast(sim: SimInternal, at: { x: number; z: number; radius: number; damage: number }): void {
   const { x, z, radius, damage } = at;
   emit(sim, { type: 'explosion', x, z, radius, contained: true });
-  for (const e of [...sim.world.query(Enemy, Position)]) {
-    const p = must(e.get(Position));
-    const d = Math.hypot(p.x - x, p.z - z);
-    if (d > radius) continue;
-    const len = d || 1;
-    damageEnemy(sim, e, damage, {
-      dirX: (p.x - x) / len,
-      dirZ: (p.z - z) / len,
-      knockback: 1.5,
-      stagger: 60,
-    });
+  const list = sim.world.query(Enemy, Position);
+  if (list.length > 0) {
+    const posStore = getStore(sim.world, Position);
+    const hits: Array<{ entity: Entity; dx: number; dz: number; d: number }> = [];
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i] as Entity;
+      const row = entityIndex(e as number);
+      const dx = (posStore.x[row] as number) - x;
+      if (Math.abs(dx) > radius) continue;
+      const dz = (posStore.z[row] as number) - z;
+      if (Math.abs(dz) > radius) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > radius) continue;
+      hits.push({ entity: e, dx, dz, d });
+    }
+    for (let i = 0; i < hits.length; i++) {
+      const hit = hits[i] as { entity: Entity; dx: number; dz: number; d: number };
+      const len = hit.d || 1;
+      damageEnemy(sim, hit.entity, damage, {
+        dirX: hit.dx / len,
+        dirZ: hit.dz / len,
+        knockback: 1.5,
+        stagger: 60,
+      });
+    }
   }
   for (const e of propsInArc(sim, x, z, 0, Math.PI * 2, radius)) damageProp(sim, e, damage);
 }
@@ -75,7 +91,7 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
 
   const state = ensureWorldFloorHazardsState(s, r.scene, tilesetId);
   // Canisters and pipes that were struck since the last hazard step.
-  const struck = state.events.splice(0);
+  const struck = state.events.length > 0 ? state.events.splice(0) : null;
   const pe = s.player;
   let playerUnit: TrapUnit | undefined;
 
@@ -108,8 +124,18 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
     }
   }
 
-  const events = [...struck, ...stepTrapsAndDestructibles(state)];
-  state.events.length = 0;
+  const stepEvents = stepTrapsAndDestructibles(state);
+  if (struck === null && stepEvents.length === 0) return;
+  let events: typeof stepEvents;
+  if (struck === null) {
+    events = stepEvents.splice(0);
+  } else if (stepEvents.length === 0) {
+    events = struck;
+  } else {
+    struck.push(...stepEvents);
+    state.events.length = 0;
+    events = struck;
+  }
   for (const ev of events) {
     if (ev.type === 'slagDetonated') blast(s, ev);
     else if (ev.type === 'coolantRuptured') emit(s, { type: 'foam', x: ev.x, z: ev.z });

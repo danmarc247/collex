@@ -31,7 +31,13 @@ export interface PropsPart {
    * Keeps only the props the camera can see or that stand within `shadowRadius` metres of the
    * focus. Cheap enough for every frame; the instance buffers upload only when the set changes.
    */
-  cull(camera: THREE.Camera, focusX: number, focusZ: number, shadowRadius: number): void;
+  cull(
+    camera: THREE.Camera,
+    focusX: number,
+    focusZ: number,
+    shadowRadius: number,
+    sharedFrustum?: THREE.Frustum,
+  ): void;
   dispose(): void;
 }
 
@@ -228,10 +234,14 @@ export function createProps(
       const index = Number.parseInt(tag.slice(hashAt + 1), 10);
       return Number.isFinite(index) ? hide(index) : false;
     },
-    cull(camera, focusX, focusZ, shadowRadius) {
-      camera.updateMatrixWorld();
-      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
+    cull(camera, focusX, focusZ, shadowRadius, sharedFrustum) {
+      let activeFrustum = sharedFrustum;
+      if (!activeFrustum) {
+        camera.updateMatrixWorld();
+        viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
+        activeFrustum = frustum;
+      }
       const focusShadowRadius = Math.min(shadowRadius, MAX_FOCUS_SHADOW_RADIUS);
       let total = 0;
       for (const b of batches) {
@@ -248,7 +258,7 @@ export function createProps(
           const dz = z - focusZ;
           if (dx * dx + dz * dz > reachSq) {
             sphere.center.set(x, b.centerY, z);
-            if (!frustum.intersectsSphere(sphere)) continue;
+            if (!activeFrustum.intersectsSphere(sphere)) continue;
           }
           next.push(slot);
         }

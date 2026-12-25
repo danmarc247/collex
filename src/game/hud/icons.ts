@@ -4,11 +4,6 @@ import { svg } from './dom';
 
 export type CurrencyKey = 'scrip' | 'tape' | 'redactions';
 
-/** Convert 0xRRGGBB to a CSS colour. */
-export function cssColor(n: number): string {
-  return `#${(n & 0xffffff).toString(16).padStart(6, '0')}`;
-}
-
 export function currencyIcon(kind: CurrencyKey): SVGElement {
   const root = svg('svg', {
     viewBox: '0 0 16 16',

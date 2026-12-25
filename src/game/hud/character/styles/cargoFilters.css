@@ -1,14 +1,4 @@
 /* Swiss-brutalist cargo bay filter pills + sort cycle */
-.hud .inv-bag-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-sm);
-  margin-bottom: var(--sp-sm);
-  padding-bottom: var(--sp-sm);
-  border-bottom: 1px solid var(--cs-line);
-}
 .hud .inv-bag-filters {
   display: flex;
   flex-wrap: wrap;

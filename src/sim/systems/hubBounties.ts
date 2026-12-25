@@ -13,7 +13,7 @@
  * The parts are in `hubBounties/`; this file keeps the import path and the exports.
  */
 
-export { SECTOR1_ZONE_BOSS_NAMES, SHIFT_BOUNTY_COUNT } from './hubBounties/bounties.data';
+export { SHIFT_BOUNTY_COUNT } from './hubBounties/bounties.data';
 export { getWingDeploymentOptions, type Sector1DeploymentOption } from './hubBounties/deployment';
 export {
   buildSector1ThreatDossier,

@@ -6,6 +6,7 @@
 import { PROPS } from '../tuning';
 import type { Sim } from '../world/sim';
 import { getWorldFloorHazardsState } from './floorHazardState';
+import type { SurfaceTraction } from './heroLocomotion';
 import { damageCoolantConduit, damageSlagCanister, type TrapSimState } from './trapsAndDestructibles';
 
 /** True if a thing at (dx, dz) from the striker is within `range` and the arc (full width) around `angle`. */
@@ -80,4 +81,23 @@ export function slowedByCoolant<T extends { readonly speedMult: number }>(
 ): T {
   const slow = coolantSlow(pools, x, z);
   return slow === 1 ? traction : { ...traction, speedMult: traction.speedMult * slow };
+}
+
+/**
+ * Zero-allocation variant of `slowedByCoolant`: returns `traction` unchanged when not in a
+ * coolant pool, or writes the slowed traction into `out` and returns `out`.
+ */
+export function slowedByCoolantInto(
+  pools: CoolantPools,
+  x: number,
+  z: number,
+  traction: SurfaceTraction,
+  out: { speedMult: number; accelMult: number; decelMult: number },
+): SurfaceTraction {
+  const slow = coolantSlow(pools, x, z);
+  if (slow === 1) return traction;
+  out.speedMult = traction.speedMult * slow;
+  out.accelMult = traction.accelMult;
+  out.decelMult = traction.decelMult;
+  return out;
 }

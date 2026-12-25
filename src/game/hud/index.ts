@@ -11,6 +11,7 @@ import './menus/stack.css';
 import './skillLoadoutPanel.css';
 import './fonts.css';
 import { cancelPanelMotion } from '../../engine/motion';
+import { listUiSkins } from '../contracts/skinRegistry';
 import type { Hud, OutpostPanelCallbacks } from './contracts';
 import { createControlsHelp } from './controlsHelp';
 import { createDebugAtlas } from './debugAtlas';
@@ -43,9 +44,7 @@ import { createWorldMap } from './worldMap';
 
 export type { ScreenBox } from './screenBox';
 
-function isStationPanelKind(kind: HudState['openStation']): boolean {
-  return kind !== null && kind !== 'exit';
-}
+const isStationPanelKind = (kind: HudState['openStation']): boolean => kind !== null && kind !== 'exit';
 
 export type { Hud, OutpostPanelCallbacks } from './contracts';
 export { initialHudState };
@@ -93,18 +92,12 @@ export function createHud(
     openAtlas,
     onToggleSkillLoadout: () => togglePlayPanel('skillLoadout'),
   });
-  const {
-    decayFx,
-    playing,
-    overlayZone,
-    slotRegistry,
-    minimap,
-    conversation,
-
-    collapseOverlay,
-    fps,
-  } = playLayer;
+  const { decayFx, playing, overlayZone, slotRegistry, minimap, conversation, collapseOverlay, fps } =
+    playLayer;
   let flow = store.getState().flow;
+  let prevSettings: HudState['settings'] | null = null;
+  let prevBarks: HudState['barks'] | null = null;
+  let prevSkin: ReturnType<typeof listUiSkins> | null = null;
   let prevStoreStation: HudState['openStation'] = null;
   let prevWantsStation = false;
   let suppressStationIntent = false;
@@ -216,9 +209,8 @@ export function createHud(
     syncOverlayAttributes(next);
 
     if (prev === 'inventory') inventory.setOpen(false);
-    else if (prev === 'skillLoadout') {
-      skillLoadoutPanel.update(store.getState(), false);
-    } else if (prev === 'settings') settings.setOpen(false);
+    else if (prev === 'skillLoadout') skillLoadoutPanel.update(store.getState(), false);
+    else if (prev === 'settings') settings.setOpen(false);
     else if (prev === 'station') stationPanel.dialog.setOpen(false);
     else if (prev === 'localMap') minimap.setExpanded(false);
     else if (prev === 'worldMap') worldMap.setOpen(false);
@@ -233,18 +225,17 @@ export function createHud(
     else if (next === 'inventory') {
       inventory.setOpen(true);
       inventory.update(s);
-    } else if (next === 'skillLoadout') {
-      skillLoadoutPanel.update(s, true);
-    } else if (next === 'settings') {
+    } else if (next === 'skillLoadout') skillLoadoutPanel.update(s, true);
+    else if (next === 'settings') {
       settings.setOpen(true);
       settings.update(s);
-    } else if (next === 'station') {
-      stationPanel.update(s);
-    } else if (next === 'localMap') {
-      minimap.setExpanded(true);
-    } else if (next === 'worldMap') {
+    } else if (next === 'station') stationPanel.update(s);
+    else if (next === 'localMap') minimap.setExpanded(true);
+    else if (next === 'worldMap') {
+      worldMap.update(s);
       worldMap.setOpen(true);
     } else if (next === 'debug') {
+      debugAtlas.update(s);
       debugAtlas.setOpen(true);
     }
 
@@ -387,17 +378,27 @@ export function createHud(
     setHidden(fps, !(s.fps > 0));
     if (s.fps > 0) setText(fps, `${Math.round(s.fps)} fps`);
 
-    pause.update(s, s.flow === 'paused');
+    const paused = s.flow === 'paused';
+    if (paused || pause.isOpen() || s.barks !== prevBarks) {
+      prevBarks = s.barks;
+      pause.update(s, paused);
+    }
     controlsHelp.update(s.settings.bindings);
-    dead.update(s);
-    inventory.update(s);
+    if (s.flow === 'dead') dead.update(s);
+    if (overlay.isOpen('inventory')) inventory.update(s);
     skillLoadoutPanel.update(s, overlay.isOpen('skillLoadout'));
     if (overlay.isOpen('station')) stationPanel.update(s);
     else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);
-    settings.update(s);
-    settings.setOpen(overlay.isOpen('settings'));
-    worldMap.update(s);
-    debugAtlas.update(s);
+    const settingsOpen = overlay.isOpen('settings');
+    const curSkin = listUiSkins();
+    if (settingsOpen || s.settings !== prevSettings || curSkin !== prevSkin) {
+      prevSettings = s.settings;
+      prevSkin = curSkin;
+      settings.update(s);
+    }
+    if (settingsOpen !== settings.isOpen()) settings.setOpen(settingsOpen);
+    if (overlay.isOpen('worldMap')) worldMap.update(s);
+    if (overlay.isOpen('debug') || debugAtlas.isOpen()) debugAtlas.update(s);
     collapseOverlay.update(s);
     setAttr(el, 'data-collapse', (s.collapsePhase ?? 'idle') === 'idle' ? 'off' : 'on');
   }
@@ -439,7 +440,6 @@ export function createHud(
     },
     ...input,
     worldMapOpen: () => overlay.isOpen('worldMap'),
-
     registerWidget(widget) {
       const off = slotRegistry.register(widget);
       try {

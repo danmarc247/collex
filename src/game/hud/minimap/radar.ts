@@ -29,17 +29,6 @@ import { drawRoute, type RoutePoints } from './routeLine';
 import { type FogLayer, shownUnderFog } from './staticLayer';
 import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
 
-export const RADAR = {
-  /** Never-seen fog is pure black. */
-  disc: DEFAULT_MAP_TOKENS.discBg,
-  ring: DEFAULT_MAP_TOKENS.frameBorder,
-  tick: DEFAULT_MAP_TOKENS.tick,
-  tickMid: DEFAULT_MAP_TOKENS.tickMid,
-  north: DEFAULT_MAP_TOKENS.north,
-  trail: '255,255,255',
-  ping: '255,36,66',
-} as const;
-
 export interface RadarInput {
   s: HudState;
   feed: MinimapFeed;
@@ -155,7 +144,7 @@ export function createRadarPainter() {
       for (let i = n - 1; i >= 0; i--) {
         toRadar((trail.xs[i] as number) - s.me.x, (trail.zs[i] as number) - s.me.z, a, sc, p);
         const alpha = 0.7 * ((i + 1) / n);
-        ctx.strokeStyle = `rgba(${RADAR.trail},${alpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(half + p.x, half + p.y);
@@ -308,10 +297,10 @@ export function createRadarPainter() {
     for (const g of packPings(feed.packs, s.me, range)) {
       const th = rimAngle(g.dx, g.dz, a);
       const alpha = g.alpha * (0.75 + 0.25 * inp.pulse);
-      rimChevron(ctx, half, r - 4, th, `rgba(${RADAR.ping},${alpha.toFixed(3)})`, true, 3.4);
+      rimChevron(ctx, half, r - 4, th, `rgba(255,36,66,${alpha.toFixed(3)})`, true, 3.4);
     }
 
-    for (const th of farStragglers) rimChevron(ctx, half, r - 4, th, `rgb(${RADAR.ping})`, true, 4.2);
+    for (const th of farStragglers) rimChevron(ctx, half, r - 4, th, 'rgb(255,36,66)', true, 4.2);
 
     // Unified active waypoint rim chevron (custom pin > rimPointer provider > exit).
     const active =

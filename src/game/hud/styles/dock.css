@@ -4,10 +4,7 @@
 .hud .currencies,
 .hud .vitals,
 .hud .stims,
-.hud .stim-box,
-.hud .hotbar,
-.hud .streak,
-.hud .streak-box {
+.hud .streak {
   background-color: var(--ui-surface-base);
   background-image: radial-gradient(color-mix(in srgb, var(--ui-ink) 5%, transparent) 1px, transparent 1px);
   background-size: 8px 8px;

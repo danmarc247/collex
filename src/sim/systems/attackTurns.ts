@@ -1,15 +1,33 @@
 /** Whose turn it is to attack: the pass before the enemy loop that feeds `MarkedAttacks`. */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import { DODGE, type EnemyStats } from '../tuning';
 import { lineOfSight } from '../world/nav';
-import { Position, Projectile } from '../world/traits';
+import { Projectile } from '../world/traits';
 import { bossCanReach, bossMarkNear } from './bossAttackRange';
 import { getActiveLiveBossTelegraphs, getLiveBossState } from './bossChoreography';
 import { getEnemyLiveState } from './combat';
-import { enemyColumns, readEnemy, rowOf } from './enemies/columns';
+import { enemyColumns, readEnemyInto, rowOf } from './enemies/columns';
+import type { EnemyRec } from './enemies/shared';
 import { enemyStatsOf } from './enemies/species';
-import { type EnemyExtra, must, type SimInternal } from './internal';
+import type { EnemyExtra, SimInternal } from './internal';
 import { MARKED_ATTACK_RANGE, type MarkedAttacks, markedAttacksFor } from './markedAttacks';
+
+const scratchE: EnemyRec = {
+  kind: 'standin',
+  state: 'idle',
+  stateSteps: 0,
+  pack: 0,
+  elite: false,
+  level: 1,
+  awake: false,
+  fragile: false,
+  stagger: 0,
+  attackCooldown: 0,
+  speed: 0,
+  attack: 0,
+};
+const scratchPos = { x: 0, z: 0 };
+const scratchWish = { x: 0, z: 0 };
 
 export interface Target {
   x: number;
@@ -44,10 +62,14 @@ export const attackReach = (S: EnemyStats, target: Target, radius: number) =>
 
 /** The marker of a thrown canister stays until it lands, after the throw itself is over. */
 function countCanisters(marked: MarkedAttacks, sim: SimInternal, player: Target): void {
-  for (const p of sim.world.query(Projectile)) {
-    const { kind, fromPlayer } = must(p.get(Projectile));
+  const projs = sim.world.query(Projectile);
+  if (projs.length === 0) return;
+  const proj = getStore(sim.world, Projectile);
+  for (const p of projs) {
+    const row = rowOf(p);
+    if (proj.fromPlayer[row] || proj.kind[row] !== 'canister') continue;
     const to = sim.projExtra.get(p);
-    if (fromPlayer || kind !== 'canister' || !to) continue;
+    if (!to) continue;
     if (Math.hypot(player.x - to.tx, player.z - to.tz) <= MARKED_ATTACK_RANGE) marked.addRunning();
   }
 }
@@ -83,16 +105,20 @@ export function prepareMarkedAttacks(
   for (let i = 0; i < n; i++) {
     const e = list[i] as Entity;
     const row = rowOf(e);
-    if (!enemy.awake[row] || enemy.state[row] === 'dead') continue;
-    const E = readEnemy(columns, row);
+    if (!enemy.awake[row]) continue;
+    const state = enemy.state[row];
+    if (state === 'dead') continue;
+    const kind = enemy.kind[row] as EnemyRec['kind'];
     const ex = sim.enemyExtra.get(e);
     const abilities = countAbilities(marked, ex, tick);
-    const running = E.state === 'windup' || E.state === 'strike';
+    const running = state === 'windup' || state === 'strike';
     // A boss can start without warning after the escorts take their turns. Keep its place
     // between attacks without restarting the gap or counting a live telegraph twice.
-    if (E.kind === 'understudy' && !running && !abilities && !bossMarks.some((m) => m.entity === e)) {
-      const pos = must(e.get(Position));
-      const distance = Math.hypot(player.x - pos.x, player.z - pos.z);
+    if (kind === 'understudy' && !running && !abilities && !bossMarks.some((m) => m.entity === e)) {
+      const distance = Math.hypot(
+        player.x - (position.x[row] as number),
+        player.z - (position.z[row] as number),
+      );
       if (
         distance <= MARKED_ATTACK_RANGE ||
         bossCanReach(getLiveBossState(sim.world, e), distance - player.r)
@@ -100,26 +126,28 @@ export function prepareMarkedAttacks(
         marked.addRunning();
     }
     // bosses and their adds start without asking
-    const waits = E.kind !== 'understudy' && !ex?.bossAdd;
+    const waits = kind !== 'understudy' && !ex?.bossAdd;
     // one marked attack per enemy at a time
     if (waits && !running && abilities === 0 && ex?.abilityAsk?.tick === tick - 1)
-      marked.offer(e as number, E.elite, ex.abilityAsk.held);
-    if (!running && (E.state !== 'chase' || E.attackCooldown > 1)) continue;
-    const pos = { x: position.x[row] as number, z: position.z[row] as number };
+      marked.offer(e as number, enemy.elite[row] as boolean, ex.abilityAsk.held);
+    if (!running && (state !== 'chase' || (enemy.attackCooldown[row] as number) > 1)) continue;
+    if (!running && (!waits || abilities > 0)) continue;
+    scratchPos.x = position.x[row] as number;
+    scratchPos.z = position.z[row] as number;
+    readEnemyInto(columns, row, scratchE);
     const live = getEnemyLiveState(sim.world, e);
-    const S = enemyStatsOf(sim, e, E, live);
+    const S = enemyStatsOf(sim, e, scratchE, live);
     if (running) {
       const near = Math.max(MARKED_ATTACK_RANGE, S.reach, S.keepMax > 0 ? S.engage : 0);
-      if (Math.hypot(player.x - pos.x, player.z - pos.z) <= near) marked.addRunning();
+      if (Math.hypot(player.x - scratchPos.x, player.z - scratchPos.z) <= near) marked.addRunning();
       continue;
     }
-    if (!waits || abilities > 0) continue;
-    const target = targetFrom(pos, player, decoys);
+    const target = targetFrom(scratchPos, player, decoys);
     if (!target) continue;
-    const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
+    const dist = Math.hypot(target.x - scratchPos.x, target.z - scratchPos.z);
     if (dist > attackReach(S, target, body.radius[row] as number)) continue;
-    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, pos.x, pos.z, target.x, target.z))
-      marked.offer(e as number, E.elite, ex?.held ?? 0);
+    if (dist < 1.5 || lineOfSight(sim.nav, sim.level, scratchPos.x, scratchPos.z, target.x, target.z))
+      marked.offer(e as number, scratchE.elite, ex?.held ?? 0);
   }
   return marked;
 }
@@ -140,13 +168,17 @@ export function waitWish(
   if (dist <= 1e-6) return null;
   const range = ex.abilityAsk?.tick === tick - 1 ? ex.abilityAsk.range : undefined;
   if (range === undefined) return idle ? circleWish(pack, dx, dz, dist) : null;
-  const wish = circleWish(pack, dx, dz, dist);
+  circleWish(pack, dx, dz, dist);
   const pull = Math.max(-1, Math.min(1, dist - range)) / dist;
-  return { x: wish.x + dx * pull, z: wish.z + dz * pull };
+  scratchWish.x += dx * pull;
+  scratchWish.z += dz * pull;
+  return scratchWish;
 }
 
 /** Direction in which an enemy circles its target while it waits, so that it does not stand still. */
 function circleWish(pack: number, dx: number, dz: number, dist: number): { x: number; z: number } {
   const turn = pack & 1 ? HELD_STRAFE : -HELD_STRAFE;
-  return { x: (-dz / dist) * turn, z: (dx / dist) * turn };
+  scratchWish.x = (-dz / dist) * turn;
+  scratchWish.z = (dx / dist) * turn;
+  return scratchWish;
 }

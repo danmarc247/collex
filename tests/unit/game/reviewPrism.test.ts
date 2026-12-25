@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { reviews } from '../../../src/game/contracts/reviews';
+import { prepareReview } from '../../../src/game/game/reviewStart';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
@@ -15,7 +16,10 @@ import { Player, Position } from '../../../src/sim/world/traits';
 
 test('the prism jump starts a few steps from a ruby beam, clear of enemies, and the beam burns', () => {
   const review = reviews.find((r) => r.id === 'prism-burn');
-  const { sim } = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions);
+  const { sim } = createStartState(
+    { review, settings: DEFAULT_SETTINGS } as unknown as GameOptions,
+    prepareReview,
+  );
   try {
     const hero = () => sim.world.queryFirst(Player, Position)?.get(Position) ?? { x: 0, z: 0 };
     const at = hero();

@@ -156,12 +156,15 @@ function resolveEnemyLevel(b: EnemyBarView, playerLevel: number): number {
   return playerLevel;
 }
 
+const energyStateScratch = { hasEnergy: false, energyPct: 0 };
+
 function resolveEnergyState(b: EnemyBarView): { hasEnergy: boolean; energyPct: number } {
   const rawEnergy = b.energyPct ?? b.shieldPct ?? b.resourcePct;
   const hasNumeric = typeof rawEnergy === 'number' && Number.isFinite(rawEnergy);
   const hasEnergy = b.hasEnergy === true || b.caster === true || hasNumeric;
-  const energyPct = hasEnergy ? clampPct(hasNumeric ? rawEnergy : 100) : 0;
-  return { hasEnergy, energyPct };
+  energyStateScratch.hasEnergy = hasEnergy;
+  energyStateScratch.energyPct = hasEnergy ? clampPct(hasNumeric ? rawEnergy : 100) : 0;
+  return energyStateScratch;
 }
 
 function computeNameplatePriority(b: EnemyBarView): number {
@@ -268,13 +271,17 @@ export function createLoot(
   const el = h('div', { class: 'loot-labels' });
   const buttons = createLootButtons(onPickup);
   const pool = new Pool<LootLabel>(el, buttons.create, buttons.paint);
+  let prevSettings: HudState['settings'] | undefined;
   return {
     el,
     update(s) {
       const finale = !!s.map.finale;
       setHidden(el, finale && !!s.conversation);
       toggleClass(el, 'finale-rewards', finale && s.loot.length > 0);
-      buttons.setKeys(keyHints(s.settings));
+      if (s.settings !== prevSettings) {
+        prevSettings = s.settings;
+        buttons.setKeys(keyHints(s.settings));
+      }
       pool.sync(s.loot);
     },
   };

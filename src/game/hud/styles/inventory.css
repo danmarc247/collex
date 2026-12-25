@@ -112,27 +112,6 @@
   color: var(--muted);
   margin: var(--sp-sm) 0;
 }
-.tt-compare {
-  border-top: 1px solid var(--ui-border-subtle);
-  padding-top: var(--sp-sm);
-  margin-top: var(--sp-sm);
-}
-.tt-compare-head {
-  font-size: max(var(--font-min), 0.86em);
-  color: var(--muted);
-  letter-spacing: 0.1em;
-}
-.tt-delta {
-  display: flex;
-  gap: var(--sp-sm);
-  font-size: max(var(--font-min, 12px), 0.94em);
-}
-.tt-delta.up .tt-delta-val {
-  color: var(--cyan);
-}
-.tt-delta.down .tt-delta-val {
-  color: var(--crimson);
-}
 .item-actions {
   display: flex;
   flex-wrap: wrap;

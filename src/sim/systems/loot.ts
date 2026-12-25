@@ -1,5 +1,6 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import type { Sector2EntityMetadataContract } from '../content/contracts';
+import { entityIndex } from '../core';
 import {
   ACT2_TIER4_RELIC_CATALOG,
   type Act2RewardProfileId,
@@ -76,36 +77,82 @@ export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readon
  * and stims within magnet range. Gear/equipment (`item`) drops remain strictly manual pickup.
  */
 export function pickupStep(sim: SimInternal, collectScrip = true): void {
+  const drops = sim.world.query(Drop, Position);
+  if (drops.length === 0) return;
+
   const pe = sim.player;
-  const pp = pe ? pe.get(Position) : undefined;
-  const alive = pe ? must(pe.get(Health)).hp > 0 && must(pe.get(Player)).state !== 'dead' : false;
+  const posStore = getStore(sim.world, Position);
+  const dropStore = getStore(sim.world, Drop);
+
+  let canPickup = false;
+  let px = 0;
+  let pz = 0;
+  if (pe) {
+    const pRow = entityIndex(pe as number);
+    const hasPos = pe.has(Position);
+    const alive =
+      (getStore(sim.world, Health).hp[pRow] as number) > 0 &&
+      getStore(sim.world, Player).state[pRow] !== 'dead';
+    if (hasPos && alive) {
+      canPickup = true;
+      px = posStore.x[pRow] as number;
+      pz = posStore.z[pRow] as number;
+    }
+  }
+
   const stimReach = PICKUP.magnet + detectionReach(sim);
   const reach = currencyReach(sim);
+  const noPickupResetDist = PICKUP.magnet + 0.4;
+  const eps = 1e-6;
+  const stimHiSq = (stimReach + eps) * (stimReach + eps);
+  const stimLo = Math.max(0, stimReach - eps);
+  const stimLoSq = stimLo * stimLo;
+  const reachHiSq = (reach + eps) * (reach + eps);
+  const reachLo = Math.max(0, reach - eps);
+  const reachLoSq = reachLo * reachLo;
+  const resetHiSq = (noPickupResetDist + eps) * (noPickupResetDist + eps);
+  const resetLo = Math.max(0, noPickupResetDist - eps);
+  const resetLoSq = resetLo * resetLo;
+
   const inv = inventory(sim.world);
-  for (const e of sim.world.query(Drop, Position)) {
-    const d = must(e.get(Drop));
-    d.age++;
-    e.set(Drop, d);
-    if (!pp || !alive || d.age < PICKUP.minAge) continue;
-    const pos = must(e.get(Position));
-    const dist = Math.hypot(pos.x - pp.x, pos.z - pp.z);
+  for (let i = 0; i < drops.length; i++) {
+    const e = drops[i];
+    if (!e) continue;
+    const row = entityIndex(e as number);
+    const age = (dropStore.age[row] as number) + 1;
+    dropStore.age[row] = age;
+    if (!canPickup || age < PICKUP.minAge) continue;
+
+    const x = posStore.x[row] as number;
+    const z = posStore.z[row] as number;
+    const dx = x - px;
+    const dz = z - pz;
+    const distSq = dx * dx + dz * dz;
+
     if (sim.noPickup.has(e)) {
-      if (dist > PICKUP.magnet + 0.4) sim.noPickup.delete(e);
+      if (distSq > resetHiSq || (distSq >= resetLoSq && Math.hypot(dx, dz) > noPickupResetDist)) {
+        sim.noPickup.delete(e);
+      }
       continue;
     }
-    if (d.what === 'item' || (d.what === 'scrip' && !collectScrip)) continue;
-    if (d.what === 'stim') {
-      if (dist > stimReach) continue;
+
+    const what = dropStore.what[row];
+    if (what === 'item' || (what === 'scrip' && !collectScrip)) continue;
+
+    const amount = dropStore.amount[row] as number;
+    if (what === 'stim') {
       if (inv.stims >= MAX_STIMS) continue;
-      inv.stims = Math.min(MAX_STIMS, inv.stims + d.amount);
+      if (distSq > stimHiSq || (distSq >= stimLoSq && Math.hypot(dx, dz) > stimReach)) continue;
+      inv.stims = Math.min(MAX_STIMS, inv.stims + amount);
     } else {
-      if (dist > reach) continue;
-      if (d.what === 'scrip') inv.currencies.scrip += d.amount;
-      else if (d.what === 'tape') inv.currencies.tape += d.amount;
-      else if (d.what === 'redaction') inv.currencies.redactions += d.amount;
+      if (distSq > reachHiSq || (distSq >= reachLoSq && Math.hypot(dx, dz) > reach)) continue;
+      if (what === 'scrip') inv.currencies.scrip += amount;
+      else if (what === 'tape') inv.currencies.tape += amount;
+      else if (what === 'redaction') inv.currencies.redactions += amount;
       else continue;
     }
-    emit(sim, { type: 'pickup', what: d.what, amount: d.amount, item: d.item, x: pos.x, z: pos.z });
+
+    emit(sim, { type: 'pickup', what, amount, item: dropStore.item[row] ?? null, x, z });
     sim.noPickup.delete(e);
     e.destroy();
   }

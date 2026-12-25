@@ -15,6 +15,23 @@ function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type
   return a.dist2 - b.dist2;
 }
 
+interface MatrixState {
+  dirty: boolean;
+  x: number;
+  y: number;
+  z: number;
+  rotY: number;
+  scaleX: number;
+  scaleY: number;
+  scaleZ: number;
+  leanX: number;
+  leanZ: number;
+  weapon: THREE.Object3D | null;
+  ornament: THREE.Object3D | null;
+  ornamentRotY: number;
+  ornamentScaleX: number;
+}
+
 export function createCrowdDraw(
   ctx: ViewContext,
   group: THREE.Group,
@@ -23,6 +40,7 @@ export function createCrowdDraw(
 ) {
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const sorted: Actor[] = [];
+  const matrixState = new WeakMap<Actor, MatrixState>();
   const hitFlashes = new HitFlashes();
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
@@ -72,6 +90,8 @@ export function createCrowdDraw(
       }
       a.rig.acc = 0;
       a.rig.update(acc, speed);
+      const ms = matrixState.get(a);
+      if (ms) ms.dirty = true;
       // Hit flash and flinch.
       const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
       a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
@@ -87,8 +107,73 @@ export function createCrowdDraw(
   function drawFigures(time: number): void {
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
-      a.kit?.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
-      a.rig.root.updateMatrixWorld(true);
+      let kitAnimated = false;
+      if (a.kit) {
+        a.kit.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live');
+        kitAnimated = true;
+      }
+      const root = a.rig.root;
+      const pos = root.position;
+      const scl = root.scale;
+      const lean = a.rig.lean.rotation;
+      const orn = a.ornament;
+      const ornRotY = orn ? orn.rotation.y : 0;
+      const ornScaleX = orn ? orn.scale.x : 1;
+      let ms = matrixState.get(a);
+      let needsMatrix = !ms || ms.dirty || kitAnimated || a.corpse || a.rig.acc === 0;
+      if (!needsMatrix && ms) {
+        needsMatrix =
+          ms.x !== pos.x ||
+          ms.y !== pos.y ||
+          ms.z !== pos.z ||
+          ms.rotY !== root.rotation.y ||
+          ms.scaleX !== scl.x ||
+          ms.scaleY !== scl.y ||
+          ms.scaleZ !== scl.z ||
+          ms.leanX !== lean.x ||
+          ms.leanZ !== lean.z ||
+          ms.weapon !== a.weapon ||
+          ms.ornament !== orn ||
+          ms.ornamentRotY !== ornRotY ||
+          ms.ornamentScaleX !== ornScaleX;
+      }
+      if (needsMatrix) {
+        root.updateMatrixWorld(true);
+        if (!ms) {
+          ms = {
+            dirty: false,
+            x: pos.x,
+            y: pos.y,
+            z: pos.z,
+            rotY: root.rotation.y,
+            scaleX: scl.x,
+            scaleY: scl.y,
+            scaleZ: scl.z,
+            leanX: lean.x,
+            leanZ: lean.z,
+            weapon: a.weapon,
+            ornament: orn,
+            ornamentRotY: ornRotY,
+            ornamentScaleX: ornScaleX,
+          };
+          matrixState.set(a, ms);
+        } else {
+          ms.dirty = false;
+          ms.x = pos.x;
+          ms.y = pos.y;
+          ms.z = pos.z;
+          ms.rotY = root.rotation.y;
+          ms.scaleX = scl.x;
+          ms.scaleY = scl.y;
+          ms.scaleZ = scl.z;
+          ms.leanX = lean.x;
+          ms.leanZ = lean.z;
+          ms.weapon = a.weapon;
+          ms.ornament = orn;
+          ms.ornamentRotY = ornRotY;
+          ms.ornamentScaleX = ornScaleX;
+        }
+      }
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
       if (a.sciFiChassis) {
         const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
@@ -131,6 +216,8 @@ export function createCrowdDraw(
       a.ornament.visible = df.ditherReveal > 0.02;
     }
     if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = df.ditherReveal > 0.02;
+    const ms = matrixState.get(a);
+    if (ms) ms.dirty = true;
   };
 
   return { sorted, runMixers, drawFigures, applyDeathToActor };

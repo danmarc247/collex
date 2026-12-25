@@ -31,7 +31,7 @@ export interface StationsPart {
   readonly mesh: THREE.Object3D | null;
   readonly ready: Promise<void>;
   /** Without a scene the operators keep their pose. */
-  update(time: number, scene?: OperatorScene): void;
+  update(time: number, scene?: OperatorScene, sharedFrustum?: THREE.Frustum): void;
   dispose(): void;
 }
 
@@ -167,12 +167,12 @@ export function createStations(level: Level, material: THREE.Material): Stations
     mesh: root,
     operatorAnchors,
     ready: load(),
-    update(time, scene) {
+    update(time, scene, sharedFrustum) {
       if (disposed) return;
       signs?.update(Number.isFinite(time) ? time : 0, scene?.calm);
       if (!scene) return;
       // The mesh spans the whole outpost, so its own bounds would never leave the picture.
-      const seen = frustumOf(scene.camera);
+      const seen = sharedFrustum ?? frustumOf(scene.camera);
       if (models) models.visible = modelSpheres.some((sphere) => seen.intersectsSphere(sphere));
       for (const operator of operators) operator.update(time, scene);
     },

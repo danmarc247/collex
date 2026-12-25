@@ -15,7 +15,6 @@ export const Surface = {
   FLOODED: 5,
   PLYWOOD: 6,
 } as const;
-export type SurfaceId = (typeof Surface)[keyof typeof Surface];
 
 export const THEMES = ['reference', 'hub', 'tenement', 'foundry', 'stacks'] as const;
 export type Theme = (typeof THEMES)[number];

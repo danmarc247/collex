@@ -88,15 +88,26 @@ export function buildLightboxes(
   lightboxTubeMesh.instanceMatrix.needsUpdate = true;
   lightboxTubeMesh.computeBoundingSphere();
 
+  const tubeFlickerArr = tubeFlickerAttr.array as Float32Array;
+  let flickerUploaded = false;
+
   /** Flicker of every tube at `elapsedS`; calm with *Reduce flashing*. */
   const syncFlicker = (elapsedS: number, reduceFlashing: boolean): void => {
     const tick = Math.floor(elapsedS * 60);
     const levelOf = reduceFlashing ? calmFlickerLevel : flickerLevel;
+    let dirty = !flickerUploaded;
     for (let i = 0; i < lightboxCount; i++) {
       const kind = lightboxFlickers[i] ?? 'steady';
-      tubeFlickerAttr.setX(i, levelOf(kind, i, tick));
+      const next = Math.fround(levelOf(kind, i, tick));
+      if (tubeFlickerArr[i] !== next) {
+        tubeFlickerArr[i] = next;
+        dirty = true;
+      }
     }
-    tubeFlickerAttr.needsUpdate = true;
+    if (dirty) {
+      flickerUploaded = true;
+      tubeFlickerAttr.needsUpdate = true;
+    }
   };
 
   return { lightboxHousingMesh, lightboxTubeMesh, syncFlicker };

@@ -44,12 +44,6 @@ export function softDisc(uv: Vec2Node, power: number): FloatNode {
   return float(1).sub(d).max(0).pow(power);
 }
 
-/** Ring of radius `r` (0..1 of the half size) and thickness `w`. */
-export function ring(uv: Vec2Node, r: FloatNode, w: number): FloatNode {
-  const d = length(uv.sub(0.5).mul(2));
-  return smoothstep(float(w), float(0), d.sub(r).abs());
-}
-
 // --- Sine-free hash functions (stable on WebGPU and WebGL 2) ---
 
 /** One random value in [0, 1) per 2D coordinate. */

@@ -112,29 +112,30 @@ function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: (
   return { el, keyEl, nameEl, badgeEl };
 }
 
-function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
-  skillId: SkillId | null;
-  name: string;
-  code: string;
-  title: string;
-  energyCost: number;
-  cooldownSteps: number;
-  cooldownPct: number;
-  charges: number;
-  maxCharges: number;
-} {
+const skillInfoScratch = {
+  skillId: null as SkillId | null,
+  name: '+',
+  code: '+',
+  title: 'Empty skill slot — click to configure',
+  energyCost: 0,
+  cooldownSteps: 0,
+  cooldownPct: 0,
+  charges: 0,
+  maxCharges: 0,
+};
+
+function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined) {
   if (!raw?.skillId) {
-    return {
-      skillId: null,
-      name: '+',
-      code: '+',
-      title: 'Empty skill slot — click to configure',
-      energyCost: 0,
-      cooldownSteps: 0,
-      cooldownPct: 0,
-      charges: 0,
-      maxCharges: 0,
-    };
+    skillInfoScratch.skillId = null;
+    skillInfoScratch.name = '+';
+    skillInfoScratch.code = '+';
+    skillInfoScratch.title = 'Empty skill slot — click to configure';
+    skillInfoScratch.energyCost = 0;
+    skillInfoScratch.cooldownSteps = 0;
+    skillInfoScratch.cooldownPct = 0;
+    skillInfoScratch.charges = 0;
+    skillInfoScratch.maxCharges = 0;
+    return skillInfoScratch;
   }
   const def = SKILL_DEFS[raw.skillId];
   const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
@@ -164,17 +165,16 @@ function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined): {
     typeof raw.charges === 'number' && Number.isFinite(raw.charges)
       ? Math.min(maxCharges, Math.max(0, Math.floor(raw.charges)))
       : maxCharges;
-  return {
-    skillId: raw.skillId,
-    name,
-    code: code.toUpperCase(),
-    title: `${name}${energyCost > 0 ? ` (${energyCost} EN)` : ''}`,
-    energyCost,
-    cooldownSteps,
-    cooldownPct,
-    charges,
-    maxCharges,
-  };
+  skillInfoScratch.skillId = raw.skillId;
+  skillInfoScratch.name = name;
+  skillInfoScratch.code = code.toUpperCase();
+  skillInfoScratch.title = `${name}${energyCost > 0 ? ` (${energyCost} EN)` : ''}`;
+  skillInfoScratch.energyCost = energyCost;
+  skillInfoScratch.cooldownSteps = cooldownSteps;
+  skillInfoScratch.cooldownPct = cooldownPct;
+  skillInfoScratch.charges = charges;
+  skillInfoScratch.maxCharges = maxCharges;
+  return skillInfoScratch;
 }
 
 /** Share of full health below which the dock warns. */
@@ -294,9 +294,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   let stims = 0;
   const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => {
-    if (stims <= 0) {
-      refuse(stim.el, intents.uiSound);
-    }
+    if (stims <= 0) refuse(stim.el, intents.uiSound);
     // Sent even when empty: the simulation answers with the reason.
     intents.command({ type: 'useStim' });
   });
@@ -354,6 +352,11 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let gearPulsing = false;
   /** Null until play begins, so that health that is already low then does not count as a drop. */
   let wasLow: boolean | null = null;
+  let prevSkills: HudState['skills'];
+  let prevSkillEnergy = Number.NaN;
+  let prevSkillEquipped: Parameters<typeof grantingItemName>[1];
+  let prevSkillSettings: HudState['settings'] | undefined;
+  let prevSkillKeys: ReturnType<typeof updateKeys> | null = null;
 
   return {
     el,
@@ -410,48 +413,54 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       setAttr(dodge.el, 'data-on-cooldown', String(s.dodgeCooling));
 
       // 4 configurable skill slots
-      const rawSlots = s.skills?.slots ?? [];
       const equipped = s.skills && 'equipped' in s.skills ? s.skills.equipped : s.equipped;
       const energyNow =
         s.skills && 'energy' in s.skills && typeof s.skills.energy === 'number' ? s.skills.energy : s.energy;
+      if (
+        s.skills !== prevSkills ||
+        energyNow !== prevSkillEnergy ||
+        equipped !== prevSkillEquipped ||
+        s.settings !== prevSkillSettings ||
+        keys !== prevSkillKeys
+      ) {
+        prevSkills = s.skills;
+        prevSkillEnergy = energyNow;
+        prevSkillEquipped = equipped;
+        prevSkillSettings = s.settings;
+        prevSkillKeys = keys;
+        const rawSlots = s.skills?.slots ?? [];
+        for (const btn of skillBtns) {
+          const info = resolveSkillDisplay(rawSlots[btn.index]);
+          const isEmpty = info.skillId === null;
+          btn.hasSkill = !isEmpty;
+          setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
+          setAttr(btn.el, 'data-skill-id', info.skillId);
+          const source = grantingItemName(rawSlots[btn.index], equipped);
+          const description = source ? `${info.title} · Granted by ${source}` : info.title;
+          setText(btn.tooltip, isEmpty ? withKey(description, keys.of('skillLoadout')) : description);
+          setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
 
-      for (const btn of skillBtns) {
-        const info = resolveSkillDisplay(rawSlots[btn.index]);
-        const isEmpty = info.skillId === null;
-        btn.hasSkill = !isEmpty;
-        setAttr(btn.el, 'data-empty', isEmpty ? 'true' : 'false');
-        setAttr(btn.el, 'data-skill-id', info.skillId);
-        const source = grantingItemName(rawSlots[btn.index], equipped);
-        const description = source ? `${info.title} · Granted by ${source}` : info.title;
-        setText(btn.tooltip, isEmpty ? withKey(description, keys.of('skillLoadout')) : description);
-        setText(btn.nameEl, info.skillId ? (SKILL_DOCK_LABELS[info.skillId] ?? info.code) : '+');
+          const insufficient = !isEmpty && info.energyCost > energyNow;
+          setAttr(btn.el, 'data-insufficient-energy', insufficient ? 'true' : 'false');
+          toggleClass(btn.el, 'ad-insufficient', insufficient);
 
-        const insufficient = !isEmpty && info.energyCost > energyNow;
-        setAttr(btn.el, 'data-insufficient-energy', insufficient ? 'true' : 'false');
-        toggleClass(btn.el, 'ad-insufficient', insufficient);
+          const onCd = !isEmpty && info.cooldownSteps > 0;
+          setAttr(btn.el, 'data-on-cooldown', onCd ? 'true' : 'false');
+          toggleClass(btn.el, 'ad-cooldown', onCd);
 
-        const onCd = !isEmpty && info.cooldownSteps > 0;
-        setAttr(btn.el, 'data-on-cooldown', onCd ? 'true' : 'false');
-        toggleClass(btn.el, 'ad-cooldown', onCd);
+          setHidden(btn.costEl, isEmpty || info.energyCost <= 0);
+          if (!isEmpty && info.energyCost > 0) setText(btn.costEl, `${info.energyCost}E`);
 
-        setHidden(btn.costEl, isEmpty || info.energyCost <= 0);
-        if (!isEmpty && info.energyCost > 0) {
-          setText(btn.costEl, `${info.energyCost}E`);
+          setStyle(btn.sweepEl, '--cd-deg', `${Math.round(info.cooldownPct * 360)}deg`);
+          setHidden(btn.cdEl, !onCd);
+          if (onCd) setText(btn.cdEl, `${(info.cooldownSteps / 60).toFixed(1)}s`);
+
+          const showCharges = !isEmpty && info.maxCharges > 1;
+          setHidden(btn.chargesEl, !showCharges);
+          if (showCharges) setText(btn.chargesEl, String(info.charges));
+          setAttr(btn.el, 'aria-label', isEmpty ? `Skill slot ${btn.index + 1}` : null);
+          setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${description}`);
         }
-
-        setStyle(btn.sweepEl, '--cd-deg', `${Math.round(info.cooldownPct * 360)}deg`);
-        setHidden(btn.cdEl, !onCd);
-        if (onCd) {
-          setText(btn.cdEl, `${(info.cooldownSteps / 60).toFixed(1)}s`);
-        }
-
-        const showCharges = !isEmpty && info.maxCharges > 1;
-        setHidden(btn.chargesEl, !showCharges);
-        if (showCharges) {
-          setText(btn.chargesEl, String(info.charges));
-        }
-        setAttr(btn.el, 'aria-label', isEmpty ? `Skill slot ${btn.index + 1}` : null);
-        setAttr(btn.el, 'aria-description', isEmpty ? null : `Skill slot ${btn.index + 1}: ${description}`);
       }
 
       // Stim & utility buttons
@@ -484,8 +493,6 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       // Bottom hairline meters
       meters.update(s);
     },
-    dispose() {
-      el.remove();
-    },
+    dispose: () => el.remove(),
   };
 }

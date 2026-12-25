@@ -85,7 +85,6 @@
 .hud h4,
 .btn,
 .slot-name,
-.stim-label,
 .streak-label,
 .cur-name,
 .place-name {
@@ -100,7 +99,6 @@
 }
 .mono,
 .cur-val,
-.stim-num,
 .streak-num,
 .price,
 .fps,

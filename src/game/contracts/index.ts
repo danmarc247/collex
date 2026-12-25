@@ -8,7 +8,6 @@
  * `src/game/hud/`, `src/game/view/`, `src/game/story/`, or `three`.
  */
 
-import type { SimDebugAction } from '../../sim/debugSandbox';
 import type { Currencies, Item, ItemSlot, Stats, WeaponClass } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import type { SceneId } from '../../sim/world/actions';
@@ -72,7 +71,6 @@ export const HUD_FLOW_NAMES = ['title', 'playing', 'paused', 'dead'] as const;
 export type HudFlowName = (typeof HUD_FLOW_NAMES)[number];
 
 export const HUD_FLOW_ACTIONS = ['start', 'deploy', 'pause', 'resume', 'respawn', 'title'] as const;
-export type HudFlowAction = (typeof HUD_FLOW_ACTIONS)[number];
 
 export const HUD_QUALITY_OPTIONS = ['auto', 'minimal', 'low', 'mid', 'high', 'ultra'] as const;
 export type HudQualityOption = (typeof HUD_QUALITY_OPTIONS)[number];
@@ -241,14 +239,6 @@ export interface HudReadonlySnapshot extends HudVitalsView, HudCurrenciesView, H
   readonly settings: HudSettingsSnapshot;
   readonly fps: number;
 }
-
-export type HudDebugAction =
-  | SimDebugAction
-  | { readonly type: 'toggle_god' }
-  | { readonly type: 'toggle_stats' }
-  | { readonly type: 'trigger_collapse' }
-  | { readonly type: 'trigger_flyby' }
-  | { readonly type: 'set_decay'; readonly value: number | null };
 
 /**
  * Type-only re-exports for the transport-agnostic simulation seam (`./simTransport`).

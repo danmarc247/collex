@@ -3,7 +3,7 @@ import {
   createHubShortcutRegistry,
   type HubShortcutBinding,
   type HubShortcutTarget,
-} from '../../../src/game/hud/hubShortcuts';
+} from '../../../src/game/contracts/hubShortcuts';
 
 function createHarness(opts?: { hubActive?: boolean; inputCaptured?: boolean }) {
   let hubActive = opts?.hubActive ?? true;

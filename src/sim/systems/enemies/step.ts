@@ -75,20 +75,23 @@ export function enemyStep(sim: SimInternal): void {
   applyBossEffects(sim, player, pe, pp);
   stepDeathBlasts(sim);
 
+  const list = world.query(Enemy, Position, Velocity, Body, Facing);
+  const n = list.length;
+  const columns = enemyColumns(world);
+
   // Wake: player within range and in sight of any sleeping member.
-  if (player) {
+  if (player && n > 0) {
     const R2 = ENEMY.wakeRange * ENEMY.wakeRange;
-    world.query(Enemy, Position).useStores(([enemy, position], sleepers) => {
-      for (const e of sleepers) {
-        const row = rowOf(e);
-        if (enemy.awake[row]) continue;
-        const x = position.x[row] as number;
-        const z = position.z[row] as number;
-        const d2 = (x - player.x) ** 2 + (z - player.z) ** 2;
-        if (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z))
-          wakePack(sim, enemy.pack[row] as number);
-      }
-    });
+    const { enemy, position } = columns;
+    for (let i = 0; i < n; i++) {
+      const row = rowOf(list[i] as Entity);
+      if (enemy.awake[row]) continue;
+      const x = position.x[row] as number;
+      const z = position.z[row] as number;
+      const d2 = (x - player.x) ** 2 + (z - player.z) ** 2;
+      if (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z))
+        wakePack(sim, enemy.pack[row] as number);
+    }
   }
 
   const decoys: Target[] = [];
@@ -97,9 +100,6 @@ export function enemyStep(sim: SimInternal): void {
     decoys.push({ x: p.x, z: p.z, r: 0.4 });
   }
 
-  const list = world.query(Enemy, Position, Velocity, Body, Facing);
-  const n = list.length;
-  const columns = enemyColumns(world);
   const ground: Ground = { paint: paintGrid(sim), pools: coolantPoolsOf(sim) };
 
   const scratch = separationFor(world, n);
@@ -125,7 +125,10 @@ export function enemyStep(sim: SimInternal): void {
     const S = enemyStatsOf(sim, e, E, rawLive);
     const ex = sim.enemyExtra.get(e);
     if (!ex) continue;
-    const live = rawLive && s2Meta ? syncSector2LiveMeta(sim, e, rawLive) : rawLive;
+    const live =
+      rawLive && s2Meta && rawLive.archetypeId !== s2Meta.archetypeId
+        ? syncSector2LiveMeta(sim, e, rawLive)
+        : rawLive;
     if (!E.awake) {
       stepAsleep(sim, e, columns, row, E, S, ex, radius, live, ground);
       xs[i] = columns.position.x[row] as number;
@@ -306,6 +309,6 @@ export function enemyStep(sim: SimInternal): void {
     columns.facing.angle[row] = fac.angle;
   }
 
-  separate(sim, list, n, player && !dodging ? player : null, scratch);
+  separate(sim, list, n, player && !dodging ? player : null, scratch, columns);
   holdPosts(sim);
 }

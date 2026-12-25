@@ -666,5 +666,3 @@ export function createOverlay(deps: OverlayDeps) {
     },
   };
 }
-
-export type Overlay = ReturnType<typeof createOverlay>;

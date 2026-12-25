@@ -148,6 +148,10 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   let feed: MinimapFeed = EMPTY_FEED;
   /** Pack ids seen awake in view this level (HUD-side memory). */
   const packsSeenAwake = new Set<number>();
+  const knownPacksScratch: MinimapFeed['packs'][number][] = [];
+  let prevSettings: HudState['settings'] | undefined;
+  let prevRawFeed: MinimapFeed | null = null;
+  let prevPacksSeenSize = -1;
   let mapRev = -1;
   let mapKey = '';
   let lastDraw = Number.NEGATIVE_INFINITY;
@@ -312,19 +316,22 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       listeners.abort();
     },
     update(s) {
-      const shortcut = keyHints(s.settings).of('localMap');
-      setAttr(
-        canvas,
-        'title',
-        shortcut ? `Click or press [${shortcut}] for the tactical map` : 'Click for the tactical map',
-      );
-      setAttr(
-        canvas,
-        'aria-label',
-        shortcut
-          ? `Minimap. Press ${shortcut} for the tactical map.`
-          : 'Minimap. Click for the tactical map.',
-      );
+      if (s.settings !== prevSettings) {
+        prevSettings = s.settings;
+        const shortcut = keyHints(s.settings).of('localMap');
+        setAttr(
+          canvas,
+          'title',
+          shortcut ? `Click or press [${shortcut}] for the tactical map` : 'Click for the tactical map',
+        );
+        setAttr(
+          canvas,
+          'aria-label',
+          shortcut
+            ? `Minimap. Press ${shortcut} for the tactical map.`
+            : 'Minimap. Click for the tactical map.',
+        );
+      }
       last = s;
       setHidden(radarWrap, !!s.map.finale);
       setHidden(coordsEl, !!s.map.finale);
@@ -336,6 +343,8 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
         mapKey = key;
         fog.reset(s.map, raw.rooms);
         packsSeenAwake.clear();
+        prevRawFeed = null;
+        prevPacksSeenSize = -1;
         const b = hexWorldBounds(s.map.w, s.map.h);
         overlay.setMapBounds(b.worldW, b.worldH);
         trail.clear();
@@ -345,9 +354,20 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       const feather = !s.settings.reducedMotion && s.settings.quality !== 'minimal';
       fog.update(s.me.x, s.me.z, feather);
       // Packs: only those in view now or seen awake before are known (never reveal one in black fog).
-      for (const pk of raw.packs) if (shownUnderFog(fog, 'pack', pk.x, pk.z)) packsSeenAwake.add(pk.id);
-      const known = raw.packs.filter((pk) => packsSeenAwake.has(pk.id));
-      feed = known.length === raw.packs.length ? raw : { ...raw, packs: known };
+      for (let i = 0; i < raw.packs.length; i++) {
+        const pk = raw.packs[i];
+        if (pk && shownUnderFog(fog, 'pack', pk.x, pk.z)) packsSeenAwake.add(pk.id);
+      }
+      if (raw !== prevRawFeed || packsSeenAwake.size !== prevPacksSeenSize) {
+        prevRawFeed = raw;
+        prevPacksSeenSize = packsSeenAwake.size;
+        knownPacksScratch.length = 0;
+        for (let i = 0; i < raw.packs.length; i++) {
+          const pk = raw.packs[i];
+          if (pk && packsSeenAwake.has(pk.id)) knownPacksScratch.push(pk);
+        }
+        feed = knownPacksScratch.length === raw.packs.length ? raw : { ...raw, packs: knownPacksScratch };
+      }
       trail.push(s.me.x, s.me.z);
       // A travel destination remains pinned to the click-to-move arrival radius, even after a stop.
       if (

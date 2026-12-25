@@ -21,15 +21,27 @@ export function paintIn(g: PaintState, x: number, z: number): number {
   return g.cells[row * g.w + col] ?? Paint.NONE;
 }
 
-function writeCell(sim: SimInternal, cx: number, cz: number, paint: PaintId): boolean {
-  const g = paintGrid(sim);
+function writeCellTo(
+  sim: SimInternal,
+  g: PaintState,
+  tick: number,
+  cx: number,
+  cz: number,
+  paint: PaintId,
+): boolean {
   if (cx < 0 || cz < 0 || cx >= g.w || cz >= g.h) return false;
   const i = cz * g.w + cx;
   if (sim.level.tiles[i] !== Tile.FLOOR) return false;
   if (g.cells[i] === Paint.VOID) return false;
   g.cells[i] = paint;
-  if (g.born) g.born[i] = must(sim.world.get(Clock)).tick;
+  if (g.born) g.born[i] = tick;
   return true;
+}
+
+function writeCell(sim: SimInternal, cx: number, cz: number, paint: PaintId): boolean {
+  const g = paintGrid(sim);
+  const tick = g.born ? must(sim.world.get(Clock)).tick : 0;
+  return writeCellTo(sim, g, tick, cx, cz, paint);
 }
 
 /** Writes a round blob of paint (hexes whose centre lies inside the radius) and emits a splat. */
@@ -42,6 +54,8 @@ export function splatBlob(
   angle = 0,
   streak = 0,
 ): number {
+  const g = paintGrid(sim);
+  const tick = g.born ? must(sim.world.get(Clock)).tick : 0;
   let n = 0;
   const r = Math.max(radius, 0.55);
   const c0 = worldToHex(x, z, tmpHex);
@@ -53,10 +67,10 @@ export function splatBlob(
       const dx = pt.x - x;
       const dz = pt.z - z;
       if (dx * dx + dz * dz > r * r) continue;
-      if (writeCell(sim, col, row, paint)) n++;
+      if (writeCellTo(sim, g, tick, col, row, paint)) n++;
     }
   }
-  if (n === 0 && writeCell(sim, c0.col, c0.row, paint)) n = 1;
+  if (n === 0 && writeCellTo(sim, g, tick, c0.col, c0.row, paint)) n = 1;
   emit(sim, {
     type: 'splat',
     x,
@@ -82,13 +96,15 @@ export function splatArc(
   width: number,
   paint: PaintId,
 ): number {
+  const g = paintGrid(sim);
+  const tick = g.born ? must(sim.world.get(Clock)).tick : 0;
   const len = Math.abs(width) * radius;
   const samples = Math.max(2, Math.ceil(len / 0.5));
   let n = 0;
   for (let i = 0; i <= samples; i++) {
     const a = a0 + (width * i) / samples;
     const { col, row } = worldToHex(x + Math.sin(a) * radius, z + Math.cos(a) * radius, tmpHex);
-    if (writeCell(sim, col, row, paint)) n++;
+    if (writeCellTo(sim, g, tick, col, row, paint)) n++;
   }
   const mid = a0 + width / 2;
   emit(sim, {

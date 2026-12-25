@@ -6,6 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 25 December 2026 — Performance Optimization & Dead Code Cleanup
+
+**Nothing in flight.** Zero-fidelity-loss performance pass + dead-code cleanup verified and pushed on `main`:
+
+- **Dead code deleted (-267 lines across 24 files):** Removed legacy `src/game/hud/hubShortcuts.ts` stub, 8 unused value exports (`RING`, `OUTPOST3/4_GATE_STATES`, `Outpost3/4GateStateSchema`, `ring`, `cssColor`, `RADAR`, `SECTOR1_ZONE_BOSS_NAMES` re-export), 20 unused type exports, and 32 dead legacy CSS selectors across 9 HUD stylesheets. All 157 OpenSpecs remain intact.
+- **Simulation hot-path optimizations (bit-identical determinism):** Zero-allocation enemy locomotion/traction (`stepEnemyHexMoveInto`, `slowedByCoolantInto`), column-store `Tactic`/`Health`/`Projectile`/`Corpse`/`Drop`/`Enemy`/`Position` reads across `tactics.ts`, `attackTurns.ts`, `zoneTension.ts`, `enemyAuras.ts`, `loot.ts`, `death.ts`, `repair.ts`, `enemyDamage.ts`, `worldFloorHazards.ts`; memoized Sector II `EnemyStats`; dirty-flagged `initializeLiveEnemies`; zero-alloc `separation.ts` & sleeping `roomPack`/`wandering`/`asleep`; hoisted player/prop/paint lookups; skipped dormant pressure-vent raycasts.
+- **Render, HUD & Web Audio optimizations (zero visual/audio regression):** Eliminated 60 Hz Hub forced layout reflows (`hubLabels.ts` `ResizeObserver` + per-plate size cache), memoized closed overlays / `rootPresentation` / `controlsHelp` / `statusChips` / `actionDock` / `floats` / `minimap`, zero-alloc `hudSync/skills.ts` & `outpostFeed.ts`, lazy `actorsView` label projection, dirty-pose `crowdDraw` matrix updates, shared level frustum across `level`/`propsView`/`stationsView`, dirty-checked GPU uploads (`fixturesView`, `glowDecals`, `lightboxes`), and epsilon-gated `setTargetAtTime` + reused `Set` in `AudioEngineCore` / `LightVoices`.
+- **Measured benchmarks:** Foundry 181-awake step `0.51 → 0.44 ms` (-14%, p99 `0.97 → 0.84 ms`); Stacks 600-awake step `1.24 → 1.15 ms` (-7%); `projectileStep` 200 shots `0.174 → 0.158 ms` (-9%); `enemyStep` asleep p99 `1.92 → 1.34 ms` (-30%, max `4.57 → 1.78 ms`); `enemyStep` 30 repairers `1.20 → 1.13 ms` (-6%); HUD sync 60 awake `0.353 → 0.329 ms` (-7%, p99 `0.654 → 0.576 ms`, max `4.69 → 1.02 ms`).
+
 ## 25 December 2026 — All 157 OpenSpecs & Engineering Backlog Closed
 
 **Nothing in flight.** Closed all 8 engineering & OpenSpec beads (`Collex-hz0g`, `Collex-42y9`, `Collex-139z`, `Collex-r6bi`, `Collex-3nkb`, `Collex-jfki`, `Collex-p15w`, `Collex-08cb`, decomposed into 29 child beads). Only owner-decision / hosting items remain open (`collex-u3d.2`, `collex-u3d.14`, `collex-u3d`).

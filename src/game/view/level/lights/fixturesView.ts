@@ -19,6 +19,7 @@ interface KindBatch {
     level: THREE.InstancedBufferAttribute;
     tint: THREE.InstancedBufferAttribute;
     colors: Float32Array;
+    uploaded: boolean;
   };
   transforms: Float32Array;
   bounds: THREE.Sphere[];
@@ -89,7 +90,13 @@ export function createFixtures(
     mesh.computeBoundingSphere();
     batches.push({
       mesh,
-      lamp: { lights: Int32Array.from(list), level: lvl, tint, colors: new Float32Array(tint.array) },
+      lamp: {
+        lights: Int32Array.from(list),
+        level: lvl,
+        tint,
+        colors: new Float32Array(tint.array),
+        uploaded: false,
+      },
       bounds,
       transforms: new Float32Array(mesh.instanceMatrix.array),
       slots: Int32Array.from(list, (_, i) => i),
@@ -131,6 +138,8 @@ export function createFixtures(
         const lamp = b.lamp;
         let n = 0;
         let changed = false;
+        let levelDirty = false;
+        const levelArr = lamp ? (lamp.level.array as Float32Array) : null;
         for (let i = 0; i < b.bounds.length; i++) {
           const bound = b.bounds[i];
           if (!bound || !frustum.intersectsSphere(bound)) continue;
@@ -144,7 +153,13 @@ export function createFixtures(
             }
             changed = true;
           }
-          if (lamp) lamp.level.setX(n, levels[lamp.lights[i] ?? 0] ?? 1);
+          if (lamp && levelArr) {
+            const nextLvl = levels[lamp.lights[i] ?? 0] ?? 1;
+            if (levelArr[n] !== nextLvl) {
+              levelArr[n] = nextLvl;
+              levelDirty = true;
+            }
+          }
           n++;
         }
         b.mesh.count = n;
@@ -152,7 +167,10 @@ export function createFixtures(
           b.mesh.instanceMatrix.needsUpdate = true;
           if (lamp) lamp.tint.needsUpdate = true;
         }
-        if (n && lamp) lamp.level.needsUpdate = true;
+        if (n && lamp && (levelDirty || changed || !lamp.uploaded)) {
+          lamp.uploaded = true;
+          lamp.level.needsUpdate = true;
+        }
       }
     },
     dispose() {

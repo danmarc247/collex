@@ -138,20 +138,37 @@ export function createGlowDecals(
     batches.push(sb);
   }
 
+  const poolCache = new Float32Array(n).fill(Number.NaN);
+  const streakCache = streaks ? new Float32Array(n).fill(Number.NaN) : null;
+
   return {
     meshes,
     update(levels, real) {
       const p = pools;
+      let poolDirty = false;
       for (let i = 0; i < n; i++) {
         const w = real[i] ?? 0;
         const under = 1 - w * (1 - GLOW.poolUnderReal);
-        p.set('aLevel', i, (levels[i] ?? 1) * under);
+        const next = Math.fround((levels[i] ?? 1) * under);
+        if (poolCache[i] !== next) {
+          poolCache[i] = next;
+          p.set('aLevel', i, next);
+          poolDirty = true;
+        }
       }
-      p.touch('aLevel');
+      if (poolDirty) p.touch('aLevel');
       const s = batches[1];
-      if (s) {
-        for (let i = 0; i < n; i++) s.set('aLevel', i, levels[i] ?? 1);
-        s.touch('aLevel');
+      if (s && streakCache) {
+        let streakDirty = false;
+        for (let i = 0; i < n; i++) {
+          const next = levels[i] ?? 1;
+          if (streakCache[i] !== next) {
+            streakCache[i] = next;
+            s.set('aLevel', i, next);
+            streakDirty = true;
+          }
+        }
+        if (streakDirty) s.touch('aLevel');
       }
     },
     dispose() {

@@ -8,8 +8,9 @@ import { emitEnemyAilment, getWorldState, isLivingEnemy } from './state';
 import { COMBO_DETONATION_IDS, ENEMY_AILMENT_IDS } from './types';
 
 function stepVolatileSlagClouds(sim: SimInternal): void {
-  const clouds = [...sim.world.query(VolatileSlagCloud, Position)];
-  clouds.sort((a, b) => (a as number) - (b as number));
+  const queried = sim.world.query(VolatileSlagCloud, Position);
+  if (queried.length === 0) return;
+  const clouds = queried.length === 1 ? queried : [...queried].sort((a, b) => (a as number) - (b as number));
 
   for (const cloudEntity of clouds) {
     if (!sim.world.has(cloudEntity)) continue;
@@ -58,6 +59,11 @@ function stepVolatileSlagClouds(sim: SimInternal): void {
 export function enemyAilmentStep(sim: Sim): void {
   const s = sim as SimInternal;
   const ws = getWorldState(sim);
+
+  if (ws.enemies.size === 0) {
+    stepVolatileSlagClouds(s);
+    return;
+  }
 
   const tracked = [...ws.enemies.entries()].sort(([a], [b]) => (a as number) - (b as number));
   for (const [enemy, rec] of tracked) {

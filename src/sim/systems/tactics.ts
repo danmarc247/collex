@@ -4,7 +4,7 @@
  * The enemy system (enemies.ts) still starts attacks, runs attack phases, integrates velocity
  * and resolves collision. Spec: openspec/changes/enemy-tactics-live.
  */
-import type { Entity, World } from 'koota';
+import { type Entity, getStore, type World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext, YukaSteering } from '../ai';
 import { CROWD, type EnemyStats } from '../tuning';
 import { bossDirection } from '../world/bossRoute';
@@ -45,6 +45,8 @@ const CELL = TACTICS.allyRadius;
 
 export type TacticRec = NonNullable<ReturnType<typeof readTactic>>;
 const readTactic = (e: Entity) => e.get(Tactic);
+type TacticStore = ReturnType<typeof getStore<typeof Tactic>>;
+type HealthStore = ReturnType<typeof getStore<typeof Health>>;
 
 const byWorld = new WeakMap<World, ReturnType<typeof createTactics>>();
 
@@ -90,6 +92,18 @@ function createTactics() {
 
   /** Result of `steerChase`: desired direction (length 0..1), speed multiplier, face the target. */
   const steerOut = { x: 0, z: 0, speed: 1, face: false };
+  /** Scratch copy of the current enemy's Tactic trait, reused across `tacticsIntent` calls. */
+  const tacticOut: TacticRec = {
+    intent: 'advance',
+    evalTick: -1,
+    evals: 0,
+    wakeTick: -1,
+    allies: 0,
+    ax: 0,
+    az: 0,
+  };
+  let tacticStore: TacticStore | null = null;
+  let healthStore: HealthStore | null = null;
 
   function grow(n: number): void {
     if (ax.length >= n) return;
@@ -115,6 +129,8 @@ function createTactics() {
     maxR = 0;
     if (n > 0) {
       const { enemy, position, body } = enemyColumns(sim.world);
+      tacticStore = getStore(sim.world, Tactic);
+      healthStore = getStore(sim.world, Health);
       for (let i = 0; i < n; i++) {
         const e = list[i] as Entity;
         const row = rowOf(e);
@@ -129,7 +145,7 @@ function createTactics() {
         const r = body.radius[row] as number;
         ar[s] = r;
         if (r > maxR) maxR = r;
-        if (enemy.elite[row] && readTactic(e)?.intent === 'rally_pack')
+        if (enemy.elite[row] && tacticStore.intent[row] === 'rally_pack')
           rallyByPack.set(enemy.pack[row] as number, s);
       }
     }
@@ -170,13 +186,6 @@ function createTactics() {
     allyCount++;
   };
 
-  /** True when the enemy evaluates its intent on this tick. */
-  function tacticDue(e: Entity, T: TacticRec, tick: number): boolean {
-    return (
-      T.evalTick < 0 || ((tick + ((e as number) & ID_MASK)) % TACTICS.cadence === 0 && T.evalTick !== tick)
-    );
-  }
-
   /**
    * Returns the enemy's cached intent record, re-evaluating it through the Sutra rule tree when
    * due. `i` is the enemy's index in the list given to `tacticsBegin`.
@@ -190,32 +199,61 @@ function createTactics() {
     attackRange: number,
     tick: number,
   ): TacticRec {
-    const T = must(readTactic(e));
-    if (!tacticDue(e, T, tick)) return T;
+    const row = rowOf(e);
+    const ts = must(tacticStore);
+    const evalTick = ts.evalTick[row] as number;
+    if (evalTick >= 0 && ((tick + row) % TACTICS.cadence !== 0 || evalTick === tick)) {
+      tacticOut.intent = ts.intent[row] as TacticRec['intent'];
+      tacticOut.evalTick = evalTick;
+      tacticOut.evals = ts.evals[row] as number;
+      tacticOut.wakeTick = ts.wakeTick[row] as number;
+      tacticOut.allies = ts.allies[row] as number;
+      tacticOut.ax = ts.ax[row] as number;
+      tacticOut.az = ts.az[row] as number;
+      return tacticOut;
+    }
     const self = slotOf[i] as number;
-    if (T.wakeTick < 0) T.wakeTick = tick;
+    let wakeTick = ts.wakeTick[row] as number;
+    if (wakeTick < 0) {
+      wakeTick = tick;
+      ts.wakeTick[row] = tick;
+    }
     allyCount = 0;
     forNear(pos.x, pos.z, TACTICS.allyRadius, self, countAlly);
-    const h = must(e.get(Health));
+    const hs = must(healthStore);
+    const hp = hs.hp[row] as number;
+    const max = hs.max[row] as number;
     const rally = E.elite ? undefined : rallyByPack.get(E.pack);
     ctx.kind = E.kind;
     ctx.elite = E.elite;
     ctx.dist = dist;
     ctx.attackRange = attackRange;
-    ctx.hpRatio = h.max > 0 ? h.hp / h.max : 1;
+    ctx.hpRatio = max > 0 ? hp / max : 1;
     ctx.nearbyAllies = allyCount;
-    ctx.alerted = tick - T.wakeTick >= TACTICS.rallySteps || h.hp < h.max;
+    ctx.alerted = tick - wakeTick >= TACTICS.rallySteps || hp < max;
     ctx.packRally = rally !== undefined && rally !== self;
-    T.intent = evaluateTacticalIntent(ctx);
-    T.evalTick = tick;
-    T.evals++;
-    T.allies = allyCount;
+    const intent = evaluateTacticalIntent(ctx);
+    const evals = (ts.evals[row] as number) + 1;
+    ts.intent[row] = intent;
+    ts.evalTick[row] = tick;
+    ts.evals[row] = evals;
+    ts.allies[row] = allyCount;
+    let rax = ts.ax[row] as number;
+    let raz = ts.az[row] as number;
     if (ctx.packRally && rally !== undefined) {
-      T.ax = ax[rally] as number;
-      T.az = az[rally] as number;
+      rax = ax[rally] as number;
+      raz = az[rally] as number;
+      ts.ax[row] = rax;
+      ts.az[row] = raz;
     }
-    e.set(Tactic, T);
-    return T;
+    tacticOut.intent = intent;
+    tacticOut.evalTick = tick;
+    tacticOut.evals = evals;
+    tacticOut.wakeTick = wakeTick;
+    tacticOut.allies = allyCount;
+    tacticOut.ax = rax;
+    tacticOut.az = raz;
+    return tacticOut;
   }
 
   /**

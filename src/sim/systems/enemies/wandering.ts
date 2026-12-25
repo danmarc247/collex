@@ -79,11 +79,21 @@ function createPackWanderer(sim: SimInternal, e: Entity, m: RoomPackMemberState)
 }
 
 type Spot = { readonly x: number; readonly z: number };
+type MutableSpot = { x: number; z: number };
+
+const QUIET_LIMIT = ENEMY.wakeRange + PACK_WANDER.quiet;
+const QUIET_LIMIT_SQ = QUIET_LIMIT * QUIET_LIMIT;
+const QUIET_BRAKE_LIMIT = QUIET_LIMIT + 0.1;
+const QUIET_BRAKE_LIMIT_SQ = QUIET_BRAKE_LIMIT * QUIET_BRAKE_LIMIT;
+const wanderLimits = { leash: PACK_WANDER.leash, speed: 0 };
 
 /** Allow 10 cm of braking travel before a quiet member can start strolling again. */
-export const isQuiet = (at: Spot, player: Spot | null, braking = false): boolean =>
-  player !== null &&
-  Math.hypot(player.x - at.x, player.z - at.z) < ENEMY.wakeRange + PACK_WANDER.quiet + (braking ? 0.1 : 0);
+export const isQuiet = (at: Spot, player: Spot | null, braking = false): boolean => {
+  if (player === null) return false;
+  const dx = player.x - at.x;
+  const dz = player.z - at.z;
+  return dx * dx + dz * dz < (braking ? QUIET_BRAKE_LIMIT_SQ : QUIET_LIMIT_SQ);
+};
 
 /** Moves the place in the room a sleeping member goes to, in `m` itself; `stepRoomPack` leads it there. */
 export function wanderHome(
@@ -105,12 +115,14 @@ export function wanderHome(
   if (point.walking && Math.hypot(point.x - x, point.z - z) > PACK_WANDER.heldUp) {
     holdWanderer(point, x, z);
   } else {
-    const speed = Math.min(PACK_WANDER.maxSpeed, m.moveSpeed * PACK_WANDER.speedShare);
-    stepWanderer(point, { leash: PACK_WANDER.leash, speed }, isFree);
+    wanderLimits.speed = Math.min(PACK_WANDER.maxSpeed, m.moveSpeed * PACK_WANDER.speedShare);
+    stepWanderer(point, wanderLimits, isFree);
   }
   const homeX = point.x - m.roomCenter.x;
   const homeZ = point.z - m.roomCenter.z;
-  if (homeX === m.homeOffset.x && homeZ === m.homeOffset.z) return m;
-  m.homeOffset = { x: homeX, z: homeZ };
+  const offset = m.homeOffset as MutableSpot;
+  if (homeX === offset.x && homeZ === offset.z) return m;
+  offset.x = homeX;
+  offset.z = homeZ;
   return m;
 }

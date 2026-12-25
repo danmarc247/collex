@@ -6,7 +6,9 @@
  * and subtle visual/audio escalation hints from floor depth, clearance, stragglers, and boss state.
  */
 
+import { getStore } from 'koota';
 import type { BossPhase, TensionBand } from '../../shared/worldVocab';
+import { entityIndex } from '../core';
 import { openingHostiles } from '../level';
 import { round3 } from '../math/rounding';
 import type { Sim } from '../world/sim';
@@ -324,17 +326,27 @@ export function sampleLiveZoneTension(
   let bossPhase: BossPhase | null = null;
 
   const enemies = sim.world.query(Enemy, Health);
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e) continue;
-    const E = e.get(Enemy);
-    const h = e.get(Health);
-    if (!E || !h || h.hp <= 0 || E.state === 'dead') continue;
-    aliveEnemies++;
-    if (E.awake) awakeEnemies++;
-    const isBoss = E.kind === 'understudy' || E.pack === 9999 || Boolean((E as { boss?: boolean }).boss);
-    if (isBoss && (descent?.floorStatus === 'boss_active' || E.awake || h.hp < h.max)) {
-      bossPhase = getBossPhase(sim.world, e);
+  if (enemies.length > 0) {
+    const enemyStore = getStore(sim.world, Enemy);
+    const healthStore = getStore(sim.world, Health);
+    const bossCol = (enemyStore as { boss?: readonly (boolean | undefined)[] }).boss;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e) continue;
+      const row = entityIndex(e as number);
+      const hp = healthStore.hp[row];
+      if (hp === undefined || hp <= 0 || enemyStore.state[row] === 'dead') continue;
+      aliveEnemies++;
+      const awake = enemyStore.awake[row];
+      if (awake) awakeEnemies++;
+      const isBoss =
+        enemyStore.kind[row] === 'understudy' || enemyStore.pack[row] === 9999 || Boolean(bossCol?.[row]);
+      if (
+        isBoss &&
+        (descent?.floorStatus === 'boss_active' || awake || hp < (healthStore.max[row] as number))
+      ) {
+        bossPhase = getBossPhase(sim.world, e);
+      }
     }
   }
 

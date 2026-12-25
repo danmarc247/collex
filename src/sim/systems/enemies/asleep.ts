@@ -80,7 +80,7 @@ export function stepAsleep(
   vel.z = velocity.z[row] as number;
   const angle = facing.angle[row] as number;
 
-  const entry = ensureRoamingEntry(sim, e, E, S, ex, pos, { angle });
+  const entry = ensureRoamingEntry(sim, e, E, S, ex, pos, angle);
   const way = stepRoutine(entry);
   const walk = Math.max(0.1, S.speed);
   want.x = way.velocity.x / walk;

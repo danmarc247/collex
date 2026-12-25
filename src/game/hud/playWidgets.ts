@@ -40,9 +40,28 @@ export function registerPlayWidgets(
   setStyle(provingReadout.el, 'position', 'static');
   setStyle(provingReadout.el, 'top', 'auto');
   setStyle(provingReadout.el, 'right', 'auto');
+  let prevAilments: HudState['ailments'];
+  let prevPassives: HudState['passives'];
+  let prevSector2: HudState['sector2'];
+  let prevArmorLossSteps: HudState['armorLossSteps'];
   const statusChipsPart: Part = {
     el: statusChips.el,
-    update: (s) => statusChips.update(s.ailments, s.passives, s.sector2 ?? null, s.armorLossSteps),
+    update: (s) => {
+      const nextSector2 = s.sector2 ?? null;
+      if (
+        s.ailments === prevAilments &&
+        s.passives === prevPassives &&
+        nextSector2 === prevSector2 &&
+        s.armorLossSteps === prevArmorLossSteps
+      ) {
+        return;
+      }
+      prevAilments = s.ailments;
+      prevPassives = s.passives;
+      prevSector2 = nextSector2;
+      prevArmorLossSteps = s.armorLossSteps;
+      statusChips.update(s.ailments, s.passives, nextSector2, s.armorLossSteps);
+    },
     dispose: () => statusChips.dispose(),
   };
   let prevBoss: HudState['boss'];

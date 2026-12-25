@@ -21,20 +21,43 @@ export type SkillsView = SkillBarViewModel & {
   readonly eligibilityBySkillId: Readonly<Record<string, SkillEligibilityResult>>;
 };
 
-const slotsKey = (loadout: SkillLoadoutState): string =>
-  `${loadout.activeSlot}|${loadout.slots
-    .map(
-      (s) =>
-        `${s.skillId ?? ''}:${s.sourceItemId ?? ''}:${s.sourceSlot ?? ''}:${s.charges}/${s.maxCharges}:${s.cooldownSteps}:${s.rechargeSteps}:${s.phase}:${s.channeling ? 1 : 0}`,
-    )
-    .join(',')}`;
+interface CachedSlot {
+  skillId: SkillLoadoutState['slots'][number]['skillId'];
+  sourceItemId: SkillLoadoutState['slots'][number]['sourceItemId'];
+  sourceSlot: SkillLoadoutState['slots'][number]['sourceSlot'];
+  charges: number;
+  maxCharges: number;
+  cooldownSteps: number;
+  rechargeSteps: number;
+  phase: SkillLoadoutState['slots'][number]['phase'] | null;
+  channeling: boolean;
+}
+
+const emptyCachedSlot = (): CachedSlot => ({
+  skillId: null,
+  sourceItemId: null,
+  sourceSlot: null,
+  charges: -1,
+  maxCharges: -1,
+  cooldownSteps: -1,
+  rechargeSteps: -1,
+  phase: null,
+  channeling: false,
+});
 
 export function createSkillsFeed() {
   let view: SkillsView | null = null;
   /** Item, lens and cue id per slot. */
   const gearIds = new Int32Array(ITEM_SLOTS.length * 3).fill(-1);
+  const cachedSlots: [CachedSlot, CachedSlot, CachedSlot, CachedSlot] = [
+    emptyCachedSlot(),
+    emptyCachedSlot(),
+    emptyCachedSlot(),
+    emptyCachedSlot(),
+  ];
+  let slotsInitialized = false;
+  let lastActiveSlot = -1;
   let lastEnergy = Number.NaN;
-  let lastSlots = '';
   let lastLevel = -1;
   let lastChassis: ChassisProfileId | null = null;
 
@@ -59,6 +82,41 @@ export function createSkillsFeed() {
     return changed;
   };
 
+  /** Compares scalar slot fields directly against cachedSlots without allocating. */
+  const slotsChanged = (loadout: SkillLoadoutState): boolean => {
+    let changed = !slotsInitialized || lastActiveSlot !== loadout.activeSlot;
+    slotsInitialized = true;
+    lastActiveSlot = loadout.activeSlot;
+    for (let i = 0; i < 4; i++) {
+      const s = loadout.slots[i];
+      const c = cachedSlots[i];
+      if (!s || !c) continue;
+      if (
+        c.skillId !== s.skillId ||
+        c.sourceItemId !== s.sourceItemId ||
+        c.sourceSlot !== s.sourceSlot ||
+        c.charges !== s.charges ||
+        c.maxCharges !== s.maxCharges ||
+        c.cooldownSteps !== s.cooldownSteps ||
+        c.rechargeSteps !== s.rechargeSteps ||
+        c.phase !== s.phase ||
+        c.channeling !== s.channeling
+      ) {
+        c.skillId = s.skillId;
+        c.sourceItemId = s.sourceItemId;
+        c.sourceSlot = s.sourceSlot;
+        c.charges = s.charges;
+        c.maxCharges = s.maxCharges;
+        c.cooldownSteps = s.cooldownSteps;
+        c.rechargeSteps = s.rechargeSteps;
+        c.phase = s.phase;
+        c.channeling = s.channeling;
+        changed = true;
+      }
+    }
+    return changed;
+  };
+
   return {
     read(
       sim: Sim,
@@ -70,18 +128,17 @@ export function createSkillsFeed() {
       const loadout = getSkillLoadout(sim);
       const first = !view;
       const newGear = gearChanged(equipped) || first;
-      const slots = slotsKey(loadout);
+      const newSlots = slotsChanged(loadout);
       if (
         !newGear &&
+        !newSlots &&
         lastEnergy === energy &&
-        lastSlots === slots &&
         lastLevel === level &&
         lastChassis === chassisProfileId
       ) {
         return view;
       }
       lastEnergy = energy;
-      lastSlots = slots;
       lastLevel = level;
       lastChassis = chassisProfileId;
       // A copy: the HUD must not see later changes, and granting skills must not touch the simulation.
@@ -115,8 +172,9 @@ export function createSkillsFeed() {
     },
     reset(): void {
       gearIds.fill(-1);
+      slotsInitialized = false;
+      lastActiveSlot = -1;
       lastEnergy = Number.NaN;
-      lastSlots = '';
       lastLevel = -1;
       lastChassis = null;
       view = null;

@@ -6,8 +6,12 @@ import { Paint } from '../../world/events';
 import { cellAt } from '../../world/nav';
 import type { PaintState } from '../../world/traits';
 import { isBossInvulnerable } from '../bossChoreography';
-import { resolveEnemySurfaceTraction, stepEnemyHexMove } from '../enemyLocomotion';
-import { type coolantPoolsOf, slowedByCoolant } from '../hazardStrikes';
+import {
+  type MutableEnemyMoveResult,
+  resolveEnemySurfaceTraction,
+  stepEnemyHexMoveInto,
+} from '../enemyLocomotion';
+import { type coolantPoolsOf, slowedByCoolantInto } from '../hazardStrikes';
 import type { SimInternal } from '../internal';
 import { paintIn } from '../paint';
 import { inertiaProfileFor } from './inertiaProfile';
@@ -36,6 +40,17 @@ export const standsStill = (
 export const paintUnder = (ground: Ground, S: EnemyStats, pos: { x: number; z: number }): number =>
   S.flying ? 0 : paintIn(ground.paint, pos.x, pos.z);
 
+const _tractionScratch = { speedMult: 1, accelMult: 1, decelMult: 1 };
+const _moveResultScratch: MutableEnemyMoveResult = {
+  x: 0,
+  z: 0,
+  vx: 0,
+  vz: 0,
+  collided: false,
+  wallNormalX: 0,
+  wallNormalZ: 0,
+};
+
 /** Moves `pos` and `vel` one step towards the wish and returns the speed in m/s. */
 export function moveBody(
   sim: SimInternal,
@@ -53,10 +68,29 @@ export function moveBody(
   const surface = cell >= 0 ? (sim.level.surface[cell] ?? Surface.CONCRETE) : Surface.CONCRETE;
   const profile = inertiaProfileFor(kind, radius);
   const dry = resolveEnemySurfaceTraction(profile, surface, paint);
-  const wet = slowedByCoolant(ground.pools, pos.x, pos.z, dry);
-  const traction = paint === Paint.OCHRE ? { ...wet, speedMult: PAINT_RULES.ochreSlow } : wet;
+  const wet = slowedByCoolantInto(ground.pools, pos.x, pos.z, dry, _tractionScratch);
+  let traction = wet;
+  if (paint === Paint.OCHRE) {
+    _tractionScratch.speedMult = PAINT_RULES.ochreSlow;
+    _tractionScratch.accelMult = wet.accelMult;
+    _tractionScratch.decelMult = wet.decelMult;
+    traction = _tractionScratch;
+  }
   const { x, z } = pos;
-  const res = stepEnemyHexMove(x, z, vel.x, vel.z, wantX, wantZ, profile, sim.nav, traction, STEP_S, speed);
+  const res = stepEnemyHexMoveInto(
+    x,
+    z,
+    vel.x,
+    vel.z,
+    wantX,
+    wantZ,
+    profile,
+    sim.nav,
+    traction,
+    STEP_S,
+    speed,
+    _moveResultScratch,
+  );
   pos.x = res.x;
   pos.z = res.z;
   vel.x = res.vx;

@@ -5,17 +5,6 @@ import { GENERATOR_VERSION, Tile } from './schema';
 import type { SurfaceId } from './tuning';
 import { PROP_RULES } from './tuning';
 
-/** Neighbour offsets, ring order N, NE, E, SE, S, SW, W, NW (consecutive entries are 4-adjacent). */
-export const RING: readonly (readonly [number, number])[] = [
-  [0, -1],
-  [1, -1],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-  [-1, -1],
-];
 export const DIR4: readonly (readonly [number, number])[] = [
   [0, -1],
   [1, 0],

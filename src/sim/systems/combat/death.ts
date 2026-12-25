@@ -1,4 +1,5 @@
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
+import { entityIndex } from '../../core';
 import { computeLevelDeltaCombatModifiers } from '../../enemies';
 import { type DropContext, NO_LOOT_MULT } from '../../items';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
@@ -136,18 +137,24 @@ export function killEnemy(
 /** Corpses dissolve into staging foam after their timer. */
 export function corpseStep(sim: SimInternal): void {
   stepLiveBossChoreography(sim);
-  for (const e of sim.world.query(Corpse, Position)) {
-    const c = must(e.get(Corpse));
-    c.steps--;
-    if (c.steps > 0) {
-      e.set(Corpse, c);
+  const corpses = sim.world.query(Corpse, Position);
+  if (corpses.length === 0) return;
+  const corpse = getStore(sim.world, Corpse);
+  const pos = getStore(sim.world, Position);
+  for (let i = 0; i < corpses.length; i++) {
+    const e = corpses[i] as Entity;
+    const row = entityIndex(e as number);
+    const steps = (corpse.steps[row] as number) - 1;
+    if (steps > 0) {
+      corpse.steps[row] = steps;
       continue;
     }
-    const p = must(e.get(Position));
-    if (paintCell(sim, p.x, p.z, Paint.FOAM)) {
-      emit(sim, { type: 'splat', x: p.x, z: p.z, radius: 0.5, paint: Paint.FOAM, angle: 0, streak: 0 });
+    const px = pos.x[row] as number;
+    const pz = pos.z[row] as number;
+    if (paintCell(sim, px, pz, Paint.FOAM)) {
+      emit(sim, { type: 'splat', x: px, z: pz, radius: 0.5, paint: Paint.FOAM, angle: 0, streak: 0 });
     }
-    emit(sim, { type: 'foam', x: p.x, z: p.z });
+    emit(sim, { type: 'foam', x: px, z: pz });
     e.destroy();
   }
 }

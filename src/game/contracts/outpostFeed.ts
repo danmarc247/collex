@@ -12,5 +12,13 @@ export interface OutpostFeed {
 export function createOutpostFeed(narrator: () => Narrator | null | undefined): (sim: Sim) => OutpostFeed {
   const gate = createOutpostGateFeed(narrator);
   const services = createOutpostServicesFeed();
-  return (sim) => ({ outpostGate: gate(sim), outpostServices: services(sim) });
+  const out: { outpostGate: OutpostGateState | null; outpostServices: OutpostServices | null } = {
+    outpostGate: null,
+    outpostServices: null,
+  };
+  return (sim) => {
+    out.outpostGate = gate(sim);
+    out.outpostServices = services(sim);
+    return out;
+  };
 }

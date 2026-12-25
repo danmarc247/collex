@@ -17,11 +17,8 @@ import type {
   HubTravelCheckResultOf,
   MarkZoneClearedOptions,
   MarkZoneInProgressOptions,
-  MarkZoneResultOf,
   NextHubUnlockedEventOf,
   ProgressEventOf,
-  ZoneClearanceProgressInput,
-  ZoneClearedEventOf,
   ZoneProgress,
 } from './sectorProgress/types';
 import {
@@ -50,12 +47,9 @@ export interface SectorProgressState {
   readonly floorCheckpoints: Partial<Record<Sector1ZoneId, number>>;
 }
 
-export type ZoneClearedEvent = ZoneClearedEventOf<Sector1ZoneId>;
 export type NextHubUnlockedEvent = NextHubUnlockedEventOf<'hub_foundry', Sector1ZoneId>;
 export type SectorProgressEvent = ProgressEventOf<'hub_foundry', Sector1ZoneId>;
-export type MarkZoneResult = MarkZoneResultOf<SectorProgressState, 'hub_foundry', Sector1ZoneId>;
 export type HubTravelCheckResult = HubTravelCheckResultOf<Sector1ZoneId>;
-export type SectorClearanceProgressInput = ZoneClearanceProgressInput<Sector1ZoneId>;
 
 export interface AuthorizeOutpost2Options {
   readonly tick?: number;

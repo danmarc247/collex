@@ -5,11 +5,11 @@
  * The buffers are refilled in every step and shared between worlds, as in `world/nav.ts`: nothing reads
  * them after the synchronous `projectileStep` that filled them.
  */
-import type { Entity } from 'koota';
+import { type Entity, getStore } from 'koota';
 import type { NavGrid } from '../world/sim';
 import { Body, Enemy, Position, PropEntity } from '../world/traits';
 import { enemyColumns, rowOf } from './enemies/columns';
-import { must, type SimInternal } from './internal';
+import type { SimInternal } from './internal';
 
 /** Metres per cell. */
 const CELL = 2;
@@ -154,14 +154,18 @@ export class PropIndex {
 
   fill(sim: SimInternal): void {
     const list = sim.world.query(PropEntity, Position);
+    const n = list.length;
     this.list = list;
-    this.grid.reserve(list.length);
-    for (let i = 0; i < list.length; i++) {
-      const p = must((list[i] as Entity).get(Position));
-      this.grid.xs[i] = p.x;
-      this.grid.zs[i] = p.z;
+    this.grid.reserve(n);
+    if (n > 0) {
+      const position = getStore(sim.world, Position);
+      for (let i = 0; i < n; i++) {
+        const row = rowOf(list[i] as Entity);
+        this.grid.xs[i] = position.x[row] as number;
+        this.grid.zs[i] = position.z[row] as number;
+      }
     }
-    this.grid.link(sim.nav, list.length);
+    this.grid.link(sim.nav, n);
   }
 
   clear(): void {

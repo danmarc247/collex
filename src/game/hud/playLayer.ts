@@ -128,6 +128,7 @@ export function createPlayLayer({
     },
     dispose() {
       stopWatchingOverlay();
+      hubNames.dispose();
       unlockMarks.dispose();
       barks.dispose?.();
       reveal.dispose();

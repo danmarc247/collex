@@ -150,6 +150,18 @@ export class Drones {
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
   private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0 };
+  private currentSnapshot: ReturnType<typeof observeWorld> | null = null;
+  private hasDressedDrones = false;
+  private readonly isDroneAlive = (ent: number): boolean => {
+    const snapshot = this.currentSnapshot;
+    if (!snapshot) return false;
+    if (observedEnemy(snapshot, ent)) return true;
+    const corpses = snapshot.corpses;
+    for (let i = 0; i < corpses.length; i++) {
+      if (corpses[i]?.id === ent) return true;
+    }
+    return false;
+  };
 
   constructor(
     capacity: number,
@@ -294,9 +306,12 @@ export class Drones {
     const cap = this.inst.count;
     let n = 0;
     let dressed = 0;
-    this.kits?.forgetDrones(
-      (ent) => !!observedEnemy(snapshot, ent) || snapshot.corpses.some((c) => c.id === ent),
-    );
+    let sawDrone = false;
+    if (this.hasDressedDrones && this.kits) {
+      this.currentSnapshot = snapshot;
+      this.kits.forgetDrones(this.isDroneAlive);
+      this.currentSnapshot = null;
+    }
     const hide2 = hideDist * hideDist;
     const alive = snapshot.enemies;
     for (let k = 0; k < alive.length && n < cap; k++) {
@@ -304,6 +319,7 @@ export class Drones {
       if (!row) continue;
       const ent = row.id;
       if (row.enemy.kind !== 'drone') continue;
+      sawDrone = true;
       const x1 = row.position.x ?? 0;
       const z1 = row.position.z ?? 0;
       const x = (row.previous.x ?? x1) + (x1 - (row.previous.x ?? x1)) * alpha;
@@ -359,6 +375,7 @@ export class Drones {
       if (!row) continue;
       const ent = row.id;
       if (row.corpse.kind !== 'drone') continue;
+      sawDrone = true;
       const elapsed = ENEMY.corpseSteps - (row.corpse.steps ?? 0) + alpha;
       if (elapsed > DRONE.deadSteps) continue;
       const seed = hash01(ent);
@@ -387,6 +404,8 @@ export class Drones {
       inst[base + 3] = Math.max(0.15, 1 - elapsed / DRONE.deadSteps);
       n++;
     }
+    if (dressed > 0) this.hasDressedDrones = true;
+    else if (!sawDrone) this.hasDressedDrones = false;
     this.count = n + dressed;
     this.mesh.count = n;
     this.mesh.visible = n > 0;

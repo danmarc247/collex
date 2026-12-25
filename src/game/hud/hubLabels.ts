@@ -4,10 +4,65 @@ import { operatorNames } from './operatorNames';
 import type { HudState } from './state';
 import { stationName } from './strings';
 
+interface PlateBox {
+  plate: HTMLElement;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  guided: boolean;
+  speaking: boolean;
+  role: string;
+  hidden: boolean;
+  sizeDirty: boolean;
+}
+
 export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock?: HTMLElement) {
   const el = h('div', { class: 'hub-nameplates' });
   const panelRects: DOMRect[] = [];
-  const pool: { plate: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
+  const pool: PlateBox[] = [];
+  let width = 0;
+  let origin: DOMRect | null = null;
+  let bar: DOMRect | null = null;
+  let layoutDirty = true;
+  let platesDirty = true;
+  let lastPanelVisMask = -1;
+
+  const ac = new AbortController();
+  const onResize = () => {
+    layoutDirty = true;
+    platesDirty = true;
+  };
+  const ro =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver((entries) => {
+          layoutDirty = true;
+          for (const entry of entries) {
+            if (entry.target === el) {
+              platesDirty = true;
+              break;
+            }
+          }
+        });
+  if (ro) {
+    ro.observe(el);
+    for (const panel of topPanels) if (panel) ro.observe(panel);
+    if (dock) ro.observe(dock);
+  }
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize, { signal: ac.signal });
+
+  const panelVisibilityMask = (): number => {
+    let mask = 0;
+    for (let i = 0; i < topPanels.length; i++) {
+      const panel = topPanels[i];
+      if (panel && !panel.hidden) mask |= 1 << i;
+    }
+    if (dock && !dock.hidden) mask |= 1 << topPanels.length;
+    return mask;
+  };
+
   return {
     el,
     update(s: HudState) {
@@ -17,7 +72,19 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         let item = pool[i];
         if (!item) {
           const plate = h('div', { class: 'hub-nameplate', 'data-testid': 'hub-nameplate' });
-          item = { plate, x: 0, y: 0, w: 0, h: 0 };
+          item = {
+            plate,
+            x: 0,
+            y: 0,
+            w: 0,
+            h: 0,
+            text: '',
+            guided: false,
+            speaking: false,
+            role: '',
+            hidden: true,
+            sizeDirty: true,
+          };
           pool.push(item);
           el.append(plate);
         }
@@ -26,6 +93,8 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         setHidden(plate, !label);
         if (!label) {
           setAttr(plate, 'data-guided', null);
+          item.hidden = true;
+          item.guided = false;
           continue;
         }
         const operator = s.depth === 0 && label.kind ? operatorNames[label.kind] : undefined;
@@ -43,20 +112,45 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         const text = speaker ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}` : place;
         const line = !s.openStation && !s.conversation ? label.idleLine : undefined;
         const subtitle = firstGate ? gateText : speaker && operator ? `\n${place}` : '';
-        setText(plate, prefix + text + subtitle + (line ? `\n${line}` : ''));
-        setAttr(plate, 'data-speaking', line ? 'true' : null);
-        setAttr(plate, 'data-role', speaker ? 'speaker' : label.kind ? 'station' : 'crew');
+        const fullText = prefix + text + subtitle + (line ? `\n${line}` : '');
+        const speaking = Boolean(line);
+        const role = speaker ? 'speaker' : label.kind ? 'station' : 'crew';
+        if (
+          item.hidden ||
+          item.text !== fullText ||
+          item.guided !== guided ||
+          item.speaking !== speaking ||
+          item.role !== role
+        ) {
+          item.text = fullText;
+          item.guided = guided;
+          item.speaking = speaking;
+          item.role = role;
+          item.hidden = false;
+          item.sizeDirty = true;
+        }
+        setText(plate, fullText);
+        setAttr(plate, 'data-speaking', speaking ? 'true' : null);
+        setAttr(plate, 'data-role', role);
         setAttr(plate, 'data-guided', guided ? 'true' : null);
       }
       if (!labels.length) return;
-      // Measure together after text changes. Keep the top bar clear and stack crowded names.
-      const width = el.clientWidth;
-      const origin = el.getBoundingClientRect();
-      for (let i = 0; i < topPanels.length; i++) {
-        const panel = topPanels[i];
-        if (panel) panelRects[i] = panel.getBoundingClientRect();
+      // Measure lazily only when container/panel layout or plate content/state changed.
+      const visMask = panelVisibilityMask();
+      if (visMask !== lastPanelVisMask) {
+        lastPanelVisMask = visMask;
+        layoutDirty = true;
       }
-      const bar = guide && dock ? dock.getBoundingClientRect() : null;
+      if (layoutDirty || !origin) {
+        width = el.clientWidth;
+        origin = el.getBoundingClientRect();
+        for (let i = 0; i < topPanels.length; i++) {
+          const panel = topPanels[i];
+          if (panel) panelRects[i] = panel.getBoundingClientRect();
+        }
+        bar = dock ? dock.getBoundingClientRect() : null;
+        if (width > 0 && origin.height > 0) layoutDirty = false;
+      }
       // Lay the guide out first without changing the order of the HUD snapshot or the DOM.
       const guidedIndex = guide ? labels.indexOf(guide) : -1;
       const order = (i: number) => (i === 0 && guidedIndex >= 0 ? guidedIndex : i <= guidedIndex ? i - 1 : i);
@@ -66,8 +160,11 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         if (!label) continue;
         const box = pool[i];
         if (!box) continue;
-        box.w = box.plate.offsetWidth;
-        box.h = box.plate.offsetHeight;
+        if (platesDirty || box.sizeDirty || box.w === 0 || box.h === 0) {
+          box.w = box.plate.offsetWidth;
+          box.h = box.plate.offsetHeight;
+          if (box.w > 0 && box.h > 0) box.sizeDirty = false;
+        }
         box.x = Math.round(Math.max(4, Math.min(width - box.w - 4, label.x - box.w / 2)));
         box.y = Math.max(48, Math.round(label.y) - box.h);
         if (label === guide && !label.direction && label.footY !== undefined && label.y < 48 + box.h) {
@@ -107,10 +204,15 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
           j = -1;
         }
       }
+      platesDirty = false;
       for (let i = 0; i < labels.length; i++) {
         const box = pool[i];
         if (box) setStyle(box.plate, 'transform', `translate(${box.x}px,${box.y}px)`);
       }
+    },
+    dispose() {
+      ro?.disconnect();
+      ac.abort();
     },
   };
 }

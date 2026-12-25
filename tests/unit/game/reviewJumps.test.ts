@@ -3,7 +3,8 @@ import { onInspectionPad } from '../../../src/game/contracts/inspectionPad';
 import { buildTelemetryWallSnapshot } from '../../../src/game/contracts/outpostSnapshots';
 import { type Review, resolveReview, reviews } from '../../../src/game/contracts/reviews';
 import { clearedSector1Zones, nearTelemetryWall } from '../../../src/game/contracts/telemetryWall';
-import { createStartState } from '../../../src/game/game/startState';
+import { prepareReview } from '../../../src/game/game/reviewStart';
+import { createStartState as createBaseStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { createShownFrom } from '../../../src/game/view/level/shownFrom';
@@ -22,6 +23,8 @@ import { outpostServices } from '../../../src/sim/systems/outpostCommands';
 import { getSkillLoadout } from '../../../src/sim/systems/skills';
 import { noActions } from '../../../src/sim/world/actions';
 import { Enemy, Health, Player, Position } from '../../../src/sim/world/traits';
+
+const createStartState = (opts: GameOptions) => createBaseStartState(opts, prepareReview);
 
 const SECTOR_ONE = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
 

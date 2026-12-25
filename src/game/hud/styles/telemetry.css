@@ -5,10 +5,7 @@
 .hud .currencies,
 .hud .vitals,
 .hud .stims,
-.hud .stim-box,
-.hud .hotbar,
-.hud .streak,
-.hud .streak-box {
+.hud .streak {
   background: var(--ui-surface-base);
   border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--ui-ink-soft);
@@ -17,7 +14,6 @@
 }
 
 .hud .cur-val,
-.hud .stim-num,
 .hud .streak-num {
   font-family: var(--font-display);
   font-weight: 200;
@@ -27,9 +23,7 @@
 }
 
 .hud .cur-name,
-.hud .stim-label,
-.hud .place-name,
-.hud .place-sub {
+.hud .place-name {
   font-family: var(--font-mono);
   font-weight: 400;
   font-size: max(var(--font-min), 0.86em);
@@ -44,37 +38,4 @@
   letter-spacing: 0.34em;
   color: var(--ui-ink);
   text-shadow: 0 1px 2px var(--ui-surface-base);
-}
-
-.hud .hb-lbl,
-.hud .hb-badge {
-  font-family: var(--font-mono);
-  letter-spacing: 0.12em;
-}
-
-.hud .hb-badge {
-  background: var(--ui-danger-fill);
-  color: var(--ui-on-accent);
-  padding: 0 3px;
-}
-
-.hud .hotbar-slot {
-  background: var(--ui-surface-base);
-  border: 1px solid var(--ui-border-subtle);
-  color: var(--ui-ink);
-  min-width: 68px;
-}
-
-.hud .hotbar-slot:hover,
-.hud .hotbar-slot.active {
-  background: var(--ui-ink);
-  color: var(--ui-on-accent);
-  border-color: var(--ui-ink);
-}
-
-.hud .hotbar-slot:hover .hb-key,
-.hud .hotbar-slot:hover .hb-lbl,
-.hud .hotbar-slot.active .hb-key,
-.hud .hotbar-slot.active .hb-lbl {
-  color: var(--ui-on-accent);
 }

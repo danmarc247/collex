@@ -23,9 +23,12 @@ import { registerLiveBoss } from '../bossChoreography';
 import { campaignEnemyLevel } from '../campaignXp';
 import { type EnemyLiveState, enemyMaxHp, getEnemyBaseHpMult, levelMult, setEnemyLiveState } from '../combat';
 import { liveEnemies } from '../combat/enemyState';
+import { getEnemiesInitState, markEnemiesInitDirty, setEnemiesInitState } from '../combat/spawn';
 import { isAct2EnemyKind } from '../enemyStats';
 import { must, run, type SimInternal } from '../internal';
 import { ID_MASK } from './shared';
+
+export { markEnemiesInitDirty };
 
 function enemyRoleAndCategory(
   kind: EnemyKind,
@@ -137,12 +140,23 @@ export function syncSector2LiveMeta(sim: SimInternal, e: Entity, live: EnemyLive
  * 12-affix progression with spatial anti-clumping for all uninitialized enemies in `sim.world`.
  */
 export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = true): void {
-  const enemies = sim.world.query(Enemy, Position, Health);
-  const states = liveEnemies(sim.world);
-  let uninitialized: Entity[] | undefined;
   const r = run(sim.world);
   const playerLevel = Math.max(1, Math.floor(r.level));
   const skipRefLv1 = !includeReferenceLv1 && r.scene === 'reference' && playerLevel === 1;
+  const initState = getEnemiesInitState(sim.world);
+  if (
+    initState &&
+    !initState.dirty &&
+    initState.lastS2Meta === sim.sector2EntityMeta &&
+    (!initState.skippedRefLv1 || skipRefLv1)
+  ) {
+    return;
+  }
+
+  const enemies = sim.world.query(Enemy, Position, Health);
+  const states = liveEnemies(sim.world);
+  let uninitialized: Entity[] | undefined;
+  let didSkipRefLv1 = false;
 
   for (const e of enemies) {
     const live = states?.get(e);
@@ -151,7 +165,20 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     } else if (!skipRefLv1 || must(e.get(Enemy)).kind === 'understudy') {
       uninitialized ??= [];
       uninitialized.push(e);
+    } else {
+      didSkipRefLv1 = true;
     }
+  }
+  if (initState) {
+    initState.dirty = false;
+    initState.skippedRefLv1 = didSkipRefLv1;
+    initState.lastS2Meta = sim.sector2EntityMeta;
+  } else {
+    setEnemiesInitState(sim.world, {
+      dirty: false,
+      skippedRefLv1: didSkipRefLv1,
+      lastS2Meta: sim.sector2EntityMeta,
+    });
   }
   if (!uninitialized) return;
 

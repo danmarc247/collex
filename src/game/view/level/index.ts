@@ -396,7 +396,7 @@ export function createLevelView(
       glow.update(levels, pool.weights);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z);
-      props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach);
+      props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
       if (propRevealControllers.length > 0 && propReveal < 1) {
         const instant = ctx.testMode || ctx.reducedMotion;
         propReveal = stepDitherReveal(propReveal, frame.dt * 1000, instant);
@@ -406,13 +406,17 @@ export function createLevelView(
       }
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;
-      stations?.update(frame.time, {
-        dt: frame.dt,
-        player: observeWorld(s).players[0]?.position ?? frame.focus,
-        camera: ctx.camera,
-        reducedMotion: ctx.reducedMotion,
-        calm,
-      });
+      stations?.update(
+        frame.time,
+        {
+          dt: frame.dt,
+          player: observeWorld(s).players[0]?.position ?? frame.focus,
+          camera: ctx.camera,
+          reducedMotion: ctx.reducedMotion,
+          calm,
+        },
+        frustum,
+      );
       lightWalls?.update(uniforms.airTime.value, calm);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);

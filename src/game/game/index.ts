@@ -68,7 +68,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const settings: LiveSettings = { current: opts.settings };
   const quality = startQuality(opts);
   /* ---------- simulation ---------- */
-  const { sim, session, save, useSaves } = createStartState(opts);
+  const prepare = opts.review ? (await import('./reviewStart')).prepareReview : undefined;
+  const { sim, session, save, useSaves } = createStartState(opts, prepare);
   /* ---------- rendering ---------- */
   const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   const scene = new THREE.Scene();

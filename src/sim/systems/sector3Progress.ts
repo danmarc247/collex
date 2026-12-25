@@ -26,24 +26,17 @@ import {
 } from './sectorProgress';
 import { createSectorProgressEngine } from './sectorProgress/engine';
 import { buildSectorOverviewCore } from './sectorProgress/overview';
-import { OutpostGateStateSchema } from './sectorProgress/schema';
 import type {
   GateSnapshot,
-  HubTravelCheckResultOf,
   LevelResolveOptions,
-  MarkZoneClearedOptions,
-  MarkZoneInProgressOptions,
-  MarkZoneResultOf,
   NextHubUnlockedEventOf,
   OutpostGateState,
   ProgressEventOf,
-  ZoneClearanceProgressInput,
-  ZoneClearedEventOf,
   ZoneOverviewEntryOf,
   ZoneOverviewSpec,
 } from './sectorProgress/types';
 import { resolveBossLevelFor, resolveZoneLevelFor } from './sectorProgress/zoneRules';
-import { OUTPOST_3_HUB_ID, OUTPOST_4_HUB_ID, OUTPOST_GATE_STATES } from './sectorProgress/zones.data';
+import { OUTPOST_3_HUB_ID, OUTPOST_4_HUB_ID } from './sectorProgress/zones.data';
 
 export const SECTOR3_ID = 3 as const;
 export const SECTOR3_CODE = 'III' as const;
@@ -52,9 +45,7 @@ export const SECTOR3_NAME = 'SECTOR III — GALLERY & OPTIC' as const;
 export const SECTOR3_ZONE_IDS = SECTOR_CATALOG[3].zoneTilesets;
 export type Sector3ZoneId = (typeof SECTOR3_ZONE_IDS)[number];
 
-export const OUTPOST4_GATE_STATES = OUTPOST_GATE_STATES;
 export type Outpost4GateState = OutpostGateState;
-export const Outpost4GateStateSchema = OutpostGateStateSchema;
 
 export const OUTPOST4_AWAITING_EXIT_LORE_PROMPT =
   'Complete Outpost III pre-exit briefing & optic telemetry seal before departing to Outpost IV.';
@@ -127,15 +118,9 @@ export interface Sector3ProgressState {
   readonly floorCheckpoints: Partial<Record<Sector3ZoneId, number>>;
 }
 
-export type Sector3ZoneClearedEvent = ZoneClearedEventOf<Sector3ZoneId>;
 export type Outpost4UnlockedEvent = NextHubUnlockedEventOf<'hub_bleach', Sector3ZoneId>;
 export type Sector3ProgressEvent = ProgressEventOf<'hub_bleach', Sector3ZoneId>;
-export type MarkSector3ZoneResult = MarkZoneResultOf<Sector3ProgressState, 'hub_bleach', Sector3ZoneId>;
 export type Sector3ZoneOverviewEntry = ZoneOverviewEntryOf<Sector3ZoneId, 7 | 8 | 9>;
-export type Sector3HubTravelCheckResult = HubTravelCheckResultOf<Sector3ZoneId>;
-export type MarkSector3ZoneInProgressOptions = MarkZoneInProgressOptions;
-export type MarkSector3ZoneClearedOptions = MarkZoneClearedOptions;
-export type Sector3ClearanceProgressInput = ZoneClearanceProgressInput<Sector3ZoneId>;
 
 export interface Sector3Overview {
   readonly zones: readonly Sector3ZoneOverviewEntry[];

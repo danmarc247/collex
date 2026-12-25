@@ -14,6 +14,8 @@ export function isAct2EnemyKind(value: string | undefined): value is Act2EnemyKi
   );
 }
 
+const act2StatsCache = new Map<string, EnemyStats>();
+
 export function resolveEffectiveEnemyStats(
   E: { kind: EnemyKind },
   live: EnemyLiveState | undefined,
@@ -23,11 +25,15 @@ export function resolveEffectiveEnemyStats(
   if (!isAct2EnemyKind(arch)) {
     return ENEMY_STATS[E.kind];
   }
+  const key = `${E.kind}:${arch}`;
+  const cached = act2StatsCache.get(key);
+  if (cached) return cached;
   const base = ENEMY_STATS[E.kind];
   const def = ACT2_ENEMY_ROSTER[arch];
+  let stats: EnemyStats;
   switch (arch) {
     case 'foundry_smelter':
-      return {
+      stats = {
         ...base,
         hp: def.hp,
         damage: def.damage,
@@ -46,8 +52,9 @@ export function resolveEffectiveEnemyStats(
         keepMin: def.keepMin,
         keepMax: def.keepMax,
       };
+      break;
     case 'ferrofluid_hound':
-      return {
+      stats = {
         ...base,
         hp: def.hp,
         damage: def.damage,
@@ -66,8 +73,9 @@ export function resolveEffectiveEnemyStats(
         keepMin: 0,
         keepMax: 0,
       };
+      break;
     case 'sodium_arc_drone':
-      return {
+      stats = {
         ...base,
         hp: def.hp,
         damage: def.damage,
@@ -86,8 +94,9 @@ export function resolveEffectiveEnemyStats(
         keepMin: def.keepMin,
         keepMax: def.keepMax,
       };
+      break;
     case 'slag_brute':
-      return {
+      stats = {
         ...base,
         hp: def.hp,
         damage: def.damage,
@@ -106,7 +115,10 @@ export function resolveEffectiveEnemyStats(
         keepMin: 0,
         keepMax: 0,
       };
+      break;
   }
+  act2StatsCache.set(key, stats);
+  return stats;
 }
 
 /** Raw damage of one enemy attack before the player's defences. */

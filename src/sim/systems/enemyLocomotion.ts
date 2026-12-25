@@ -4,7 +4,6 @@ import { moveEnemy } from './collide';
 import {
   getSurfaceTraction,
   LOCOMOTION_STEP_S,
-  projectTangentialSlide,
   SURFACE_TRACTION,
   type SurfaceTraction,
   type Velocity2D,
@@ -58,6 +57,21 @@ export interface EnemyMoveResult {
   readonly collided: boolean;
   readonly wallNormalX: number;
   readonly wallNormalZ: number;
+}
+
+export interface MutableVelocity2D {
+  vx: number;
+  vz: number;
+}
+
+export interface MutableEnemyMoveResult {
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  collided: boolean;
+  wallNormalX: number;
+  wallNormalZ: number;
 }
 
 const DEG = Math.PI / 180;
@@ -181,11 +195,27 @@ export function getEffectiveEnemyDecelRate(
   return ((profile.decelRate * Math.max(0, profile.friction)) / safeMass) * traction.decelMult;
 }
 
-function rotateUnit2D(ux: number, uz: number, tx: number, tz: number, maxRad: number): [number, number] {
+const _rotScratch = { x: 0, z: 0 };
+const _movePosScratch = { x: 0, z: 0 };
+const _stepVelScratch: MutableVelocity2D = { vx: 0, vz: 0 };
+const _slidPrevScratch: MutableVelocity2D = { vx: 0, vz: 0 };
+const _tanWishScratch: MutableVelocity2D = { vx: 0, vz: 0 };
+const _tanStepScratch: MutableVelocity2D = { vx: 0, vz: 0 };
+
+function rotateUnit2DInto(
+  ux: number,
+  uz: number,
+  tx: number,
+  tz: number,
+  maxRad: number,
+  out: { x: number; z: number },
+): void {
   const dot = Math.max(-1, Math.min(1, ux * tx + uz * tz));
   const angle = Math.acos(dot);
   if (angle <= maxRad || angle < 1e-6) {
-    return [tx, tz];
+    out.x = tx;
+    out.z = tz;
+    return;
   }
   const cross = ux * tz - uz * tx;
   const stepAngle = cross >= 0 ? maxRad : -maxRad;
@@ -194,36 +224,75 @@ function rotateUnit2D(ux: number, uz: number, tx: number, tz: number, maxRad: nu
   const rx = ux * c - uz * s;
   const rz = ux * s + uz * c;
   const len = Math.hypot(rx, rz) || 1;
-  return [rx / len, rz / len];
+  out.x = rx / len;
+  out.z = rz / len;
 }
 
-/**
- * Advances enemy ground/hover velocity for one fixed simulation step using asymmetric
- * logarithmic acceleration/deceleration ramps and smooth turn-arc steering matched to the
- * archetype's inertia profile.
- */
-export function stepEnemyVelocityRamp(
+function setVel(out: MutableVelocity2D, vx: number, vz: number): MutableVelocity2D {
+  out.vx = vx;
+  out.vz = vz;
+  return out;
+}
+
+function setNoWall(
+  out: MutableEnemyMoveResult,
+  x: number,
+  z: number,
+  vx: number,
+  vz: number,
+): MutableEnemyMoveResult {
+  out.x = x;
+  out.z = z;
+  out.vx = vx;
+  out.vz = vz;
+  out.collided = false;
+  out.wallNormalX = 0;
+  out.wallNormalZ = 0;
+  return out;
+}
+
+function projectTangentialSlideInto(
+  vx: number,
+  vz: number,
+  normalX: number,
+  normalZ: number,
+  out: MutableVelocity2D,
+): void {
+  const nLen = Math.hypot(normalX, normalZ);
+  if (nLen <= 1e-8) {
+    setVel(out, vx, vz);
+    return;
+  }
+  const nx = normalX / nLen;
+  const nz = normalZ / nLen;
+  const vn = vx * nx + vz * nz;
+  if (vn >= 0) {
+    setVel(out, vx, vz);
+    return;
+  }
+  setVel(out, vx - vn * nx, vz - vn * nz);
+}
+
+/** Zero-allocation variant of `stepEnemyVelocityRamp` that writes the next velocity into `out`. */
+export function stepEnemyVelocityRampInto(
   vx: number,
   vz: number,
   wishX: number,
   wishZ: number,
   archetype: EnemyLocomotionArchetype | EnemyInertiaProfile,
-  traction: SurfaceTraction = SURFACE_TRACTION.concrete,
-  dtS: number = ENEMY_LOCOMOTION_STEP_S,
-  maxSpeedOverride?: number,
-): Velocity2D {
+  traction: SurfaceTraction,
+  dtS: number,
+  maxSpeedOverride: number | undefined,
+  out: MutableVelocity2D,
+): MutableVelocity2D {
   const safeVx = Number.isFinite(vx) ? vx : 0;
   const safeVz = Number.isFinite(vz) ? vz : 0;
-  if (!Number.isFinite(dtS) || dtS <= 0) {
-    return { vx: safeVx, vz: safeVz };
-  }
+  if (!Number.isFinite(dtS) || dtS <= 0) return setVel(out, safeVx, safeVz);
 
   const profile = getEnemyInertiaProfile(archetype);
   const baseMax = maxSpeedOverride ?? profile.maxSpeed;
   const effectiveMax = Math.max(0, Number.isFinite(baseMax) ? baseMax : 0) * traction.speedMult;
-  if (effectiveMax <= 0) {
-    return { vx: 0, vz: 0 };
-  }
+  if (effectiveMax <= 0) return setVel(out, 0, 0);
 
   const curSpeed = Math.hypot(safeVx, safeVz);
   const safeWishX = Number.isFinite(wishX) ? wishX : 0;
@@ -233,15 +302,11 @@ export function stepEnemyVelocityRamp(
 
   // No movement intent: smooth logarithmic deceleration with zero overshoot.
   if (wishLen <= 1e-4) {
-    if (curSpeed <= ENEMY_LOCOMOTION_TUNING.stopEpsilon) {
-      return { vx: 0, vz: 0 };
-    }
+    if (curSpeed <= ENEMY_LOCOMOTION_TUNING.stopEpsilon) return setVel(out, 0, 0);
     const nextSpeed = curSpeed * Math.exp(-decelRate * dtS);
-    if (nextSpeed <= ENEMY_LOCOMOTION_TUNING.stopEpsilon) {
-      return { vx: 0, vz: 0 };
-    }
+    if (nextSpeed <= ENEMY_LOCOMOTION_TUNING.stopEpsilon) return setVel(out, 0, 0);
     const ratio = nextSpeed / curSpeed;
-    return { vx: safeVx * ratio, vz: safeVz * ratio };
+    return setVel(out, safeVx * ratio, safeVz * ratio);
   }
 
   const dirX = safeWishX / wishLen;
@@ -254,7 +319,7 @@ export function stepEnemyVelocityRamp(
   // Starting from rest or near-rest: continuous logarithmic start without linear jumps.
   if (curSpeed < ENEMY_LOCOMOTION_TUNING.stopEpsilon) {
     const startSpeed = targetSpeed * accelAlpha;
-    return { vx: dirX * startSpeed, vz: dirZ * startSpeed };
+    return setVel(out, dirX * startSpeed, dirZ * startSpeed);
   }
 
   const curDirX = safeVx / curSpeed;
@@ -262,18 +327,20 @@ export function stepEnemyVelocityRamp(
   const dot = Math.max(-1, Math.min(1, curDirX * dirX + curDirZ * dirZ));
   const turnAngle = Math.acos(dot);
   const maxTurn = Math.max(0, profile.turnRateRadPerSec) * dtS;
-  const [nextDirX, nextDirZ] = rotateUnit2D(curDirX, curDirZ, dirX, dirZ, maxTurn);
+  rotateUnit2DInto(curDirX, curDirZ, dirX, dirZ, maxTurn, _rotScratch);
+  const nextDirX = _rotScratch.x;
+  const nextDirZ = _rotScratch.z;
 
   // Sharp reversal (> 90 deg): arc heading smoothly while applying logarithmic pivot braking.
   if (dot < 0) {
     const pivotDecelRate = decelRate * Math.max(1, profile.pivotBrakeMult);
     const brakedSpeed = curSpeed * Math.exp(-pivotDecelRate * dtS);
     if (brakedSpeed > ENEMY_LOCOMOTION_TUNING.stopEpsilon) {
-      return { vx: nextDirX * brakedSpeed, vz: nextDirZ * brakedSpeed };
+      return setVel(out, nextDirX * brakedSpeed, nextDirZ * brakedSpeed);
     }
     // Pivot complete: re-accelerate smoothly along desired heading.
     const pivotStart = targetSpeed * accelAlpha;
-    return { vx: dirX * pivotStart, vz: dirZ * pivotStart };
+    return setVel(out, dirX * pivotStart, dirZ * pivotStart);
   }
 
   // Forward / lateral turn (< 90 deg): smooth turn-arc steering with logarithmic speed ramp.
@@ -294,7 +361,97 @@ export function stepEnemyVelocityRamp(
     nextSpeed = curSpeed + (targetSpeed - curSpeed) * decelAlpha;
   }
 
-  return { vx: nextDirX * nextSpeed, vz: nextDirZ * nextSpeed };
+  return setVel(out, nextDirX * nextSpeed, nextDirZ * nextSpeed);
+}
+
+/**
+ * Advances enemy ground/hover velocity for one fixed simulation step using asymmetric
+ * logarithmic acceleration/deceleration ramps and smooth turn-arc steering matched to the
+ * archetype's inertia profile.
+ */
+export function stepEnemyVelocityRamp(
+  vx: number,
+  vz: number,
+  wishX: number,
+  wishZ: number,
+  archetype: EnemyLocomotionArchetype | EnemyInertiaProfile,
+  traction: SurfaceTraction = SURFACE_TRACTION.concrete,
+  dtS: number = ENEMY_LOCOMOTION_STEP_S,
+  maxSpeedOverride?: number,
+): Velocity2D {
+  return stepEnemyVelocityRampInto(vx, vz, wishX, wishZ, archetype, traction, dtS, maxSpeedOverride, {
+    vx: 0,
+    vz: 0,
+  });
+}
+
+/** Zero-allocation variant of `stepEnemyHexMove` that writes position, velocity, and wall contact into `out`. */
+export function stepEnemyHexMoveInto(
+  px: number,
+  pz: number,
+  vx: number,
+  vz: number,
+  wishX: number,
+  wishZ: number,
+  archetype: EnemyLocomotionArchetype | EnemyInertiaProfile,
+  nav: NavGrid | null,
+  traction: SurfaceTraction,
+  dtS: number,
+  maxSpeedOverride: number | undefined,
+  out: MutableEnemyMoveResult,
+): MutableEnemyMoveResult {
+  const profile = getEnemyInertiaProfile(archetype);
+  stepEnemyVelocityRampInto(vx, vz, wishX, wishZ, profile, traction, dtS, maxSpeedOverride, _stepVelScratch);
+  const stepVx = _stepVelScratch.vx;
+  const stepVz = _stepVelScratch.vz;
+
+  if (!Number.isFinite(dtS) || dtS <= 0) return setNoWall(out, px, pz, stepVx, stepVz);
+
+  const dx = stepVx * dtS;
+  const dz = stepVz * dtS;
+  if (!nav) return setNoWall(out, px + dx, pz + dz, stepVx, stepVz);
+
+  const expectedX = px + dx;
+  const expectedZ = pz + dz;
+  _movePosScratch.x = px;
+  _movePosScratch.z = pz;
+  moveEnemy(nav, _movePosScratch, dx, dz, profile.radius);
+
+  const pushX = _movePosScratch.x - expectedX;
+  const pushZ = _movePosScratch.z - expectedZ;
+  const pushLen = Math.hypot(pushX, pushZ);
+  if (pushLen <= 1e-6) return setNoWall(out, _movePosScratch.x, _movePosScratch.z, stepVx, stepVz);
+
+  const nx = pushX / pushLen;
+  const nz = pushZ / pushLen;
+  const wishDotNormal = wishX * nx + wishZ * nz;
+  if (wishDotNormal < 0) {
+    // Re-evaluate ramp along the wall tangent so pushing diagonally into a wall never
+    // triggers repeated turn-retention penalties or artificial speed cancellation.
+    projectTangentialSlideInto(vx, vz, nx, nz, _slidPrevScratch);
+    projectTangentialSlideInto(wishX, wishZ, nx, nz, _tanWishScratch);
+    stepEnemyVelocityRampInto(
+      _slidPrevScratch.vx,
+      _slidPrevScratch.vz,
+      _tanWishScratch.vx,
+      _tanWishScratch.vz,
+      profile,
+      traction,
+      dtS,
+      maxSpeedOverride,
+      _tanStepScratch,
+    );
+    projectTangentialSlideInto(_tanStepScratch.vx, _tanStepScratch.vz, nx, nz, out);
+  } else {
+    projectTangentialSlideInto(stepVx, stepVz, nx, nz, out);
+  }
+
+  out.x = _movePosScratch.x;
+  out.z = _movePosScratch.z;
+  out.collided = true;
+  out.wallNormalX = nx;
+  out.wallNormalZ = nz;
+  return out;
 }
 
 /**
@@ -315,86 +472,27 @@ export function stepEnemyHexMove(
   dtS: number = ENEMY_LOCOMOTION_STEP_S,
   maxSpeedOverride?: number,
 ): EnemyMoveResult {
-  const profile = getEnemyInertiaProfile(archetype);
-  const stepped = stepEnemyVelocityRamp(vx, vz, wishX, wishZ, profile, traction, dtS, maxSpeedOverride);
-
-  if (!Number.isFinite(dtS) || dtS <= 0) {
-    return {
-      x: px,
-      z: pz,
-      vx: stepped.vx,
-      vz: stepped.vz,
-      collided: false,
-      wallNormalX: 0,
-      wallNormalZ: 0,
-    };
-  }
-
-  const dx = stepped.vx * dtS;
-  const dz = stepped.vz * dtS;
-  if (!nav) {
-    return {
-      x: px + dx,
-      z: pz + dz,
-      vx: stepped.vx,
-      vz: stepped.vz,
-      collided: false,
-      wallNormalX: 0,
-      wallNormalZ: 0,
-    };
-  }
-
-  const expectedX = px + dx;
-  const expectedZ = pz + dz;
-  const pos = { x: px, z: pz };
-  moveEnemy(nav, pos, dx, dz, profile.radius);
-
-  const pushX = pos.x - expectedX;
-  const pushZ = pos.z - expectedZ;
-  const pushLen = Math.hypot(pushX, pushZ);
-  if (pushLen <= 1e-6) {
-    return {
-      x: pos.x,
-      z: pos.z,
-      vx: stepped.vx,
-      vz: stepped.vz,
-      collided: false,
-      wallNormalX: 0,
-      wallNormalZ: 0,
-    };
-  }
-
-  const nx = pushX / pushLen;
-  const nz = pushZ / pushLen;
-  const wishDotNormal = wishX * nx + wishZ * nz;
-  let outVel: Velocity2D;
-  if (wishDotNormal < 0) {
-    // Re-evaluate ramp along the wall tangent so pushing diagonally into a wall never
-    // triggers repeated turn-retention penalties or artificial speed cancellation.
-    const slidPrev = projectTangentialSlide(vx, vz, nx, nz);
-    const tanWish = projectTangentialSlide(wishX, wishZ, nx, nz);
-    const tanStepped = stepEnemyVelocityRamp(
-      slidPrev.vx,
-      slidPrev.vz,
-      tanWish.vx,
-      tanWish.vz,
-      profile,
-      traction,
-      dtS,
-      maxSpeedOverride,
-    );
-    outVel = projectTangentialSlide(tanStepped.vx, tanStepped.vz, nx, nz);
-  } else {
-    outVel = projectTangentialSlide(stepped.vx, stepped.vz, nx, nz);
-  }
-
-  return {
-    x: pos.x,
-    z: pos.z,
-    vx: outVel.vx,
-    vz: outVel.vz,
-    collided: true,
-    wallNormalX: nx,
-    wallNormalZ: nz,
+  const out: MutableEnemyMoveResult = {
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
+    collided: false,
+    wallNormalX: 0,
+    wallNormalZ: 0,
   };
+  return stepEnemyHexMoveInto(
+    px,
+    pz,
+    vx,
+    vz,
+    wishX,
+    wishZ,
+    archetype,
+    nav,
+    traction,
+    dtS,
+    maxSpeedOverride,
+    out,
+  );
 }

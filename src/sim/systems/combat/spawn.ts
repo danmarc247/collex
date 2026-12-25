@@ -1,4 +1,4 @@
-import { type Entity, getStore } from 'koota';
+import { type Entity, getStore, type World } from 'koota';
 import { entityIndex, linear } from '../../core';
 import { TILESET_ECOLOGIES } from '../../enemies';
 import type { EnemyKind } from '../../level';
@@ -14,6 +14,31 @@ import {
 import { type EnemyExtra, emit, must, run, type SimInternal } from '../internal';
 import { emitAudioEvent, eventName } from './combatModifiers';
 import { getEnemyBaseHpMult, getEnemyLiveState, getWorldBaseHpMultMap } from './enemyState';
+
+export interface EnemiesInitState {
+  dirty: boolean;
+  skippedRefLv1: boolean;
+  lastS2Meta: SimInternal['sector2EntityMeta'];
+}
+
+const initStateByWorld = new WeakMap<World, EnemiesInitState>();
+
+/** Returns the per-world enemy initialization dirty-tracking state, if any. */
+export function getEnemiesInitState(world: World): EnemiesInitState | undefined {
+  return initStateByWorld.get(world);
+}
+
+/** Stores or updates the per-world enemy initialization dirty-tracking state. */
+export function setEnemiesInitState(world: World, state: EnemiesInitState): void {
+  initStateByWorld.set(world, state);
+}
+
+/** Marks a world as having uninitialized enemies so `initializeLiveEnemies` scans on the next call. */
+export function markEnemiesInitDirty(world: World): void {
+  const state = initStateByWorld.get(world);
+  if (state) state.dirty = true;
+  else initStateByWorld.set(world, { dirty: true, skippedRefLv1: false, lastS2Meta: undefined });
+}
 
 /** hp/damage multiplier of an enemy level. */
 export const levelMult = (level: number) => linear(1, ENEMY.levelScale, level - 1);
@@ -83,6 +108,7 @@ export function spawnEnemy(
   if (baseHpMult !== 1) getWorldBaseHpMultMap(sim.world).set(e, baseHpMult);
   sim.enemyExtra.set(e, extra);
   if (extra.guard) sim.guards++;
+  markEnemiesInitDirty(sim.world);
   return e;
 }
 

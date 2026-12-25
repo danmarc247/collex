@@ -40,8 +40,16 @@ export class NearestLights {
   }
 }
 
+const PARAM_EPS = 1e-4;
+function paramChanged(next: number, last: number): boolean {
+  return Number.isNaN(last) || Math.abs(next - last) > PARAM_EPS;
+}
+
 export class LightVoices {
   private readonly nearest = new NearestLights();
+  private readonly lastBuzz: Float64Array;
+  private readonly lastCrackle: Float64Array;
+  private readonly lastPan: Float64Array;
   private lights: readonly LevelLight[] = [];
   private lightTimer = 0;
   private lastLightTick = -1;
@@ -50,18 +58,30 @@ export class LightVoices {
     private readonly context: BaseAudioContext,
     private readonly lightVoices: readonly LightVoice[],
     private readonly tink: (listener: ListenerState, x: number, z: number) => boolean,
-  ) {}
+  ) {
+    const n = lightVoices.length;
+    this.lastBuzz = new Float64Array(n).fill(Number.NaN);
+    this.lastCrackle = new Float64Array(n).fill(Number.NaN);
+    this.lastPan = new Float64Array(n).fill(Number.NaN);
+  }
   setScene(lights: readonly LevelLight[]) {
     this.lights = lights;
     this.lightTimer = Number.POSITIVE_INFINITY;
     this.lastLightTick = -1;
-    for (const v of this.lightVoices) this.releaseLight(v);
+    for (let i = 0; i < this.lightVoices.length; i++) this.releaseLight(this.lightVoices[i] as LightVoice, i);
   }
   update(listener: ListenerState, dt: number, now: number, muted = false): void {
     if (muted) {
-      for (const v of this.lightVoices) {
-        v.buzz.gain.setTargetAtTime(0, now, 0.04);
-        v.crackle.gain.setTargetAtTime(0, now, 0.04);
+      for (let i = 0; i < this.lightVoices.length; i++) {
+        const v = this.lightVoices[i] as LightVoice;
+        if (paramChanged(0, this.lastBuzz[i] as number)) {
+          this.lastBuzz[i] = 0;
+          v.buzz.gain.setTargetAtTime(0, now, 0.04);
+        }
+        if (paramChanged(0, this.lastCrackle[i] as number)) {
+          this.lastCrackle[i] = 0;
+          v.crackle.gain.setTargetAtTime(0, now, 0.04);
+        }
       }
       this.lastLightTick = listener.tick;
       return;
@@ -75,7 +95,8 @@ export class LightVoices {
     const from =
       this.lastLightTick < 0 || tick < this.lastLightTick ? tick : Math.max(this.lastLightTick + 1, tick - 5);
     let tinks = 0;
-    for (const v of this.lightVoices) {
+    for (let i = 0; i < this.lightVoices.length; i++) {
+      const v = this.lightVoices[i] as LightVoice;
       const light = v.light >= 0 ? this.lights[v.light] : undefined;
       if (!light) continue;
       const hum = LIGHT_HUMS[light.kind];
@@ -86,9 +107,21 @@ export class LightVoices {
       const level = (listener.reduceFlashing ? calmFlickerLevel : flickerLevel)(light.flicker, v.light, tick);
       const transient = Math.min(1, Math.abs(level - v.prev) * 2);
       v.prev = level;
-      v.buzz.gain.setTargetAtTime(hum.level * att * level, now, 0.006);
-      v.crackle.gain.setTargetAtTime(att * (hum.crackle * transient + hum.bed), now, 0.004);
-      v.pan.pan.setTargetAtTime(panFor(dx, dz, listener.azimuth), now, 0.05);
+      const buzz = hum.level * att * level;
+      const crackle = att * (hum.crackle * transient + hum.bed);
+      const pan = panFor(dx, dz, listener.azimuth);
+      if (paramChanged(buzz, this.lastBuzz[i] as number)) {
+        this.lastBuzz[i] = buzz;
+        v.buzz.gain.setTargetAtTime(buzz, now, 0.006);
+      }
+      if (paramChanged(crackle, this.lastCrackle[i] as number)) {
+        this.lastCrackle[i] = crackle;
+        v.crackle.gain.setTargetAtTime(crackle, now, 0.004);
+      }
+      if (paramChanged(pan, this.lastPan[i] as number)) {
+        this.lastPan[i] = pan;
+        v.pan.pan.setTargetAtTime(pan, now, 0.05);
+      }
       if (d < 14 && tick !== this.lastLightTick && !listener.reduceFlashing) {
         for (let t = from; t <= tick && tinks < 2; t++) {
           if (flickerStruck(light.flicker, v.light, t) && this.tink(listener, light.x, light.z)) tinks++;
@@ -100,7 +133,10 @@ export class LightVoices {
 
   private assignLights(listener: ListenerState): void {
     const want = this.nearest.select(this.lights, listener.x, listener.z);
-    for (const v of this.lightVoices) if (v.light >= 0 && !want.includes(v.light)) this.releaseLight(v);
+    for (let i = 0; i < this.lightVoices.length; i++) {
+      const v = this.lightVoices[i] as LightVoice;
+      if (v.light >= 0 && !want.includes(v.light)) this.releaseLight(v, i);
+    }
     for (const i of want) {
       if (this.lightVoices.some((v) => v.light === i)) continue;
       const v = this.lightVoices.find((x) => x.light < 0);
@@ -120,10 +156,16 @@ export class LightVoices {
     }
   }
 
-  private releaseLight(v: LightVoice): void {
+  private releaseLight(v: LightVoice, i: number): void {
     v.light = -1;
     const now = this.context.currentTime;
-    v.buzz.gain.setTargetAtTime(0, now, 0.05);
-    v.crackle.gain.setTargetAtTime(0, now, 0.05);
+    if (paramChanged(0, this.lastBuzz[i] as number)) {
+      this.lastBuzz[i] = 0;
+      v.buzz.gain.setTargetAtTime(0, now, 0.05);
+    }
+    if (paramChanged(0, this.lastCrackle[i] as number)) {
+      this.lastCrackle[i] = 0;
+      v.crackle.gain.setTargetAtTime(0, now, 0.05);
+    }
   }
 }

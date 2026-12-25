@@ -1,6 +1,7 @@
 /** One graph for live and offline audio. boot.ts supplies Tone and ZzFX. */
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
+import { AmbienceVoices, type LayerVoice } from './ambienceVoices';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import { AudioGraph, type LimiterPort, type OneShotVoice } from './audioGraph';
 import { createDialogueVoice } from './dialogueVoice';
@@ -30,23 +31,19 @@ import {
 } from './sounds';
 import { createUiCues, type UiSoundName } from './sounds/uiAndCues';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
-import { resumeSafely } from './stopSafely';
+import { resumeSafely, stopSafely } from './stopSafely';
 import type { BuildSamples } from './synth';
 
 export type { LimiterPort } from './audioGraph';
 export interface EngineDeps {
   ctx: BaseAudioContext;
   limiter: LimiterPort;
-  /** ZZFX.buildSamples, browser only. Without it zzfx layers of sounds are skipped. */
+  /** ZZFX.buildSamples (browser only) and its sample rate (ZZFX.sampleRate). */
   build?: BuildSamples;
-  /** Sample rate of `build` (ZZFX.sampleRate). */
   buildRate?: number;
   seed?: number;
   onDispose?: () => void;
 }
-
-import { AmbienceVoices, type LayerVoice } from './ambienceVoices';
-import { stopSafely } from './stopSafely';
 
 const SOUND_RATE_DEFAULT = 44100;
 
@@ -65,6 +62,9 @@ export class AudioEngineCore implements AudioEngine {
   private readonly lights: LightVoices;
   private readonly ambience: AmbienceVoices;
   private readonly voices = new Map<string, LayerVoice>();
+  private readonly lastPan = new Map<string, number>();
+  private readonly chosen = new Set<string>();
+  private readonly lastChar = new Float64Array(6).fill(Number.NaN);
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly lastTick = new Map<string, number>();
   private readonly frameCount = new Map<string, number>();
@@ -173,8 +173,11 @@ export class AudioEngineCore implements AudioEngine {
       const now = this.context.currentTime;
       const fallback: Zone = THEME_ZONE[this.theme] ?? 'street';
       const targets = layerGains(mix, this.depth, fallback, this.place);
-      const chosen = new Set(chooseRunning(targets));
+      const chosen = this.chosen;
+      chosen.clear();
+      for (const id of chooseRunning(targets)) chosen.add(id);
       const k = 1 - Math.exp(-dt / T.layerTau);
+      const force = dt > 10;
 
       // Zone character: reverb and delay cross-fade.
       const want = blendCharacter(zoneWeights(mix, fallback));
@@ -186,13 +189,16 @@ export class AudioEngineCore implements AudioEngine {
       c.metal += (want.metal - c.metal) * kz;
       c.delay += (want.delay - c.delay) * kz;
       c.plink += (want.plink - c.plink) * kz;
-      this.graph.hallWet.gain.setTargetAtTime(c.hall, now, 0.1);
-      this.graph.roomWet.gain.setTargetAtTime(c.room, now, 0.1);
-      this.graph.hallPre.delayTime.setTargetAtTime(c.preDelay, now, 0.2);
-      this.graph.hallMetal.gain.setTargetAtTime(c.metal, now, 0.2);
-      this.graph.delayOut.gain.setTargetAtTime(c.delay * 0.6, now, 0.1);
-      for (const fb of this.graph.delayFb)
-        fb.gain.setTargetAtTime(T.delay.feedback + 0.12 * c.delay, now, 0.2);
+      this.setChar(0, this.graph.hallWet.gain, c.hall, now, 0.1, force);
+      this.setChar(1, this.graph.roomWet.gain, c.room, now, 0.1, force);
+      this.setChar(2, this.graph.hallPre.delayTime, c.preDelay, now, 0.2, force);
+      this.setChar(3, this.graph.hallMetal.gain, c.metal, now, 0.2, force);
+      this.setChar(4, this.graph.delayOut.gain, c.delay * 0.6, now, 0.1, force);
+      const fbWant = T.delay.feedback + 0.12 * c.delay;
+      if (force || Number.isNaN(this.lastChar[5]) || Math.abs(fbWant - (this.lastChar[5] as number)) > 1e-4) {
+        this.lastChar[5] = fbWant;
+        for (const fb of this.graph.delayFb) fb.gain.setTargetAtTime(fbWant, now, 0.2);
+      }
 
       if (this.menu !== mix.menu) {
         this.menu = mix.menu;
@@ -211,18 +217,20 @@ export class AudioEngineCore implements AudioEngine {
         if (target === 0 && v.current < T.silent) {
           this.ambience.stopLayer(v);
           this.voices.delete(def.id);
+          this.lastPan.delete(def.id);
           continue;
         }
-        if (Math.abs(v.current - v.applied) > 1e-4 || dt > 10) {
+        if (Math.abs(v.current - v.applied) > 1e-4 || force) {
           v.applied = v.current;
-          v.out.gain.setTargetAtTime(v.current * def.recipe.level, now, dt > 10 ? 0.001 : 0.05);
+          v.out.gain.setTargetAtTime(v.current * def.recipe.level, now, force ? 0.001 : 0.05);
         }
         if (v.panner && def.bearing !== undefined) {
-          v.panner.pan.setTargetAtTime(
-            panFor(Math.cos(def.bearing) * 10, Math.sin(def.bearing) * 10, listener.azimuth),
-            now,
-            0.1,
-          );
+          const pan = panFor(Math.cos(def.bearing) * 10, Math.sin(def.bearing) * 10, listener.azimuth);
+          const lp = this.lastPan.get(def.id);
+          if (force || lp === undefined || Math.abs(pan - lp) > 1e-4) {
+            this.lastPan.set(def.id, pan);
+            v.panner.pan.setTargetAtTime(pan, now, 0.1);
+          }
         }
         if (def.recipe.kind === 'grains') this.ambience.scheduleGrains(v, def.recipe, now);
       }
@@ -235,6 +243,7 @@ export class AudioEngineCore implements AudioEngine {
         for (const v of extra) {
           this.ambience.stopLayer(v);
           this.voices.delete(v.def.id);
+          this.lastPan.delete(v.def.id);
         }
       }
 
@@ -299,36 +308,21 @@ export class AudioEngineCore implements AudioEngine {
     }
   }
 
-  /**
-   * Triggers a procedural zone-tension foley cue (`escalate` or `boss_klaxon`).
-   * Safe no-op when disposed, locked, paused, or muted (`?test=1` / zero master or effects gain).
-   * Respects `SoundDef.maxPerFrame` and `SoundDef.minGapTicks` rate limits.
-   */
+  /** Triggers a rate-limited procedural zone-tension foley cue (`escalate` or `boss_klaxon`). */
   playTensionCue(cue: TensionCue, listener: ListenerState | null = null): boolean {
-    if (
-      this.disposed ||
-      !this._unlocked ||
-      this.paused ||
-      this.volumes.master <= 0 ||
-      this.volumes.effects <= 0
-    ) {
-      return false;
-    }
+    const v = this.volumes;
+    if (this.disposed || !this._unlocked || this.paused || v.master <= 0 || v.effects <= 0) return false;
     const soundName = TENSION_SOUNDS[cue];
     if (!soundName) return false;
     try {
-      const delayThrow = cue === 'boss_klaxon' ? 1.5 : 1;
-      return this.play(soundName, listener, undefined, undefined, delayThrow);
+      return this.play(soundName, listener, undefined, undefined, cue === 'boss_klaxon' ? 1.5 : 1);
     } catch {
       this.errors++;
       return false;
     }
   }
 
-  /**
-   * Observes a zone tension band and boss phase update, firing the appropriate procedural
-   * escalation or boss-arrival klaxon cue only on upward band transitions or boss phase shifts.
-   */
+  /** Fires escalation or boss-arrival klaxon cues on upward band transitions or boss phase shifts. */
   notifyTensionState(
     band: TensionBand,
     bossPhase: BossPhase = 1,
@@ -355,11 +349,8 @@ export class AudioEngineCore implements AudioEngine {
     const audible: string[] = [];
     for (const [id, v] of this.voices) if (v.current > T.audible) audible.push(id);
     audible.sort();
-    return {
-      layers: this.voices.size,
-      audible,
-      context: `${this.context.state} ${this.context.sampleRate}Hz`,
-    };
+    const context = `${this.context.state} ${this.context.sampleRate}Hz`;
+    return { layers: this.voices.size, audible, context };
   }
 
   /** Live node bookkeeping for leak tests. */
@@ -385,6 +376,7 @@ export class AudioEngineCore implements AudioEngine {
     this.lastBossPhase = 1;
     for (const v of this.voices.values()) this.ambience.stopLayer(v);
     this.voices.clear();
+    this.lastPan.clear();
     this.graph.dispose();
     this.buffers.clear();
     try {
@@ -482,6 +474,13 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   // --- helpers ----------------------------------------------------------------------------------
+
+  private setChar(i: number, param: AudioParam, want: number, now: number, tau: number, force: boolean) {
+    const last = this.lastChar[i] as number;
+    if (!force && !Number.isNaN(last) && Math.abs(want - last) <= 1e-4) return;
+    this.lastChar[i] = want;
+    param.setTargetAtTime(want, now, tau);
+  }
 
   private applyAmbienceLevel(immediate: boolean): void {
     const level = T.ambienceLevel * this.volumes.ambience * (this.menu ? T.menuDuck : 1);

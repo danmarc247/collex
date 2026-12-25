@@ -52,8 +52,7 @@
   inset: 0;
   pointer-events: none;
 }
-.zone-tr [data-testid="hud-minimap"],
-.zone-tr .minimap-wrap {
+.zone-tr [data-testid="hud-minimap"] {
   opacity: var(--ui-minimap-opacity, 0.95);
 }
 
@@ -66,15 +65,8 @@
   padding: var(--grid-unit) var(--grid-gap);
   align-self: flex-start;
 }
-.stim-num {
-  color: var(--amber);
-  font-size: 1.15em;
-}
 .key-hint {
   color: var(--muted);
-  font-size: max(var(--font-min), 0.86em);
-}
-.stim-label {
   font-size: max(var(--font-min), 0.86em);
 }
 

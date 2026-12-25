@@ -158,6 +158,7 @@ function steerMember(
   m: Mutable<RoomPackMemberState>,
   pack: readonly RoomPackMemberState[],
   dt: number,
+  inPlace: boolean,
 ): void {
   territorialPush(m, pack);
   let goalX = 0;
@@ -195,10 +196,31 @@ function steerMember(
     }
   }
 
-  const velocity = clampVectorLength(goalX + push.x * maxSpeed, goalZ + push.z * maxSpeed, maxSpeed);
-  if (Math.hypot(velocity.x, velocity.z) > 0.05)
-    m.heading = rotateHeadingToward(m.heading, Math.atan2(velocity.z, velocity.x), m.turnRateRadPerSec * dt);
-  m.velocity = velocity;
+  const rawVx = goalX + push.x * maxSpeed;
+  const rawVz = goalZ + push.z * maxSpeed;
+  if (inPlace) {
+    const len = Math.hypot(rawVx, rawVz);
+    const vel = m.velocity as Mutable<Vec2XZ>;
+    if (len <= maxSpeed || len <= 1e-6) {
+      vel.x = rawVx;
+      vel.z = rawVz;
+    } else {
+      const scale = maxSpeed / len;
+      vel.x = rawVx * scale;
+      vel.z = rawVz * scale;
+    }
+    if (Math.hypot(vel.x, vel.z) > 0.05)
+      m.heading = rotateHeadingToward(m.heading, Math.atan2(vel.z, vel.x), m.turnRateRadPerSec * dt);
+  } else {
+    const velocity = clampVectorLength(rawVx, rawVz, maxSpeed);
+    if (Math.hypot(velocity.x, velocity.z) > 0.05)
+      m.heading = rotateHeadingToward(
+        m.heading,
+        Math.atan2(velocity.z, velocity.x),
+        m.turnRateRadPerSec * dt,
+      );
+    m.velocity = velocity;
+  }
 }
 
 /**
@@ -217,8 +239,16 @@ export function stepRoomPack(
   const pack = calm ? members : propagatePackAggro(members, input);
   const own = members as RoomPackMemberState[];
   const next: Mutable<RoomPackMemberState>[] = reuse && calm ? own : pack.map((m) => ({ ...m }));
-  for (const m of next) steerMember(m, next, dt);
-  for (const m of next) m.position = integrateVelocity(m.position, m.velocity, dt);
+  for (const m of next) steerMember(m, next, dt, reuse);
+  if (reuse) {
+    for (const m of next) {
+      const pos = m.position as Mutable<Vec2XZ>;
+      pos.x = pos.x + m.velocity.x * dt;
+      pos.z = pos.z + m.velocity.z * dt;
+    }
+  } else {
+    for (const m of next) m.position = integrateVelocity(m.position, m.velocity, dt);
+  }
   if (!reuse || calm) return next;
   for (const [i, m] of members.entries()) Object.assign(m, next[i]);
   return own;

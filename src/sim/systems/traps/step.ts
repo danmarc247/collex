@@ -65,7 +65,10 @@ function stepPressureVents(state: TrapSimState): void {
     if (!vent.enabled) continue;
     vent.elapsedSteps += 1;
     const cyclePos = (vent.elapsedSteps + vent.phaseSteps) % vent.intervalSteps;
-    const effectiveRange = computeRayDistance(state, vent.x, vent.z, vent.dirX, vent.dirZ, vent.range);
+    const needsRay = cyclePos === 0 || (vent.active && vent.activeRemainingSteps > 0);
+    const effectiveRange = needsRay
+      ? computeRayDistance(state, vent.x, vent.z, vent.dirX, vent.dirZ, vent.range)
+      : 0;
 
     if (cyclePos === 0) {
       const wasActive = vent.active;

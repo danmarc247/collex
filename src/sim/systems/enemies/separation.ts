@@ -4,8 +4,10 @@ import { Position } from '../../world/traits';
 import type { Target } from '../attackTurns';
 import { moveEnemy } from '../collide';
 import type { SimInternal } from '../internal';
+import { type EnemyColumns, rowOf } from './columns';
 
 const SEP_CELL = 2;
+const scratchPos = { x: 0, z: 0 };
 
 function createBuffers(capacity: number) {
   return {
@@ -38,6 +40,7 @@ export function separate(
   n: number,
   player: Target | null,
   scratch: SeparationBuffers,
+  columns?: EnemyColumns,
 ): void {
   const { xs, zs, rs, pushX, pushZ, next } = scratch;
   const gw = Math.ceil(sim.nav.w / SEP_CELL) + 1;
@@ -103,21 +106,30 @@ export function separate(
   for (let i = 0; i < n; i++) {
     const px = pushX[i] as number;
     const pz = pushZ[i] as number;
-    const e = list[i] as Entity;
     const ri = rs[i] as number;
-    if (!player && px === 0 && pz === 0) continue;
-    const pos = { x: xs[i] as number, z: zs[i] as number };
+    const xi = xs[i] as number;
+    const zi = zs[i] as number;
+    const hasPush = px !== 0 || pz !== 0;
+    if (!hasPush) {
+      if (!player) continue;
+      const ddx = xi - player.x;
+      const ddz = zi - player.z;
+      const min = ri + player.r;
+      if (ddx * ddx + ddz * ddz >= min * min) continue;
+    }
+    scratchPos.x = xi;
+    scratchPos.z = zi;
     let moved = false;
-    if (px !== 0 || pz !== 0) {
+    if (hasPush) {
       // Clamp so a crowd cannot fling a body through a wall in one step.
       const len = Math.hypot(px, pz);
       const k = len > 0.3 ? 0.3 / len : 1;
-      moveEnemy(sim.nav, pos, px * k, pz * k, ri);
+      moveEnemy(sim.nav, scratchPos, px * k, pz * k, ri);
       moved = true;
     }
     if (player) {
-      const ddx = pos.x - player.x;
-      const ddz = pos.z - player.z;
+      const ddx = scratchPos.x - player.x;
+      const ddz = scratchPos.z - player.z;
       const min = ri + player.r;
       const d2 = ddx * ddx + ddz * ddz;
       if (d2 < min * min) {
@@ -130,10 +142,19 @@ export function separate(
           d = 1;
         }
         const push = min - d;
-        moveEnemy(sim.nav, pos, (ux / d) * push, (uz / d) * push, ri);
+        moveEnemy(sim.nav, scratchPos, (ux / d) * push, (uz / d) * push, ri);
         moved = true;
       }
     }
-    if (moved) e.set(Position, pos);
+    if (moved) {
+      const e = list[i] as Entity;
+      if (columns) {
+        const row = rowOf(e);
+        columns.position.x[row] = scratchPos.x;
+        columns.position.z[row] = scratchPos.z;
+      } else {
+        e.set(Position, scratchPos);
+      }
+    }
   }
 }

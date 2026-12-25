@@ -81,12 +81,13 @@ export function ensureRoamingEntry(
   S: EnemyStats,
   ex: EnemyExtra,
   pos: { x: number; z: number },
-  fac: { angle: number },
+  fac: number | { angle: number },
 ): RoamingEntry {
   const map = getRoamingMap(sim.world);
   const existing = map.get(e);
   if (existing) return existing;
 
+  const angle = typeof fac === 'number' ? fac : fac.angle;
   const start = sim.level.start;
   const entrySafe = Math.hypot(pos.x - start.x, pos.z - start.z) >= ROAMING_TUNING.entrySafeBufferM;
   const room = roomAt(sim.level.rooms, pos.x, pos.z);
@@ -107,7 +108,7 @@ export function ensureRoamingEntry(
       entrySafe,
       state: createFixedPostState({
         anchor: { x: pos.x, z: pos.z },
-        baseHeading: facingToRoamingHeading(fac.angle),
+        baseHeading: facingToRoamingHeading(angle),
         moveSpeed: Math.max(0.5, S.speed * 0.5),
         returnSpeed: Math.max(0.5, S.speed * 0.45),
       }),
@@ -121,7 +122,7 @@ export function ensureRoamingEntry(
         state: createSmallCorridorState({
           waypoints,
           position: { x: pos.x, z: pos.z },
-          heading: facingToRoamingHeading(fac.angle),
+          heading: facingToRoamingHeading(angle),
           moveSpeed: Math.max(0.5, S.speed * 0.55),
           validateSpan: false,
         }),
@@ -132,7 +133,7 @@ export function ensureRoamingEntry(
         entrySafe,
         state: createFixedPostState({
           anchor: { x: pos.x, z: pos.z },
-          baseHeading: facingToRoamingHeading(fac.angle),
+          baseHeading: facingToRoamingHeading(angle),
           moveSpeed: Math.max(0.5, S.speed * 0.5),
           returnSpeed: Math.max(0.5, S.speed * 0.45),
         }),
@@ -156,7 +157,7 @@ export function ensureRoamingEntry(
         ),
         moveSpeed: Math.max(0.5, S.speed * 0.45),
         aggroSpeed: Math.max(0.5, S.speed),
-        heading: facingToRoamingHeading(fac.angle),
+        heading: facingToRoamingHeading(angle),
       }),
     };
   }
@@ -185,15 +186,30 @@ function join(pack: number, entry: RoomPackEntry): void {
   group.states.push(entry.state);
 }
 
+const at = { x: 0, z: 0 };
+
 /** Leads the sleeping room packs of this step. Their members move in `stepAsleep`. */
-export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: number): void {
-  if (n === 0) return;
-  const player = sim.player?.get(Position) ?? null;
-  const map = getRoamingMap(sim.world);
+export function stepRoomPacks(
+  sim: SimInternal,
+  list: readonly Entity[],
+  n: number,
+  awakeCount?: number,
+): void {
+  if (n === 0 || (awakeCount !== undefined && awakeCount >= n)) return;
   const columns = enemyColumns(sim.world);
   const { enemy, position, facing } = columns;
-  const at = { x: 0, z: 0 };
+  let firstSleeper = -1;
   for (let i = 0; i < n; i++) {
+    const row = rowOf(list[i] as Entity);
+    if (!enemy.awake[row] && enemy.state[row] !== 'dead') {
+      firstSleeper = i;
+      break;
+    }
+  }
+  if (firstSleeper < 0) return;
+  const player = sim.player?.get(Position) ?? null;
+  const map = getRoamingMap(sim.world);
+  for (let i = firstSleeper; i < n; i++) {
     const e = list[i] as Entity;
     const row = rowOf(e);
     if (enemy.awake[row] || enemy.state[row] === 'dead') continue;
@@ -205,7 +221,7 @@ export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: numb
     if (!entry) {
       const E = readEnemy(columns, row);
       const stats = enemyStatsOf(sim, e, E, getEnemyLiveState(sim.world, e));
-      entry = ensureRoamingEntry(sim, e, E, stats, ex, at, { angle: facing.angle[row] as number });
+      entry = ensureRoamingEntry(sim, e, E, stats, ex, at, facing.angle[row] as number);
     }
     if (entry.kind !== 'room_pack') continue;
     placeAt(entry.state, at);
@@ -213,6 +229,7 @@ export function stepRoomPacks(sim: SimInternal, list: readonly Entity[], n: numb
     entry.state = wanderHome(sim, e, entry.state, player, entry.quiet);
     join(enemy.pack[row] as number, entry);
   }
+  if (groupOf.size === 0) return;
   for (const group of groupOf.values()) {
     stepRoomPack(group.states, NOBODY, STEP_S, true);
     // A quiet member only turns.
@@ -232,7 +249,7 @@ export function placeAt(state: { readonly position: { x: number; z: number } }, 
   state.position.z = at.z;
 }
 
-function stop(state: { velocity: Vec2XZ }): void {
-  state.velocity = STILL;
+function stop(state: { readonly velocity: { x: number; z: number } }): void {
+  state.velocity.x = 0;
+  state.velocity.z = 0;
 }
-const STILL: Vec2XZ = Object.freeze({ x: 0, z: 0 });

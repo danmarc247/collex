@@ -63,7 +63,12 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
 export function createControlsHelp() {
   const el = h('dl', { class: 'controls-list', 'data-testid': 'controls-help' });
   let shown: string | null = null;
+  let lastKeybindsRef: Keybinds | undefined;
+  let initialized = false;
   const update = (keybinds?: Keybinds) => {
+    if (initialized && keybinds === lastKeybindsRef) return;
+    initialized = true;
+    lastKeybindsRef = keybinds;
     const key = JSON.stringify(keybinds ?? {});
     if (key === shown) return;
     shown = key;
