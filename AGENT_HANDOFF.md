@@ -18,6 +18,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 - **Lazy panels:** a failed download is tried again at the next opening, not on every update.
 - **Newest versions, no CVEs, no telemetry (Collex-wcw9, owner):** `npm run security:check` audits both lockfiles, checks package signatures and the usage-reporting setting of OpenSpec, Beads, Dolt, GitHub CLI and Homebrew. `node scripts/telemetry-off.mjs` (part of `scripts/setup.sh`) turns them off. CI audits both lockfiles. `attachErrorCollectors` in the E2E tests fails on any request to a foreign host. The Nx folder pins `minimatch` until Nx moves off the affected version, and keeps TypeScript 6.0.3 because Nx needs the compiler API that TypeScript 7 lacks. After `openspec update` with the default profile, remove the extra frontmatter fields (skills keep `name` and `description`).
 - **Known and left alone:** the first WebGPU fight can still have one or two late frames of 33–67 ms. The game runs 6–8 ms of script in them and creates no pipeline, texture or large buffer.
+- Beads 1.4.2 (newest) embeds an October Dolt with known flaws that this setup does not reach: Collex-z9ut. Verified: 6,613 unit, 1,359 Chromium and 108 E2E tests, CI green on `06ac32cf`.
 - `vite preview` needs the same `COLLEX_E2E_PORT` as the build. Without it, it serves the old `dist` without a warning.
 
 ## 26 December 2026 — Replay, WebGPU Compute Particles, BatchedMesh Props, GPU Auto-Cal, KTX2 Surfaces, Anti-Pop-In Polish & Map 1/2 Mechanic Gates

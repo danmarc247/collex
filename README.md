@@ -82,7 +82,7 @@ review only. Never publish that output.
 
 The production title walkthrough records cumulative browser transfers at the roster, when the first outpost becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
 
-On 24 December 2026, Playwright measured 1.96 MB in 70 requests at the title and another 9.59 MB to enter the first outpost on Vite preview. Cold visits to Sectors II–V transferred 5.21–6.21 MB each, including startup. The tests enforce 5 MB at the title and 10 MB per place, with one MB equal to 1,000,000 bytes.
+On 26 December 2026, Playwright measured 2.10 MB in 72 requests at the title and another 6.53 MB until the first outpost was playable (7.39 MB with the files that follow in the background) on Vite preview. Cold visits to Sectors II–V transferred 5.27–6.27 MB each, including startup. The tests enforce 5 MB at the title and 10 MB per place, with one MB equal to 1,000,000 bytes.
 
 ### Measuring combat performance
 
