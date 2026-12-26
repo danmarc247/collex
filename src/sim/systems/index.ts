@@ -80,13 +80,14 @@ export {
   getPlayerArmorShredSteps,
   spawnEnemy,
 } from './combat';
-export type { EnemyLiveState } from './combat/enemyState';
+export { type EnemyLiveState, liveEnemies } from './combat/enemyState';
 export type { DamageCause, DamageSource } from './damageCause';
 export { type KillingBlow, readDamageHistory, readKillingBlow } from './damageHistory';
 export { UNOWNED_MARK } from './deathBlasts';
 export { observedDeathCost } from './deathPenalty';
 export type { Volley } from './draftingVolley';
 export { enemyStep, initializeLiveEnemies } from './enemies';
+export { type EnemyColumns, readEnemyInto } from './enemies/columns';
 export { speciesSize } from './enemies/species';
 export { readEnemyAuras } from './enemyAuras';
 export {

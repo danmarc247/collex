@@ -87,6 +87,7 @@ export function buildNav(level: Level, brokenProps?: ReadonlySet<number>): NavGr
   }
   const dist = new Uint16Array(n);
   dist.fill(UNREACHABLE);
+  touchedByField.set(dist, { cells: new Int32Array(0), count: 0, dirtyAll: false });
   return { w: level.w, h: level.h, walk, dist, target: -1 };
 }
 
@@ -99,6 +100,49 @@ export function walkable(nav: NavGrid, x: number, z: number): boolean {
 let queue = new Uint32Array(0);
 let gaps = new Uint32Array(0);
 let gapMasks = new Uint8Array(0);
+
+interface TouchedState {
+  cells: Int32Array;
+  count: number;
+  dirtyAll: boolean;
+}
+const touchedByField = new WeakMap<Uint16Array, TouchedState>();
+
+function resetField(out: Uint16Array): TouchedState {
+  let state = touchedByField.get(out);
+  if (!state) {
+    out.fill(UNREACHABLE);
+    state = { cells: new Int32Array(0), count: 0, dirtyAll: false };
+    touchedByField.set(out, state);
+  } else if (state.dirtyAll) {
+    out.fill(UNREACHABLE);
+    state.dirtyAll = false;
+    state.count = 0;
+  } else if (state.count > 0) {
+    const cells = state.cells;
+    for (let i = 0; i < state.count; i++) out[cells[i] as number] = UNREACHABLE;
+    state.count = 0;
+  }
+  return state;
+}
+
+function recordTouched(state: TouchedState, q: Uint32Array, len: number, maxTracked: number): void {
+  if (state.dirtyAll || len === 0) return;
+  const nextCount = state.count + len;
+  if (nextCount >= maxTracked) {
+    state.dirtyAll = true;
+    state.count = 0;
+    return;
+  }
+  let cells = state.cells;
+  if (cells.length < nextCount) {
+    const grown = new Int32Array(Math.min(maxTracked, Math.max(nextCount, cells.length * 2, 1024)));
+    if (state.count > 0) grown.set(cells.subarray(0, state.count));
+    cells = state.cells = grown;
+  }
+  for (let i = 0, base = state.count; i < len; i++) cells[base + i] = q[i] as number;
+  state.count = nextCount;
+}
 
 function prepareField(size: number): void {
   if (queue.length < size) {
@@ -156,10 +200,11 @@ export function fillField(
   maxCost: number,
   roomyOnly = false,
 ): void {
-  out.fill(UNREACHABLE);
+  const touched = resetField(out);
   const w = nav.w;
   const h = nav.h;
   if (goal < 0 || goal >= out.length || w <= 0 || h <= 0) return;
+  const maxTracked = out.length >>> 1;
   prepareField(out.length);
   const walk = nav.walk;
   const w1 = w - 1;
@@ -217,6 +262,7 @@ export function fillField(
     }
   }
 
+  recordTouched(touched, q, tail, maxTracked);
   if (roomyOnly || gapCount === 0) return;
 
   // Pass 1: merge gap sources and newly reached cells without sorting or allocating frontiers.
@@ -278,6 +324,7 @@ export function fillField(
       q[tail++] = dUp;
     }
   }
+  recordTouched(touched, q, tail, maxTracked);
 }
 
 /** Rebuilds the flow field toward the player's hex cell when that cell changed. */

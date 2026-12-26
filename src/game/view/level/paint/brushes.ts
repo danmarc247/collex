@@ -20,6 +20,8 @@ export interface SplatShape {
 
 const STAMP_SIZE = 64;
 const MAX_STAMP_CACHE = 96;
+/** Quantized pigment tint buckets for kill splats so BrushStamps stays cache-hot after 3 kills. */
+export const KILL_TINT_BUCKETS = [0.94, 1.0, 1.06] as const;
 
 /** Pre-baked soft radial brush stamps keyed by 24-bit RGB hex (10–20x faster than per-blob radial gradients). */
 export interface BrushStamps {
@@ -189,7 +191,8 @@ function killBrush(
   rng: ViewRng,
   stamps?: BrushStamps,
 ) {
-  const pigment = tint(hex, 0.94 + 0.12 * rng());
+  const bucket = Math.min(KILL_TINT_BUCKETS.length - 1, Math.floor(rng() * KILL_TINT_BUCKETS.length));
+  const pigment = tint(hex, KILL_TINT_BUCKETS[bucket] ?? 1.0);
   g.rotate(angle);
   blob(g, 0, 0, r, 0.8 * r, 0, pigment, 0.92, stamps);
   for (const side of [-1, 1]) {

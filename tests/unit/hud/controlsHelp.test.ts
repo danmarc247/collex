@@ -42,8 +42,8 @@ describe('Pause help', () => {
   it('One key, one meaning: no default key is used twice, by an action, the debug view or an outpost', () => {
     const codes = Object.values(DEFAULT_BINDINGS).flat();
     expect(codes.filter((c, i) => codes.indexOf(c) !== i)).toEqual([]);
-    // Tab is the debug console's key in dev builds.
-    const reserved = ['Tab', ...HUB_SHORTCUTS.map((s) => s.code)];
+    // Digit0 is the debug console's key once revealed.
+    const reserved = ['Digit0', ...HUB_SHORTCUTS.map((s) => s.code)];
     expect(new Set(reserved).size).toBe(reserved.length);
     expect(codes.filter((c) => reserved.includes(c))).toEqual([]);
     expect(DEFAULT_BINDINGS.inventory).toEqual(['KeyI', 'KeyC']);

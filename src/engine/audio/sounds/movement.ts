@@ -54,16 +54,16 @@ export const MOVEMENT_SOUNDS = {
   },
   step_grate: {
     layers: [
-      n({ color: 'brown', dur: 0.05, attack: 0.001, release: 0.045, filter: bp(340, 2.2) }, 0, 0.55),
-      n({ color: 'white', dur: 0.11, attack: 0.001, release: 0.1, filter: bp(2600, 5.5) }, 0, 0.75),
+      n({ color: 'brown', dur: 0.045, attack: 0.002, release: 0.04, filter: bp(260, 1.4) }, 0, 0.55),
+      n({ color: 'pink', dur: 0.055, attack: 0.002, release: 0.05, filter: bp(1650, 2.0) }, 0, 0.32),
     ],
-    gain: 0.32,
+    gain: 0.19,
     pitchVar: 0.05,
-    reverb: 0.35,
-    delay: 0.05,
+    reverb: 0.14,
+    delay: 0,
     maxPerFrame: 2,
-    minGapTicks: 4,
-    maxDist: 16,
+    minGapTicks: 5,
+    maxDist: 14,
   },
   step_linoleum: {
     layers: [

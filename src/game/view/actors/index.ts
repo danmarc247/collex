@@ -20,6 +20,7 @@ import { Afterimages, isAfterimageTier } from './afterimage';
 import { ailmentTime } from './ailmentSurface';
 import { enemyClips } from './anim-table';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
+import { releaseBossWarmup } from './bossWarmup';
 import { CharacterRig, RigPool } from './character';
 import { CloakView } from './cloak';
 import { createCrowdDraw } from './crowdDraw';
@@ -350,6 +351,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
       if (disposed) return;
+      releaseBossWarmup(group);
       sim = s;
       cloaks.update(s, frame.dt);
       viewTime.value = frame.time;
@@ -409,7 +411,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         drawFigures(frame.time);
       }
       outlines.finish(s, sorted);
-      proving.sync(s);
+      proving.sync(s, frame.focus);
       if (events.length > 0) labels.onEvents(events, frame.time, lookup.player);
       lastLabelTime = frame.time;
       lastLabelFocusX = frame.focus.x;

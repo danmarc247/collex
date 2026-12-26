@@ -1,6 +1,7 @@
 /** Rig of Outpost II: builds the parts, keeps the clock, disposes everything. */
 
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../../../engine/freezeStatic';
 import { createBuildKit } from '../buildKit';
 import { sanitizeDt } from '../numbers';
 import type { FoundryHubLandmarksRig } from '../types';
@@ -50,6 +51,12 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
   };
 
   syncDiorama(0, false, 0);
+
+  // Mark animated foundry hologram meshes dynamic before freezing all static landmark nodes.
+  dioramaHologramMesh.userData.dynamicMatrix = true;
+  dioramaZoneNodesMesh.userData.dynamicMatrix = true;
+  dioramaCapstoneCoreMesh.userData.dynamicMatrix = true;
+  freezeStaticSubtree(group);
 
   return {
     group,

@@ -6,6 +6,7 @@ import { keyHints } from './keyHints';
  * then reused in place without per-frame DOM or innerHTML churn.
  */
 
+import { isTestModeSearch } from '../../engine/reducedMotion';
 import {
   classifyRelativeThreat,
   deoverlapNameplates,
@@ -145,6 +146,7 @@ class Pool<T extends { id: number }> {
     private patch: (el: HTMLElement, v: T, fresh: boolean) => void,
   ) {}
   sync(list: readonly T[]): void {
+    if (list.length === 0 && this.live.size === 0) return;
     // Release first so a frame full of new ids reuses the elements of the old ones.
     this.ids.clear();
     for (let i = 0; i < list.length; i++) {
@@ -229,12 +231,22 @@ export function createLoot(
   const buttons = createLootButtons(onPickup);
   const pool = new Pool<LootLabel>(el, buttons.create, buttons.paint);
   let prevSettings: HudState['settings'] | undefined;
+  let lastHidden: boolean | null = null;
+  let lastFinaleRewards: boolean | null = null;
   return {
     el,
     update(s) {
       const finale = !!s.map.finale;
-      setHidden(el, finale && !!s.conversation);
-      toggleClass(el, 'finale-rewards', finale && s.loot.length > 0);
+      const hidden = finale && !!s.conversation;
+      if (hidden !== lastHidden) {
+        lastHidden = hidden;
+        setHidden(el, hidden);
+      }
+      const finaleRewards = finale && s.loot.length > 0;
+      if (finaleRewards !== lastFinaleRewards) {
+        lastFinaleRewards = finaleRewards;
+        toggleClass(el, 'finale-rewards', finaleRewards);
+      }
       if (s.settings !== prevSettings) {
         prevSettings = s.settings;
         buttons.setKeys(keyHints(s.settings));
@@ -254,6 +266,8 @@ export function createEnemyBars(): Part {
   el.append(poolHost);
 
   const nodeRefs = new WeakMap<HTMLElement, EnemyBarNodeRefs>();
+  let writeCoords = false;
+  let lastShowNameplates: boolean | null = null;
 
   const pool = new Pool<ResolvedEnemyBar>(
     poolHost,
@@ -327,11 +341,11 @@ export function createEnemyBars(): Part {
       if (refs.x !== rx || refs.y !== ry) {
         if (refs.x !== rx) {
           refs.x = rx;
-          node.setAttribute('data-x', String(rx));
+          if (writeCoords) node.setAttribute('data-x', String(rx));
         }
         if (refs.y !== ry) {
           refs.y = ry;
-          node.setAttribute('data-y', String(ry));
+          if (writeCoords) node.setAttribute('data-y', String(ry));
         }
         node.style.setProperty('transform', `translate3d(${rx}px, ${ry}px, 0)`);
       }
@@ -356,13 +370,21 @@ export function createEnemyBars(): Part {
         : 1;
 
       const showNameplates = s.settings?.enemyNameplates !== false;
+      if (showNameplates !== lastShowNameplates) {
+        lastShowNameplates = showNameplates;
+        setHidden(poolHost, !showNameplates);
+      }
       if (!showNameplates) {
-        setHidden(poolHost, true);
         pool.sync(EMPTY_RESOLVED_BARS);
         return;
       }
 
-      setHidden(poolHost, false);
+      if (list.length === 0) {
+        pool.sync(EMPTY_RESOLVED_BARS);
+        return;
+      }
+
+      writeCoords = typeof window === 'undefined' || isTestModeSearch();
       inputBoxes.length = 0;
       visibleBars.length = 0;
       byIdMap.clear();

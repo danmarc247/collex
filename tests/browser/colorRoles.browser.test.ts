@@ -59,7 +59,7 @@ const NOIR_CYAN = 'rgb(24, 224, 208)';
 
 test.each([
   ['merchant', '.dlg-station', { openStation: 'merchant' }],
-  ['pause', '.dlg-small:not(.dlg-dead)', { flow: 'paused' }],
+  ['pause', '.dlg-pause', { flow: 'paused' }],
 ] as [string, string, Partial<HudState>][])('%s takes the colours of the skin', (_, selector, state) => {
   const { root, show } = open(state);
   show('industrial-noir');

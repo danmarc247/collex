@@ -32,22 +32,13 @@ import type { Quality, TierName } from './quality';
 import { createShaderKeeper } from './shaderKeeper';
 
 /**
- * The one place that sets tone mapping, exposure, shadow type and the post stack.
- * Values follow GAME.md, Quality bar, Look. A change here is a look change: it needs the
- * reference gallery and the owner's sign-off (skill look-and-lighting).
- *
- * Stack order (each step is switched by the quality tier):
- *   scene -> ambient occlusion -> bloom (+ lens ghosts) -> depth of field
- *         -> colour-channel split -> grain -> vignette, flash -> anti-aliasing
+ * Tone mapping, exposure, shadow type and the post stack (GAME.md, Quality bar, Look).
+ * Stack: scene -> ao -> bloom (+ flares) -> dof -> grade -> shift -> grain -> vignette, flash -> fxaa.
  */
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
   exposure: 1.0,
-  /**
-   * `from`: light up to here never glows (./glow.ts). Measured: with 2.4 no floor or paint glows.
-   * `resolutionScale`: matches Three.js r188 `BloomNode._resolutionScale` default (0.5).
-   * `lowResolutionScale`: subtle non-test fill-rate step-down (0.35) for `low` tier or `mid` under adaptive scale < 0.9.
-   */
+  /** `from`: glow threshold (2.4 keeps floor/paint unbloomed). `lowResolutionScale`: non-test low tier. */
   bloom: {
     strength: 0.16,
     radius: 0.14,
@@ -56,17 +47,20 @@ export const LOOK = {
     resolutionScale: 0.5,
     lowResolutionScale: 0.35,
   },
-  /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
   ao: { radius: 0.65, scale: 1.25, thickness: 1, strength: 0.9, resolutionScale: 0.5 },
-  /** Depth of field: metres around the focus that stay sharp, and blur size. */
   dof: { focalLength: 11, bokeh: 1.6 },
   flares: { threshold: 0.97, samples: 3, spacing: 0.24, strength: 0.05 },
   grain: 0.16,
-  /** Darkening toward the screen corners, 0..1. */
   vignette: NEUTRAL_GRADE.vignette,
-  /** Zero resting chromatic blur — only triggers on heavy hits/friction. */
   rgbShiftBase: 0,
 } as const;
+
+/** Minimum UV shift (`uShift.value`) needed to enter `effectPipeline`; sub-pixel shifts stay on `restPipeline`. */
+export const EFFECT_SHIFT_THRESHOLD = 0.0005;
+
+export function shouldUseEffectPipeline(shiftUv: number, collapse: number, collapseSnap: number): boolean {
+  return shiftUv > EFFECT_SHIFT_THRESHOLD || collapse > 0 || collapseSnap > 0;
+}
 
 export function applyLook(renderer: THREE.WebGPURenderer): void {
   renderer.toneMapping = LOOK.toneMapping;
@@ -264,8 +258,7 @@ export function createPipeline(
   const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
   // On the standard production path (!ao && !dof && !flares), sample `sceneTex` (+ `bloomTex`)
-  // inline at the 3 shifted UVs and apply `grade.apply` directly instead of calling `rgbShift(out)`,
-  // which allocates an extra full-resolution RTT via `convertToTexture(out)`.
+  // inline at the 3 shifted UVs and apply `grade.apply` once on the combined RGB.
   let shifted: V4;
   if (!quality.ao && !quality.dof && !quality.flares) {
     const baseUV = uv();
@@ -276,14 +269,15 @@ export function createPipeline(
         const g = v4(bloomTex.sample(sampleUV));
         s = v4(s.add(grade ? vec4(grade.tint(g.rgb), g.a) : g));
       }
-      return grade ? v4(vec4(grade.apply(s.rgb), s.a)) : s;
+      return s;
     };
     shifted = v4(
       Fn(() => {
         const cr = sampleOutAt(baseUV.add(offset));
         const cga = sampleOutAt(baseUV);
         const cb = sampleOutAt(baseUV.sub(offset));
-        return vec4(cr.r, cga.g, cb.b, cga.a);
+        const rgb = vec3(cr.r, cga.g, cb.b);
+        return vec4(grade ? grade.apply(rgb) : rgb, cga.a);
       })(),
     );
   } else {
@@ -423,13 +417,8 @@ export function createPipeline(
           reveal();
           return;
         }
-        // The post passes and shadow maps compile only when they are drawn.
-        // One browser frame each: a scene pass draws once per frame, and each pipeline draws it in a
-        // render context of its own, so sharing a frame would leave the second context cold. On
-        // WebGPU a second round settles materials whose key changes once they have been built
-        // (bloom). On WebGL 2 it was measured to compile nothing, so it is left out there.
-        // Warm `effectPipeline` once per renderer (retained by ShaderKeeper); subsequent transitions
-        // only need to warm `restPipeline` for the new level's materials.
+        // Post passes & shadow maps compile on draw (1 frame per render context; WebGPU settles bloom in 2 rounds).
+        // Warm `effectPipeline` once per renderer (retained by ShaderKeeper); transitions only warm `restPipeline`.
         const settle = quality.bloom && !(renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend;
         const warmEffect = !warmedEffectRenderers.has(renderer);
         const round = warmEffect ? [restPipeline, effectPipeline] : [restPipeline];
@@ -474,7 +463,7 @@ export function createPipeline(
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;
       uCollapseFade.value = controls.collapseFade ?? 0;
-      const wantEffect = uShift.value > 0 || controls.collapse > 0 || controls.collapseSnap > 0;
+      const wantEffect = shouldUseEffectPipeline(uShift.value, controls.collapse, controls.collapseSnap);
       (wantEffect ? effectPipeline : restPipeline).render();
       if (warmed) reveal();
       warmed = false;

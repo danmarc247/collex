@@ -1,11 +1,56 @@
 import type * as THREE from 'three/webgpu';
 import { actionOfKey, type Bindings } from '../../engine/bindings';
-import { observeRun, observeWorld } from '../../sim/observations';
+import type { InventoryState, Item, ItemSlot } from '../../sim/items';
+import { observeTerminal, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
 import { TerminalPresentationController } from './presentation';
 import { buildTerminalReadModel } from './readModel';
 import { ComplianceTerminalView, type ComplianceTerminalViewOptions } from './terminalView';
 import type { TerminalHitTarget, TerminalPresentation } from './types';
+
+const TERMINAL_SLOTS: readonly ItemSlot[] = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'];
+
+interface CachedEquipSlot {
+  item: Item | null;
+  name: string;
+  tier: number;
+  level: number;
+  damage: number;
+  armor: number;
+  affixes: number;
+}
+
+type SimSectorRefs = Sim & {
+  sector1Progress?: unknown;
+  sector2Progress?: unknown;
+  sector3Progress?: unknown;
+  sector4Progress?: unknown;
+  sector5Progress?: unknown;
+  finaleBossDefeated?: boolean;
+};
+
+type RawRunLike = {
+  readonly level?: number;
+  readonly xp?: number;
+  readonly xpNext?: number;
+  readonly compliance?: number;
+  readonly friction?: number;
+  readonly kills?: number;
+  readonly deaths?: number;
+  readonly sectorsCleared?: number;
+  readonly fellFor?: number;
+  readonly scene?: string;
+  readonly depth?: number;
+};
+
+type RawHealthLike = {
+  readonly hp?: number;
+  readonly max?: number;
+};
+
+function makeCachedEquipSlot(): CachedEquipSlot {
+  return { item: null, name: '', tier: -1, level: -1, damage: Number.NaN, armor: Number.NaN, affixes: -1 };
+}
 
 export const TERMINAL_INTERACT_RADIUS = 3.4;
 export const TERMINAL_DISCONNECT_RADIUS = 4.2;
@@ -54,12 +99,45 @@ export class TerminalInteractionController {
   private suppressedByStation = false;
   private disposed = false;
 
+  private rmInitialized = false;
+  private rmSim: Sim | null = null;
+  private rmHasLevel = false;
+  private rmS1: unknown;
+  private rmS2: unknown;
+  private rmS3: unknown;
+  private rmS4: unknown;
+  private rmS5: unknown;
+  private rmFinaleDefeated = false;
+  private rmLevel = -1;
+  private rmXp = -1;
+  private rmXpNext = -1;
+  private rmHp = -1;
+  private rmHpMax = -1;
+  private rmCompliance = -1;
+  private rmFriction = -1;
+  private rmKills = -1;
+  private rmDeaths = -1;
+  private rmSectorsCleared = -1;
+  private rmFellFor = -1;
+  private rmScene = '';
+  private rmDepth = -1;
+  private rmScrip = -1;
+  private rmTape = -1;
+  private rmRedactions = -1;
+  private rmStims = -1;
+  private rmBagCount = -1;
+  private readonly rmEquip: CachedEquipSlot[] = TERMINAL_SLOTS.map(makeCachedEquipSlot);
+
   constructor(sim: Sim | null | undefined, options?: TerminalInteractionOptions) {
     this.view = new ComplianceTerminalView(options?.viewOptions);
     this.presentation = new TerminalPresentationController(buildTerminalReadModel(sim), {
       narrativeExperimentEnabled: options?.narrativeExperimentEnabled ?? false,
       reducedMotion: options?.reducedMotion ?? false,
     });
+    if (sim) {
+      const { run, inv, health } = observeTerminal(sim);
+      this.syncReadModelCache(sim, run, inv, health);
+    }
     this.onUiSound = options?.onUiSound;
     this.bindings = options?.bindings;
 
@@ -201,8 +279,10 @@ export class TerminalInteractionController {
   update(sim: Sim, ctx: TerminalUpdateContext): void {
     if (this.disposed) return;
 
-    const run = observeRun(sim);
-    const playerPos = observeWorld(sim).players[0]?.position;
+    const world = observeWorld(sim);
+    const run = world.run;
+    const player = world.players[0];
+    const playerPos = player?.position;
     const dist = playerPos ? this.view.distanceTo(playerPos.x, playerPos.z) : Number.POSITIVE_INFINITY;
 
     this.suppressedByStation = Boolean(run?.nearStation);
@@ -220,11 +300,146 @@ export class TerminalInteractionController {
     }
 
     this.presentation.setReducedMotion(ctx.reducedMotion);
-    this.presentation.setReadModel(buildTerminalReadModel(sim));
+
+    // Skip rebuilding frozen read models & signatures when far from terminal or raw sim inputs are unchanged.
+    if (
+      (this.inProximity || this.isCaptured()) &&
+      this.syncReadModelCache(sim, run, world.inventory, player?.health ?? null)
+    ) {
+      this.presentation.setReadModel(buildTerminalReadModel(sim));
+    }
 
     const snap = this.presentation.getSnapshot();
     this.view.update(snap, ctx.timeSec);
     this.syncMirror();
+  }
+
+  /** Compares raw sim inputs against cached scalars/refs and updates cache; returns true if anything changed. */
+  private syncReadModelCache(
+    sim: Sim,
+    run: RawRunLike | null | undefined,
+    inv: InventoryState | null | undefined,
+    health: RawHealthLike | null | undefined,
+  ): boolean {
+    const refs = sim as SimSectorRefs;
+    const hasLevel = Boolean(sim.level);
+    const s1 = refs.sector1Progress;
+    const s2 = refs.sector2Progress;
+    const s3 = refs.sector3Progress;
+    const s4 = refs.sector4Progress;
+    const s5 = refs.sector5Progress;
+    const finaleDefeated = refs.finaleBossDefeated === true;
+
+    const level = run?.level ?? 1;
+    const xp = Math.floor(run?.xp ?? 0);
+    const xpNext = run?.xpNext ?? 100;
+    const hpMax = Math.round(health?.max ?? 100);
+    const hp = Math.round(health?.hp ?? hpMax);
+    const compliance = Math.round(run?.compliance ?? 0);
+    const friction = Math.round(run?.friction ?? 0);
+    const kills = run?.kills ?? 0;
+    const deaths = run?.deaths ?? 0;
+    const sectorsCleared = run?.sectorsCleared ?? 0;
+    const fellFor = run?.fellFor ?? 0;
+    const scene = typeof run?.scene === 'string' ? run.scene : 'hub';
+    const depth = run?.depth ?? 0;
+    const scrip = inv?.currencies?.scrip ?? 0;
+    const tape = inv?.currencies?.tape ?? 0;
+    const redactions = inv?.currencies?.redactions ?? 0;
+    const stims = inv?.stims ?? 0;
+    const bagCount = Array.isArray(inv?.items) ? inv.items.length : 0;
+
+    let changed =
+      !this.rmInitialized ||
+      this.rmSim !== sim ||
+      this.rmHasLevel !== hasLevel ||
+      this.rmS1 !== s1 ||
+      this.rmS2 !== s2 ||
+      this.rmS3 !== s3 ||
+      this.rmS4 !== s4 ||
+      this.rmS5 !== s5 ||
+      this.rmFinaleDefeated !== finaleDefeated ||
+      this.rmLevel !== level ||
+      this.rmXp !== xp ||
+      this.rmXpNext !== xpNext ||
+      this.rmHp !== hp ||
+      this.rmHpMax !== hpMax ||
+      this.rmCompliance !== compliance ||
+      this.rmFriction !== friction ||
+      this.rmKills !== kills ||
+      this.rmDeaths !== deaths ||
+      this.rmSectorsCleared !== sectorsCleared ||
+      this.rmFellFor !== fellFor ||
+      this.rmScene !== scene ||
+      this.rmDepth !== depth ||
+      this.rmScrip !== scrip ||
+      this.rmTape !== tape ||
+      this.rmRedactions !== redactions ||
+      this.rmStims !== stims ||
+      this.rmBagCount !== bagCount;
+
+    const equipped = inv?.equipped;
+    for (let i = 0; i < TERMINAL_SLOTS.length; i++) {
+      const slot = TERMINAL_SLOTS[i];
+      const c = this.rmEquip[i];
+      if (!slot || !c) continue;
+      const item = equipped?.[slot] ?? null;
+      const name = item?.name ?? '';
+      const tier = item?.tier ?? -1;
+      const itemLevel = item?.level ?? -1;
+      const damage = item?.stats?.damage ?? 0;
+      const armor = item?.stats?.armor ?? 0;
+      const affixes = item?.affixes?.length ?? 0;
+      if (
+        c.item !== item ||
+        c.name !== name ||
+        c.tier !== tier ||
+        c.level !== itemLevel ||
+        c.damage !== damage ||
+        c.armor !== armor ||
+        c.affixes !== affixes
+      ) {
+        c.item = item;
+        c.name = name;
+        c.tier = tier;
+        c.level = itemLevel;
+        c.damage = damage;
+        c.armor = armor;
+        c.affixes = affixes;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.rmInitialized = true;
+      this.rmSim = sim;
+      this.rmHasLevel = hasLevel;
+      this.rmS1 = s1;
+      this.rmS2 = s2;
+      this.rmS3 = s3;
+      this.rmS4 = s4;
+      this.rmS5 = s5;
+      this.rmFinaleDefeated = finaleDefeated;
+      this.rmLevel = level;
+      this.rmXp = xp;
+      this.rmXpNext = xpNext;
+      this.rmHp = hp;
+      this.rmHpMax = hpMax;
+      this.rmCompliance = compliance;
+      this.rmFriction = friction;
+      this.rmKills = kills;
+      this.rmDeaths = deaths;
+      this.rmSectorsCleared = sectorsCleared;
+      this.rmFellFor = fellFor;
+      this.rmScene = scene;
+      this.rmDepth = depth;
+      this.rmScrip = scrip;
+      this.rmTape = tape;
+      this.rmRedactions = redactions;
+      this.rmStims = stims;
+      this.rmBagCount = bagCount;
+    }
+    return changed;
   }
 
   private syncMirror(): void {

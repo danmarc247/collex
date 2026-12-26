@@ -1,7 +1,10 @@
 import type { AudioEngine } from './api';
-import { warmAudioGraphsForContext } from './audioGraph';
+import { prepareAudioGraphsForContext } from './audioGraph';
 import type { HubFlickerLight, HubSoundscapeController, HubSoundscapeOptions } from './hubSoundscape';
 import { HUB_REFERENCE_VOLUMES } from './hubSoundscape/loudness.data';
+
+/** 20 Hz spatial hub soundscape update cadence (matches `AudioEngineCore.stepAmbience()`). */
+const HUB_UPDATE_INTERVAL_MS = 50;
 
 export type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 export type {
@@ -39,6 +42,8 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   let level = 1;
   let disposed = false;
   let ducked = false;
+  let hubAccumMs = 0;
+  let hubPrimed = false;
   const hubPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
   const hubLights: HubFlickerLight[] = [];
   /** With *Reduce flashing* no tube strikes, so none clicks. */
@@ -64,6 +69,8 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
   };
 
   const disposeHubSoundscape = (): void => {
+    hubAccumMs = 0;
+    hubPrimed = false;
     if (!hubSoundscape) return;
     hubSoundscape.dispose();
     hubSoundscape = null;
@@ -71,7 +78,7 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
 
   core.unlock = async () => {
     await baseUnlock();
-    if (core.unlocked) warmAudioGraphsForContext(core.context);
+    if (core.unlocked) prepareAudioGraphsForContext(core.context);
     await wakeHubSoundscape();
   };
 
@@ -112,16 +119,22 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
     }
     const ctrl = ensureHubSoundscape();
     if (!ctrl) return;
-    if (ducked !== mix.menu) {
+    const dtMs = Math.min(Math.max(dt, 0), 0.25) * 1000;
+    const overlayChanged = ducked !== mix.menu;
+    if (overlayChanged) {
       ducked = mix.menu;
       ctrl.setOverlayOpen(ducked);
     }
+    hubAccumMs += dtMs;
+    if (hubPrimed && !overlayChanged && hubAccumMs < HUB_UPDATE_INTERVAL_MS) return;
+    const stepMs = hubAccumMs;
+    hubAccumMs = 0;
+    hubPrimed = true;
     hubPose.x = listener.x;
     hubPose.z = listener.z;
     hubPose.azimuth = listener.azimuth;
     hubPose.tick = listener.tick;
-    const dtMs = Math.min(Math.max(dt, 0), 0.25) * 1000;
-    ctrl.update(hubPose, dtMs, listener.reduceFlashing ? NO_LIGHTS : hubLights);
+    ctrl.tick(hubPose, stepMs, listener.reduceFlashing ? NO_LIGHTS : hubLights);
   };
 
   core.updateHubSoundscape = (listenerX, listenerZ, nextDucked) => {
@@ -132,9 +145,11 @@ export function attachHubSoundscape<T extends AudioEngine & { context?: BaseAudi
       ducked = nextDucked;
       ctrl.setOverlayOpen(ducked);
     }
+    hubAccumMs = 0;
+    hubPrimed = true;
     hubPose.x = listenerX;
     hubPose.z = listenerZ;
-    ctrl.update(hubPose, 1000 / 60, hubLights);
+    ctrl.tick(hubPose, 1000 / 60, hubLights);
   };
 
   core.setPaused = (nextPaused) => {

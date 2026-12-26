@@ -187,11 +187,13 @@ const BOSS_HUD_CSS = `
 .boss-hud-hp-fill {
   height: 100%;
   width: 100%;
-  background: repeating-linear-gradient(90deg, var(--ui-danger-fill) 0 6px, var(--ui-danger-line) 6px 8px);
-  transition: width 140ms linear;
+  transform-origin: left center;
+  transform: scaleX(1);
+  background: var(--ui-danger-fill);
+  transition: transform 140ms linear;
 }
 .boss-hud.is-staggered .boss-hud-hp-fill {
-  background: repeating-linear-gradient(90deg, var(--ui-accent-warn) 0 6px, var(--ui-warn-line) 6px 8px);
+  background: var(--ui-accent-warn);
 }
 .boss-hud-stagger-track {
   width: 100%;
@@ -203,9 +205,11 @@ const BOSS_HUD_CSS = `
 }
 .boss-hud-stagger-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
   background: var(--ui-accent-warn);
-  transition: width 120ms linear;
+  transition: transform 120ms linear;
 }
 .boss-hud.is-staggered .boss-hud-stagger-fill {
   background: var(--ui-accent-primary);
@@ -229,7 +233,9 @@ const BOSS_HUD_CSS = `
   text-shadow: none;
 }
 .reduced-motion .boss-hud,
-.reduced-motion .boss-hud-level {
+.reduced-motion .boss-hud-level,
+.reduced-motion .boss-hud-hp-fill,
+.reduced-motion .boss-hud-stagger-fill {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -429,7 +435,8 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     setText(hpValueEl, `${Math.ceil(hp)} / ${Math.ceil(maxHp)}`);
     if (hpPct !== lastHpPct) {
       lastHpPct = hpPct;
-      hpFillEl.style.setProperty('width', `${hpPct}%`);
+      const hpScale = Number((hpPct / 100).toFixed(4));
+      hpFillEl.style.setProperty('transform', `scaleX(${hpScale})`);
       hpTrackEl.setAttribute('data-percent', String(hpPct));
     }
     setAttr(hpTrackEl, 'aria-valuemax', String(Math.ceil(maxHp)));
@@ -444,7 +451,8 @@ export function createBossHud(root?: HTMLElement | null): BossHud {
     setText(staggerValueEl, `${stagger} / ${BOSS_STAGGER_MAX}`);
     if (stagger !== lastStagger) {
       lastStagger = stagger;
-      staggerFillEl.style.setProperty('width', `${stagger}%`);
+      const staggerScale = Number((stagger / BOSS_STAGGER_MAX).toFixed(4));
+      staggerFillEl.style.setProperty('transform', `scaleX(${staggerScale})`);
       staggerTrackEl.setAttribute('aria-valuenow', String(stagger));
     }
 

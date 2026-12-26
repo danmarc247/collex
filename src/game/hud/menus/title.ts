@@ -2,7 +2,7 @@
 
 import './title.css';
 import { BUILD_LABEL } from '../../../build';
-import { debugViewAvailable } from '../../contracts/debugAccess';
+import { debugViewAvailable, isDebugButtonRevealed, onDebugButtonReveal } from '../../contracts/debugAccess';
 import { getOutpostBootLines } from '../bootLines';
 import { createDialog } from '../dialog';
 import { h } from '../dom';
@@ -162,6 +162,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     },
     () => intents.flow('start'),
   );
+  let offDebugReveal: (() => void) | null = null;
   if (debugViewAvailable()) {
     const debug = ui.button(
       'DEBUG · OVERWRITE SLOT 1',
@@ -176,6 +177,10 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
       },
       { key: 'title:debug', testid: 'title-debug', cls: 'btn-small', sound: 'open' },
     );
+    debug.hidden = !isDebugButtonRevealed();
+    offDebugReveal = onDebugButtonReveal(() => {
+      if (debugViewAvailable()) debug.hidden = false;
+    });
     applyStyles(debug, { order: '5', gridColumn: '1 / -1', color: 'var(--ui-danger-fill)' });
     menuButtons.append(debug);
   }
@@ -278,6 +283,11 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     setOpen(next: boolean) {
       if (next && !dialog.isOpen()) rosterSection.refreshRoster();
       dialog.setOpen(next);
+    },
+    dispose() {
+      offDebugReveal?.();
+      offDebugReveal = null;
+      dialog.dispose();
     },
   };
 }

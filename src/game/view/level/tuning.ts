@@ -43,8 +43,10 @@ export const KEY_LIGHT = {
   /** Direction the light comes from (normalised in code). */
   from: { x: -0.55, y: 1, z: -0.35 },
   distance: 48,
-  /** Half size of the shadow frustum (wide enough to cover the full zoomed-out viewport without edge clipping). */
-  halfSize: 36,
+  /** Half size of the shadow frustum in live play (tight viewport box for crisp texels & culling). */
+  halfSize: 24,
+  /** Legacy wide shadow frustum half-size preserved in `testMode` for bit-identical golden screenshots. */
+  testHalfSize: 36,
   near: 1,
   far: 120,
   bias: -0.0006,

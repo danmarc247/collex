@@ -332,6 +332,9 @@ describe('AudioEngineCore crowd burst throttling, priority preservation, and com
 
     const calmMix: AudioMix = { ...hotMix, combat: 0.1 };
     engine.update(listener, calmMix, 1 / 60);
+    expect(engine.stats().buffers).toBe(1);
+    engine.update(listener, calmMix, 1 / 60);
+    engine.update(listener, calmMix, 1 / 60);
     expect(engine.stats().buffers).toBeGreaterThanOrEqual(3);
     expect(engine.errors).toBe(0);
     engine.dispose();

@@ -25,7 +25,7 @@ export function revealForWarmup(scene: THREE.Object3D): () => void {
   const visit = (o: THREE.Object3D): void => {
     if ((o as THREE.Light).isLight || o.userData[NEVER_DRAWN] === true) return;
     const { visible, frustumCulled } = o;
-    const mesh = o as THREE.InstancedMesh;
+    const mesh = o as THREE.InstancedMesh & { isBatchedMesh?: boolean };
     const count = mesh.isInstancedMesh ? mesh.count : -1;
     if (!visible || frustumCulled || count === 0) {
       undo.push(() => {

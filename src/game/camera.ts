@@ -81,6 +81,8 @@ export interface CameraRig {
   addShake(amount: number): void;
   /** Snaps to the focus without smoothing (teleport, level change). */
   snap(x: number, z: number): void;
+  /** Positions the camera at the pulled-back start pose of an arrival fly-by without starting its clock. */
+  previewFlybyStart(x: number, z: number, arrival?: Arrival): void;
   /** Starts a short architectural fly-by descending into a newly entered Zone. */
   startFlyby(x: number, z: number, arrival?: Arrival, clock?: () => number): void;
   /** Follows the focus. `time` is deterministic time in seconds, used for shake noise. */
@@ -213,6 +215,16 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       center.set(x, 0, z);
       place(0, 0, true);
     },
+    previewFlybyStart(x, z, arrival = 'zone') {
+      cancelFlyby();
+      if (fixed || engineRig.testMode) return;
+      center.set(x, 0, z);
+      flyby = ARRIVALS[arrival];
+      flybyT = flyby.seconds;
+      flybyBaseAz = azimuth;
+      fly(x, z);
+      flybyT = 0;
+    },
     startFlyby(x, z, arrival = 'zone', clock) {
       cancelFlyby();
       if (fixed) return;
@@ -223,7 +235,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
         return;
       }
       arrivalClock = clock;
-      arrivalStart = clock?.() ?? 0;
+      arrivalStart = clock ? clock() : 0;
       flyby = ARRIVALS[arrival];
       flybyT = flyby.seconds;
       flybyBaseAz = azimuth;

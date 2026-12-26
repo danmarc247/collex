@@ -1,5 +1,5 @@
 /** Integrated Telemetry Console Dock (`src/game/hud/actionDock.ts`): vitals, core actions, 4 skills, Stim, utility buttons & compliance/friction hairline. */
-import { WEAPON_CLASS_NAMES } from '../../sim/items';
+import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
 import type { SkillSlotIndex } from '../../sim/systems';
 import { DODGE } from '../../sim/tuning';
 import { dockGlyph } from './dockGlyphs';
@@ -259,13 +259,32 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let gearPulsing = false;
   /** Null until play begins, so that health that is already low then does not count as a drop. */
   let wasLow: boolean | null = null;
+  let lastFinale: boolean | null = null;
+  let lastLevel = -1;
+  let lastHp = Number.NaN;
+  let lastHpMax = Number.NaN;
+  let lastHpPct = 0;
   let lastHpWidth = '';
   let lastHpCeil = Number.NaN;
   let lastHpMaxRound = Number.NaN;
+  let lastLowClass: boolean | null = null;
+  let lastEn = Number.NaN;
+  let lastEnMax = Number.NaN;
+  let lastEnPct = 0;
   let lastEnRatio = '';
   let lastEnFloor = Number.NaN;
   let lastEnMaxRound = Number.NaN;
+  let lastDecay = Number.NaN;
+  let lastVitalsLabels: { readonly health: string; readonly energy: string } | null = null;
+  let lastWeaponClass: WeaponClass | undefined | null = null;
+  let lastDodgeCooling: boolean | null = null;
+  let lastDodgeCooldownPct = Number.NaN;
   let lastDodgeDeg = -1;
+  let lastStage = -1;
+  let lastStims = -1;
+  let lastStimHidden: boolean | null = null;
+  let lastGuideHidden: boolean | null = null;
+  let lastItemsLen = -1;
   let prevSkills: HudState['skills'];
   let prevSkillEnergy = Number.NaN;
   let prevSkillEquipped: Parameters<typeof grantingItemName>[1];
@@ -284,60 +303,93 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     update(s: HudState) {
       const keys = updateKeys(s.settings);
       const finale = !!s.map?.finale;
-      toggleClass(vitalsRail, 'is-finale', finale);
-      setHidden(hpLabel, !finale);
-      setHidden(enLabel, !finale);
+      const finaleChanged = finale !== lastFinale;
+      if (finaleChanged) {
+        lastFinale = finale;
+        toggleClass(vitalsRail, 'is-finale', finale);
+        setHidden(hpLabel, !finale);
+        setHidden(enLabel, !finale);
+      }
       // Vitals rail
       const lv = Math.max(1, Math.floor(s.character?.level ?? 1));
-      setText(lvEl, `LV${String(lv).padStart(2, '0')}`);
-      setAttr(lvEl, 'data-level', String(lv));
-
-      const hpMax = Math.max(1, s.hpMax);
-      const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
-      const hpWidth = `${hpPct.toFixed(1)}%`;
-      if (hpWidth !== lastHpWidth) {
-        lastHpWidth = hpWidth;
-        hpFill.style.setProperty('width', hpWidth);
-      }
-      const hpCeil = Math.ceil(s.hp);
-      const hpMaxRound = Math.round(hpMax);
-      if (hpCeil !== lastHpCeil || hpMaxRound !== lastHpMaxRound) {
-        lastHpCeil = hpCeil;
-        lastHpMaxRound = hpMaxRound;
-        hpRoll.set(hpCeil, fmtHp);
-      }
-      const low = s.hp / hpMax < LOW_HEALTH;
-      toggleClass(hpWrap, 'is-low', low);
-      if (low && wasLow === false && s.hp > 0) intents.uiSound('lowHealth');
-      wasLow = low;
-
-      const enMax = Math.max(1, s.energyMax);
-      const enPct = Math.max(0, Math.min(100, (s.energy / enMax) * 100));
-      const enRatio = (enPct * 0.01).toFixed(3);
-      if (enRatio !== lastEnRatio) {
-        lastEnRatio = enRatio;
-        enFill.style.setProperty('transform', `scaleX(${enRatio})`);
-      }
-      const enFloor = Math.floor(s.energy);
-      const enMaxRound = Math.round(enMax);
-      if (enFloor !== lastEnFloor || enMaxRound !== lastEnMaxRound) {
-        lastEnFloor = enFloor;
-        lastEnMaxRound = enMaxRound;
-        enText.textContent = `${enFloor}/${enMaxRound}`;
+      if (lv !== lastLevel) {
+        lastLevel = lv;
+        setText(lvEl, `LV${String(lv).padStart(2, '0')}`);
+        setAttr(lvEl, 'data-level', String(lv));
       }
 
-      const labels = finale ? FINALE_VITALS : labelsFor(s.decay);
-      describeBar(hpTrack, labels.health, hpPct);
-      describeBar(enTrack, labels.energy, enPct);
-      setAttr(hpWrap, 'title', labels.health);
-      setAttr(enWrap, 'title', labels.energy);
+      const hpChanged = s.hp !== lastHp || s.hpMax !== lastHpMax;
+      if (hpChanged || wasLow === null) {
+        lastHp = s.hp;
+        lastHpMax = s.hpMax;
+        const hpMax = Math.max(1, s.hpMax);
+        const hpPct = Math.max(0, Math.min(100, (s.hp / hpMax) * 100));
+        lastHpPct = hpPct;
+        const hpWidth = `${hpPct.toFixed(1)}%`;
+        if (hpWidth !== lastHpWidth) {
+          lastHpWidth = hpWidth;
+          hpFill.style.setProperty('width', hpWidth);
+        }
+        const hpCeil = Math.ceil(s.hp);
+        const hpMaxRound = Math.round(hpMax);
+        if (hpCeil !== lastHpCeil || hpMaxRound !== lastHpMaxRound) {
+          lastHpCeil = hpCeil;
+          lastHpMaxRound = hpMaxRound;
+          hpRoll.set(hpCeil, fmtHp);
+        }
+        const low = s.hp / hpMax < LOW_HEALTH;
+        if (low !== lastLowClass) {
+          lastLowClass = low;
+          toggleClass(hpWrap, 'is-low', low);
+        }
+        if (low && wasLow === false && s.hp > 0) intents.uiSound('lowHealth');
+        wasLow = low;
+      }
+
+      const enChanged = s.energy !== lastEn || s.energyMax !== lastEnMax;
+      if (enChanged) {
+        lastEn = s.energy;
+        lastEnMax = s.energyMax;
+        const enMax = Math.max(1, s.energyMax);
+        const enPct = Math.max(0, Math.min(100, (s.energy / enMax) * 100));
+        lastEnPct = enPct;
+        const enRatio = (enPct * 0.01).toFixed(3);
+        if (enRatio !== lastEnRatio) {
+          lastEnRatio = enRatio;
+          enFill.style.setProperty('transform', `scaleX(${enRatio})`);
+        }
+        const enFloor = Math.floor(s.energy);
+        const enMaxRound = Math.round(enMax);
+        if (enFloor !== lastEnFloor || enMaxRound !== lastEnMaxRound) {
+          lastEnFloor = enFloor;
+          lastEnMaxRound = enMaxRound;
+          enText.textContent = `${enFloor}/${enMaxRound}`;
+        }
+      }
+
+      let labelsChanged = false;
+      if (finaleChanged || s.decay !== lastDecay || lastVitalsLabels === null) {
+        lastDecay = s.decay;
+        const nextLabels = finale ? FINALE_VITALS : labelsFor(s.decay);
+        if (nextLabels !== lastVitalsLabels) {
+          lastVitalsLabels = nextLabels;
+          labelsChanged = true;
+          setAttr(hpWrap, 'title', nextLabels.health);
+          setAttr(enWrap, 'title', nextLabels.energy);
+        }
+      }
+      if (hpChanged || labelsChanged) describeBar(hpTrack, lastVitalsLabels.health, lastHpPct);
+      if (enChanged || labelsChanged) describeBar(enTrack, lastVitalsLabels.energy, lastEnPct);
       heat.update(s.sector2);
       shield.update(s.sector2);
       supplies.update(s.sector2);
 
       // Core actions
       const wc = s.equipped.weapon?.weaponClass;
-      setText(lmb.nameEl, wc ? WEAPON_DOCK_LABELS[wc] : 'UNARMED');
+      if (wc !== lastWeaponClass) {
+        lastWeaponClass = wc;
+        setText(lmb.nameEl, wc ? WEAPON_DOCK_LABELS[wc] : 'UNARMED');
+      }
       const weapon = s.equipped.weapon?.name || (wc ? WEAPON_CLASS_NAMES[wc] : 'Unarmed');
       if (weapon !== lastWeapon) {
         lastWeapon = weapon;
@@ -345,12 +397,18 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setAttr(lmb.el, 'title', weapon);
       }
       dimDodge(s.dodgeCooling || s.energy < DODGE.cost);
-      const dodgeDeg = quantizeCooldownDeg(s.dodgeCooldownPct * 0.01);
-      if (dodgeDeg !== lastDodgeDeg) {
-        lastDodgeDeg = dodgeDeg;
-        dodgeSweep.style.setProperty('--cd-deg', `${dodgeDeg}deg`);
+      if (s.dodgeCooldownPct !== lastDodgeCooldownPct) {
+        lastDodgeCooldownPct = s.dodgeCooldownPct;
+        const dodgeDeg = quantizeCooldownDeg(s.dodgeCooldownPct * 0.01);
+        if (dodgeDeg !== lastDodgeDeg) {
+          lastDodgeDeg = dodgeDeg;
+          dodgeSweep.style.setProperty('--cd-deg', `${dodgeDeg}deg`);
+        }
       }
-      setAttr(dodge.el, 'data-on-cooldown', String(s.dodgeCooling));
+      if (s.dodgeCooling !== lastDodgeCooling) {
+        lastDodgeCooling = s.dodgeCooling;
+        setAttr(dodge.el, 'data-on-cooldown', String(s.dodgeCooling));
+      }
 
       // 4 configurable skill slots
       const equipped = s.skills && 'equipped' in s.skills ? s.skills.equipped : s.equipped;
@@ -379,19 +437,34 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       // After Zone 0 (Stage 1+), the full action bar and K SKILLS mapping button are always visible.
       const stage = s.onboardingStage ?? 3;
       const isPrologue = stage === 0;
-      setHidden(hotbarEl, isPrologue);
-      setHidden(sepLeft, isPrologue);
-      setHidden(skillsBtn.el, isPrologue);
-      setHidden(stim.el, isPrologue && s.stims === 0);
-      setHidden(
-        guideBtn.el,
-        isPrologue && Number(guideBtn.el.getAttribute('data-unlocked-guide') ?? '0') < 2,
-      );
-      stims = s.stims;
-      dimStim(stims <= 0);
-      setText(stim.badgeEl, String(s.stims));
-      bag.badgeEl.hidden = s.items.length === 0;
-      if (s.items.length > 0) setText(bag.badgeEl, String(s.items.length));
+      if (stage !== lastStage) {
+        lastStage = stage;
+        setHidden(hotbarEl, isPrologue);
+        setHidden(sepLeft, isPrologue);
+        setHidden(skillsBtn.el, isPrologue);
+      }
+      const stimHidden = isPrologue && s.stims === 0;
+      if (stimHidden !== lastStimHidden) {
+        lastStimHidden = stimHidden;
+        setHidden(stim.el, stimHidden);
+      }
+      const guideHidden = isPrologue && Number(guideBtn.el.getAttribute('data-unlocked-guide') ?? '0') < 2;
+      if (guideHidden !== lastGuideHidden) {
+        lastGuideHidden = guideHidden;
+        setHidden(guideBtn.el, guideHidden);
+      }
+      if (s.stims !== lastStims) {
+        lastStims = s.stims;
+        stims = s.stims;
+        dimStim(stims <= 0);
+        setText(stim.badgeEl, String(s.stims));
+      }
+      const itemsLen = s.items.length;
+      if (itemsLen !== lastItemsLen) {
+        lastItemsLen = itemsLen;
+        setHidden(bag.badgeEl, itemsLen === 0);
+        if (itemsLen > 0) setText(bag.badgeEl, String(itemsLen));
+      }
 
       const p = s.prologue;
       const shouldPulseGear = Boolean(

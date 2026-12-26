@@ -7,7 +7,8 @@ import { Body, Clock, Health, Player, Position } from '../../world/traits';
 import { getWorldState } from '../ailmentCombos/state';
 import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
 import { getLiveBossState } from '../bossChoreography';
-import { eventName, getEnemyLiveState, stepPlayerArmorShred, wakePack } from '../combat';
+import { eventName, stepPlayerArmorShred, wakePack } from '../combat';
+import { liveEnemies } from '../combat/enemyState';
 import { stepDeathBlasts } from '../deathBlastHits';
 import { advanceSlowed } from '../enemyPace';
 import { resolveEffectiveEnemyStats } from '../enemyStats';
@@ -50,6 +51,13 @@ const E: EnemyRec = {
 const pos = { x: 0, z: 0 };
 const vel = { x: 0, z: 0 };
 const fac = { angle: 0 };
+const playerTargetScratch: { x: number; z: number; r: number } = { x: 0, z: 0, r: 0 };
+const decoyScratch: Target[] = [];
+const decoyPool: { x: number; z: number; r: number }[] = [];
+const groundScratch: { paint: Ground['paint']; pools: Ground['pools'] } = {
+  paint: null as unknown as Ground['paint'],
+  pools: null as unknown as Ground['pools'],
+};
 
 /**
  * A strike can freeze its own source (Missed Mark: hurtPlayer sets `frozen` on the stored record).
@@ -75,7 +83,15 @@ export function enemyStep(sim: SimInternal): void {
   const pp = pe ? must(pe.get(Position)) : null;
   const P = pe ? must(pe.get(Player)) : null;
   const alive = !!pp && !!P && r.flow === 'playing' && P.state !== 'dead';
-  const player: Target | null = alive && pe && pp ? { x: pp.x, z: pp.z, r: must(pe.get(Body)).radius } : null;
+  let player: Target | null = null;
+  if (alive && pe && pp) {
+    playerTargetScratch.x = pp.x;
+    playerTargetScratch.z = pp.z;
+    playerTargetScratch.r = pe.has(Body)
+      ? (getStore(world, Body).radius[(pe as number) & 0xfffff] as number)
+      : must(pe.get(Body)).radius;
+    player = playerTargetScratch;
+  }
   const dodging = P?.state === 'dodge';
 
   applyBossEffects(sim, player, pe, pp);
@@ -100,17 +116,27 @@ export function enemyStep(sim: SimInternal): void {
     }
   }
 
-  const decoys: Target[] = [];
+  decoyScratch.length = 0;
   const decoyList = world.query(Q_DECOY_POS);
   if (decoyList.length > 0) {
     const decoyPos = getStore(world, Position);
     for (let i = 0; i < decoyList.length; i++) {
       const row = (decoyList[i] as number) & 0xfffff;
-      decoys.push({ x: decoyPos.x[row] as number, z: decoyPos.z[row] as number, r: 0.4 });
+      let d = decoyPool[i];
+      if (!d) {
+        d = { x: 0, z: 0, r: 0.4 };
+        decoyPool[i] = d;
+      }
+      d.x = decoyPos.x[row] as number;
+      d.z = decoyPos.z[row] as number;
+      decoyScratch.push(d);
     }
   }
+  const decoys = decoyScratch;
 
-  const ground: Ground = { paint: paintGrid(sim), pools: coolantPoolsOf(sim) };
+  groundScratch.paint = paintGrid(sim);
+  groundScratch.pools = coolantPoolsOf(sim);
+  const ground: Ground = groundScratch;
 
   const scratch = separationFor(world, n);
   const { xs, zs, rs } = scratch;
@@ -127,21 +153,31 @@ export function enemyStep(sim: SimInternal): void {
   if (n > 0 && columns) {
     const enemyExtra = sim.enemyExtra;
     const s2MetaMap = sim.sector2EntityMeta;
+    const liveMap = liveEnemies(world);
     const ailmentEnemies = getWorldState(sim).enemies;
     const hasAilments = ailmentEnemies.size > 0;
     let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
     for (let i = 0; i < n; i++) {
       const e = list[i] as Entity;
       const row = (e as number) & 0xfffff;
-      readEnemyInto(columns, row, E);
       pos.x = columns.position.x[row] as number;
       pos.z = columns.position.z[row] as number;
       const radius = columns.body.radius[row] as number;
       xs[i] = pos.x;
       zs[i] = pos.z;
       rs[i] = radius;
-      if (!E.awake && E.state === 'dead') continue;
-      const rawLive = getEnemyLiveState(world, e);
+      const awake = columns.enemy.awake[row] as boolean;
+      const state = columns.enemy.state[row] as EnemyRec['state'];
+      if (!awake && state === 'dead') continue;
+      if (awake) {
+        readEnemyInto(columns, row, E);
+      } else {
+        E.kind = columns.enemy.kind[row] as EnemyRec['kind'];
+        E.state = state;
+        E.pack = columns.enemy.pack[row] as number;
+        E.awake = false;
+      }
+      const rawLive = liveMap?.get(e);
       const s2Meta = s2MetaMap?.[e as number];
       const bossArch = E.kind === 'understudy' ? getLiveBossState(world, e)?.bossArchetype : undefined;
       const S =
@@ -154,7 +190,7 @@ export function enemyStep(sim: SimInternal): void {
         rawLive && s2Meta && rawLive.archetypeId !== s2Meta.archetypeId
           ? syncSector2LiveMeta(sim, e, rawLive)
           : rawLive;
-      if (!E.awake) {
+      if (!awake) {
         stepAsleep(sim, e, columns, row, E, S, ex, radius, live, ground);
         xs[i] = columns.position.x[row] as number;
         zs[i] = columns.position.z[row] as number;

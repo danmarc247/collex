@@ -367,6 +367,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - The furnace is bright orange. I held my hand out to it, and it's cold. #speaker:k04 #line:bark_scene_foundry_005
 - Hollow ore cart just rolled past with RAW IRON painted on the side. #speaker:k04 #line:bark_scene_foundry_006
+- Steam pipes hiss on a ten-second loop. No heat in any of them. #speaker:k04 #line:bark_scene_foundry_007
 - Foundry Vaults: ambient light levels nominal. Thermal output regulated. #speaker:telescreen #line:bark_scene_foundry_008
 }
 -> DONE
@@ -374,6 +375,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_scene_foundry_3
 {shuffle:
 - The forge is painted, the bricks are painted, and the catwalk rings hollow. #speaker:k04 #line:bark_scene_foundry_009
+- Even the molten slag stays the exact same shade of orange when I walk right past it. #speaker:k04 #line:bark_scene_foundry_010
 - Foundry Vaults, cycle {deaths + 1}. Condensation discharge routed to west flank. #speaker:telescreen #line:bark_scene_foundry_011
 - Empty bay, and the hammering's coming out of a speaker. #speaker:k04 #line:bark_scene_foundry_012
 }

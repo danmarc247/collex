@@ -24,6 +24,7 @@
   gap: 2px;
   pointer-events: none;
   will-change: transform;
+  contain: layout style;
   animation: ebar-fade-in 120ms ease-out;
 }
 .hud[data-reduced-motion="true"] .ebar {
@@ -110,5 +111,4 @@
   height: 100%;
   width: 100%;
   background: var(--cyan, #18e0d0);
-  transition: width 0.08s linear;
 }

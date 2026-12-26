@@ -1,6 +1,7 @@
 /** Rig of the weapon rack and the pad: builds the parts, syncs and disposes them. */
 
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import {
   MAX_RACK_CALIBRATION,
   WEAPON_CLASSES,
@@ -42,6 +43,7 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
   const { slotBayMesh, calibrationPipsMesh } = status;
 
   kit.instancesUnder(group);
+  freezeStaticSubtree(group);
   kit.bag.onDispose(() => {
     pad.forgetPlayer();
     group.clear();

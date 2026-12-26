@@ -38,6 +38,18 @@ const ACT2_TALK_STATIONS = new Set<StationKind>([
   'gate',
 ]);
 
+const refIds = new WeakMap<object, number>();
+let nextRefId = 1;
+function refId(obj: object | null | undefined): number {
+  if (!obj) return 0;
+  let id = refIds.get(obj);
+  if (id === undefined) {
+    id = nextRefId++;
+    refIds.set(obj, id);
+  }
+  return id;
+}
+
 export interface StationPanelOptions {
   /** Optional callback invoked when the player clicks `[TALK]` in the station panel header. */
   readonly onTalk?: (station: StationKind) => void;
@@ -125,14 +137,14 @@ export function createStationPanel(
       `${s.telemetry.deaths}.${s.telemetry.fellFor}.${s.telemetry.sectorsCleared}`,
       `${local.frameId}.${local.gemId}.${local.dubId}`,
       o2
-        ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${JSON.stringify(o2.consumableInventory)}`
+        ? `${o2.restockTier}.${o2.standingPoints}.${o2.repairCostScrip}.${o2.restockCycle}.${refId(o2.consumableInventory)}`
         : '',
       o2
         ? `${o2.zoneClearances.sodium_lightbox}.${o2.zoneClearances.ferrofluid_forge}.${o2.zoneClearances.amber_dew}.${o2.capstoneDefeated ? 1 : 0}`
         : '',
       s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
-      s.sector1Gate ? JSON.stringify(s.sector1Gate) : '',
-      s.outpostGate ? JSON.stringify(s.outpostGate) : '',
+      refId(s.sector1Gate),
+      refId(s.outpostGate),
       outpostSignature(s.outpostServices, s.friction),
     ].join('|');
   }

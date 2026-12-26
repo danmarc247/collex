@@ -3,7 +3,7 @@
  * ./debug/console.ts and is loaded when the view is first opened.
  */
 import { BUILD_LABEL } from '../../build';
-import { debugViewAvailable } from '../contracts/debugAccess';
+import { debugViewAvailable, isDebugButtonRevealed, onDebugButtonReveal } from '../contracts/debugAccess';
 import type { createDebugConsole } from './debug/console';
 import type { DebugStoreCreator } from './debug/types';
 import { createDialog } from './dialog';
@@ -51,15 +51,18 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     else if (next) void load();
   }
 
-  // Unobtrusive top-left [DBG] trigger button, for all live builds.
+  // Unobtrusive top-left [DBG] trigger button, hidden until 0 is tapped 3× rapidly (or ?debug=1).
   const triggerBtn = h('button', {
     type: 'button',
     class: 'dbg-trigger',
-    text: 'DBG [TAB]',
-    title: 'Toggle Debug Sandbox & World Atlas [Tab] (Esc to close)',
+    text: 'DBG [0]',
+    title: 'Toggle Debug Sandbox & World Atlas [0] (Esc to close)',
     'data-testid': 'debug-trigger',
   });
-  if (!debugViewAvailable()) triggerBtn.hidden = true;
+  triggerBtn.hidden = !isDebugButtonRevealed();
+  const offReveal = onDebugButtonReveal(() => {
+    if (!disposed && debugViewAvailable()) triggerBtn.hidden = false;
+  });
   triggerBtn.addEventListener('click', () => setOpen(!open));
 
   return {
@@ -73,6 +76,7 @@ export function createDebugAtlas(intents?: HudIntents, createStore?: DebugStoreC
     },
     dispose() {
       disposed = true;
+      offReveal();
       view?.dispose();
     },
   };

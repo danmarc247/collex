@@ -113,8 +113,8 @@ const bodiesIn = (root: THREE.Object3D) => {
 };
 
 test('enemies beyond the build distance get no figure and return when the focus moves near', async () => {
-  expect(CROWD.buildDistance).toBe(30);
-  expect(CROWD.releaseDistance).toBe(36);
+  expect(CROWD.buildDistance).toBe(42);
+  expect(CROWD.releaseDistance).toBe(48);
   const world = createWorld();
   world.add(Run);
   const sim = fakeSim(world);
@@ -175,8 +175,8 @@ test('between build and release distance a figure is kept but not drawn', async 
     expect(bodiesIn(scene)).toBe(1);
     expect(skinnedIn(scene)).toBe(0);
 
-    // 33 m away: hidden (beyond 30 m) but within release (36 m): kept, not drawn.
-    view.update(sim, [], frame(-23, 0));
+    // 45 m away: hidden (beyond 42 m) but within release (48 m): kept, not drawn.
+    view.update(sim, [], frame(-35, 0));
     expect(view.debug().enemies).toBe(1);
     expect(bodiesIn(scene)).toBe(0);
 
@@ -186,8 +186,8 @@ test('between build and release distance a figure is kept but not drawn', async 
     expect(bodiesIn(scene)).toBe(1);
     expect(view.debug().rigsCreated).toBe(created);
 
-    // 40 m away: released.
-    view.update(sim, [], frame(-30, 0));
+    // 54 m away: released (beyond 48 m).
+    view.update(sim, [], frame(-44, 0));
     expect(view.debug().enemies).toBe(0);
     expect(skinnedIn(scene)).toBe(0);
   } finally {

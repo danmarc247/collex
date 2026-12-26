@@ -1,10 +1,14 @@
 /**
- * Fixture material: the kit material plus per-instance light colour and flicker level.
+ * Fixture materials:
+ *  - `createFixtureMaterial(u)`: opaque PBR + per-instance lamp glow (`tube`, `sign`, `flood`,
+ *    `crt`, `sodium`, `emergency`). No `maskNode` (fragment `discard`) and no 3D flame noise, so
+ *    all non-barrel fixtures keep hardware Early-Z.
+ *  - `createBarrelFireMaterial(u)`: dedicated alpha-cut flame shader for `barrel_fire` instances
+ *    only (`FX.FLAME` rising noise tongues with `maskNode` + `maskShadowNode`).
  *
  * Instanced attributes (one value per level light drawn by the mesh):
  *  - aTint (vec3, linear): the light's colour.
  *  - aLevel (float): flickerLevel() of that light this frame, written by the fixtures view.
- * FX.LAMP parts glow in aTint * aLevel; FX.FLAME parts are cut out by rising noise.
  */
 import {
   attribute,
@@ -28,9 +32,39 @@ import type { LevelUniforms } from '../uniforms';
 
 const is = (id: FloatNode, n: number): FloatNode => step(id.sub(n).abs(), float(0.5));
 
+const fixtureUniforms = new WeakMap<THREE.Material, LevelUniforms>();
+
+/** Returns the `LevelUniforms` bound to a material created by `createFixtureMaterial`. */
+export function getFixtureUniforms(material: THREE.Material): LevelUniforms | undefined {
+  return fixtureUniforms.get(material);
+}
+
+/** Opaque Early-Z material shared by `tube`, `sign`, `flood`, `crt`, `sodium`, and `emergency`. */
 export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = 'fixtures';
+  mat.side = THREE.DoubleSide;
+  const base = attribute('color', 'vec3');
+  const surf = attribute('aSurf', 'vec4');
+  const tint = attribute('aTint', 'vec3');
+  const level = attribute('aLevel', 'float');
+  const isLamp = is(surf.w, FX.LAMP);
+
+  const glowColor = mix(base, tint, isLamp);
+  const glowLevel = mix(float(1), level, isLamp);
+  mat.colorNode = vec4(mix(base, base.mul(0.2), isLamp), 1);
+  mat.roughnessNode = surf.y;
+  mat.metalnessNode = surf.z;
+  mat.emissiveNode = glowColor.mul(surf.x).mul(glowLevel).mul(GLOW.fixtureEmissive);
+  glowsLikeALamp(mat);
+  fixtureUniforms.set(mat, u);
+  return mat;
+}
+
+/** Alpha-cut flame material used exclusively by `barrel_fire` fixtures (`FX.FLAME` cards). */
+export function createBarrelFireMaterial(u: LevelUniforms): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial();
+  mat.name = 'fixture-barrel-fire';
   mat.side = THREE.DoubleSide;
   const base = attribute('color', 'vec3');
   const surf = attribute('aSurf', 'vec4');

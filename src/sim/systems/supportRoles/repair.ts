@@ -91,6 +91,15 @@ function findAlly(
   return best;
 }
 
+function emitRepair(
+  sim: SimInternal,
+  e: Entity,
+  pos: { x: number; z: number },
+  action: 'mend' | 'cut',
+): void {
+  emit(sim, { type: 'support', role: 'repairer', action, entity: e as number, x: pos.x, z: pos.z });
+}
+
 export function stepRepairer(
   sim: SimInternal,
   e: Entity,
@@ -98,8 +107,6 @@ export function stepRepairer(
   st: SupportOf<'repairer'>,
   pos: { x: number; z: number },
 ): void {
-  const say = (action: 'mend' | 'cut') =>
-    emit(sim, { type: 'support', role: 'repairer', action, entity: e as number, x: pos.x, z: pos.z });
   const cache = getAllyTickCache(sim.world);
   const { health, position } = cache;
   const hp = health.hp[(e as number) & 0xfffff] as number;
@@ -107,7 +114,7 @@ export function stepRepairer(
   st.lastHp = hp;
   if (st.interrupted > 0) {
     st.interrupted--;
-    if (st.ally !== null) say('cut');
+    if (st.ally !== null) emitRepair(sim, e, pos, 'cut');
     st.ally = null;
     return;
   }
@@ -130,7 +137,7 @@ export function stepRepairer(
   }
   if (st.ally === null && due) {
     st.ally = findAlly(sim, e, pos, cache);
-    if (st.ally !== null) say('mend');
+    if (st.ally !== null) emitRepair(sim, e, pos, 'mend');
   }
   if (st.ally === null) return;
   const allyRow = (st.ally as number) & 0xfffff;

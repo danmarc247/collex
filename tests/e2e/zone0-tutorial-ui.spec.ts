@@ -205,7 +205,8 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
 });
 
 async function checkGuideClearance(page: Page): Promise<void> {
-  await expect(page.getByTestId('debug-trigger')).toBeVisible();
+  // Debug trigger stays hidden by default until 0 is pressed 3× rapidly.
+  await expect(page.getByTestId('debug-trigger')).toBeHidden();
   const unobstructed = await page.locator('.hub-nameplate[data-guided]').evaluate((el) => {
     const marker = el.getBoundingClientRect();
     return [...document.querySelectorAll('.currencies, .minimap, .action-dock, .place, .dbg-trigger')].every(

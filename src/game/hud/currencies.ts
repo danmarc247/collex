@@ -42,15 +42,57 @@ export function createCurrencies(): CurrenciesPart {
     rows[k] = row;
     el.append(row);
   }
+  let lastStage = -1;
+  let lastScrip = Number.NaN;
+  let lastTape = Number.NaN;
+  let lastRedactions = Number.NaN;
+  let lastFrictionPos: boolean | null = null;
+  let lastElHidden: boolean | null = null;
+  let lastTapeHidden: boolean | null = null;
+  let lastRedHidden: boolean | null = null;
   return {
     el,
     update(s: CurrenciesViewInput) {
       const stage = s.onboardingStage ?? 3;
-      setHidden(el, stage === 0);
-      for (const k of keys) vals[k].set(Math.floor(s.currencies[k]));
-      setHidden(rows.scrip, false);
-      setHidden(rows.tape, stage <= 1 && s.currencies.tape <= 0);
-      setHidden(rows.redactions, stage < 3 && s.currencies.redactions <= 0 && (s.friction ?? 0) <= 0);
+      const scrip = s.currencies.scrip;
+      const tape = s.currencies.tape;
+      const redactions = s.currencies.redactions;
+      const frictionPos = (s.friction ?? 0) > 0;
+      if (
+        stage === lastStage &&
+        scrip === lastScrip &&
+        tape === lastTape &&
+        redactions === lastRedactions &&
+        frictionPos === lastFrictionPos
+      ) {
+        return;
+      }
+      const scripChanged = scrip !== lastScrip;
+      const tapeChanged = tape !== lastTape;
+      const redChanged = redactions !== lastRedactions;
+      lastStage = stage;
+      lastScrip = scrip;
+      lastTape = tape;
+      lastRedactions = redactions;
+      lastFrictionPos = frictionPos;
+      const elHidden = stage === 0;
+      if (elHidden !== lastElHidden) {
+        lastElHidden = elHidden;
+        setHidden(el, elHidden);
+      }
+      if (scripChanged) vals.scrip.set(Math.floor(scrip));
+      if (tapeChanged) vals.tape.set(Math.floor(tape));
+      if (redChanged) vals.redactions.set(Math.floor(redactions));
+      const tapeHidden = stage <= 1 && tape <= 0;
+      if (tapeHidden !== lastTapeHidden) {
+        lastTapeHidden = tapeHidden;
+        setHidden(rows.tape, tapeHidden);
+      }
+      const redHidden = stage < 3 && redactions <= 0 && !frictionPos;
+      if (redHidden !== lastRedHidden) {
+        lastRedHidden = redHidden;
+        setHidden(rows.redactions, redHidden);
+      }
     },
   };
 }
@@ -77,9 +119,16 @@ export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
   const depth = h('div', { class: 'place-depth' });
   const el = h('div', { class: 'place', 'data-hud-region': 'place', 'aria-live': 'polite' }, name, depth);
   let last = '';
+  let lastPlace: string | null = null;
+  let lastScene: HudCurrenciesView['scene'] | null = null;
+  let lastDepth = Number.NaN;
   return {
     el,
     update(s: HudCurrenciesView) {
+      if (s.place === lastPlace && s.scene === lastScene && s.depth === lastDepth) return;
+      lastPlace = s.place;
+      lastScene = s.scene;
+      lastDepth = s.depth;
       // A hub's depth is its sector, which its name already carries: no depth line there.
       const floor = s.scene === 'hub' ? 0 : s.depth;
       const key = `${s.place}|${floor}`;
@@ -125,18 +174,19 @@ export function createStreak(): CurrenciesPart {
     num,
   );
   let prev = 0;
+  let initialized = false;
   return {
     el,
     dispose: () => cancelStreakPulse(el),
     update(s: HudCurrenciesView) {
+      if (initialized && s.streak === prev) return;
+      const grew = s.streak > prev && s.streak >= 3;
+      prev = s.streak;
+      initialized = true;
       setHidden(el, s.streak < 3);
       setText(num, `x${s.streak}`);
-      if (s.streak !== prev) {
-        const grew = s.streak > prev && s.streak >= 3;
-        prev = s.streak;
-        toggleClass(el, 'streak-hot', s.streak >= 10);
-        if (grew) animateStreakPulse(el);
-      }
+      toggleClass(el, 'streak-hot', s.streak >= 10);
+      if (grew) animateStreakPulse(el);
     },
   };
 }

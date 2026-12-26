@@ -71,6 +71,12 @@ export function createLevelViews(deps: {
   let travelling = false;
   let disposed = false;
   let released = false;
+  let deferredDownloadTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelDeferredDownload = (): void => {
+    if (deferredDownloadTimer === null) return;
+    clearTimeout(deferredDownloadTimer);
+    deferredDownloadTimer = null;
+  };
   function releaseFactories() {
     if (released) return;
     released = true;
@@ -83,17 +89,28 @@ export function createLevelViews(deps: {
     for (const v of views) v.update(sim, events, frame);
   };
 
+  const arrivalKind = (): keyof typeof ARRIVALS | null => {
+    if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return null;
+    return sim.level.zoneId === 'zone0_prologue'
+      ? deps.previousOpening
+        ? 'previousOpening'
+        : 'opening'
+      : sim.level.theme === 'hub'
+        ? 'hub'
+        : 'zone';
+  };
+
+  const waitAnimationFrame = (): Promise<void> =>
+    typeof requestAnimationFrame === 'function'
+      ? new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        })
+      : Promise.resolve();
+
   // Start both clocks together, after compilation and the final loading frame.
   const arrive = () => {
-    if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return;
-    const kind =
-      sim.level.zoneId === 'zone0_prologue'
-        ? deps.previousOpening
-          ? 'previousOpening'
-          : 'opening'
-        : sim.level.theme === 'hub'
-          ? 'hub'
-          : 'zone';
+    const kind = arrivalKind();
+    if (!kind) return;
     const at = hero.at(1);
     rig.startFlyby(at.x, at.z, kind, () => performance.now());
     if (!ctx.reduceFlashing) deps.overlay?.play({ durationMs: ARRIVALS[kind].seconds * 1000 });
@@ -206,6 +223,7 @@ export function createLevelViews(deps: {
 
   async function rebuild(next?: ViewFactory[]): Promise<void> {
     built = true;
+    cancelDeferredDownload();
     downloads?.pause();
     deps.tension.levelChanged();
     clearViews();
@@ -231,14 +249,31 @@ export function createLevelViews(deps: {
     modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);
     const at = hero.at(1);
     rig.snap(at.x, at.z);
-    // One update builds the figures around the start, then everything the level can show compiles
-    // while the screen is still covered.
+    const kind = travelling ? arrivalKind() : null;
+    if (kind) rig.previewFlybyStart?.(at.x, at.z, kind);
+    // One update builds the figures around the start (from the pulled-back fly-by pose when
+    // arriving), then everything the level can show compiles while the screen is still covered.
     frame.focus = at;
     frame.dt = 0;
     updateViews([]);
     await warm();
     if (disposed) return;
-    downloads?.shown(sim, { onTitle: false, hasProgress: true });
+    if (kind) {
+      // Pre-settle one hidden frame from the pulled-back fly-by start pose and drain 2 rAF ticks
+      // behind the loading screen so cold WebGPU pipeline compiles and uploads never chop frame 1.
+      pipeline.render?.();
+      await waitAnimationFrame();
+      if (disposed) return;
+      await waitAnimationFrame();
+      if (disposed) return;
+      const delayMs = Math.round(ARRIVALS[kind].seconds * 1000) + 120;
+      deferredDownloadTimer = setTimeout(() => {
+        deferredDownloadTimer = null;
+        if (!disposed) downloads?.shown(sim, { onTitle: false, hasProgress: true });
+      }, delayMs);
+    } else {
+      downloads?.shown(sim, { onTitle: false, hasProgress: true });
+    }
   }
 
   // A second journey starts when the first has arrived, so neither changes the level under the other.
@@ -306,6 +341,7 @@ export function createLevelViews(deps: {
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelDeferredDownload();
       clearViews();
       releaseFactories();
     },

@@ -52,17 +52,19 @@ export default defineConfig({
             },
             {
               name: 'vendor-sim',
-              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar)[\\/]/,
+              test: /[\\/]node_modules[\\/](?:koota|zod|yuka|rot-js|simplex-noise|pure-rand|flatbush|@yantra-core[\\/]sutra|tracery-grammar|@homie-rocks[\\/]scatter)[\\/]/,
               priority: 20,
             },
             {
-              // Group only synchronous combat entry points. The per-sector enemy lists stay in the
-              // lazy sector chunks. Matching their entire directories would also pull those into boot.
-              name: 'sim-combat',
-              entriesAware: true,
-              entriesAwareMergeThreshold: 0,
-              test: /[\\/]src[\\/]sim[\\/]enemies[\\/](?:act[2-5]|sector[23])\w*Roster\.ts$/,
-              priority: 10,
+              // Merge shared initial app modules into one boot chunk instead of emitting dozens of
+              // tiny <3 KB modulepreload stubs, while keeping all lazy chunks (sectors, audio,
+              // story, libraryLab, Inspector) strictly out of boot.
+              name: 'boot-shared',
+              tags: ['$initial'],
+              includeDependenciesRecursively: false,
+              minShareCount: 2,
+              test: /[\\/]src[\\/]/,
+              priority: 5,
             },
           ],
         },

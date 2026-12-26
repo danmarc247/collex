@@ -95,6 +95,11 @@ export function computeRadarSignature(inp: RadarSignatureInput): RadarSignatureR
     if (!m) continue;
     if (m.pulse) hasPulsingProvider = true;
     providerHash = hashStr(providerHash, m.id);
+    providerHash = hashStr(providerHash, m.category);
+    if (m.shape) providerHash = hashStr(providerHash, m.shape);
+    if (m.color) providerHash = hashStr(providerHash, m.color);
+    if (m.label) providerHash = hashStr(providerHash, m.label);
+    if (m.visibility) providerHash = hashStr(providerHash, m.visibility);
     providerHash = hashInt(providerHash, Math.round(m.x * 10));
     providerHash = hashInt(providerHash, Math.round(m.z * 10));
     providerHash = hashInt(providerHash, (m.pulse ? 1 : 0) | (m.rimPointer ? 2 : 0));

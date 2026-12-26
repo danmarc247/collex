@@ -95,11 +95,10 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   const isPrimaryHit = !o.secondary && !o.delayed && !o.forceCrit;
 
   let playerDist = Number.POSITIVE_INFINITY;
-  if (sim.player) {
-    const pp = sim.player.get(Position);
-    if (pp) {
-      playerDist = Math.hypot(pos.x - pp.x, pos.z - pp.z);
-    }
+  if (sim.player?.has(Position)) {
+    const posStore = getStore(sim.world, Position);
+    const pRow = entityIndex(sim.player as number);
+    playerDist = Math.hypot(pos.x - (posStore.x[pRow] as number), pos.z - (posStore.z[pRow] as number));
   }
 
   let crit = o.forceCrit ?? false;
@@ -381,7 +380,10 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   // Knockback, scaled down for heavy bodies.
   if (o.knockback > 0 && !isFixed(sim.world, e)) {
     const k = o.knockback / Math.sqrt(Math.max(1, S.staggerResist)) / (E.elite ? 1.3 : 1);
-    moveEnemy(sim.nav, pos, o.dirX * k, o.dirZ * k, must(e.get(Body)).radius);
+    const bodyRadius = e.has(Body)
+      ? (getStore(sim.world, Body).radius[entityIndex(e as number)] as number)
+      : must(e.get(Body)).radius;
+    moveEnemy(sim.nav, pos, o.dirX * k, o.dirZ * k, bodyRadius);
     e.set(Position, pos);
   }
   const E2 = must(e.get(Enemy));
@@ -391,7 +393,6 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       const stackPct = numericMechanic(mechanics, 'staggerMomentumStackPct');
       const maxStacks = numericMechanic(mechanics, 'maxMomentumStacks');
       if (stackPct > 0 && maxStacks > 0) {
-        const tick = sim.world.get(Clock)?.tick ?? 0;
         if (tick - chassisRuntime.lastMomentumTick > VANGUARD_MOMENTUM_DECAY_STEPS) {
           chassisRuntime.momentumStacks = 0;
         }

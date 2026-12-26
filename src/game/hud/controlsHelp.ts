@@ -18,7 +18,7 @@ type Keybinds = Parameters<typeof mergeBindings>[0];
 export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const bindings = mergeBindings(keybinds);
   const text = STR.controlsHelp;
-  const taken = new Set(debugViewAvailable() ? ['Tab'] : []);
+  const taken = new Set(debugViewAvailable() ? ['Digit0'] : []);
   const row = (label: string, actions: ActionName[], fixed: string[] = []): ControlsHelpRow => {
     const keys = actions.flatMap((a) => bindings[a].filter((code) => !taken.has(code)).map(keyLabel));
     return { keys: [...new Set([...keys, ...fixed])].join(' / '), label, actions };

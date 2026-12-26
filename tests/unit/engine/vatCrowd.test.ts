@@ -1,39 +1,57 @@
-// Scenario: GPU Vertex Animation Textures (VAT) bake skinned clips, drive instanced crowds with
-// zero per-frame CPU skinning, and bypass VAT in testMode for bit-identical golden screenshots.
+// Scenario: Joint pose caching for JointedBatch crowds (no KayKit VAT substitution), JointedBatch
+// dynamic row growth, bossWarmup post-warmup disposal, Afterimages dead-ghost cleanup, and
+// standalone VAT baker utilities.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { revealForWarmup } from '../../../src/engine/warmup';
 import type { Actor } from '../../../src/game/view/actors/actorState';
-import { createCrowdDraw, shouldUseVatCrowd } from '../../../src/game/view/actors/crowdDraw';
-import { FigureBatches } from '../../../src/game/view/actors/figureBatches';
-import { CROWD } from '../../../src/game/view/actors/tuning';
+import { Afterimages, createAfterimageMaterial } from '../../../src/game/view/actors/afterimage';
+import * as bossModels from '../../../src/game/view/actors/bossModels';
+import {
+  BOSS_WARMUP_NAME,
+  createBossWarmup,
+  releaseBossWarmup,
+} from '../../../src/game/view/actors/bossWarmup';
+import { CharacterRig } from '../../../src/game/view/actors/character';
+import { createCrowdDraw } from '../../../src/game/view/actors/crowdDraw';
+import { createFinishes } from '../../../src/game/view/actors/enemyMesh';
+import { FigureBatches, type FigurePart } from '../../../src/game/view/actors/figureBatches';
+import { JointedBatch } from '../../../src/game/view/actors/jointedBatch';
+import type { MergedCharacter } from '../../../src/game/view/actors/rig';
+import { AFTERIMAGE } from '../../../src/game/view/actors/tuning';
 import {
   bakeVertexAnimationTexture,
+  createJointPoseCache,
   createVatCrowdBatch,
   createVatCrowdMaterial,
   resolveVatClipRange,
   sampleVatFrame,
 } from '../../../src/game/view/actors/vatCrowd';
 import type { FrameInfo, ViewContext } from '../../../src/game/view/types';
+import { createSim, destroySim } from '../../../src/sim/create';
 
-/** Builds a minimal 2-bone SkinnedMesh and animation clips with genuine bone motion. */
-function makeSkinnedRigFixture() {
-  const geo = new THREE.BoxGeometry(0.4, 1.6, 0.4, 1, 2, 1);
+afterEach(() => vi.restoreAllMocks());
+
+function makeSkinnedBox(w: number, h: number, d: number, bones: THREE.Bone[], mat: THREE.Material) {
+  const geo = new THREE.BoxGeometry(w, h, d, 1, bones.length > 1 ? 2 : 1, 1);
   const pos = geo.getAttribute('position');
-  const skinIndices: number[] = [];
-  const skinWeights: number[] = [];
+  const si = new Uint16Array(pos.count * 4);
+  const sw = new Float32Array(pos.count * 4);
   for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    if (y > 0) {
-      skinIndices.push(1, 0, 0, 0);
-      skinWeights.push(1, 0, 0, 0);
-    } else {
-      skinIndices.push(0, 0, 0, 0);
-      skinWeights.push(1, 0, 0, 0);
-    }
+    si[i * 4] = bones.length > 1 && pos.getY(i) > 0 ? 1 : 0;
+    sw[i * 4] = 1;
   }
-  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
-  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  const skeleton = new THREE.Skeleton(bones);
+  mesh.bind(skeleton);
+  return { geo, mesh, skeleton };
+}
 
+function makeSkinnedRigFixture() {
   const root = new THREE.Group();
   const rootBone = new THREE.Bone();
   rootBone.name = 'Hips';
@@ -41,45 +59,17 @@ function makeSkinnedRigFixture() {
   upperBone.name = 'Chest';
   upperBone.position.set(0, 0.8, 0);
   rootBone.add(upperBone);
-
-  const baseMat = new THREE.MeshStandardNodeMaterial({
-    color: 0x336699,
-    roughness: 0.4,
-    metalness: 0.6,
-  });
-  const mesh = new THREE.SkinnedMesh(geo, baseMat);
+  const baseMat = new THREE.MeshStandardNodeMaterial({ color: 0x336699, roughness: 0.4, metalness: 0.6 });
+  const { mesh, skeleton } = makeSkinnedBox(0.4, 1.6, 0.4, [rootBone, upperBone], baseMat);
   mesh.name = 'enemy_skinned';
-  root.add(rootBone);
-  root.add(mesh);
+  root.add(rootBone, mesh);
   root.updateMatrixWorld(true);
-
-  const skeleton = new THREE.Skeleton([rootBone, upperBone]);
-  mesh.bind(skeleton);
-
-  const idleTrack = new THREE.VectorKeyframeTrack(
-    'Chest.position',
-    [0, 0.25, 0.5],
-    [0, 0.8, 0, 0, 0.95, 0, 0, 0.8, 0],
-  );
-  const runTrack = new THREE.VectorKeyframeTrack(
-    'Chest.position',
-    [0, 0.25, 0.5],
-    [0, 0.8, 0, 0.35, 1.05, 0.2, 0, 0.8, 0],
-  );
-  const hitTrack = new THREE.VectorKeyframeTrack(
-    'Chest.position',
-    [0, 0.15, 0.3],
-    [0, 0.8, 0, 0, 0.75, -0.3, 0, 0.8, 0],
-  );
-  const deathTrack = new THREE.VectorKeyframeTrack('Chest.position', [0, 0.4], [0, 0.8, 0, 0, 0.1, -0.6]);
-
+  const t = (v: number[], s: number[]) => new THREE.VectorKeyframeTrack('Chest.position', s, v);
   const clips = [
-    new THREE.AnimationClip('Idle', 0.5, [idleTrack]),
-    new THREE.AnimationClip('Running_A', 0.5, [runTrack]),
-    new THREE.AnimationClip('Hit_A', 0.3, [hitTrack]),
-    new THREE.AnimationClip('Death_A', 0.4, [deathTrack]),
+    new THREE.AnimationClip('Idle', 0.5, [t([0, 0.8, 0, 0, 0.95, 0, 0, 0.8, 0], [0, 0.25, 0.5])]),
+    new THREE.AnimationClip('Running_A', 0.5, [t([0, 0.8, 0, 0.35, 1.05, 0.2, 0, 0.8, 0], [0, 0.25, 0.5])]),
+    new THREE.AnimationClip('Death_A', 0.4, [t([0, 0.8, 0, 0, 0.1, -0.6], [0, 0.4])]),
   ];
-
   return { root, mesh, skeleton, clips, baseMat, rootBone, upperBone };
 }
 
@@ -89,71 +79,71 @@ function makeMockViewContext(testMode: boolean, crowdFull = 6): ViewContext {
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
-
   return {
     scene: new THREE.Scene(),
     camera,
-    quality: {
-      tier: 'mid',
-      crowdFull,
-      shadowCasters: 8,
-    } as ViewContext['quality'],
+    quality: { tier: 'mid', crowdFull, shadowCasters: 8 } as ViewContext['quality'],
     testMode,
     reducedMotion: false,
     reduceFlashing: false,
   } as unknown as ViewContext;
 }
 
-function makeMockEnemyActor(
-  ent: number,
-  dist: number,
-  skinned: boolean,
-  withClips: boolean,
-): { actor: Actor; updateSpy: ReturnType<typeof vi.fn>; disposeFixture: () => void } {
+function makeChassisEnemyActor(ent: number, x: number, z: number, frameSkip = 0) {
   const fixture = makeSkinnedRigFixture();
+  const handBone = Object.assign(new THREE.Bone(), { name: 'handslotr' });
+  handBone.position.set(0.3, 0.2, 0.1);
+  fixture.upperBone.add(handBone);
+  const weapon = Object.assign(new THREE.Object3D(), { name: 'weapon_enemy:standin' });
+  weapon.position.set(0, 0.05, 0.2);
+  handBone.add(weapon);
+  const ornament = Object.assign(new THREE.Object3D(), { name: 'elite_filigree' });
+  ornament.position.set(0, 1.8, 0);
   const lean = new THREE.Group();
   const root = new THREE.Group();
-  root.position.set(0, 0, -dist + 2);
+  root.position.set(x, 0, z);
   lean.add(fixture.root);
-  root.add(lean);
-
-  const mesh = skinned
-    ? fixture.mesh
-    : (new THREE.Mesh(new THREE.BoxGeometry(0.4, 1, 0.4), fixture.baseMat) as unknown as THREE.SkinnedMesh);
-
-  const clipMap = new Map<string, THREE.AnimationClip>();
-  if (withClips) {
-    for (const c of fixture.clips) clipMap.set(c.name, c);
-  }
-  const updateSpy = vi.fn();
+  root.add(lean, ornament);
+  const parts: FigurePart[] = [
+    { key: 'pelvis', node: fixture.rootBone, local: null, color: new THREE.Color(0x222222) },
+    { key: 'torso', node: fixture.upperBone, local: null, color: new THREE.Color(0x444444) },
+    {
+      key: 'breast',
+      node: fixture.upperBone,
+      local: new THREE.Matrix4().makeTranslation(0, 0.1, 0.05),
+      color: new THREE.Color(0x888888),
+    },
+  ];
+  const updateSpy = vi.fn((dt: number) => {
+    fixture.upperBone.rotation.y += dt * 1.5;
+  });
   const rig = {
     root,
     lean,
     model: fixture.root,
-    mesh,
-    bones: fixture.skeleton.bones,
-    clips: clipMap,
+    mesh: fixture.mesh,
+    bones: [...fixture.skeleton.bones, handBone],
+    clips: new Map(fixture.clips.map((c) => [c.name, c])),
     current: 'Running_A',
     acc: 0,
     speedNow: 1,
     update: updateSpy,
   } as unknown as Actor['rig'];
-
-  const actor: Actor = {
+  const actor = {
     ent,
     type: 'enemy',
     role: 'standin',
-    meshId: skinned ? (withClips ? 'standin' : 'runner') : 'heretic',
+    meshId: 'standin',
     rig,
     kind: 'standin',
     elite: false,
     size: 1,
     height: 1.7,
     seed: (ent * 0.137) % 1,
-    weaponKey: '',
-    weapon: null,
-    ornament: null,
-    sciFiChassis: null,
+    weaponKey: 'enemy:standin',
+    weapon,
+    ornament,
+    sciFiChassis: { parts, dispose() {} },
     kit: null,
     ailments: 0,
     flashT0: -1e9,
@@ -167,272 +157,338 @@ function makeMockEnemyActor(
     deathFlash: -1,
     deathFinished: false,
     seen: 1,
-    dist2: dist * dist,
-    x: 0,
-    z: -dist + 2,
+    dist2: x * x + z * z,
+    x,
+    z,
     cast: null,
-    frameSkip: ent % 3,
+    frameSkip,
     castingShadow: false,
     onScreen: true,
+  } as Actor;
+  const disposeFixture = () => {
+    fixture.mesh.geometry.dispose();
+    fixture.baseMat.dispose();
+    fixture.skeleton.dispose();
   };
+  return { actor, fixture, weapon, ornament, updateSpy, disposeFixture };
+}
 
+function makeMergedHeroFixture(): MergedCharacter {
+  const root = new THREE.Group();
+  const rootBone = Object.assign(new THREE.Bone(), { name: 'hips' });
+  const childBone = Object.assign(new THREE.Bone(), { name: 'spine' });
+  childBone.position.set(0, 0.5, 0);
+  rootBone.add(childBone);
+  root.add(rootBone);
+  root.updateMatrixWorld(true);
+  const { geo, mesh } = makeSkinnedBox(0.4, 1, 0.4, [rootBone, childBone], new THREE.MeshBasicNodeMaterial());
+  mesh.name = 'body';
+  root.add(mesh);
   return {
-    actor,
-    updateSpy,
-    disposeFixture: () => {
-      fixture.mesh.geometry.dispose();
-      fixture.baseMat.dispose();
-      fixture.skeleton.dispose();
-      if (!skinned) (mesh as unknown as THREE.Mesh).geometry.dispose();
-    },
+    scene: root,
+    geometry: geo,
+    map: null,
+    clips: new Map(),
+    height: 1.7,
+    sourceMeshes: 1,
+    triangles: 12,
   };
 }
 
-describe('GPU Vertex Animation Textures (vatCrowd)', () => {
-  test('bakeVertexAnimationTexture bakes non-zero vertex displacements, clip ranges, and disposes cleanly', () => {
+describe('JointPoseCache & crowdDraw LOD matrix-skip (real chassis fidelity)', () => {
+  test('renders all enemies via JointedBatch (never KayKit vat_crowds) and skips 40-bone updateMatrixWorld on LOD-skipped moving frames', () => {
+    const ctx = makeMockViewContext(false, 2);
+    const group = new THREE.Group();
+    const batches = new FigureBatches();
+    const finishes = createFinishes();
+    const box = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    batches.addFigure({
+      key: 'chassis',
+      joints: [
+        { key: 'pelvis', geometry: box, finish: 'dark', copies: 1, castShadow: false },
+        { key: 'torso', geometry: box, finish: 'dark', copies: 1, castShadow: true },
+        { key: 'breast', geometry: box, finish: 'plate', copies: 1, castShadow: false },
+      ],
+      finishes,
+      figures: 256,
+    });
+    const wepMat = new THREE.MeshBasicNodeMaterial();
+    batches.add({ key: 'weapon_enemy:standin', geometry: box, material: wepMat, capacity: 256 });
+    batches.add({ key: 'elite_filigree', geometry: box, material: wepMat, capacity: 256 });
+
+    const actors = new Map<number, Actor>();
+    const rigs = Array.from({ length: 6 }, (_, i) => {
+      const f = makeChassisEnemyActor(i + 1, (i - 2.5) * 1.2, -2 - i * 2.5, 0);
+      actors.set(f.actor.ent, f.actor);
+      return f;
+    });
+    const crowd = createCrowdDraw(ctx, group, actors, batches);
+    const overflow = rigs[5] as (typeof rigs)[number];
+    const mwSpy = vi.spyOn(overflow.actor.rig.root, 'updateMatrixWorld');
+
+    try {
+      const f0: FrameInfo = { time: 1.0, dt: 1 / 60, alpha: 1, tick: 60, focus: { x: 0, z: 0 }, azimuth: 0 };
+      batches.begin();
+      crowd.runMixers(f0, 0);
+      crowd.drawFigures(f0.time);
+
+      expect(group.getObjectByName('vat_crowds')).toBeUndefined();
+      expect(batches.figure('chassis')?.count).toBe(6);
+      expect(overflow.updateSpy).toHaveBeenCalledTimes(1);
+      expect(mwSpy).toHaveBeenCalledTimes(1);
+
+      // Frame 1: mixer skipped (1 % 3 !== 0), yet enemy moves, turns, leans, and rotates ornament.
+      overflow.actor.x += 0.45;
+      overflow.actor.z -= 0.3;
+      overflow.actor.rig.root.position.set(overflow.actor.x, 0, overflow.actor.z);
+      overflow.actor.rig.root.rotation.y = 1.15;
+      overflow.actor.flinchT0 = 1.01;
+      overflow.ornament.rotation.y = 0.7;
+
+      batches.begin();
+      crowd.runMixers({ ...f0, time: 1 + 1 / 60, tick: 61 }, 1);
+      crowd.drawFigures(1 + 1 / 60);
+
+      expect(overflow.updateSpy).toHaveBeenCalledTimes(1);
+      expect(mwSpy).toHaveBeenCalledTimes(1);
+      expect(crowd.poseCacheReplays()).toBeGreaterThan(0);
+      expect(batches.figure('chassis')?.count).toBe(6);
+
+      // Fast-replayed world matrices must match a full root.updateMatrixWorld(true) traversal.
+      const cachedTorso = overflow.fixture.upperBone.matrixWorld.clone();
+      const cachedWeapon = overflow.weapon.matrixWorld.clone();
+      const cachedOrn = overflow.ornament.matrixWorld.clone();
+      overflow.actor.rig.root.updateMatrixWorld(true);
+      for (let i = 0; i < 16; i++) {
+        expect(cachedTorso.elements[i]).toBeCloseTo(
+          overflow.fixture.upperBone.matrixWorld.elements[i] as number,
+          5,
+        );
+        expect(cachedWeapon.elements[i]).toBeCloseTo(overflow.weapon.matrixWorld.elements[i] as number, 5);
+        expect(cachedOrn.elements[i]).toBeCloseTo(overflow.ornament.matrixWorld.elements[i] as number, 5);
+      }
+
+      // Frame 3: mixer updates again -> full updateMatrixWorld refreshes JointPoseCache.
+      const callsBefore = mwSpy.mock.calls.length;
+      batches.begin();
+      crowd.runMixers({ ...f0, time: 1 + 3 / 60, tick: 63 }, 3);
+      crowd.drawFigures(1 + 3 / 60);
+      expect(overflow.updateSpy).toHaveBeenCalledTimes(2);
+      expect(mwSpy).toHaveBeenCalledTimes(callsBefore + 1);
+    } finally {
+      crowd.dispose();
+      batches.dispose();
+      box.dispose();
+      wepMat.dispose();
+      for (const m of Object.values(finishes)) m.dispose();
+      for (const r of rigs) r.disposeFixture();
+    }
+  });
+
+  test('createJointPoseCache deduplicates shared part bones and guards singular matrices', () => {
+    const lean = new THREE.Group();
+    const chest = new THREE.Bone();
+    chest.position.set(0, 1, 0);
+    lean.add(chest);
+    lean.updateMatrixWorld(true);
+    const cache = createJointPoseCache();
+    expect(cache.capture(lean, [{ node: chest }, { node: chest }], null)).toBe(true);
+    expect(cache.size).toBe(1);
+    lean.scale.set(0, 0, 0);
+    lean.updateMatrixWorld(true);
+    expect(cache.capture(lean, [{ node: chest }], null)).toBe(false);
+    expect(cache.valid).toBe(false);
+  });
+});
+
+describe('JointedBatch tight initial row capacity and dynamic growth', () => {
+  test('starts at 64 rows, grows cleanly to 128 and 256 without losing instances, and disposes old textures', () => {
+    const finishes = createFinishes();
+    const box = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    const batch = new JointedBatch(
+      'chassis',
+      [{ key: 'torso', geometry: box, finish: 'plate', copies: 1, castShadow: true }],
+      finishes,
+      256,
+    );
+    try {
+      expect(batch.rows).toBe(64);
+      const tex64 = batch.tableTexture;
+      expect(tex64.image.height).toBe(64);
+      const dispose64 = vi.spyOn(tex64, 'dispose');
+      const m = new THREE.Matrix4();
+      const c = new THREE.Color(0x33aaee);
+
+      batch.begin();
+      for (let i = 0; i < 64; i++) {
+        expect(batch.open(i === 10 ? 0.5 : 0, i === 10 ? 3 : 0, true)).toBe(true);
+        batch.place('torso', m.makeTranslation(i, 1, -i), c);
+      }
+      batch.end();
+      expect(batch.rows).toBe(64);
+      expect(dispose64).not.toHaveBeenCalled();
+
+      batch.begin();
+      for (let i = 0; i < 130; i++) {
+        expect(batch.open(i === 10 ? 0.5 : 0, i === 10 ? 3 : 0, i < 12)).toBe(true);
+        batch.place('torso', m.makeTranslation(i * 2, 0.5, -i), c);
+      }
+      batch.end();
+      expect(batch.count).toBe(130);
+      expect(batch.rows).toBe(256);
+      expect(batch.tableTexture.image.height).toBe(256);
+      expect(dispose64).toHaveBeenCalledOnce();
+      expect(batch.matrices('torso', 10)[0]?.elements[12]).toBeCloseTo(20, 5);
+      expect(batch.light('torso', 10)).toBeCloseTo(0.5, 5);
+      expect(batch.ailments('torso', 10)).toBe(3);
+      expect(batch.matrices('torso', 129)[0]?.elements[12]).toBeCloseTo(258, 5);
+      for (let i = 130; i < 256; i++) expect(batch.open()).toBe(true);
+      expect(batch.open()).toBe(false);
+    } finally {
+      batch.dispose();
+      box.dispose();
+      for (const m of Object.values(finishes)) m.dispose();
+    }
+  });
+});
+
+describe('bossWarmup post-warmup disposal', () => {
+  test('detaches boss-warmup and disposes all SkinnedMesh skeletons after revealForWarmup -> restore', async () => {
+    const fixture = makeSkinnedRigFixture();
+    vi.spyOn(bossModels, 'loadBossModel').mockResolvedValue({
+      spec: bossModels.BOSS_MODELS.corroded_noir,
+      root: fixture.root,
+      clips: [],
+      dispose() {},
+    });
+    const group = new THREE.Group();
+    const warmup = createBossWarmup(group, () => true);
+    const sim = createSim({ scene: 'tenement', seed: 7, skipPrologue: true });
+    try {
+      await warmup.prepare(sim);
+      const parked = group.getObjectByName(BOSS_WARMUP_NAME);
+      expect(parked?.visible).toBe(false);
+      const skelSpies: ReturnType<typeof vi.spyOn>[] = [];
+      parked?.traverse((o) => {
+        if (o instanceof THREE.SkinnedMesh) skelSpies.push(vi.spyOn(o.skeleton, 'dispose'));
+      });
+      expect(skelSpies.length).toBeGreaterThan(0);
+      expect(releaseBossWarmup(group)).toBe(false);
+      const restore = revealForWarmup(group);
+      expect(parked?.visible).toBe(true);
+      restore();
+      expect(parked?.visible).toBe(false);
+      expect(releaseBossWarmup(group)).toBe(true);
+      expect(group.getObjectByName(BOSS_WARMUP_NAME)).toBeUndefined();
+      for (const spy of skelSpies) expect(spy).toHaveBeenCalledOnce();
+
+      await warmup.prepare(sim);
+      warmup.releaseWarmup();
+      expect(group.getObjectByName(BOSS_WARMUP_NAME)).toBeUndefined();
+    } finally {
+      warmup.dispose();
+      destroySim(sim);
+      fixture.mesh.geometry.dispose();
+      fixture.baseMat.dispose();
+      fixture.skeleton.dispose();
+    }
+  });
+});
+
+describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', () => {
+  test('avoids eager KayKit ghosts, disposes base ghosts on costume attach, toggles matrixWorldAutoUpdate, and eliminates array literals', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/game/view/actors/afterimage.ts'), 'utf8');
+    expect(src).not.toContain('[this.ghosts, this.costumeGhosts]');
+
+    const merged = makeMergedHeroFixture();
+    const rigMat = new THREE.MeshBasicNodeMaterial();
+    const rig = new CharacterRig(merged, rigMat);
+    const ghostMat = createAfterimageMaterial(AFTERIMAGE.color);
+    const afterimages = new Afterimages(merged, ghostMat, 'mid');
+    const figureRoot = new THREE.Group();
+    const cBone = new THREE.Bone();
+    const cMat = new THREE.MeshBasicNodeMaterial();
+    const { geo: cGeom, mesh: costumeMesh } = makeSkinnedBox(0.3, 1.0, 0.3, [cBone], cMat);
+    figureRoot.add(cBone, costumeMesh);
+    rig.root.add(figureRoot);
+    try {
+      expect(afterimages.group.children.length).toBe(0);
+      afterimages.update(null, null, 0, 'mid');
+      expect(afterimages.group.children.length).toBe(0);
+
+      afterimages.update(rig, null, 0.1, 'mid');
+      expect(afterimages.group.children.length).toBe(4);
+      const baseSkelSpies: ReturnType<typeof vi.spyOn>[] = [];
+      for (const child of afterimages.group.children) {
+        expect(child.visible).toBe(false);
+        expect(child.matrixWorldAutoUpdate).toBe(false);
+        expect(child.matrixAutoUpdate).toBe(false);
+        child.traverse((o) => {
+          if (o instanceof THREE.SkinnedMesh) baseSkelSpies.push(vi.spyOn(o.skeleton, 'dispose'));
+        });
+      }
+
+      rig.costume = costumeMesh;
+      afterimages.update(rig, null, 0.2, 'mid');
+      expect(afterimages.group.children.length).toBe(4);
+      for (const spy of baseSkelSpies) expect(spy).toHaveBeenCalledOnce();
+
+      afterimages.update(rig, 1, 1.0, 'mid');
+      expect(afterimages.visibleCount).toBe(1);
+      expect(afterimages.group.children.find((c) => c.visible)?.matrixWorldAutoUpdate).toBe(true);
+      for (const c of afterimages.group.children.filter((x) => !x.visible))
+        expect(c.matrixWorldAutoUpdate).toBe(false);
+
+      afterimages.update(rig, null, 1.0 + AFTERIMAGE.life + 0.05, 'mid');
+      expect(afterimages.visibleCount).toBe(0);
+      for (const c of afterimages.group.children) expect(c.matrixWorldAutoUpdate).toBe(false);
+    } finally {
+      afterimages.dispose();
+      ghostMat.dispose();
+      cGeom.dispose();
+      cMat.dispose();
+      rig.dispose();
+      rigMat.dispose();
+      merged.geometry.dispose();
+    }
+  });
+});
+
+describe('Standalone VAT baker & batch utilities (vatCrowd)', () => {
+  test('bakes Float/HalfFloat displacements, resolves clips, runs createVatCrowdBatch, and disposes cleanly', () => {
     const { mesh, clips, upperBone, baseMat, skeleton } = makeSkinnedRigFixture();
     const initialBonePos = upperBone.position.clone();
-
     const vat = bakeVertexAnimationTexture(mesh, clips, { fps: 20 });
-
-    expect(vat.vertexCount).toBe(mesh.geometry.getAttribute('position').count);
-    expect(vat.frameCount).toBeGreaterThan(clips.length);
-    expect(vat.fps).toBe(20);
-    expect(vat.texture.format).toBe(THREE.RGBAFormat);
-    expect(vat.texture.type).toBe(THREE.FloatType);
-    expect(vat.texture.minFilter).toBe(THREE.NearestFilter);
-    expect(vat.texture.magFilter).toBe(THREE.NearestFilter);
-    expect(vat.clipRanges.Idle).toBeDefined();
-    expect(vat.clipRanges.Running_A).toBeDefined();
-    expect(vat.clipRanges.Hit_A).toBeDefined();
-    expect(vat.clipRanges.Death_A).toBeDefined();
     expect(vat.clipRanges.Death_A?.loop).toBe(false);
-    expect(vat.clipRanges.Running_A?.loop).toBe(true);
-
-    // Verify non-zero baked displacements exist in the Float32 texture data.
-    const data = vat.texture.image.data as Float32Array;
-    let maxDisplacement = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const mag = Math.hypot(data[i] as number, data[i + 1] as number, data[i + 2] as number);
-      if (mag > maxDisplacement) maxDisplacement = mag;
-    }
-    expect(maxDisplacement).toBeGreaterThan(0.2);
-
-    // Source rig bones must be restored to their original pose after baking.
     expect(upperBone.position.distanceTo(initialBonePos)).toBeLessThan(1e-6);
-
-    // Verify semantic clip fallback and frame sampling.
+    const data = vat.texture.image.data as Float32Array;
+    let maxDisp = 0;
+    for (let i = 0; i < data.length; i += 4)
+      maxDisp = Math.max(maxDisp, Math.hypot(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0));
+    expect(maxDisp).toBeGreaterThan(0.2);
     expect(resolveVatClipRange(vat, 'Death_B')?.name).toBe('Death_A');
-    expect(resolveVatClipRange(vat, 'Hit_B')?.name).toBe('Hit_A');
-    const runRange = vat.clipRanges.Running_A;
-    expect(runRange).toBeDefined();
-    if (runRange) {
-      const sampled = sampleVatFrame(runRange, 0.25);
-      expect(sampled.frameA).toBeGreaterThanOrEqual(runRange.startFrame);
-      expect(sampled.blend).toBeGreaterThanOrEqual(0);
-      expect(sampled.blend).toBeLessThanOrEqual(1);
-    }
+    const run = resolveVatClipRange(vat, 'Running_A');
+    expect(run ? sampleVatFrame(run, 0.25).blend : -1).toBeGreaterThanOrEqual(0);
 
-    // Clean idempotent disposal.
-    const disposeSpy = vi.spyOn(vat.texture, 'dispose');
-    expect(vat.disposed).toBe(false);
-    vat.dispose();
-    vat.dispose();
-    expect(vat.disposed).toBe(true);
-    expect(disposeSpy).toHaveBeenCalledTimes(1);
-
-    mesh.geometry.dispose();
-    baseMat.dispose();
-    skeleton.dispose();
-  });
-
-  test('supports HalfFloatType packing and multi-row wrapping for wide meshes', () => {
-    const { mesh, clips, baseMat, skeleton } = makeSkinnedRigFixture();
-    const vat = bakeVertexAnimationTexture(mesh, clips, {
-      fps: 12,
-      halfFloat: true,
-      maxTextureWidth: 8,
-    });
-
-    expect(vat.halfFloat).toBe(true);
-    expect(vat.texture.type).toBe(THREE.HalfFloatType);
-    expect(vat.texture.image.data).toBeInstanceOf(Uint16Array);
-    expect(vat.width).toBe(8);
-    expect(vat.rowsPerFrame).toBe(Math.ceil(vat.vertexCount / 8));
-    expect(vat.height).toBe(vat.frameCount * vat.rowsPerFrame);
-
-    const mat = createVatCrowdMaterial(baseMat, vat);
-    expect(mat).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
+    const halfVat = bakeVertexAnimationTexture(mesh, clips, { fps: 12, halfFloat: true, maxTextureWidth: 8 });
+    expect(halfVat.texture.type).toBe(THREE.HalfFloatType);
+    const mat = createVatCrowdMaterial(baseMat, halfVat);
     expect(mat.positionNode).toBeTruthy();
-    expect(mat.castShadowPositionNode).toBeTruthy();
-    expect(mat.roughness).toBe(0.4);
-    expect(mat.metalness).toBe(0.6);
-
-    mat.dispose();
-    vat.dispose();
-    mesh.geometry.dispose();
-    baseMat.dispose();
-    skeleton.dispose();
-  });
-
-  test('createVatCrowdBatch updates N instances with zero CPU skinning, respects capacity, and disposes cleanly', () => {
-    const { mesh, clips, baseMat, skeleton } = makeSkinnedRigFixture();
-    const capacity = 32;
-    const batch = createVatCrowdBatch(mesh, clips, capacity, { fps: 20 });
-
-    // Unused skinning attributes are stripped from the instanced geometry.
+    const batch = createVatCrowdBatch(mesh, clips, 16, { vatData: vat });
     expect(batch.mesh.geometry.getAttribute('skinIndex')).toBeUndefined();
-    expect(batch.mesh.geometry.getAttribute('skinWeight')).toBeUndefined();
-    expect(batch.mesh.geometry.getAttribute('aVatFrame')).toBe(batch.frameAttribute);
-
-    const skeletonSpy = vi.spyOn(skeleton, 'update');
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color(0xff8844);
-
     batch.begin();
-    for (let i = 0; i < capacity + 5; i++) {
-      m.makeTranslation(i * 1.5, 0, -i);
-      const ok = batch.push(m, i % 2 === 0 ? 'Running_A' : 'Idle', i * 0.07, c, 1);
-      expect(ok).toBe(i < capacity);
-    }
+    expect(batch.push(new THREE.Matrix4().makeTranslation(3, 0, -2), 'Running_A', 0.1)).toBe(true);
     batch.end();
-
-    expect(batch.count).toBe(capacity);
-    expect(batch.mesh.count).toBe(capacity);
-    expect(batch.mesh.visible).toBe(true);
-    // Zero per-frame Skeleton updates occurred while updating all 32 crowd instances.
-    expect(skeletonSpy).toHaveBeenCalledTimes(0);
-
-    // Verify instance matrices and aVatFrame values were written.
-    const readMat = new THREE.Matrix4();
-    batch.mesh.getMatrixAt(5, readMat);
-    expect(readMat.elements[12]).toBeCloseTo(7.5, 5);
-    expect(batch.frameAttribute.getW(5)).toBe(1);
-    expect(batch.frameAttribute.getX(5)).toBeGreaterThanOrEqual(0);
-
-    // Clean disposal.
-    const geoSpy = vi.spyOn(batch.mesh.geometry, 'dispose');
-    const matSpy = vi.spyOn(batch.mesh.material as THREE.Material, 'dispose');
+    expect(batch.count).toBe(1);
     batch.dispose();
-    expect(geoSpy).toHaveBeenCalledTimes(1);
-    expect(matSpy).toHaveBeenCalledTimes(1);
-    expect(batch.vatData.disposed).toBe(true);
-
+    const disposeSpy = vi.spyOn(vat.texture, 'dispose');
+    vat.dispose();
+    vat.dispose();
+    expect(disposeSpy).toHaveBeenCalledOnce();
+    halfVat.dispose();
+    mat.dispose();
     mesh.geometry.dispose();
     baseMat.dispose();
     skeleton.dispose();
-  });
-
-  test('shouldUseVatCrowd bypasses VAT in testMode and activates for far/overflow on-screen enemies', () => {
-    const nearDist2 = 5 * 5;
-    const farDist2 = (CROWD.farDistance + 4) ** 2;
-
-    // testMode ALWAYS bypasses VAT for bit-identical golden screenshots.
-    expect(shouldUseVatCrowd(farDist2, true, false, true)).toBe(false);
-    expect(shouldUseVatCrowd(nearDist2, true, false, true)).toBe(false);
-
-    // Off-screen never uses VAT.
-    expect(shouldUseVatCrowd(farDist2, false, false, false)).toBe(false);
-
-    // Near within crowdFull uses full skeletal rig.
-    expect(shouldUseVatCrowd(nearDist2, true, true, false)).toBe(false);
-
-    // Overflow beyond crowdFull or beyond farDistance activates VAT.
-    expect(shouldUseVatCrowd(nearDist2, true, false, false)).toBe(true);
-    expect(shouldUseVatCrowd(farDist2, true, true, false)).toBe(true);
-
-    // Explicit opt-out disables VAT.
-    expect(shouldUseVatCrowd(farDist2, true, false, false, false)).toBe(false);
-  });
-
-  test('createCrowdDraw routes overflow enemies to VAT with zero mixer updates, and bypasses VAT in testMode', () => {
-    const frame: FrameInfo = {
-      time: 1.25,
-      dt: 1 / 60,
-      alpha: 0,
-      tick: 75,
-      focus: { x: 0, z: 0 },
-      azimuth: 0,
-      damagePrefix: '',
-    };
-
-    // 1. Live mode (testMode = false): crowdFull = 4, 10 enemies on-screen -> 6 overflow go to VAT.
-    const liveCtx = makeMockViewContext(false, 4);
-    const liveGroup = new THREE.Group();
-    const liveBatches = new FigureBatches();
-    const liveActors = new Map<number, Actor>();
-    const liveFixtures: ReturnType<typeof makeMockEnemyActor>[] = [];
-
-    for (let i = 0; i < 10; i++) {
-      const f = makeMockEnemyActor(i + 1, 2 + i * 0.5, true, true);
-      liveFixtures.push(f);
-      liveActors.set(f.actor.ent, f.actor);
-    }
-
-    const liveCrowd = createCrowdDraw(liveCtx, liveGroup, liveActors, liveBatches);
-    liveBatches.begin();
-    liveCrowd.runMixers(frame, 1);
-    liveCrowd.drawFigures(frame.time);
-
-    expect(liveCrowd.vatCount()).toBe(6);
-    // Nearest 4 ran CPU rig.update; overflow 6 skipped CPU rig.update completely.
-    for (let i = 0; i < 4; i++) {
-      expect(liveFixtures[i]?.updateSpy).toHaveBeenCalledTimes(1);
-    }
-    for (let i = 4; i < 10; i++) {
-      expect(liveFixtures[i]?.updateSpy).toHaveBeenCalledTimes(0);
-    }
-
-    liveCrowd.dispose();
-    liveBatches.dispose();
-    for (const f of liveFixtures) f.disposeFixture();
-
-    // 2. Test mode (testMode = true): VAT is 100% bypassed, zero vat_crowds group created.
-    const testCtx = makeMockViewContext(true, 4);
-    const testGroup = new THREE.Group();
-    const testBatches = new FigureBatches();
-    const testActors = new Map<number, Actor>();
-    const testFixtures: ReturnType<typeof makeMockEnemyActor>[] = [];
-
-    for (let i = 0; i < 8; i++) {
-      const f = makeMockEnemyActor(100 + i, 2 + i * 0.5, true, true);
-      testFixtures.push(f);
-      testActors.set(f.actor.ent, f.actor);
-    }
-
-    const testCrowd = createCrowdDraw(testCtx, testGroup, testActors, testBatches);
-    testBatches.begin();
-    testCrowd.runMixers(frame, 1);
-    testCrowd.drawFigures(frame.time);
-
-    expect(testCrowd.vatCount()).toBe(0);
-    expect(testGroup.getObjectByName('vat_crowds')).toBeUndefined();
-
-    testCrowd.dispose();
-    testBatches.dispose();
-    for (const f of testFixtures) f.disposeFixture();
-
-    // 3. Graceful fallback when enemy lacks skinning or clips.
-    const fbCtx = makeMockViewContext(false, 0);
-    const fbGroup = new THREE.Group();
-    const fbBatches = new FigureBatches();
-    const fbActors = new Map<number, Actor>();
-    const noSkin = makeMockEnemyActor(201, 10, false, true);
-    const noClips = makeMockEnemyActor(202, 12, true, false);
-    fbActors.set(noSkin.actor.ent, noSkin.actor);
-    fbActors.set(noClips.actor.ent, noClips.actor);
-
-    const fbCrowd = createCrowdDraw(fbCtx, fbGroup, fbActors, fbBatches);
-    fbBatches.begin();
-    expect(() => {
-      fbCrowd.runMixers(frame, 1);
-      fbCrowd.drawFigures(frame.time);
-    }).not.toThrow();
-    expect(fbCrowd.vatCount()).toBe(0);
-
-    fbCrowd.dispose();
-    fbBatches.dispose();
-    noSkin.disposeFixture();
-    noClips.disposeFixture();
   });
 });

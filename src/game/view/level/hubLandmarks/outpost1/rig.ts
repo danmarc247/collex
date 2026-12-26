@@ -1,6 +1,7 @@
 /** Rig of Outpost I: builds the parts, keeps the clock, disposes everything. */
 
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../../../engine/freezeStatic';
 import { createBuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { sanitizeDt } from '../numbers';
@@ -79,6 +80,12 @@ export function createHubLandmarksRig(parent?: THREE.Object3D): HubLandmarksRig 
 
   // Initialize default state once so buffers and metadata are coherent immediately on creation.
   syncDiorama(0, false, 0);
+
+  // Mark animated hologram meshes dynamic before freezing all static hub landmark nodes.
+  dioramaHologramMesh.userData.dynamicMatrix = true;
+  dioramaWingNodesMesh.userData.dynamicMatrix = true;
+  dioramaBossCoreMesh.userData.dynamicMatrix = true;
+  freezeStaticSubtree(group);
 
   const drawCallEstimate = (): number => {
     if (disposed) return 0;

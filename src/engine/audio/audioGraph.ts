@@ -38,18 +38,30 @@ const NOISE_COLORS: NoiseColor[] = ['white', 'pink', 'brown', 'crackle', 'sparse
  */
 export const STEREO_BUS = { channelCount: 2, channelCountMode: 'explicit' } as const;
 
-const deferredWarmers = new WeakMap<BaseAudioContext, Set<() => void>>();
+const deferredGraphs = new WeakMap<BaseAudioContext, Set<AudioGraph>>();
 
-/** Materializes deferred IR and noise buffers for every AudioGraph attached to `ctx`. */
+/** Materializes every deferred IR and noise buffer for every AudioGraph attached to `ctx`. */
 export function warmAudioGraphsForContext(ctx: BaseAudioContext | null | undefined): void {
   if (!ctx) return;
-  const warmers = deferredWarmers.get(ctx);
-  if (!warmers) return;
-  for (const warm of [...warmers]) warm();
+  const graphs = deferredGraphs.get(ctx);
+  if (!graphs) return;
+  for (const graph of [...graphs]) graph.warmAllBuffers();
+}
+
+/** Prepares essential buffers (room IR immediate, hall IR deferred to idle, noise lazy) on unlock. */
+export function prepareAudioGraphsForContext(ctx: BaseAudioContext | null | undefined): void {
+  if (!ctx) return;
+  const graphs = deferredGraphs.get(ctx);
+  if (!graphs) return;
+  for (const graph of [...graphs]) graph.ensureBuffers();
+}
+
+function isOfflineContext(ctx: BaseAudioContext): boolean {
+  return 'startRendering' in ctx;
 }
 
 function isSuspendedRealtime(ctx: BaseAudioContext): boolean {
-  return ctx.state === 'suspended' && !('startRendering' in ctx);
+  return ctx.state === 'suspended' && !isOfflineContext(ctx);
 }
 
 /** Persistent Web Audio nodes shared by the live and offline mixers. */
@@ -59,9 +71,13 @@ export class AudioGraph {
   private readonly hallConvolver: ConvolverNode;
   private readonly roomConvolver: ConvolverNode;
   private readonly pendingCrackles: { filter: BiquadFilterNode; index: number }[] = [];
-  private readonly warmBound: () => void;
+  private readonly noiseBaseGet: (color: NoiseColor) => AudioBuffer | undefined;
   private readonly onStateChange: (() => void) | null = null;
+  private deferredIdleHandle: { kind: 'idle' | 'timeout'; id: number } | null = null;
   private buffersReady = false;
+  private roomReady = false;
+  private hallReady = false;
+  private cracklesReady = false;
   private disposed = false;
 
   readonly master: GainNode;
@@ -93,15 +109,11 @@ export class AudioGraph {
     };
     const gain = (v: number) => keep(new GainNode(ctx, { gain: v }));
 
-    // Lazily populate noise & IR buffers on first read if accessed before unlock().
+    // Lazily populate individual noise colors only when first requested.
     const noiseMap = new Map<NoiseColor, AudioBuffer>();
-    const baseGet = noiseMap.get.bind(noiseMap);
-    noiseMap.get = (color: NoiseColor): AudioBuffer | undefined => {
-      if (!this.buffersReady) this.ensureBuffers();
-      return baseGet(color);
-    };
+    this.noiseBaseGet = noiseMap.get.bind(noiseMap);
+    noiseMap.get = (color: NoiseColor): AudioBuffer | undefined => this.getNoiseBuffer(color);
     this.noise = noiseMap;
-    this.warmBound = () => this.ensureBuffers();
 
     // Master: gain -> limiter -> soft clip -> destination.
     this.master = gain(1);
@@ -224,14 +236,14 @@ export class AudioGraph {
     }
     wobble.start();
 
-    // Defer heavy IR + 5x3s noise synthesis while a realtime AudioContext is suspended at boot.
+    // Defer heavy IR + noise synthesis while a realtime AudioContext is suspended at boot.
     if (isSuspendedRealtime(ctx)) {
-      let set = deferredWarmers.get(ctx);
+      let set = deferredGraphs.get(ctx);
       if (!set) {
         set = new Set();
-        deferredWarmers.set(ctx, set);
+        deferredGraphs.set(ctx, set);
       }
-      set.add(this.warmBound);
+      set.add(this);
       const onState = () => {
         if (ctx.state === 'running') this.ensureBuffers();
       };
@@ -242,38 +254,67 @@ export class AudioGraph {
     }
   }
 
-  /** True once IR impulse responses and noise loops have been synthesized for this graph. */
+  /** True once buffer preparation has been triggered for this graph. */
   get synthesized(): boolean {
     return this.buffersReady;
   }
 
-  /** Synthesizes the reverb impulse responses, shared noise loops, and light crackle sources once. */
+  /** True once the 4.2s hall impulse response has been synthesized. */
+  get hallImpulseReady(): boolean {
+    return this.hallReady;
+  }
+
+  /** Returns the shared 3s noise buffer for `color`, synthesizing only that color on first request. */
+  getNoiseBuffer(color: NoiseColor): AudioBuffer | undefined {
+    if (this.disposed) return undefined;
+    const existing = this.noiseBaseGet(color);
+    if (existing) return existing;
+    const idx = NOISE_COLORS.indexOf(color);
+    if (idx < 0) return undefined;
+    const ctx = this.context;
+    const len = Math.floor(ctx.sampleRate * 3);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    fillNoise(buf.getChannelData(0), color, 101 + idx, ctx.sampleRate);
+    this.noise.set(color, buf);
+    return buf;
+  }
+
+  /** Synthesizes the 4.2s hall impulse response once (lazy on realtime contexts). */
+  ensureHallImpulse(): void {
+    if (this.hallReady || this.disposed) return;
+    this.hallReady = true;
+    this.hallConvolver.buffer = this.irBuffer(T.hall.seconds, T.hall.damping, 11);
+  }
+
+  /**
+   * Prepares essential buffers on unlock without freezing the first-click gesture:
+   * room IR (0.55s) builds immediately, heavy hall IR (4.2s) + light crackles defer to an
+   * idle tick on realtime contexts (immediate on OfflineAudioContext), and noise loops stay lazy.
+   */
   ensureBuffers(): void {
     if (this.buffersReady || this.disposed) return;
     this.buffersReady = true;
     this.detachDeferredHooks();
+    this.ensureRoomImpulse();
 
-    const ctx = this.context;
-    this.hallConvolver.buffer = this.irBuffer(T.hall.seconds, T.hall.damping, 11);
-    this.roomConvolver.buffer = this.irBuffer(T.room.seconds, T.room.damping, 23);
-
-    for (let i = 0; i < NOISE_COLORS.length; i++) {
-      const c = NOISE_COLORS[i] as NoiseColor;
-      const len = Math.floor(ctx.sampleRate * 3);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      fillNoise(buf.getChannelData(0), c, 101 + i, ctx.sampleRate);
-      this.noise.set(c, buf);
+    if (isOfflineContext(this.context)) {
+      this.ensureHallImpulse();
+      this.ensureCrackleSources();
+    } else {
+      this.scheduleIdleWarm();
     }
+  }
 
-    const crackleBuf = Map.prototype.get.call(this.noise, 'crackle') as AudioBuffer | undefined;
-    for (const slot of this.pendingCrackles) {
-      const crackleSrc = new AudioBufferSourceNode(ctx, { buffer: crackleBuf ?? null, loop: true });
-      this.persistent.push(crackleSrc);
-      crackleSrc.connect(slot.filter);
-      crackleSrc.start(0, (slot.index * 0.37) % 2.5);
-      this.persistentSources.push(crackleSrc);
-    }
-    this.pendingCrackles.length = 0;
+  /** Materializes both reverb IRs, all 5 noise loops, and light crackle sources eagerly. */
+  warmAllBuffers(): void {
+    if (this.disposed) return;
+    this.buffersReady = true;
+    this.detachDeferredHooks();
+    this.cancelIdleWarm();
+    this.ensureRoomImpulse();
+    this.ensureHallImpulse();
+    for (const color of NOISE_COLORS) this.getNoiseBuffer(color);
+    this.ensureCrackleSources();
   }
 
   get nodeCount(): number {
@@ -284,14 +325,73 @@ export class AudioGraph {
     if (this.disposed) return;
     this.disposed = true;
     this.detachDeferredHooks();
+    this.cancelIdleWarm();
     this.pendingCrackles.length = 0;
     for (const v of this.oneShots) stopSafely(v.src);
     for (const s of this.persistentSources) stopSafely(s);
     for (const n of this.persistent) n.disconnect();
   }
 
+  private ensureRoomImpulse(): void {
+    if (this.roomReady || this.disposed) return;
+    this.roomReady = true;
+    this.roomConvolver.buffer = this.irBuffer(T.room.seconds, T.room.damping, 23);
+  }
+
+  private ensureCrackleSources(): void {
+    if (this.cracklesReady || this.disposed) return;
+    this.cracklesReady = true;
+    if (this.pendingCrackles.length === 0 || typeof AudioBufferSourceNode !== 'function') return;
+    const crackleBuf = this.getNoiseBuffer('crackle');
+    for (const slot of this.pendingCrackles) {
+      const crackleSrc = new AudioBufferSourceNode(this.context, {
+        buffer: crackleBuf ?? null,
+        loop: true,
+      });
+      this.persistent.push(crackleSrc);
+      crackleSrc.connect(slot.filter);
+      crackleSrc.start(0, (slot.index * 0.37) % 2.5);
+      this.persistentSources.push(crackleSrc);
+    }
+    this.pendingCrackles.length = 0;
+  }
+
+  private scheduleIdleWarm(): void {
+    if (this.disposed || this.deferredIdleHandle || (this.hallReady && this.cracklesReady)) return;
+    const run = () => {
+      this.deferredIdleHandle = null;
+      if (this.disposed) return;
+      try {
+        this.ensureHallImpulse();
+        this.ensureCrackleSources();
+      } catch {
+        // Ignore teardown races if the host AudioContext/globals were torn down before idle fired.
+      }
+    };
+    const ric = (
+      globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number }
+    ).requestIdleCallback;
+    if (typeof ric === 'function') {
+      this.deferredIdleHandle = { kind: 'idle', id: ric(run, { timeout: 250 }) };
+    } else {
+      this.deferredIdleHandle = { kind: 'timeout', id: setTimeout(run, 16) as unknown as number };
+    }
+  }
+
+  private cancelIdleWarm(): void {
+    const h = this.deferredIdleHandle;
+    if (!h) return;
+    this.deferredIdleHandle = null;
+    if (h.kind === 'idle') {
+      const cic = (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+      cic?.(h.id);
+    } else {
+      clearTimeout(h.id);
+    }
+  }
+
   private detachDeferredHooks(): void {
-    deferredWarmers.get(this.context)?.delete(this.warmBound);
+    deferredGraphs.get(this.context)?.delete(this);
     if (this.onStateChange) this.context.removeEventListener?.('statechange', this.onStateChange);
   }
 

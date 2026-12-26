@@ -82,25 +82,40 @@ export function stepAsleep(
 
   const entry = ensureRoamingEntry(sim, e, E, S, ex, pos, angle);
   const way = stepRoutine(entry);
-  const walk = Math.max(0.1, S.speed);
-  want.x = way.velocity.x / walk;
-  want.z = way.velocity.z / walk;
-  const wish = Math.hypot(want.x, want.z);
-  if (wish > 1) {
-    want.x /= wish;
-    want.z /= wish;
+  const wx = way.velocity.x;
+  const wz = way.velocity.z;
+  if (wx === 0 && wz === 0) {
+    want.x = 0;
+    want.z = 0;
+  } else {
+    const walk = Math.max(0.1, S.speed);
+    want.x = wx / walk;
+    want.z = wz / walk;
+    const wish = Math.hypot(want.x, want.z);
+    if (wish > 1) {
+      want.x /= wish;
+      want.z /= wish;
+    }
+    if (entry.entrySafe) keepFromEntrance(sim);
   }
-  if (entry.entrySafe && (want.x !== 0 || want.z !== 0)) keepFromEntrance(sim);
-  if (standsStill(sim, e, E.state, E.kind)) {
+  let still = want.x === 0 && want.z === 0 && vel.x === 0 && vel.z === 0;
+  if (!still && standsStill(sim, e, E.state, E.kind)) {
     want.x = 0;
     want.z = 0;
     vel.x *= 0.5;
     vel.z *= 0.5;
+    still = vel.x === 0 && vel.z === 0;
+  }
+
+  const resting = still && restsHere(sim, entry);
+  const targetFacing = roamingHeadingToFacing(way.heading);
+  if (resting && angle === targetFacing) {
+    columns.enemy.speed[row] = 0;
+    return;
   }
 
   const paint = paintUnder(ground, S, pos);
-  const still = want.x === 0 && want.z === 0 && vel.x === 0 && vel.z === 0;
-  if (still && restsHere(sim, entry)) columns.enemy.speed[row] = 0;
+  if (resting) columns.enemy.speed[row] = 0;
   else {
     const top = S.speed * (live?.affixSpeedMult ?? 1);
     const speed = moveBody(sim, ground, paint, E.kind, radius, pos, vel, want.x, want.z, top);
@@ -112,7 +127,9 @@ export function stepAsleep(
     velocity.z[row] = vel.z;
   }
 
-  const shield = shieldTurn(sim, e, E.state);
-  const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1) * (shield ?? 1);
-  facing.angle[row] = turnToward(angle, roamingHeadingToFacing(way.heading), turn * 0.35);
+  if (angle !== targetFacing) {
+    const shield = shieldTurn(sim, e, E.state);
+    const turn = ENEMY.turnRate * (paint === Paint.CYAN ? ENEMY.cyanTurn : 1) * (shield ?? 1);
+    facing.angle[row] = turnToward(angle, targetFacing, turn * 0.35);
+  }
 }

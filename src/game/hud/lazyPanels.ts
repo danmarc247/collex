@@ -151,7 +151,6 @@ export function createLazyStationPanel(
   let disposed = false;
   let lastState: HudState | null = null;
   let onBackdropDismiss: (() => void) | null | undefined;
-
   const load = createDeferredLoad(
     'station',
     loader,
@@ -165,7 +164,6 @@ export function createLazyStationPanel(
     },
     () => disposed,
   );
-
   const dialog = createPlaceholderDialog(placeholder, {
     isOpen: () => (real ? real.dialog.isOpen() : open),
     setOpen(next: boolean) {
@@ -187,7 +185,6 @@ export function createLazyStationPanel(
       placeholder.remove();
     },
   });
-
   return {
     dialog,
     isOpen: () => (real ? real.isOpen() : open),
@@ -217,7 +214,6 @@ export function createLazySkillLoadoutPanel(
   let disposed = false;
   let lastState: SkillLoadoutPanelState | HudState | null = null;
   let lastOpenOverride: boolean | undefined;
-
   const load = createDeferredLoad(
     'skillLoadout',
     loader,
@@ -229,7 +225,6 @@ export function createLazySkillLoadoutPanel(
     },
     () => disposed,
   );
-
   return {
     el: placeholder,
     get dialogEl() {
@@ -259,24 +254,13 @@ export function createLazySkillLoadoutPanel(
   };
 }
 
+type OutpostSlot<U> = { readonly el: HTMLElement; setVisible(v: boolean): void; update: U };
+
 export interface LazyOutpostPanels extends LazyWarmable {
-  readonly stashPanel: { readonly el: HTMLElement; setVisible(v: boolean): void; update: Hud['updateStash'] };
-  readonly hubBountyPanel: {
-    readonly el: HTMLElement;
-    setVisible(v: boolean): void;
-    update: Hud['updateBounties'];
-    setNotice: Hud['setBountyNotice'];
-  };
-  readonly telemetryWallPanel: {
-    readonly el: HTMLElement;
-    setVisible(v: boolean): void;
-    update: Hud['updateTelemetryWall'];
-  };
-  readonly calibrationBenchPanel: {
-    readonly el: HTMLElement;
-    setVisible(v: boolean): void;
-    update: Hud['updateCalibrationBench'];
-  };
+  readonly stashPanel: OutpostSlot<Hud['updateStash']>;
+  readonly hubBountyPanel: OutpostSlot<Hud['updateBounties']> & { setNotice: Hud['setBountyNotice'] };
+  readonly telemetryWallPanel: OutpostSlot<Hud['updateTelemetryWall']>;
+  readonly calibrationBenchPanel: OutpostSlot<Hud['updateCalibrationBench']>;
   outpostPanelByKind(kind: OutpostPanelKind): { readonly el: HTMLElement; setVisible(v: boolean): void };
   hideOutpostPanel(kind: OutpostPanelKind, emitUserClose: boolean): void;
   setCallbacks(callbacks: OutpostPanelCallbacks): void;
@@ -430,7 +414,6 @@ export function createLazyControlsHelp(
   let opened = false;
   let hasKeybinds = false;
   let lastKeybinds: Keybinds | undefined;
-
   const load = createDeferredLoad(
     'controlsHelp',
     loader,
@@ -442,7 +425,6 @@ export function createLazyControlsHelp(
     },
     () => disposed,
   );
-
   return {
     el: placeholder,
     update(keybinds?: Keybinds, open = false) {
@@ -465,32 +447,44 @@ export function createLazyControlsHelp(
     warm: load,
   };
 }
-
+const scheduleIdleSlice = (task: () => void, idleMs: number, fallbackMs: number): (() => void) => {
+  if (typeof globalThis.requestIdleCallback === 'function') {
+    const id = globalThis.requestIdleCallback(task, { timeout: idleMs });
+    return () => globalThis.cancelIdleCallback?.(id);
+  }
+  const id = setTimeout(task, fallbackMs);
+  return () => clearTimeout(id);
+};
 /** Triggers background warming of all lazy HUD panels immediately. */
-export function warmLazyPanels(panels: readonly LazyWarmable[]): Promise<void> {
-  return Promise.all(panels.map((panel) => panel.warm())).then(() => undefined);
+export async function warmLazyPanels(panels: readonly LazyWarmable[]): Promise<void> {
+  for (const panel of panels) await panel.warm();
 }
-/** Schedules idle warming via `requestIdleCallback` (or `setTimeout` fallback) and cancels on `signal`. */
+/** Warms lazy HUD panels one per idle callback (or timer fallback) and cancels on `signal`. */
 export function scheduleLazyPanelWarm(panels: readonly LazyWarmable[], signal?: AbortSignal): () => void {
-  if (signal?.aborted) return () => {};
+  if (signal?.aborted || panels.length === 0) return () => {};
   let cancelled = false;
-  const run = () => {
-    if (!cancelled && !signal?.aborted) void warmLazyPanels(panels);
+  let index = 0;
+  let cancelSlice: (() => void) | null = null;
+  const step = (): void => {
+    cancelSlice = null;
+    if (cancelled || signal?.aborted || index >= panels.length) return;
+    const panel = panels[index++];
+    if (!panel) return;
+    void panel
+      .warm()
+      .catch(() => {})
+      .finally(() => {
+        if (cancelled || signal?.aborted || index >= panels.length) return;
+        cancelSlice = scheduleIdleSlice(step, 2000, 100);
+      });
   };
-  const cancelHandle =
-    typeof globalThis.requestIdleCallback === 'function'
-      ? (
-          (id) => () =>
-            globalThis.cancelIdleCallback?.(id)
-        )(globalThis.requestIdleCallback(run, { timeout: 4000 }))
-      : (
-          (id) => () =>
-            clearTimeout(id)
-        )(setTimeout(run, 2000));
+  cancelSlice = scheduleIdleSlice(step, 4000, 2000);
   const cancel = () => {
     if (cancelled) return;
     cancelled = true;
-    cancelHandle();
+    cancelSlice?.();
+    cancelSlice = null;
+    signal?.removeEventListener('abort', cancel);
   };
   signal?.addEventListener('abort', cancel, { once: true });
   return cancel;

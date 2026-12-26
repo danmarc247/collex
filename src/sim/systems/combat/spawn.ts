@@ -3,6 +3,7 @@ import { entityIndex, linear } from '../../core';
 import { TILESET_ECOLOGIES } from '../../enemies';
 import type { EnemyKind } from '../../level';
 import { ENEMY, ENEMY_STATS, RATING } from '../../tuning';
+import { Q_ENEMY, Q_ENEMY_POS } from '../../world/queries';
 import { Body, Enemy, Facing, Health, Position, PrevPosition, Tactic, Velocity } from '../../world/traits';
 import {
   type BossSpawnAheadOptions,
@@ -164,10 +165,11 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
   let leadKind: EnemyKind | null = null;
   let leadEntity: Entity | null = null;
   const fragile = sim.fragileNext;
-  const enemies = sim.world.query(Enemy);
+  const enemies = sim.world.query(Q_ENEMY);
   if (!enemies.length) return;
   // A wake can chain to two more packs. Only copy records we actually change.
   const enemy = getStore(sim.world, Enemy);
+  let position: ReturnType<typeof getStore<typeof Position>> | null = null;
   for (const e of enemies) {
     const row = entityIndex(e as number);
     if (enemy.pack[row] !== pack || enemy.awake[row]) continue;
@@ -191,9 +193,10 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
       e.set(Body, { radius: must(e.get(Body)).radius * ENEMY.eliteRadius });
     }
     e.set(Enemy, E);
-    const p = must(e.get(Position));
-    sx += p.x;
-    sz += p.z;
+    if (!e.has(Position)) throw Error('missing Position');
+    position ??= getStore(sim.world, Position);
+    sx += position.x[row] as number;
+    sz += position.z[row] as number;
     count++;
   }
   if (count === 0) return;
@@ -216,12 +219,12 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     const commRadius = hasScout ? 13.5 : 10.5;
     const commR2 = commRadius * commRadius;
     const nearbyPacks = new Set<number>();
-    const position = getStore(sim.world, Position);
-    for (const other of sim.world.query(Enemy, Position)) {
+    const posStore = position ?? getStore(sim.world, Position);
+    for (const other of sim.world.query(Q_ENEMY_POS)) {
       const row = entityIndex(other as number);
       const otherPack = enemy.pack[row] as number;
       if (enemy.awake[row] || otherPack === pack) continue;
-      const d2 = ((position.x[row] as number) - cx) ** 2 + ((position.z[row] as number) - cz) ** 2;
+      const d2 = ((posStore.x[row] as number) - cx) ** 2 + ((posStore.z[row] as number) - cz) ** 2;
       if (d2 <= commR2) nearbyPacks.add(otherPack);
     }
     let pulled = 0;

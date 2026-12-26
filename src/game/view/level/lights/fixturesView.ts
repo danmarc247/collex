@@ -13,6 +13,7 @@ import { instanceCapacity } from '../../instances';
 import { DETAIL, FX, PartKit } from '../kit/partKit';
 import { C } from '../props/propBuilders';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
+import { createBarrelFireMaterial, getFixtureUniforms } from './fixtureMaterial';
 
 type LightKind = LevelLight['kind'];
 export type HubFixtureVariant = 'foundry' | 'gallery' | 'bleach' | 'collapse';
@@ -188,6 +189,7 @@ export function createFixtures(
   level: Pick<Level, 'lights'> & Partial<Pick<Level, 'theme' | 'depth' | 'tilesetId'>>,
   material: THREE.Material,
   poleMaterial: THREE.Material,
+  barrelFireMaterial?: THREE.Material,
 ): FixturesPart {
   const hubVariant = resolveHubFixtureVariant(level);
   const byKind = new Map<LightKind, number[]>();
@@ -206,6 +208,12 @@ export function createFixtures(
   const color = new THREE.Color();
   const poles: { x: number; z: number; h: number; rot: number }[] = [];
   let ownedPoleMat: THREE.Material | null = null;
+  let ownedBarrelFireMat: THREE.Material | null = null;
+  const fixtureU = getFixtureUniforms(material);
+  if (byKind.has('barrel_fire') && !barrelFireMaterial && fixtureU) {
+    ownedBarrelFireMat = createBarrelFireMaterial(fixtureU);
+  }
+  const activeBarrelFireMat = barrelFireMaterial ?? ownedBarrelFireMat ?? material;
 
   for (const kind of [...byKind.keys()].sort()) {
     const list = byKind.get(kind) ?? [];
@@ -216,7 +224,8 @@ export function createFixtures(
     lvl.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aTint', tint);
     geo.setAttribute('aLevel', lvl);
-    const mesh = new THREE.InstancedMesh(geo, material, instanceCapacity(list.length));
+    const meshMat = kind === 'barrel_fire' ? activeBarrelFireMat : material;
+    const mesh = new THREE.InstancedMesh(geo, meshMat, instanceCapacity(list.length));
     mesh.count = list.length;
     mesh.name = `fixture-${kind}`;
     mesh.castShadow = kind === 'barrel_fire';
@@ -358,6 +367,7 @@ export function createFixtures(
         (mesh as THREE.InstancedMesh).dispose?.();
       }
       ownedPoleMat?.dispose();
+      ownedBarrelFireMat?.dispose();
     },
   };
 }

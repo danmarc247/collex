@@ -127,13 +127,14 @@ export function createSkillsFeed() {
       chassisProfileId: ChassisProfileId,
     ): SkillsView | null {
       const loadout = getSkillLoadout(sim);
+      const quantizedEnergy = Number.isFinite(energy) ? Math.floor(energy) : 0;
       const first = !view;
       const newGear = gearChanged(equipped) || first;
       const newSlots = slotsChanged(loadout);
       if (
         !newGear &&
         !newSlots &&
-        lastEnergy === energy &&
+        lastEnergy === quantizedEnergy &&
         lastLevel === level &&
         lastChassis === chassisProfileId
       ) {
@@ -141,7 +142,7 @@ export function createSkillsFeed() {
       }
       const poolDirty =
         !cachedEligibility || newGear || lastLevel !== level || lastChassis !== chassisProfileId;
-      lastEnergy = energy;
+      lastEnergy = quantizedEnergy;
       lastLevel = level;
       lastChassis = chassisProfileId;
       // A copy: the HUD must not see later changes, and granting skills must not touch the simulation.
@@ -170,7 +171,7 @@ export function createSkillsFeed() {
       }
       view = {
         slots: copy.slots,
-        energy,
+        energy: quantizedEnergy,
         activeSlot: copy.activeSlot,
         equipped,
         chassisProfileId,

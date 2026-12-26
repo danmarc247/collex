@@ -4,15 +4,14 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  mix-blend-mode: screen;
   background: repeating-linear-gradient(
     0deg,
-    color-mix(in srgb, var(--ui-accent-primary) 7%, transparent) 0 1px,
+    color-mix(in srgb, var(--ui-accent-primary) 8%, transparent) 0 1px,
     transparent 1px 3px
   );
 }
 .decay-fx.decay-on {
-  opacity: calc(var(--decay) * 0.9);
+  opacity: calc(var(--decay) * 0.85);
 }
 .hud[data-decay="high"] .layer-play {
   animation: none;

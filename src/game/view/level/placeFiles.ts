@@ -2,6 +2,7 @@
  * The files a place needs, from the same tables the level and figure views read. For downloads
  * ahead of time, import only the matching table. Model and image fetches run in the prefetcher.
  */
+import { shouldUseKtx2Textures, toKtx2Path } from '../../../engine/assets';
 import { ANIMS, CHARACTERS, SURFACES } from '../../../engine/assets/manifest';
 import type { TierName } from '../../../engine/quality';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
@@ -35,10 +36,12 @@ export async function placeFiles(
   const files: string[] = [];
   for (const c of Object.values(CHARACTERS)) files.push(c.file);
   for (const a of Object.values(ANIMS)) files.push(a.file);
+  const useKtx2 = shouldUseKtx2Textures();
+  const surfacePath = (p: string): string => (useKtx2 ? (toKtx2Path(p) ?? p) : p);
   for (const surface of neededSets(tileset)) {
     const { color, normal, orm, emissive } = SURFACES[surface];
-    files.push(color, normal, orm);
-    if (emissive) files.push(emissive);
+    files.push(surfacePath(color), surfacePath(normal), surfacePath(orm));
+    if (emissive) files.push(surfacePath(emissive));
   }
   const { mural } = LIGHT_WALLS[id];
   if (mural) files.push(mural);

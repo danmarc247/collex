@@ -12,26 +12,34 @@ import type { TilesetSpec } from '../tilesets';
 import { ATMOSPHERE, KEY_LIGHT } from '../tuning';
 import { keyTint } from './keyTints';
 
+function isTestSearch(): boolean {
+  const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
+  return typeof search === 'string' && new URLSearchParams(search).get('test') === '1';
+}
+
 /**
  * How far from the focus (metres on the ground) something can stand and still throw a shadow
  * into the key light's shadow box. The box is square across the light direction, so its
  * footprint on the ground is stretched along the light by 1 / sin(elevation).
  */
-export function keyShadowReach(): number {
+export function keyShadowReach(testMode = isTestSearch()): number {
   const f = KEY_LIGHT.from;
+  const halfSize = testMode ? KEY_LIGHT.testHalfSize : KEY_LIGHT.halfSize;
   const sinElevation = f.y / Math.hypot(f.x, f.y, f.z);
-  return Math.hypot(KEY_LIGHT.halfSize, KEY_LIGHT.halfSize / sinElevation);
+  return Math.hypot(halfSize, halfSize / sinElevation);
 }
 
-/** Stationary shadow map refresh cadence in combat zones (30 Hz). */
+/** Shadow map refresh cadence in combat zones (30 Hz). */
 export const COMBAT_SHADOW_INTERVAL_S = 1 / 30;
-/** Stationary shadow map refresh cadence in hub zones (15 Hz). */
+/** Shadow map refresh cadence in hub zones (15 Hz). */
 export const HUB_SHADOW_INTERVAL_S = 1 / 15;
+/** Focus jump distance (metres) that bypasses cadence pacing for immediate shadow refresh (teleports/snaps). */
+export const SHADOW_JUMP_M = 2.0;
 
 export interface KeyLightOptions {
-  /** Keep `shadow.autoUpdate = true` so golden screenshots and `?test=1` remain bit-identical. */
+  /** Keep `shadow.autoUpdate = true` and `testHalfSize` so golden screenshots and `?test=1` remain bit-identical. */
   testMode?: boolean;
-  /** Default hub cadence mode (15 Hz stationary vs 30 Hz in combat). */
+  /** Default hub cadence mode (15 Hz vs 30 Hz in combat). */
   inHub?: boolean;
 }
 
@@ -48,6 +56,8 @@ export class KeyLight {
   private shadowAge = 0;
   private lastX = Number.NaN;
   private lastZ = Number.NaN;
+  private lastShadowX = Number.NaN;
+  private lastShadowZ = Number.NaN;
   private lastRs = Number.NaN;
   private lastUs = Number.NaN;
   private lastD = Number.NaN;
@@ -73,21 +83,22 @@ export class KeyLight {
     this.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
     this.sun.shadow.bias = KEY_LIGHT.bias;
     this.sun.shadow.normalBias = KEY_LIGHT.normalBias;
+    const halfSize = this.testMode ? KEY_LIGHT.testHalfSize : KEY_LIGHT.halfSize;
     const cam = this.sun.shadow.camera;
-    cam.left = -KEY_LIGHT.halfSize;
-    cam.right = KEY_LIGHT.halfSize;
-    cam.top = KEY_LIGHT.halfSize;
-    cam.bottom = -KEY_LIGHT.halfSize;
+    cam.left = -halfSize;
+    cam.right = halfSize;
+    cam.top = halfSize;
+    cam.bottom = -halfSize;
     cam.near = KEY_LIGHT.near;
     cam.far = KEY_LIGHT.far;
     cam.updateProjectionMatrix();
-    this.texel = (KEY_LIGHT.halfSize * 2) / shadowMapSize;
+    this.texel = (halfSize * 2) / shadowMapSize;
     // The filter counts in pixels of the map, which are 4 to 14 cm wide.
     this.sun.shadow.radius = KEY_LIGHT.edge / this.texel;
     // Demand-driven / paced shadow map updates in WebGPURenderer (ShadowBaseNode checks
     // `shadow.needsUpdate || shadow.autoUpdate`). Keep autoUpdate enabled in testMode for
     // bit-identical golden screenshots; otherwise render immediately on frame 0 / warm-up
-    // and refresh on texel snaps or at 30 Hz (combat) / 15 Hz (hub).
+    // and pace refreshes at 30 Hz (combat) / 15 Hz (hub) unless the focus teleports >= 2 m.
     if (this.testMode) {
       this.sun.shadow.autoUpdate = true;
     } else {
@@ -117,11 +128,16 @@ export class KeyLight {
   markShadowDirty(): void {
     this.sun.shadow.needsUpdate = true;
     this.shadowAge = 0;
+    if (Number.isFinite(this.lastX) && Number.isFinite(this.lastZ)) {
+      this.lastShadowX = this.lastX;
+      this.lastShadowZ = this.lastZ;
+    }
   }
 
   /**
    * Centres the shadow box on the focus, snapped to whole texels in light space, and paces
-   * directional shadow map updates when not in `testMode`.
+   * directional shadow map updates when not in `testMode` (immediate only on initial placement
+   * or focus jumps >= `SHADOW_JUMP_M` so walking keeps 30 Hz combat / 15 Hz hub shadow savings).
    */
   follow(x: number, z: number, dt = 1 / 60, inHub = this.defaultInHub): void {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
@@ -158,9 +174,15 @@ export class KeyLight {
 
     if (this.testMode) return;
 
-    if (snappedMoved) {
+    const jumped =
+      !Number.isFinite(this.lastShadowX) ||
+      !Number.isFinite(this.lastShadowZ) ||
+      Math.hypot(x - this.lastShadowX, z - this.lastShadowZ) >= SHADOW_JUMP_M - 1e-6;
+    if (snappedMoved && jumped) {
       this.sun.shadow.needsUpdate = true;
       this.shadowAge = 0;
+      this.lastShadowX = x;
+      this.lastShadowZ = z;
       return;
     }
 
@@ -170,6 +192,8 @@ export class KeyLight {
     if (this.shadowAge >= interval - 1e-6) {
       this.sun.shadow.needsUpdate = true;
       this.shadowAge = 0;
+      this.lastShadowX = x;
+      this.lastShadowZ = z;
     }
   }
 

@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
+import { resetDebugButtonReveal, revealDebugButton } from '../../../src/game/contracts/debugAccess';
 import { createHud, createHudStore, type Hud } from '../../../src/game/hud';
 import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
 
@@ -673,7 +674,8 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
       expect(m.stations).toEqual([null]);
       expect(m.store.getState().openStation).toBeNull();
 
-      // 6. inventory -> debug via F9 (non-test mode)
+      // 6. inventory -> debug via F9 once debug is revealed (?debug=1 or Tab × 3)
+      revealDebugButton();
       dispatchKey(m.win, 'F9');
       expect(m.hudRoot.getAttribute('data-overlay')).toBe('debug');
       expect(visibleOverlays(m.host)).toEqual(['debug']);
@@ -714,7 +716,8 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
   });
 
   test('Escape dismisses every active overlay in one press with close audio and falls back to pause/resume', () => {
-    const m = mountHud('');
+    resetDebugButtonReveal();
+    const m = mountHud('?debug=1');
     try {
       m.store.setState({ flow: 'playing' });
 
@@ -730,7 +733,7 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
         },
         { kind: 'localMap', open: () => dispatchKey(m.win, 'm') },
         { kind: 'worldMap', open: () => dispatchKey(m.win, 'n') },
-        { kind: 'debug', open: () => dispatchKey(m.win, 'Tab') },
+        { kind: 'debug', open: () => dispatchKey(m.win, '0') },
         {
           kind: 'conversation',
           open: () =>
@@ -848,19 +851,30 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
   test('Production build offers DBG and its keys by default except in test mode', () => {
     vi.stubEnv('DEV', false);
     try {
-      for (const [search, allowed] of [
-        ['', true],
-        ['?test=1', false],
-        ['?debug=1', true],
+      for (const [search, initiallyVisible, allowed] of [
+        ['', false, true],
+        ['?test=1', false, false],
+        ['?debug=1', true, true],
       ] as const) {
+        resetDebugButtonReveal();
         const m = mountHud(search);
         try {
           m.store.setState({ flow: 'playing' });
           const trigger = m.host.querySelector('[data-testid="debug-trigger"]') as StubElement;
-          expect(trigger.hidden).toBe(!allowed);
+          expect(trigger.hidden).toBe(!initiallyVisible);
+          if (allowed && !initiallyVisible) {
+            // 1st & 2nd 0 do not reveal or open debug; 3rd rapid 0 reveals the trigger button.
+            dispatchKey(m.win, '0');
+            dispatchKey(m.win, '0');
+            expect(trigger.hidden).toBe(true);
+            expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
+            dispatchKey(m.win, '0');
+            expect(trigger.hidden).toBe(false);
+            expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
+          }
           for (const [key, shown] of [
-            ['Tab', 'debug'],
-            ['Tab', 'none'],
+            ['0', 'debug'],
+            ['0', 'none'],
             ['F9', 'debug'],
           ] as const) {
             dispatchKey(m.win, key);
@@ -877,6 +891,7 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
         }
       }
     } finally {
+      resetDebugButtonReveal();
       vi.unstubAllEnvs();
     }
   });

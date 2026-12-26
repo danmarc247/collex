@@ -1,6 +1,6 @@
 /** One rendered frame, in this order: camera, level, tension, screen, sound, story, HUD, title, particles, draw. */
 import type * as THREE from 'three/webgpu';
-import type { Pipeline } from '../../engine/look';
+import { EFFECT_SHIFT_THRESHOLD, type Pipeline } from '../../engine/look';
 import type { StatsOverlay } from '../../engine/statsOverlay';
 import { observeWorld, withObservationFrame } from '../../sim/observations';
 import type { SimEvent } from '../../sim/world/events';
@@ -91,7 +91,8 @@ export function createPresent(deps: {
     flash.update(dt, settings.reduceFlashing);
     const c = pipeline.controls;
     const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
-    c.shift = Math.min(1, hitSplit(flash.pulse) + friction * 0.25 + tensionShift);
+    const rawShift = hitSplit(flash.pulse) + friction * 0.25 + tensionShift;
+    c.shift = rawShift * 0.012 > EFFECT_SHIFT_THRESHOLD ? Math.min(1, rawShift) : 0;
     c.flash = flash.level;
     c.flashColor.setHex(flash.color);
     c.focus = pictureFocus(rig.camera.position, at, terminal.framing);

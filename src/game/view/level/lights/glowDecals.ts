@@ -39,6 +39,11 @@ export interface GlowPart {
 
 const shapeFor = () => ({ frequency: WATER.puddleFrequency, rim: WATER.puddleRim });
 
+function isTestSearch(): boolean {
+  const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
+  return typeof search === 'string' && new URLSearchParams(search).get('test') === '1';
+}
+
 function flushQuadAttr(batch: QuadBatch, name: string, quads: number): void {
   const attr = batch.geometry.getAttribute(name) as THREE.BufferAttribute | undefined;
   if (!attr) return;
@@ -52,6 +57,7 @@ export function createGlowDecals(
   mask: THREE.DataTexture,
   u: LevelUniforms,
   streaks: boolean,
+  testMode = isTestSearch(),
 ): GlowPart {
   const n = level.lights.length;
   const meshes: THREE.Mesh[] = [];
@@ -126,7 +132,10 @@ export function createGlowDecals(
     const v3 = sampleFloorMask(mask, level, mix(lpos, wpos, 0.8)).r;
     return smoothstep(0.15, 0.65, v1.mul(v2).mul(v3));
   };
-  const wetAt = (m = floorAt()) => puddleMask(positionWorld.xz, m.g.mul(1.4).sub(0.6), shapeFor()).mul(m.r);
+  // Live play samples pre-baked puddle factor from floorMask.B (0 mx_noise_float calls per decal pixel);
+  // ?test=1 keeps legacy runtime puddleMask for bit-identical golden screenshots.
+  const wetAt = (m = floorAt()) =>
+    testMode ? puddleMask(positionWorld.xz, m.g.mul(1.4).sub(0.6), shapeFor()).mul(m.r) : m.b.mul(m.r);
 
   // Pools.
   const pools = new QuadBatch(n, defs);

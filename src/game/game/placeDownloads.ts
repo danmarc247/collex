@@ -112,6 +112,9 @@ export function createPlaceDownloads(
         assets.loadCharacter('auditor', 'core'),
         assets.loadCharacter('standin', 'core'),
         assets.loadCharacter('actor', 'core'),
+        assets.loadCharacter('enforcer', 'core'),
+        assets.loadCharacter('heretic', 'core'),
+        assets.loadCharacter('runner', 'core'),
         ...assets.COMMON_SURFACES.map((id) => assets.loadSurface(id, 'core')),
       ];
       await Promise.allSettled(tasks);
@@ -151,15 +154,19 @@ export function createPlaceDownloads(
       ]);
     };
 
-    const warmEnvAndCombat = async (): Promise<void> => {
+    const warmEnv = async (): Promise<void> => {
+      if (!active() || !boundRenderer) return;
       const envMod = await import('../view/level/atmosphere/environment');
-      if (!active()) return;
-      if (boundRenderer) envMod.neonEnvironment(boundRenderer);
+      if (!active() || !boundRenderer) return;
+      envMod.neonEnvironment(boundRenderer);
+    };
+
+    const warmCombat = async (): Promise<void> => {
       if (!active()) return;
       warmCombatOnce();
     };
 
-    if (!inSector1) return [warmPregenLevels, warmCoreRigsAndSurfaces, warmEnvAndCombat];
+    if (!inSector1) return [warmPregenLevels, warmCoreRigsAndSurfaces, warmEnv, warmCombat];
     return hasProgress
       ? [
           warmPregenLevels,
@@ -167,7 +174,8 @@ export function createPlaceDownloads(
           warmOutpost04SurfacesAndProps,
           warmOutpost04Stations,
           warmZone0,
-          warmEnvAndCombat,
+          warmEnv,
+          warmCombat,
         ]
       : [
           warmPregenLevels,
@@ -175,7 +183,8 @@ export function createPlaceDownloads(
           warmZone0,
           warmOutpost04SurfacesAndProps,
           warmOutpost04Stations,
-          warmEnvAndCombat,
+          warmEnv,
+          warmCombat,
         ];
   };
 

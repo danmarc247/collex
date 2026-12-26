@@ -11,12 +11,15 @@ export interface LevelUpView {
   unlocks: readonly UnlockInfo[];
 }
 
+const EMPTY_UNLOCKS: readonly UnlockInfo[] = [];
+
 export function createLevelUpFeed() {
   let character: object | null = null;
   let nextId = 1;
   let left = 0;
   let line: LevelUpLine | null = null;
-  let unlocks: readonly UnlockInfo[] = [];
+  let unlocks: readonly UnlockInfo[] = EMPTY_UNLOCKS;
+  const out: LevelUpView = { line: null, unlocks: EMPTY_UNLOCKS };
 
   return {
     /** `sim` identifies the character: its unlocks survive a new floor, another character starts empty. */
@@ -24,20 +27,23 @@ export function createLevelUpFeed() {
       if (sim !== character) {
         character = sim;
         line = null;
-        unlocks = [];
+        unlocks = EMPTY_UNLOCKS;
       }
       if (line) {
         left -= dt;
         if (left <= 0) line = null;
       }
-      for (const e of events) {
-        if (e.type !== 'levelUp') continue;
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (e?.type !== 'levelUp') continue;
         line = { id: nextId++, level: e.to };
         left = LEVEL_UP_LINE_SECONDS;
         const fresh = e.unlocks.map(describeUnlock).filter((u) => u !== null);
         if (fresh.length) unlocks = [...unlocks, ...fresh];
       }
-      return { line, unlocks };
+      out.line = line;
+      out.unlocks = unlocks;
+      return out;
     },
   };
 }

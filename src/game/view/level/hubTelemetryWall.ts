@@ -1,5 +1,6 @@
 /** The telemetry wall of Outpost I: a steel board with one plaque per Sector 01 Zone. */
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import { SECTOR_01_ZONE_IDS, type Sector01ZoneId } from '../../../sim/npc/hubProgression';
 import { TELEMETRY_WALL_SPOT } from '../../contracts/telemetryWall';
 
@@ -47,6 +48,7 @@ export function createHubTelemetryWall(parent: THREE.Object3D): HubTelemetryWall
     return { id, plaque, seal };
   });
   parent.add(group);
+  freezeStaticSubtree(group);
 
   return {
     group,

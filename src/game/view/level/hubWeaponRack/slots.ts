@@ -48,6 +48,10 @@ export function buildSlots({ geometries, materials }: RackBuildKit, rackGroup: T
     materials.push(slotMats.bodyMaterial, slotMats.accentMaterial);
     SILHOUETTE_BUILDERS[wc](slotGroup, slotMats.bodyMaterial, slotMats.accentMaterial, []);
     mergeRackParts(slotGroup, geometries);
+    // Tiny weapon silhouettes sit inside the steel frame; keep shadow casting on the frame only.
+    for (const child of slotGroup.children) {
+      if (child instanceof THREE.Mesh) child.castShadow = false;
+    }
 
     const state: InternalSlotState = {
       weaponClass: wc,

@@ -241,11 +241,11 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
 
     const status = () => el.querySelector('[data-testid=boss-hud-status]')?.textContent;
     const hpText = () => el.querySelector('[data-testid=boss-hud-hp-value]')?.textContent;
-    const hpFillWidth = () =>
-      el.querySelector('[data-testid=boss-hud-hp-fill]')?.style.getPropertyValue('width');
+    const hpFillTransform = () =>
+      el.querySelector('[data-testid=boss-hud-hp-fill]')?.style.getPropertyValue('transform');
     const staggerText = () => el.querySelector('[data-testid=boss-hud-stagger-value]')?.textContent;
-    const staggerFillWidth = () =>
-      el.querySelector('[data-testid=boss-hud-stagger-fill]')?.style.getPropertyValue('width');
+    const staggerFillTransform = () =>
+      el.querySelector('[data-testid=boss-hud-stagger-fill]')?.style.getPropertyValue('transform');
     const pip = (n: 1 | 2 | 3) => el.querySelector(`[data-testid=boss-hud-pip-${n}]`);
 
     // Intro (phase 0).
@@ -268,9 +268,9 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     );
     expect(status()).toBe('PHASE 1');
     expect(hpText()).toBe('750 / 1000');
-    expect(hpFillWidth()).toBe('75%');
+    expect(hpFillTransform()).toBe('scaleX(0.75)');
     expect(staggerText()).toBe('40 / 100');
-    expect(staggerFillWidth()).toBe('40%');
+    expect(staggerFillTransform()).toBe('scaleX(0.4)');
     expect(pip(1)?.getAttribute('data-active')).toBe('true');
     expect(pip(1)?.getAttribute('aria-current')).toBe('step');
     expect(pip(2)?.getAttribute('data-active')).toBe('false');
@@ -289,7 +289,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     );
     expect(status()).toBe('PHASE 2');
     expect(hpText()).toBe('649 / 1000');
-    expect(hpFillWidth()).toBe('64.9%');
+    expect(hpFillTransform()).toBe('scaleX(0.649)');
     expect(pip(1)?.getAttribute('data-active')).toBe('false');
     expect(pip(1)?.getAttribute('data-passed')).toBe('true');
     expect(pip(2)?.getAttribute('data-active')).toBe('true');
@@ -311,7 +311,7 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
     expect(status()).toBe('STAGGERED');
     expect(el.classList.contains('is-staggered')).toBe(true);
     expect(staggerText()).toBe('100 / 100');
-    expect(staggerFillWidth()).toBe('100%');
+    expect(staggerFillTransform()).toBe('scaleX(1)');
     expect(el.querySelector('[data-testid=boss-hud-stagger-label]')?.textContent).toBe('STAGGER');
 
     // Phase 3 non-enraged vs enraged.
@@ -357,9 +357,9 @@ describe('Sector 01 Boss HUD component (src/game/hud/bossHud.ts)', () => {
       staggerGauge: -10,
     });
     expect(hpText()).toBe('1000 / 1000');
-    expect(hpFillWidth()).toBe('100%');
+    expect(hpFillTransform()).toBe('scaleX(1)');
     expect(staggerText()).toBe('0 / 100');
-    expect(staggerFillWidth()).toBe('0%');
+    expect(staggerFillTransform()).toBe('scaleX(0)');
 
     hud.dispose();
   });

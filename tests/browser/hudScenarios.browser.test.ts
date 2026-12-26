@@ -1,11 +1,13 @@
 /** Scenarios of openspec/specs/hud-widgets and input-bindings on the mounted HUD. */
 import { afterEach, expect, test } from 'vitest';
+import { resetDebugButtonReveal } from '../../src/game/contracts/debugAccess';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createLootLabels } from '../../src/game/hudSync/loot';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
+  resetDebugButtonReveal();
   for (const clean of cleanups.splice(0).reverse()) clean();
 });
 
@@ -85,17 +87,38 @@ test('with the world map open over a playing game, Escape closes the map and doe
   expect(flows).toEqual([]);
 });
 
-test('Keys off in test mode: with ?test=1 neither Tab nor F9 opens the debug view', () => {
+test('Debug reveal and test mode: 0×3 reveals debug in live play, never under ?test=1', () => {
   const url = location.href;
   cleanups.push(() => history.replaceState(null, '', url));
   const address = new URL(url);
-  for (const test of [false, true]) {
-    if (test) address.searchParams.set('test', '1');
+  for (const testMode of [false, true]) {
+    resetDebugButtonReveal();
+    if (testMode) address.searchParams.set('test', '1');
+    else address.searchParams.delete('test');
     history.replaceState(null, '', address);
-    for (const key of ['Tab', 'F9']) {
+    for (const key of ['0', 'F9'] as const) {
+      resetDebugButtonReveal();
       const { shown, press } = mount();
-      press(key);
-      expect(shown('[data-testid=debug-atlas]'), `${key}, test mode ${test}`).toBe(!test);
+      expect(shown('[data-testid=debug-trigger]'), `hidden initially, test=${testMode}`).toBe(false);
+      // Tab and F9 before reveal never open debug.
+      press('Tab');
+      press('F9');
+      expect(shown('[data-testid=debug-atlas]'), `locked before 0×3, test=${testMode}`).toBe(false);
+      // Rapid 0×3 reveals the trigger only outside ?test=1.
+      for (let i = 0; i < 3; i++) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '0', code: 'Digit0', cancelable: true }));
+      }
+      expect(shown('[data-testid=debug-trigger]'), `after 0×3, test=${testMode}`).toBe(!testMode);
+      expect(shown('[data-testid=debug-atlas]'), `0×3 reveals button only, test=${testMode}`).toBe(false);
+      // Pressing 0 or F9 after reveal opens the debug view only outside ?test=1.
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          code: key === '0' ? 'Digit0' : key,
+          cancelable: true,
+        }),
+      );
+      expect(shown('[data-testid=debug-atlas]'), `${key}, test mode ${testMode}`).toBe(!testMode);
       for (const clean of cleanups.splice(1)) clean();
     }
   }

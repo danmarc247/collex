@@ -61,6 +61,10 @@
 .dlg-small {
   width: var(--dlg-sm);
 }
+.dlg-pause {
+  width: min(calc(820 * var(--ui-px)), 92vw);
+  max-width: 92vw;
+}
 .dlg-title-screen {
   text-align: center;
   padding: var(--sp-xl) var(--sp-lg);
@@ -88,6 +92,11 @@
   gap: var(--sp-md);
   align-items: stretch;
   min-width: calc(240 * var(--ui-px));
+}
+.dlg-pause .menu-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-sm) var(--sp-md);
 }
 .build-label {
   font-size: max(var(--font-min), 0.86em);
@@ -124,6 +133,24 @@
 }
 .controls-list {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.dlg-pause .controls-list {
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--sp-lg);
+  row-gap: var(--sp-xs);
+  align-items: baseline;
+}
+.dlg-pause .controls-list dd {
+  margin: 0;
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .dlg-pause .menu-buttons {
+    grid-template-columns: 1fr;
+  }
+  .dlg-pause .controls-list {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }
 .recent-lines {
   max-height: 12em;

@@ -69,25 +69,86 @@ export function buildOutpostGateState(sim: Sim, story: () => FinaleStory): Outpo
   };
 }
 
+function sameWay(a: OutpostGateWay | null, b: OutpostGateWay | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.hubId === b.hubId && a.label === b.label && a.closed === b.closed;
+}
+
+function sameGateZone(a: GateZone, b: GateZone): boolean {
+  return (
+    a.id === b.id &&
+    a.label === b.label &&
+    a.level === b.level &&
+    a.floors === b.floors &&
+    a.status === b.status &&
+    a.unlocked === b.unlocked &&
+    a.nextFloor === b.nextFloor
+  );
+}
+
+function sameFinale(a: OutpostGateState['finale'], b: OutpostGateState['finale']): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const sa = a.story;
+  const sb = b.story;
+  if (
+    sa.chapter15Told !== sb.chapter15Told ||
+    sa.knowledge !== sb.knowledge ||
+    sa.chapterTold !== sb.chapterTold ||
+    sa.sovereignRisen !== sb.sovereignRisen ||
+    sa.freeRoam !== sb.freeRoam ||
+    a.missing.length !== b.missing.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.missing.length; i++) {
+    if (a.missing[i] !== b.missing[i]) return false;
+  }
+  return true;
+}
+
+/** True when both gate states show the same thing, so the HUD keeps its object and does not rebuild. */
+export function sameOutpostGate(a: OutpostGateState | null, b: OutpostGateState | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (
+    a.depth !== b.depth ||
+    a.sector !== b.sector ||
+    a.zones.length !== b.zones.length ||
+    a.back.length !== b.back.length ||
+    !sameWay(a.onward, b.onward) ||
+    !sameFinale(a.finale, b.finale)
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.zones.length; i++) {
+    const za = a.zones[i];
+    const zb = b.zones[i];
+    if (!za || !zb || !sameGateZone(za, zb)) return false;
+  }
+  for (let i = 0; i < a.back.length; i++) {
+    const ba = a.back[i];
+    const bb = b.back[i];
+    if (!ba || !bb || !sameWay(ba, bb)) return false;
+  }
+  return true;
+}
+
 /** Reads the gate once per frame and keeps the object while it shows the same, so the HUD does not rebuild. */
 export function createOutpostGateFeed(
   narrator: () => Narrator | null | undefined,
 ): (sim: Sim) => OutpostGateState | null {
   let shown: OutpostGateState | null = null;
-  let key = '';
+  const readStory = () => finaleStory(narrator());
   return (sim) => {
     const r = observeRun(sim);
     if (r?.scene !== 'hub' || r.depth < 1) {
-      if (shown !== null) {
-        shown = null;
-        key = '';
-      }
+      shown = null;
       return null;
     }
-    const next = buildOutpostGateState(sim, () => finaleStory(narrator()));
-    const nextKey = next ? JSON.stringify(next) : '';
-    if (nextKey !== key) {
-      key = nextKey;
+    const next = buildOutpostGateState(sim, readStory);
+    if (!sameOutpostGate(shown, next)) {
       shown = next;
     }
     return shown;

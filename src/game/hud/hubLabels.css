@@ -27,6 +27,8 @@
   letter-spacing: 0.04em;
   white-space: pre;
   text-align: center;
+  will-change: transform;
+  contain: layout style;
   animation: nameplate-fade-in 120ms ease-out;
 }
 .hud[data-reduced-motion="true"] .hub-nameplate {

@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../../../engine/bus';
+import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import type { Quality } from '../../../engine/quality';
 import type { BossAttackInstance, BossPatternId } from '../../../sim/enemies';
 import { observeWorld } from '../../../sim/observations';
@@ -125,12 +126,9 @@ export class Fx {
     this.sectors = new SectorFx(this.decalsAlpha);
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
-    this.sector2Telegraphs = createSector2BossTelegraphRenderer({
-      resolution: bossTelegraphOptions?.resolution,
-    });
-    this.phaseShiftRings = createPhaseShiftShockwaveRenderer({
-      resolution: bossTelegraphOptions?.resolution,
-    });
+    const res = { resolution: bossTelegraphOptions?.resolution };
+    this.sector2Telegraphs = createSector2BossTelegraphRenderer(res);
+    this.phaseShiftRings = createPhaseShiftShockwaveRenderer(res);
     this.liveBoss = new LiveBossTelegraphs(this.bossTelegraphs, this.sector2Telegraphs, this.phaseShiftRings);
     this.projectiles = new Projectiles(propMaterial);
     this.drops = new Drops(tintedMaterial, 128, cap.beams);
@@ -152,21 +150,26 @@ export class Fx {
     this.ailments = new AilmentFx(this.trails, this.particles, this.lights, this.worldText);
 
     this.deaths = new DeathPool(deathOptions);
-    this.group.add(
+    const staticParts = [
       this.decalsAlpha.mesh,
       this.decalsAdd.mesh,
       this.spritesAlpha.mesh,
       this.spritesAdd.mesh,
-      this.bossTelegraphs.group,
-      this.sector2Telegraphs.group,
-      this.phaseShiftRings.group,
-      this.deaths.group,
       this.projectiles.canisters,
       this.drops.group,
       this.lights.group,
       this.worldText.group,
       this.sectors.group,
+    ];
+    this.group.add(
+      ...staticParts,
+      this.bossTelegraphs.group,
+      this.sector2Telegraphs.group,
+      this.phaseShiftRings.group,
+      this.deaths.group,
     );
+    for (const o of [this.group, this.deaths.group]) o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false;
+    for (const sub of staticParts) freezeStaticSubtree(sub);
   }
 
   get activeDeathCount() {
@@ -435,16 +438,14 @@ export class Fx {
     this.spritesAdd.begin();
     this.spritesAlpha.begin();
     this.decalsAlpha.begin();
-    this.decalsAlpha.reserved = this.telegraphs.count;
     this.decalsAdd.begin();
+    this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
+    this.auraMarks.update(sim, alpha, this.decalsAlpha);
     this.deaths.update(dt, time, this.countMul, this);
     this.sectors.update(sim, alpha, time);
     this.ailments.update(sim, alpha, time, this.decalsAlpha);
-    this.auraMarks.update(sim, alpha, this.decalsAlpha);
     this.heroMarks.update(sim, alpha, time, this.decalsAlpha, this.decalsAdd, this.deaths.reducedMotion);
     this.supportMarks.update(sim, alpha, time, this.decalsAlpha);
-    this.telegraphs.update(time, this.decalsAlpha, this.onStrike);
-    this.decalsAlpha.reserved = 0;
     this.propScuffs.update(time, this.decalsAlpha);
     this.liveBoss.update(time);
     this.trails.update(time, this.decalsAdd);

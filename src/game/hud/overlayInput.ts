@@ -1,4 +1,10 @@
-import { debugViewAvailable } from '../contracts/debugAccess';
+import {
+  createRapidDebugRevealDetector,
+  DEBUG_TRIGGER_KEY,
+  debugViewAvailable,
+  isDebugButtonRevealed,
+  revealDebugButton,
+} from '../contracts/debugAccess';
 import type { Hud } from './contracts';
 import type { createDebugAtlas } from './debugAtlas';
 import { activeTriggerEl, isFormFieldTarget, isInsideNode } from './focusTargets';
@@ -72,6 +78,7 @@ export function captureOverlayInput(signal: AbortSignal) {
     const hotbarSkillsBtn = actionDock.skillsBtn;
     const hotbarGuideBtn = actionDock.guideBtn;
     const debugKeysOn = debugViewAvailable();
+    const rapidDebug = createRapidDebugRevealDetector();
     const press = createOutsidePress(() => overlay.state, signal);
     // Sync overlayMachine when sub-widgets close/toggle via their own internal buttons.
     minimap.el.addEventListener(
@@ -177,15 +184,36 @@ export function captureOverlayInput(signal: AbortSignal) {
     handleKeyDown = (e: KeyboardEvent) => {
       if ((store.getState().collapsePhase ?? 'idle') !== 'idle') return;
       if (settings.isCapturingKeybind()) return;
-      // Keep Tab inside menus. F9 remains available for debug.
-      const tabInMenu =
-        e.key === 'Tab' && !menus.empty && (!overlay.isOpen('debug') || isFormFieldTarget(e.target));
-      if (debugKeysOn && !tabInMenu && (e.key === 'Tab' || e.key === 'F9')) {
-        overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
-        rerender();
-        e.preventDefault();
-        e.stopPropagation();
-        return;
+      // Outside form fields, tapping 0 three times rapidly reveals the hidden Debug button;
+      // once revealed, pressing 0 (or F9) toggles Debug open/closed.
+      const onTitle = store.getState().flow === 'title';
+      const isDebugZero =
+        (e.key === DEBUG_TRIGGER_KEY || e.code === 'Digit0') && !e.ctrlKey && !e.altKey && !e.metaKey;
+      if (debugKeysOn && !isFormFieldTarget(e.target)) {
+        if (isDebugZero) {
+          if (!isDebugButtonRevealed()) {
+            if (!e.repeat && rapidDebug.tap(performance.now())) {
+              revealDebugButton();
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (!onTitle || overlay.isOpen('debug')) {
+            overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
+            rerender();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+        }
+        if (e.key === 'F9' && isDebugButtonRevealed()) {
+          overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
+          rerender();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
       }
       const flowNow = store.getState().flow;
       if (

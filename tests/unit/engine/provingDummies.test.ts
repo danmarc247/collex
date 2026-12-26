@@ -192,7 +192,7 @@ describe('provingDummies — zero per-frame allocations & shared cache reuse', (
         if ((obj as THREE.Mesh).isMesh) meshesB.push(obj as THREE.Mesh);
       });
 
-      expect(meshesA.length).toBeGreaterThanOrEqual(20);
+      expect(meshesA.length).toBe(8);
       expect(meshesA).toHaveLength(meshesB.length);
 
       for (let i = 0; i < meshesA.length; i++) {

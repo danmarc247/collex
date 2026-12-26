@@ -24,7 +24,7 @@ afterEach(async () => {
 function blocked(host: HTMLElement): string[] {
   const out: string[] = [];
   for (const el of host.querySelectorAll<HTMLElement>('.dlg-title-screen button')) {
-    if ((el as HTMLButtonElement).disabled) continue;
+    if ((el as HTMLButtonElement).disabled || !el.checkVisibility()) continue;
     el.scrollIntoView({ block: 'center' });
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

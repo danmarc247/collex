@@ -24,6 +24,7 @@ import {
   select,
   sign,
   textureLoad,
+  uniformTexture,
   varying,
   vec3,
   vec4,
@@ -46,6 +47,8 @@ export interface Joint {
 const FINISH: Readonly<Record<Finish, number>> = { dark: 0, plate: 1, optic: 2 };
 /** Texels of one joint: three rows of its matrix, then its colour. */
 const TEXELS = 4;
+/** Initial DataTexture row capacity; grows dynamically (doubling up to `maxCapacity`) on demand. */
+const INITIAL_ROWS = 64;
 
 /** Joins the geometries. The attribute `joint` holds: number of the joint, finish, casts a shadow. */
 function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
@@ -78,11 +81,12 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
 
 /** One material for the three finishes. It follows `finishes`, which are never drawn themselves. */
 function createMaterial(
-  table: THREE.DataTexture,
+  tableNode: ReturnType<typeof uniformTexture>,
   finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
 ): THREE.MeshStandardNodeMaterial {
   const joint = attribute<'vec3'>('joint', 'vec3');
-  const texel = (i: number) => textureLoad(table, ivec2(int(joint.x).mul(TEXELS).add(i), int(instanceIndex)));
+  const texel = (i: number) =>
+    textureLoad(tableNode, ivec2(int(joint.x).mul(TEXELS).add(i), int(instanceIndex)));
   const [x, y, z] = [texel(0), texel(1), texel(2)];
   const at = vec4(positionGeometry, 1);
   const place = vec3(dot(x, at), dot(y, at), dot(z, at));
@@ -138,10 +142,15 @@ export const OPTIC_GLOW = 1.6;
 export class JointedBatch {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardNodeMaterial>;
   private readonly slots = new Map<string, { readonly first: number; readonly copies: number }>();
-  private readonly table: THREE.DataTexture;
-  private readonly data: Float32Array;
+  private readonly maxCapacity: number;
+  private readonly texWidth: number;
   private readonly width: number;
   private readonly taken: Uint8Array;
+  private readonly tableNode: ReturnType<typeof uniformTexture>;
+  private table: THREE.DataTexture;
+  private data: Float32Array;
+  private rowCapacity: number;
+  private tableGeneration = 1;
   private figures = 0;
   private shadowCount = 0;
   private readonly casts: boolean;
@@ -152,25 +161,29 @@ export class JointedBatch {
     key: string,
     joints: readonly Joint[],
     finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
-    private readonly capacity: number,
+    capacity: number,
   ) {
+    this.maxCapacity = Math.max(1, capacity);
     let slots = 0;
     for (const j of joints) {
       this.slots.set(j.key, { first: slots, copies: j.copies });
       slots += j.copies;
     }
     this.taken = new Uint8Array(slots);
-    this.width = slots * TEXELS * 4;
-    this.data = new Float32Array(this.width * capacity);
+    this.texWidth = slots * TEXELS;
+    this.width = this.texWidth * 4;
+    this.rowCapacity = Math.min(this.maxCapacity, INITIAL_ROWS);
+    this.data = new Float32Array(this.width * this.rowCapacity);
     this.table = new THREE.DataTexture(
       this.data,
-      slots * TEXELS,
-      capacity,
+      this.texWidth,
+      this.rowCapacity,
       THREE.RGBAFormat,
       THREE.FloatType,
     );
     this.table.needsUpdate = true;
-    this.mesh = new THREE.Mesh(joined(joints), createMaterial(this.table, finishes));
+    this.tableNode = uniformTexture(this.table);
+    this.mesh = new THREE.Mesh(joined(joints), createMaterial(this.tableNode, finishes));
     this.mesh.name = `figures_${key}`;
     this.mesh.userData.batch = this;
     // Figures are culled one by one by the caller.
@@ -196,9 +209,45 @@ export class JointedBatch {
     return this.figures;
   }
 
+  /** Allocated DataTexture row capacity (starts tight at <= 64 and grows dynamically up to max). */
+  get rows(): number {
+    return this.rowCapacity;
+  }
+
+  /** Underlying joint transform DataTexture (swapped cleanly when `rows` grows). */
+  get tableTexture(): THREE.DataTexture {
+    return this.table;
+  }
+
   begin(): void {
     this.figures = 0;
     this.shadowCount = 0;
+  }
+
+  private grow(minRows: number): void {
+    let nextRows = this.rowCapacity;
+    while (nextRows < minRows && nextRows < this.maxCapacity) {
+      nextRows = Math.min(this.maxCapacity, nextRows * 2);
+    }
+    if (nextRows <= this.rowCapacity) return;
+    const nextData = new Float32Array(this.width * nextRows);
+    nextData.set(this.data);
+    const prevTable = this.table;
+    const nextTable = new THREE.DataTexture(
+      nextData,
+      this.texWidth,
+      nextRows,
+      THREE.RGBAFormat,
+      THREE.FloatType,
+    );
+    // Ensure a distinct generation even if `prevTable` was not yet registered with the backend.
+    this.tableGeneration++;
+    for (let i = 0; i < this.tableGeneration; i++) nextTable.needsUpdate = true;
+    this.data = nextData;
+    this.rowCapacity = nextRows;
+    this.table = nextTable;
+    this.tableNode.value = nextTable;
+    prevTable.dispose();
   }
 
   /**
@@ -207,7 +256,8 @@ export class JointedBatch {
    * Returns false when there is no room for it.
    */
   open(lit = 0, ailments = 0, casts = true): boolean {
-    if (this.figures >= this.capacity) return false;
+    if (this.figures >= this.maxCapacity) return false;
+    if (this.figures >= this.rowCapacity) this.grow(this.figures + 1);
     if (casts) this.shadowCount = this.figures + 1;
     this.extra = lit + ailments * 2;
     const from = this.figures++ * this.width;

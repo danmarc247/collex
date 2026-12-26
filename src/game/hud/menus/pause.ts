@@ -20,7 +20,7 @@ export function createPause(
   const dialog = createDialog({
     title: STR.pause.heading,
     testid: 'pause-screen',
-    cls: 'dlg-screen dlg-small',
+    cls: 'dlg-screen dlg-pause',
     labelId: 'dlg-pause',
   });
   applyStyles(dialog.el, {

@@ -64,5 +64,31 @@ export function buildSector1GateState(sim: Sim): Sector1GateState {
 
 /** True when both states show the same thing, so the HUD keeps its object and does not rebuild. */
 export function sameSector1Gate(a: Sector1GateState | null, b: Sector1GateState | null): boolean {
-  return a === b || JSON.stringify(a) === JSON.stringify(b);
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (
+    a.outpost2Open !== b.outpost2Open ||
+    a.outpost2Reason !== b.outpost2Reason ||
+    a.suggestedZoneId !== b.suggestedZoneId ||
+    a.zones.length !== b.zones.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.zones.length; i++) {
+    const za = a.zones[i];
+    const zb = b.zones[i];
+    if (
+      !za ||
+      !zb ||
+      za.id !== zb.id ||
+      za.label !== zb.label ||
+      za.status !== zb.status ||
+      za.unlocked !== zb.unlocked ||
+      za.floors !== zb.floors ||
+      za.nextFloor !== zb.nextFloor
+    ) {
+      return false;
+    }
+  }
+  return true;
 }

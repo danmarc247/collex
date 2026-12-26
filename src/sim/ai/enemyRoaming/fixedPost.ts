@@ -1,6 +1,6 @@
 /** fixed_post: guards an anchor, sweeps its view and returns to the post. */
 
-import { clamp, distXZ, moveToward, normalizeAngleRad, rotateHeadingToward } from './motion';
+import { clamp, distXZ, normalizeAngleRad, rotateHeadingToward } from './motion';
 import { ROAMING_STEP_S, ROAMING_TUNING } from './tuning.data';
 import type { Mutable, Vec2XZ } from './types';
 
@@ -78,6 +78,14 @@ export function createFixedPostState(config: FixedPostConfig): FixedPostState {
   };
 }
 
+const _intoResult: Mutable<FixedPostStepResult> = {
+  state: null as unknown as FixedPostState,
+  wishVelocity: { x: 0, z: 0 },
+  heading: 0,
+  distanceFromAnchor: 0,
+  disengagedThisStep: false,
+};
+
 /**
  * Advances a `fixed_post` enemy for one fixed simulation step. `into` receives the next state; a caller
  * that owns `state` passes it again and saves the copy.
@@ -88,7 +96,11 @@ export function stepFixedPost(
   dt = ROAMING_STEP_S,
   into?: FixedPostState,
 ): FixedPostStepResult {
-  const anchorDistBefore = distXZ(state.position, state.anchor);
+  const posX = state.position.x;
+  const posZ = state.position.z;
+  const anchorX = state.anchor.x;
+  const anchorZ = state.anchor.z;
+  const anchorDistBefore = Math.hypot(anchorX - posX, anchorZ - posZ);
   const target = input.target;
   const targetVisible =
     target !== null && (input.targetDetected ?? distXZ(state.position, target) <= state.aggroRadiusM);
@@ -114,38 +126,73 @@ export function stepFixedPost(
     }
   }
 
-  let nextPos = state.position;
-  let nextVel: Vec2XZ = { x: 0, z: 0 };
+  let nextPosX = posX;
+  let nextPosZ = posZ;
+  let nextVelX = 0;
+  let nextVelZ = 0;
   let nextHeading = state.heading;
   let nextScanPhase = state.scanPhase;
+  let movedPos = false;
 
   if (phase === 'chase' && target !== null) {
-    const moved = moveToward(state.position, target, state.moveSpeed, dt);
-    nextPos = moved.position;
-    nextVel = moved.velocity;
-    if (moved.desiredHeading !== null) {
-      nextHeading = rotateHeadingToward(state.heading, moved.desiredHeading, state.turnRateRadPerSec * dt);
+    const dx = target.x - posX;
+    const dz = target.z - posZ;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 1e-6) {
+      const ux = dx / distance;
+      const uz = dz / distance;
+      const desiredHeading = Math.atan2(uz, ux);
+      const stepSpeed = Math.min(state.moveSpeed, distance / Math.max(dt, 1e-6));
+      nextVelX = ux * stepSpeed;
+      nextVelZ = uz * stepSpeed;
+      nextPosX = posX + nextVelX * dt;
+      nextPosZ = posZ + nextVelZ * dt;
+      movedPos = true;
+      nextHeading = rotateHeadingToward(state.heading, desiredHeading, state.turnRateRadPerSec * dt);
     }
   } else if (phase === 'return_to_post') {
-    const moved = moveToward(state.position, state.anchor, state.returnSpeed, dt, 0.9);
-    nextPos = moved.position;
-    nextVel = moved.velocity;
-    if (moved.desiredHeading !== null) {
-      nextHeading = rotateHeadingToward(state.heading, moved.desiredHeading, state.turnRateRadPerSec * dt);
+    const dx = anchorX - posX;
+    const dz = anchorZ - posZ;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 1e-6) {
+      const ux = dx / distance;
+      const uz = dz / distance;
+      const desiredHeading = Math.atan2(uz, ux);
+      const rampScale = clamp(distance / 0.9, 0.25, 1);
+      const stepSpeed = Math.min(state.returnSpeed * rampScale, distance / Math.max(dt, 1e-6));
+      nextVelX = ux * stepSpeed;
+      nextVelZ = uz * stepSpeed;
+      nextPosX = posX + nextVelX * dt;
+      nextPosZ = posZ + nextVelZ * dt;
+      movedPos = true;
+      nextHeading = rotateHeadingToward(state.heading, desiredHeading, state.turnRateRadPerSec * dt);
     }
-    if (distXZ(nextPos, state.anchor) <= state.postToleranceM) {
-      nextPos = { x: state.anchor.x, z: state.anchor.z };
-      nextVel = { x: 0, z: 0 };
+    if (Math.hypot(anchorX - nextPosX, anchorZ - nextPosZ) <= state.postToleranceM) {
+      nextPosX = anchorX;
+      nextPosZ = anchorZ;
+      nextVelX = 0;
+      nextVelZ = 0;
+      movedPos = true;
       phase = 'idle_scan';
       disengaged = false;
     }
   } else {
     if (anchorDistBefore > state.postToleranceM) {
-      const moved = moveToward(state.position, state.anchor, state.returnSpeed, dt, 0.7);
-      nextPos = moved.position;
-      nextVel = moved.velocity;
-      if (moved.desiredHeading !== null) {
-        nextHeading = rotateHeadingToward(state.heading, moved.desiredHeading, state.turnRateRadPerSec * dt);
+      const dx = anchorX - posX;
+      const dz = anchorZ - posZ;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 1e-6) {
+        const ux = dx / distance;
+        const uz = dz / distance;
+        const desiredHeading = Math.atan2(uz, ux);
+        const rampScale = clamp(distance / 0.7, 0.25, 1);
+        const stepSpeed = Math.min(state.returnSpeed * rampScale, distance / Math.max(dt, 1e-6));
+        nextVelX = ux * stepSpeed;
+        nextVelZ = uz * stepSpeed;
+        nextPosX = posX + nextVelX * dt;
+        nextPosZ = posZ + nextVelZ * dt;
+        movedPos = true;
+        nextHeading = rotateHeadingToward(state.heading, desiredHeading, state.turnRateRadPerSec * dt);
       }
     } else {
       nextScanPhase = state.scanPhase + state.scanRateRadPerSec * dt;
@@ -156,7 +203,32 @@ export function stepFixedPost(
     }
   }
 
-  const nextState: Mutable<FixedPostState> = into ?? { ...state };
+  const distanceFromAnchor = movedPos ? Math.hypot(anchorX - nextPosX, anchorZ - nextPosZ) : anchorDistBefore;
+
+  if (into !== undefined) {
+    const nextState = into as Mutable<FixedPostState>;
+    nextState.phase = phase;
+    const mutPos = nextState.position as Mutable<Vec2XZ>;
+    mutPos.x = nextPosX;
+    mutPos.z = nextPosZ;
+    const mutVel = nextState.velocity as Mutable<Vec2XZ>;
+    mutVel.x = nextVelX;
+    mutVel.z = nextVelZ;
+    nextState.heading = nextHeading;
+    nextState.scanPhase = nextScanPhase;
+    nextState.disengaged = disengaged;
+
+    _intoResult.state = nextState;
+    _intoResult.wishVelocity = mutVel;
+    _intoResult.heading = nextHeading;
+    _intoResult.distanceFromAnchor = distanceFromAnchor;
+    _intoResult.disengagedThisStep = disengagedThisStep;
+    return _intoResult;
+  }
+
+  const nextPos: Vec2XZ = movedPos ? { x: nextPosX, z: nextPosZ } : state.position;
+  const nextVel: Vec2XZ = { x: nextVelX, z: nextVelZ };
+  const nextState: Mutable<FixedPostState> = { ...state };
   nextState.phase = phase;
   nextState.position = nextPos;
   nextState.velocity = nextVel;
@@ -168,7 +240,7 @@ export function stepFixedPost(
     state: nextState,
     wishVelocity: nextVel,
     heading: nextHeading,
-    distanceFromAnchor: distXZ(nextPos, state.anchor),
+    distanceFromAnchor,
     disengagedThisStep,
   };
 }

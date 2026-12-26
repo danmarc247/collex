@@ -240,7 +240,7 @@ describe('LevelView dither reveal wiring', () => {
     );
   });
 
-  test('attaches Bayer dither reveal to streamed prop materials and advances monotonically in update()', async () => {
+  test('keeps pre-loaded streamed prop materials immediately solid with Early-Z enabled on build()', async () => {
     const level = makeCompactLevel();
     const sim = makeFakeSim(level);
     const ctx = makeContext({ testMode: false, reducedMotion: false });
@@ -252,33 +252,18 @@ describe('LevelView dither reveal wiring', () => {
 
     const uniforms = mats.map((mat) => {
       expect(mat.transparent).toBe(false);
-      expect(mat.alphaTest).toBe(0.5);
+      // Pre-loaded props start solid (solidWhenComplete) so Early-Z stays active and no dither pop-in occurs.
+      expect(mat.alphaTest).toBe(0);
       expect(mat.opacityNode).not.toBeNull();
       const uniform = findRevealUniform(mat.opacityNode);
       expect(uniform).not.toBeNull();
-      expect(uniform?.value).toBe(0);
+      expect(uniform?.value).toBe(1);
       return uniform as THREE.UniformNode<'float'>;
     });
 
-    // Zero or negative dt keeps reveal at 0.
+    // Remains solid and clamped at 1 across subsequent updates.
     view.update(sim, [], makeFrame(1, 0));
-    for (const u of uniforms) expect(u.value).toBe(0);
-
-    // 4 steps of 55 ms each = 220 ms (DEFAULT_REVEAL_DURATION_MS): 0 -> 0.25 -> 0.5 -> 0.75 -> 1.0.
     view.update(sim, [], makeFrame(2, 0.055));
-    for (const u of uniforms) expect(u.value).toBeCloseTo(0.25, 6);
-
-    view.update(sim, [], makeFrame(3, 0.055));
-    for (const u of uniforms) expect(u.value).toBeCloseTo(0.5, 6);
-
-    view.update(sim, [], makeFrame(4, 0.055));
-    for (const u of uniforms) expect(u.value).toBeCloseTo(0.75, 6);
-
-    view.update(sim, [], makeFrame(5, 0.055));
-    for (const u of uniforms) expect(u.value).toBe(1);
-
-    // Stays clamped at 1 on subsequent frames.
-    view.update(sim, [], makeFrame(6, 0.055));
     for (const u of uniforms) expect(u.value).toBe(1);
 
     view.dispose();
@@ -308,7 +293,7 @@ describe('LevelView dither reveal wiring', () => {
     view.dispose();
   });
 
-  test('snaps streamed prop reveal immediately to 1.0 when reducedMotion is enabled initially or toggled mid-reveal', async () => {
+  test('keeps streamed prop reveal solid at 1.0 when reducedMotion is enabled initially or toggled', async () => {
     const level = makeCompactLevel();
     const sim = makeFakeSim(level);
 
@@ -321,14 +306,14 @@ describe('LevelView dither reveal wiring', () => {
     }
     viewInitial.dispose();
 
-    // Case 2: reducedMotion toggled on mid-fade.
+    // Case 2: reducedMotion toggled on after creation.
     const ctxDynamic = makeContext({ testMode: false, reducedMotion: false });
     const viewDynamic = createLevelView(ctxDynamic, sim);
     await viewDynamic.ready;
 
     viewDynamic.update(sim, [], makeFrame(1, 0.055));
     for (const mat of findStreamedPropMaterials(viewDynamic.group)) {
-      expect(findRevealUniform(mat.opacityNode)?.value).toBeCloseTo(0.25, 6);
+      expect(findRevealUniform(mat.opacityNode)?.value).toBe(1);
     }
 
     ctxDynamic.reducedMotion = true;
@@ -356,10 +341,10 @@ describe('LevelView dither reveal wiring', () => {
       expect(spy).toHaveBeenCalledTimes(1);
     }
 
-    // Subsequent update after dispose must not advance uniforms on disposed materials.
-    view.update(sim, [], makeFrame(1, 0.1));
+    // Subsequent update after dispose must remain a safe no-op without mutating disposed materials.
+    expect(() => view.update(sim, [], makeFrame(1, 0.1))).not.toThrow();
     for (const mat of mats) {
-      expect(findRevealUniform(mat.opacityNode)?.value).toBe(0);
+      expect(findRevealUniform(mat.opacityNode)?.value).toBe(1);
     }
   });
 });

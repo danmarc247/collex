@@ -18,6 +18,15 @@ export interface SoundscapeGraph {
   readonly emitters: Map<HubZoneId, EmitterGraph>;
   /** Buses and effects, to be disconnected on dispose. */
   readonly nodes: AudioNode[];
+  lastDuckGain: number;
+  lastDuckAtOnce: boolean;
+  readonly lastEmitterGain: Float64Array;
+  readonly lastEmitterPan: Float64Array;
+}
+
+const PARAM_EPS = 1e-4;
+function paramChanged(next: number, last: number): boolean {
+  return Number.isNaN(last) || Math.abs(next - last) > PARAM_EPS;
 }
 
 const hallImpulseCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
@@ -114,37 +123,61 @@ export function buildSoundscapeGraph(
     emitters.set(id, em);
   }
 
-  return { ctx, master, duck, foleyBus, reverbIn, delayIn, emitters, nodes };
+  return {
+    ctx,
+    master,
+    duck,
+    foleyBus,
+    reverbIn,
+    delayIn,
+    emitters,
+    nodes,
+    lastDuckGain: Number.NaN,
+    lastDuckAtOnce: false,
+    lastEmitterGain: new Float64Array(HUB_ZONE_IDS.length).fill(Number.NaN),
+    lastEmitterPan: new Float64Array(HUB_ZONE_IDS.length).fill(Number.NaN),
+  };
 }
 
 /** Moves the duck bus: at once in test mode or without elapsed time, else smoothly. */
-export function applyDuckGain({ ctx, duck }: SoundscapeGraph, duckGain: number, atOnce: boolean): void {
-  const now = ctx.currentTime;
+export function applyDuckGain(graph: SoundscapeGraph, duckGain: number, atOnce: boolean): void {
+  if (!paramChanged(duckGain, graph.lastDuckGain) && (!atOnce || graph.lastDuckAtOnce)) return;
+  graph.lastDuckGain = duckGain;
+  graph.lastDuckAtOnce = atOnce;
+  const now = graph.ctx.currentTime;
   if (atOnce) {
-    duck.gain.setValueAtTime(duckGain, now);
+    graph.duck.gain.setValueAtTime(duckGain, now);
   } else {
-    duck.gain.setTargetAtTime(duckGain, now, 0.04);
+    graph.duck.gain.setTargetAtTime(duckGain, now, 0.04);
   }
 }
 
-/** Fades and pans the zones for a listener. */
+/** Fades and pans the zones for a listener, skipping unchanged WebAudio params. */
 export function applyEmitterStates(
-  { ctx, emitters }: SoundscapeGraph,
+  graph: SoundscapeGraph,
   weights: HubZoneWeights,
   muted: boolean,
   x: number,
   z: number,
   azimuth: number,
 ): void {
+  const { ctx, emitters, lastEmitterGain, lastEmitterPan } = graph;
   const now = ctx.currentTime;
-  for (const id of HUB_ZONE_IDS) {
+  for (let i = 0; i < HUB_ZONE_IDS.length; i++) {
+    const id = HUB_ZONE_IDS[i] as HubZoneId;
     const em = emitters.get(id);
     if (!em) continue;
     const zone = HUB_ACOUSTIC_ZONES[id];
     const w = muted ? 0 : weights[id];
+    if (paramChanged(w, lastEmitterGain[i] as number)) {
+      lastEmitterGain[i] = w;
+      em.gain.gain.setTargetAtTime(w, now, 0.08);
+    }
     const pan = panFor(zone.x - x, zone.z - z, azimuth);
-    em.gain.gain.setTargetAtTime(w, now, 0.08);
-    em.panner.pan.setTargetAtTime(pan, now, 0.06);
+    if (paramChanged(pan, lastEmitterPan[i] as number)) {
+      lastEmitterPan[i] = pan;
+      em.panner.pan.setTargetAtTime(pan, now, 0.06);
+    }
   }
 }
 

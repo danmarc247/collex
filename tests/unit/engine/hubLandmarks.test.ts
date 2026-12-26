@@ -169,11 +169,11 @@ describe('hubLandmarks — GAME.md conduit colors & Outpost-04 spatial routing',
     expect(rig.lightboxHousingMesh.material).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
     expect(rig.lightboxTubeMesh.material).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
 
-    // Ceiling baffles sit above wall top (y = 2.6m) with matte black material
+    // Ceiling baffles sit above wall top (y = 2.6m) with unlit matte black material
     expect(rig.ceilingBafflesMesh).toBeInstanceOf(THREE.InstancedMesh);
     expect(rig.ceilingBafflesMesh.count).toBeGreaterThan(0);
-    const baffleMat = rig.ceilingBafflesMesh.material as THREE.MeshStandardNodeMaterial;
-    expect(baffleMat).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
+    const baffleMat = rig.ceilingBafflesMesh.material as THREE.MeshBasicNodeMaterial;
+    expect(baffleMat).toBeInstanceOf(THREE.MeshBasicNodeMaterial);
     expect(baffleMat.color.getHex()).toBe(0x05070a);
 
     const tmpMat = new THREE.Matrix4();
@@ -433,7 +433,7 @@ describe('hubLandmarks — spawn sightline clearance & roughness floor', () => {
       }
     });
 
-    expect(standardMaterials.length).toBeGreaterThanOrEqual(5);
+    expect(standardMaterials.length).toBeGreaterThanOrEqual(4);
     for (const mat of standardMaterials) {
       expect(mat.roughness).toBeGreaterThanOrEqual(HUB_MIN_SURFACE_ROUGHNESS);
     }

@@ -3,7 +3,7 @@
 import { flickerLevel } from '../../flicker';
 import { clamp01, panFor } from '../spatial';
 import { detectTestMode, isRealtimeAudioContext, resolveAudioContext } from './audioContext';
-import { type BallastCue, flickerToBallastCue, sanitizeUnit } from './ballastCue';
+import { type BallastCue, type BallastCueKind, sanitizeUnit } from './ballastCue';
 import { computeDuckingGain } from './ducking';
 import { HUB_FOLEY_SPECS, type HubFoleyKind } from './foley.data';
 import { FoleyPlayer } from './foleyPlayer';
@@ -14,7 +14,7 @@ import {
   disposeGraph,
   type SoundscapeGraph,
 } from './graph';
-import { HUB_GAIN_CEILING_LINEAR } from './loudness.data';
+import { HUB_BALLAST_BUZZ_SCALE, HUB_GAIN_CEILING_LINEAR } from './loudness.data';
 import type {
   HubFlickerLight,
   HubFoleyEventRecord,
@@ -23,7 +23,53 @@ import type {
   HubSoundscapeSnapshot,
 } from './types';
 import type { HubZoneWeights } from './zones.data';
-import { computeHubEmitterGains, computeHubZoneWeights } from './zoneWeights';
+import {
+  computeHubZoneWeights,
+  computeHubZoneWeightsInto,
+  createHubZoneWeights,
+  scaleHubEmitterGainsInto,
+} from './zoneWeights';
+
+interface MutableBallastCue {
+  triggerClick: boolean;
+  kind: BallastCueKind;
+  clickGain: number;
+  buzzGain: number;
+  crackleGain: number;
+}
+
+/** Writes `flickerToBallastCue` results directly into a reusable `MutableBallastCue`. */
+function writeBallastCue(
+  prevIntensity: number,
+  nextIntensity: number,
+  out: MutableBallastCue,
+): MutableBallastCue {
+  const prev = sanitizeUnit(prevIntensity);
+  const next = sanitizeUnit(nextIntensity);
+  const absDelta = Math.abs(next - prev);
+
+  let kind: BallastCueKind = 'none';
+  let triggerClick = false;
+
+  if (prev <= 0.6 && next > 0.6 && absDelta >= 0.15) {
+    kind = 'ignition';
+    triggerClick = true;
+  } else if (prev > 0.6 && next <= 0.6 && absDelta >= 0.15) {
+    kind = 'dropout';
+    triggerClick = true;
+  } else if (absDelta >= 0.25) {
+    kind = 'dip';
+    triggerClick = true;
+  }
+
+  out.triggerClick = triggerClick;
+  out.kind = kind;
+  out.clickGain = triggerClick ? clamp01(0.45 + 0.55 * absDelta) : 0;
+  out.buzzGain = clamp01(next * HUB_BALLAST_BUZZ_SCALE);
+  const instability = next > 0 && next < 0.95 ? (1 - next) * 0.25 : 0;
+  out.crackleGain = clamp01(absDelta * 0.8 + instability);
+  return out;
+}
 
 /**
  * Spatial soundscape, flicker-audio coupling, foley, and ducking controller for Outpost-04.
@@ -37,7 +83,7 @@ export class HubSoundscapeController {
   private readonly graph: SoundscapeGraph | null;
   private readonly foley: FoleyPlayer;
   private readonly prevLightIntensity = new Map<number, number>();
-  private readonly latestLightCues = new Map<number, BallastCue>();
+  private readonly latestLightCues = new Map<number, MutableBallastCue>();
   private readonly foleyLog: HubFoleyEventRecord[] = [];
   private _unlocked = false;
   private _disposed = false;
@@ -45,9 +91,13 @@ export class HubSoundscapeController {
   private _duckGain = 1;
   private level = 1;
   private _lastTick = -1;
-  private _listener: HubListenerPose = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
-  private _weights: HubZoneWeights = computeHubZoneWeights(23.5, 17.5);
-  private _emitterGains: HubZoneWeights = computeHubEmitterGains(23.5, 17.5, 1);
+  private readonly _listener = { x: 23.5, z: 17.5, azimuth: 0, tick: 0 };
+  private readonly _weights: HubZoneWeights = computeHubZoneWeights(23.5, 17.5);
+  private readonly _emitterGains: HubZoneWeights = scaleHubEmitterGainsInto(
+    this._weights,
+    1,
+    createHubZoneWeights(),
+  );
 
   constructor(options: HubSoundscapeOptions = {}) {
     this.testMode = detectTestMode(options.testMode);
@@ -108,33 +158,44 @@ export class HubSoundscapeController {
   }
 
   /**
-   * Advances spatial zone crossfading, overlay ducking, and `flicker.ts` light-audio coupling.
+   * Zero-allocation per-frame step: advances spatial zone crossfading, overlay ducking,
+   * and `flicker.ts` light-audio coupling without cloning snapshot objects.
    */
-  update(
-    listener: HubListenerPose,
-    dtMs: number,
-    lights: readonly HubFlickerLight[] = [],
-  ): HubSoundscapeSnapshot {
-    if (this._disposed) return this.getSnapshot();
+  tick(listener: HubListenerPose, dtMs: number, lights: readonly HubFlickerLight[] = []): void {
+    if (this._disposed) return;
 
     const safeX = Number.isFinite(listener.x) ? listener.x : this._listener.x;
     const safeZ = Number.isFinite(listener.z) ? listener.z : this._listener.z;
     const azimuth = Number.isFinite(listener.azimuth) ? (listener.azimuth as number) : 0;
     const tick = Number.isFinite(listener.tick) ? Math.floor(listener.tick as number) : 0;
-    this._listener = { x: safeX, z: safeZ, azimuth, tick };
+    this._listener.x = safeX;
+    this._listener.z = safeZ;
+    this._listener.azimuth = azimuth;
+    this._listener.tick = tick;
 
     this._duckGain = computeDuckingGain(this._overlayOpen, dtMs, this._duckGain, this.testMode);
-    this._weights = computeHubZoneWeights(safeX, safeZ);
-    this._emitterGains = computeHubEmitterGains(safeX, safeZ, this._duckGain);
+    computeHubZoneWeightsInto(safeX, safeZ, this._weights);
+    scaleHubEmitterGainsInto(this._weights, this._duckGain, this._emitterGains);
 
     this.applyDuckGain(dtMs);
     if (this.graph) applyEmitterStates(this.graph, this._weights, this.testMode, safeX, safeZ, azimuth);
 
     if (tick !== this._lastTick) {
       this._lastTick = tick;
-      this.updateFlickerLights(lights, tick, safeX, safeZ, azimuth);
+      this.updateFlickerLights(lights, tick, safeX, safeZ);
     }
+  }
 
+  /**
+   * Advances spatial zone crossfading, overlay ducking, and `flicker.ts` light-audio coupling,
+   * returning an immutable state snapshot (for tests and HUD inspection).
+   */
+  update(
+    listener: HubListenerPose,
+    dtMs: number,
+    lights: readonly HubFlickerLight[] = [],
+  ): HubSoundscapeSnapshot {
+    this.tick(listener, dtMs, lights);
     return this.getSnapshot();
   }
 
@@ -146,13 +207,12 @@ export class HubSoundscapeController {
     lightX?: number,
     lightZ?: number,
   ): BallastCue {
-    const cue = flickerToBallastCue(prevIntensity, nextIntensity);
+    const cue = writeBallastCue(prevIntensity, nextIntensity, this.acquireLightCue(lightId));
     this.prevLightIntensity.set(lightId, sanitizeUnit(nextIntensity));
-    this.latestLightCues.set(lightId, cue);
     if (cue.triggerClick && !this._disposed) {
       this.playFoley('ballast_click', lightX, lightZ, cue.clickGain);
     }
-    return cue;
+    return { ...cue };
   }
 
   /** Triggers a procedural tactile mechanical/UI foley cue. */
@@ -178,7 +238,7 @@ export class HubSoundscapeController {
   /** Returns an immutable state snapshot for deterministic assertions and HUD inspection. */
   getSnapshot(): HubSoundscapeSnapshot {
     const lightCues: Record<number, BallastCue> = {};
-    for (const [id, cue] of this.latestLightCues) lightCues[id] = cue;
+    for (const [id, cue] of this.latestLightCues) lightCues[id] = { ...cue };
     return {
       weights: { ...this._weights },
       emitterGains: { ...this._emitterGains },
@@ -217,19 +277,28 @@ export class HubSoundscapeController {
     if (this.graph) applyDuckGain(this.graph, this._duckGain, this.testMode || dtMs <= 0);
   }
 
+  private acquireLightCue(lightId: number): MutableBallastCue {
+    let cue = this.latestLightCues.get(lightId);
+    if (!cue) {
+      cue = { triggerClick: false, kind: 'none', clickGain: 0, buzzGain: 0, crackleGain: 0 };
+      this.latestLightCues.set(lightId, cue);
+    }
+    return cue;
+  }
+
   private updateFlickerLights(
     lights: readonly HubFlickerLight[],
     tick: number,
     listenerX: number,
     listenerZ: number,
-    azimuth: number,
   ): void {
-    for (const light of lights) {
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
+      if (!light) continue;
       const prev = this.prevLightIntensity.get(light.id) ?? 1;
       const next = flickerLevel(light.flicker, light.id, tick);
-      const cue = flickerToBallastCue(prev, next);
+      const cue = writeBallastCue(prev, next, this.acquireLightCue(light.id));
       this.prevLightIntensity.set(light.id, next);
-      this.latestLightCues.set(light.id, cue);
 
       if (cue.triggerClick) {
         const dist = Math.hypot(light.x - listenerX, light.z - listenerZ);
@@ -238,7 +307,6 @@ export class HubSoundscapeController {
           this.playFoley('ballast_click', light.x, light.z, cue.clickGain * att);
         }
       }
-      void azimuth;
     }
   }
 }

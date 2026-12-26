@@ -7,50 +7,11 @@ import { CLOAK } from './cloak';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
-import { createVatCrowdBatch, type VatCrowdBatch } from './vatCrowd';
+import { createJointPoseCache, type JointPoseCache } from './vatCrowd';
 
 const SHADOW_RANGE2 = 26 * 26;
 const MID_DIST2 = CROWD.midDistance * CROWD.midDistance;
 const FAR_DIST2 = CROWD.farDistance * CROWD.farDistance;
-const DEFAULT_VAT_CAPACITY = 128;
-
-export interface CrowdDrawOptions {
-  /** Enable GPU VAT crowd fast-path for distant/overflow enemies (always bypassed in `testMode`). */
-  readonly vatEnabled?: boolean;
-  /** Maximum instances per VAT crowd batch (default 128). */
-  readonly vatCapacity?: number;
-  /** Optional clip provider per meshId; falls back to `rig.mesh.animations` or `rig.clips`. */
-  readonly getClips?: (meshId: string) => readonly THREE.AnimationClip[] | undefined;
-}
-
-/**
- * Returns true when an on-screen crowd enemy should render via the GPU VAT fast-path instead of
- * per-frame CPU `AnimationMixer` + bone hierarchy updates. Always returns `false` in `testMode`
- * so `?test=1` golden screenshots remain 100% bit-identical.
- */
-export function shouldUseVatCrowd(
-  dist2: number,
-  onScreen: boolean,
-  withinFullBudget: boolean,
-  testMode: boolean,
-  vatEnabled = true,
-): boolean {
-  if (!vatEnabled || testMode || !onScreen) return false;
-  return !withinFullBudget || dist2 > FAR_DIST2;
-}
-
-function extractActorClips(
-  a: Actor,
-  getClips?: (meshId: string) => readonly THREE.AnimationClip[] | undefined,
-): readonly THREE.AnimationClip[] | null {
-  const provided = getClips?.(a.meshId);
-  if (provided && provided.length > 0) return provided;
-  const meshAnims = a.rig.mesh.animations;
-  if (meshAnims && meshAnims.length > 0) return meshAnims;
-  const rigClips = (a.rig as unknown as { clips?: ReadonlyMap<string, THREE.AnimationClip> }).clips;
-  if (rigClips && rigClips.size > 0) return [...rigClips.values()];
-  return null;
-}
 
 /**
  * Resolves the animation mixer update stride (frames per update) for a non-player crowd actor:
@@ -73,6 +34,7 @@ export function resolveCrowdAnimStride(
   if (dist2 > MID_DIST2) return CROWD.midEvery;
   return 1;
 }
+
 function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type: string }): number {
   if (a.type === 'player') return -1;
   if (b.type === 'player') return 1;
@@ -80,7 +42,8 @@ function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type
 }
 
 interface MatrixState {
-  dirty: boolean;
+  poseDirty: boolean;
+  transformDirty: boolean;
   x: number;
   y: number;
   z: number;
@@ -90,6 +53,7 @@ interface MatrixState {
   scaleZ: number;
   leanX: number;
   leanZ: number;
+  chassis: Actor['sciFiChassis'];
   weapon: THREE.Object3D | null;
   ornament: THREE.Object3D | null;
   ornamentRotX: number;
@@ -97,6 +61,60 @@ interface MatrixState {
   ornamentScaleX: number;
   clip: string;
   fadeLeft: number;
+  poseCache: JointPoseCache | null;
+}
+
+function createMatrixState(
+  a: Actor,
+  orn: THREE.Object3D | null,
+  ornRotX: number,
+  ornRotY: number,
+  ornScaleX: number,
+  poseCache: JointPoseCache | null,
+): MatrixState {
+  const root = a.rig.root;
+  const pos = root.position;
+  const scl = root.scale;
+  const lean = a.rig.lean.rotation;
+  return {
+    poseDirty: false,
+    transformDirty: false,
+    x: pos.x,
+    y: pos.y,
+    z: pos.z,
+    rotY: root.rotation.y,
+    scaleX: scl.x,
+    scaleY: scl.y,
+    scaleZ: scl.z,
+    leanX: lean.x,
+    leanZ: lean.z,
+    chassis: a.sciFiChassis ?? null,
+    weapon: a.weapon,
+    ornament: orn,
+    ornamentRotX: ornRotX,
+    ornamentRotY: ornRotY,
+    ornamentScaleX: ornScaleX,
+    clip: a.rig.current,
+    fadeLeft: 0.3,
+    poseCache,
+  };
+}
+
+function updateRootAndLean(root: THREE.Object3D, lean: THREE.Object3D): void {
+  root.updateMatrix();
+  if (root.parent) root.matrixWorld.multiplyMatrices(root.parent.matrixWorld, root.matrix);
+  else root.matrixWorld.copy(root.matrix);
+  lean.updateMatrix();
+  lean.matrixWorld.multiplyMatrices(root.matrixWorld, lean.matrix);
+}
+
+function updateAttachedNode(node: THREE.Object3D, root: THREE.Object3D): void {
+  if (node.parent === root) {
+    node.updateMatrix();
+    node.matrixWorld.multiplyMatrices(root.matrixWorld, node.matrix);
+  } else {
+    node.updateWorldMatrix(true, false);
+  }
 }
 
 /** Deterministic `expo.out` squash-and-stretch matching `pulseHitSquash` without GSAP tween allocations. */
@@ -126,7 +144,6 @@ export function createCrowdDraw(
   group: THREE.Group,
   actors: ReadonlyMap<number, Actor>,
   batches: FigureBatches,
-  options?: CrowdDrawOptions,
 ) {
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const sorted: Actor[] = [];
@@ -135,52 +152,12 @@ export function createCrowdDraw(
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
-  const vatEnabled = options?.vatEnabled ?? true;
-  const vatCapacity = options?.vatCapacity ?? DEFAULT_VAT_CAPACITY;
-  const vatGroup = new THREE.Group();
-  vatGroup.name = 'vat_crowds';
-  const vatBatches = new Map<string, VatCrowdBatch | null>();
-  const vatActors = new Set<Actor>();
-  const vatMat = new THREE.Matrix4();
-  const vatQuat = new THREE.Quaternion();
-  const vatEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-  const vatTint = new THREE.Color(0xffffff);
   let lastShadows = 0;
-
-  function ensureVatBatch(a: Actor): VatCrowdBatch | null {
-    const cached = vatBatches.get(a.meshId);
-    if (cached !== undefined) return cached;
-    const mesh = a.rig.mesh;
-    if (
-      !mesh?.isSkinnedMesh ||
-      !mesh.skeleton ||
-      mesh.skeleton.bones.length === 0 ||
-      !mesh.geometry?.getAttribute('position')
-    ) {
-      vatBatches.set(a.meshId, null);
-      return null;
-    }
-    const clips = extractActorClips(a, options?.getClips);
-    if (!clips || clips.length === 0) {
-      vatBatches.set(a.meshId, null);
-      return null;
-    }
-    try {
-      const batch = createVatCrowdBatch(mesh, clips, vatCapacity, { name: `vat_${a.meshId}` });
-      if (!vatGroup.parent) group.add(vatGroup);
-      vatGroup.add(batch.mesh);
-      vatBatches.set(a.meshId, batch);
-      return batch;
-    } catch {
-      vatBatches.set(a.meshId, null);
-      return null;
-    }
-  }
+  let poseCacheReplays = 0;
 
   function runMixers(frame: FrameInfo, frameNo: number): void {
     // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
-    // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
-    vatActors.clear();
+    // first), further on-screen ones every `midEvery`/`farEvery` frames, off-screen ones rarely.
     sorted.length = 0;
     for (const a of actors.values()) sorted.push(a);
     if (sorted.length > 1) sorted.sort(byDistance);
@@ -228,21 +205,6 @@ export function createCrowdDraw(
       }
       const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (withinFullBudget) full++;
-      const dissolved = (a.rig.mesh.userData.dissolve ?? 0) > 0.01;
-      if (
-        a.type === 'enemy' &&
-        !a.bossVisual &&
-        a.kind !== 'understudy' &&
-        !a.kit?.flies &&
-        !dissolved &&
-        shouldUseVatCrowd(a.dist2, onScreen, withinFullBudget, ctx.testMode, vatEnabled) &&
-        ensureVatBatch(a) !== null
-      ) {
-        vatActors.add(a);
-        if (a.rig.root.parent) a.rig.root.removeFromParent();
-        a.rig.acc = 0;
-        continue;
-      }
       const every =
         a.type === 'player' ? 1 : resolveCrowdAnimStride(a.dist2, onScreen, withinFullBudget, ctx.testMode);
       const acc = a.rig.acc + frame.dt;
@@ -264,7 +226,7 @@ export function createCrowdDraw(
           a.rig.update(acc, speed);
           if (ms) {
             if (ms.fadeLeft > 0) ms.fadeLeft = Math.max(0, ms.fadeLeft - acc);
-            ms.dirty = true;
+            ms.poseDirty = true;
           }
         }
       }
@@ -274,40 +236,25 @@ export function createCrowdDraw(
 
   /** Writes the instanced parts of every figure in view, nearest first. */
   function drawFigures(time: number): void {
-    for (const b of vatBatches.values()) b?.begin();
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
-      if (vatActors.has(a)) {
-        const vatBatch = vatBatches.get(a.meshId);
-        if (vatBatch) {
-          const root = a.rig.root;
-          vatEuler.set(a.rig.lean.rotation.x, root.rotation.y, a.rig.lean.rotation.z, 'YXZ');
-          vatQuat.setFromEuler(vatEuler);
-          vatMat.compose(root.position, vatQuat, root.scale);
-          const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
-          vatTint.setRGB(1 + lit, 1 + lit, 1 + lit);
-          const clipName = a.rig.current || 'Idle';
-          const animTime = a.corpse
-            ? Math.max(0, time - a.deathStep / 60)
-            : time * (a.rig.speedNow === 0 ? 0 : a.rig.speedNow) + a.seed * 7.3;
-          if (vatBatch.push(vatMat, clipName, animTime, vatTint, 1)) {
-            continue;
-          }
-        }
-      }
       const kitAnimated = a.kit
         ? a.kit.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live')
         : false;
       const root = a.rig.root;
       const pos = root.position;
       const scl = root.scale;
-      const lean = a.rig.lean.rotation;
+      const leanObj = a.rig.lean;
+      const lean = leanObj.rotation;
       const orn = a.ornament;
       const ornRotX = orn ? orn.rotation.x : 0;
       const ornRotY = orn ? orn.rotation.y : 0;
       const ornScaleX = orn ? orn.scale.x : 1;
+      const chassis = a.sciFiChassis ?? null;
       let ms = matrixState.get(a);
-      let needsMatrix = !ms || ms.dirty || kitAnimated;
+      const poseDirty =
+        !ms || ms.poseDirty || kitAnimated || ms.chassis !== chassis || ms.weapon !== a.weapon;
+      let needsMatrix = poseDirty || Boolean(ms?.transformDirty);
       if (!needsMatrix && ms) {
         needsMatrix =
           ms.x !== pos.x ||
@@ -319,7 +266,6 @@ export function createCrowdDraw(
           ms.scaleZ !== scl.z ||
           ms.leanX !== lean.x ||
           ms.leanZ !== lean.z ||
-          ms.weapon !== a.weapon ||
           ms.ornament !== orn ||
           ms.ornamentRotX !== ornRotX ||
           ms.ornamentRotY !== ornRotY ||
@@ -328,45 +274,38 @@ export function createCrowdDraw(
       if (needsMatrix) {
         if (a.kit?.flies) {
           // Flying kits only need 3 nodes (`root -> lean -> body`, plus optional ornament) instead of 52.
-          root.updateMatrix();
-          if (root.parent) root.matrixWorld.multiplyMatrices(root.parent.matrixWorld, root.matrix);
-          else root.matrixWorld.copy(root.matrix);
-          a.rig.lean.updateMatrix();
-          a.rig.lean.matrixWorld.multiplyMatrices(root.matrixWorld, a.rig.lean.matrix);
+          updateRootAndLean(root, leanObj);
           if (a.kit.body) {
             a.kit.body.updateMatrix();
-            a.kit.body.matrixWorld.multiplyMatrices(a.rig.lean.matrixWorld, a.kit.body.matrix);
+            a.kit.body.matrixWorld.multiplyMatrices(leanObj.matrixWorld, a.kit.body.matrix);
           }
-          if (orn) {
-            orn.updateMatrix();
-            orn.matrixWorld.multiplyMatrices(root.matrixWorld, orn.matrix);
-          }
+          if (orn) updateAttachedNode(orn, root);
+        } else if (!poseDirty && chassis && ms?.poseCache?.valid) {
+          // LOD-skipped frame for a moving/flinching skeletal enemy: multiply only the cached ~15
+          // chassis/weapon joint matrices by the new `lean.matrixWorld`, skipping 40+ bone updates.
+          updateRootAndLean(root, leanObj);
+          ms.poseCache.apply(leanObj.matrixWorld);
+          if (a.weapon && ms.poseCache.externalWeapon) updateAttachedNode(a.weapon, root);
+          if (orn) updateAttachedNode(orn, root);
+          poseCacheReplays++;
         } else {
           root.updateMatrixWorld(true);
+          if (chassis) {
+            const cache = ms?.poseCache ?? createJointPoseCache();
+            cache.capture(leanObj, chassis.parts, a.weapon);
+            if (ms) ms.poseCache = cache;
+            else {
+              ms = createMatrixState(a, orn, ornRotX, ornRotY, ornScaleX, cache);
+              matrixState.set(a, ms);
+            }
+          }
         }
         if (!ms) {
-          ms = {
-            dirty: false,
-            x: pos.x,
-            y: pos.y,
-            z: pos.z,
-            rotY: root.rotation.y,
-            scaleX: scl.x,
-            scaleY: scl.y,
-            scaleZ: scl.z,
-            leanX: lean.x,
-            leanZ: lean.z,
-            weapon: a.weapon,
-            ornament: orn,
-            ornamentRotX: ornRotX,
-            ornamentRotY: ornRotY,
-            ornamentScaleX: ornScaleX,
-            clip: a.rig.current,
-            fadeLeft: 0.3,
-          };
+          ms = createMatrixState(a, orn, ornRotX, ornRotY, ornScaleX, null);
           matrixState.set(a, ms);
         } else {
-          ms.dirty = false;
+          ms.poseDirty = false;
+          ms.transformDirty = false;
           ms.x = pos.x;
           ms.y = pos.y;
           ms.z = pos.z;
@@ -376,6 +315,7 @@ export function createCrowdDraw(
           ms.scaleZ = scl.z;
           ms.leanX = lean.x;
           ms.leanZ = lean.z;
+          ms.chassis = chassis;
           ms.weapon = a.weapon;
           ms.ornament = orn;
           ms.ornamentRotX = ornRotX;
@@ -384,17 +324,17 @@ export function createCrowdDraw(
         }
       }
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
-      if (a.sciFiChassis) {
+      if (chassis) {
         const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
-        batches.pushFigure(a.sciFiChassis.parts, cloaked, a.seed, lit, a.ailments, a.castingShadow);
+        batches.pushFigure(chassis.parts, cloaked, a.seed, lit, a.ailments, a.castingShadow);
       }
       if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon, a.castingShadow);
       if (a.ornament?.visible) pushNode(a.ornament, a.castingShadow);
     }
-    for (const b of vatBatches.values()) b?.end();
     batches.end();
   }
+
   function pushNode(node: THREE.Object3D, casts: boolean): void {
     nodePart.key = node.name;
     nodePart.node = node;
@@ -427,7 +367,7 @@ export function createCrowdDraw(
     }
     if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = df.ditherReveal > 0.02;
     const ms = matrixState.get(a);
-    if (ms) ms.dirty = true;
+    if (ms) ms.transformDirty = true;
   };
 
   return {
@@ -436,16 +376,7 @@ export function createCrowdDraw(
     drawFigures,
     applyDeathToActor,
     remainingShadows: () => Math.max(0, ctx.quality.shadowCasters - lastShadows),
-    vatCount: () => {
-      let total = 0;
-      for (const b of vatBatches.values()) if (b) total += b.count;
-      return total;
-    },
-    dispose: () => {
-      for (const b of vatBatches.values()) b?.dispose();
-      vatBatches.clear();
-      vatActors.clear();
-      vatGroup.removeFromParent();
-    },
+    poseCacheReplays: () => poseCacheReplays,
+    dispose: () => {},
   };
 }

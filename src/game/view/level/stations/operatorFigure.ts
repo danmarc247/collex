@@ -56,6 +56,7 @@ function solveArm(
 
 export class OperatorFigure {
   readonly root = new THREE.Group();
+  readonly mesh: THREE.SkinnedMesh;
   readonly bones: readonly THREE.Bone[];
   private readonly byName: ReadonlyMap<string, THREE.Bone>;
   private readonly skeleton: THREE.Skeleton;
@@ -79,10 +80,12 @@ export class OperatorFigure {
   ) {
     this.baseYaw = yaw;
     this.root.rotation.y = yaw;
+    this.root.userData.dynamicMatrix = true;
     const { joints, geometry, idle } = template;
     this.bones = joints.map(({ name }) => {
       const bone = new THREE.Bone();
       bone.name = name;
+      bone.userData.dynamicMatrix = true;
       return bone;
     });
     this.rest = joints.map(({ at, parent }, i) => {
@@ -101,6 +104,7 @@ export class OperatorFigure {
     mesh.boundingSphere = BODY.clone();
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    this.mesh = mesh;
     this.root.add(mesh);
     for (const track of idle.tracks) {
       const [name = '', of] = track.name.split('.');
@@ -111,7 +115,7 @@ export class OperatorFigure {
   }
 
   /** Stands still when nobody can see it, and picks up at the right moment when it is seen again. */
-  update(time: number, scene: OperatorScene): void {
+  update(time: number, scene: OperatorScene, sharedFrustum?: THREE.Frustum): void {
     if (!this.placed) {
       this.placed = true;
       this.root.getWorldPosition(this.place);
@@ -121,7 +125,12 @@ export class OperatorFigure {
     const { camera, player, dt, reducedMotion } = scene;
     _sphere.center.set(this.place.x, 0.9, this.place.z);
     _sphere.radius = BODY.radius;
-    if (!frustumOf(camera).intersectsSphere(_sphere)) return;
+    const frustum = sharedFrustum ?? frustumOf(camera);
+    if (!frustum.intersectsSphere(_sphere)) {
+      this.mesh.castShadow = false;
+      return;
+    }
+    this.mesh.castShadow = true;
 
     const dx = player.x - this.place.x;
     const dz = player.z - this.place.z;

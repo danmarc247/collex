@@ -6,6 +6,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { createDisposalBag } from '../../../../engine/disposalBag';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, Station } from '../../../../sim/level';
 import type { HubOperatorAnchor } from '../../types';
 import { PartKit } from '../kit/partKit';
@@ -95,6 +96,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
   const addMesh = (mesh: THREE.Mesh): void => {
     bag.geometry(mesh.geometry);
     root.add(mesh);
+    freezeStaticSubtree(mesh);
   };
 
   const built = level.stations.flatMap((s) => {
@@ -146,9 +148,11 @@ export function createStations(level: Level, material: THREE.Material): Stations
         new OperatorFigure(template, operatorPhase(level.seed, i), operator.yaw, look),
       );
       figure.root.name = `operator-${operator.glb}`;
+      figure.root.userData.dynamicMatrix = true;
       figure.root.position.set(operator.x, 0, operator.z);
       place.add(figure.root);
       root.add(place);
+      freezeStaticSubtree(place);
       const { x, z } = figure.root.getWorldPosition(new THREE.Vector3());
       operatorAnchors.push({ kind: s.kind, x, z });
       operators.push(figure);
@@ -174,7 +178,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
       // The mesh spans the whole outpost, so its own bounds would never leave the picture.
       const seen = sharedFrustum ?? frustumOf(scene.camera);
       if (models) models.visible = modelSpheres.some((sphere) => seen.intersectsSphere(sphere));
-      for (const operator of operators) operator.update(time, scene);
+      for (const operator of operators) operator.update(time, scene, seen);
     },
     dispose() {
       if (disposed) return;

@@ -89,11 +89,32 @@ export function stationPrompt(
   return (run.scene === 'hub' ? promptsForHubDepth(run.depth) : PROMPTS)[near];
 }
 
-/** The tutorial's steps while it runs, else null. */
+let cachedPrologue: NonNullable<HudState['prologue']> | null = null;
+
+/** The tutorial's steps while it runs, else null. Reuses the cached reference while all 11 fields match. */
 export function prologueProgress(sim: Sim): HudState['prologue'] {
   const pr = sim.prologue;
-  if (!pr || pr.prologueCompleted || pr.step === 'complete') return null;
-  return {
+  if (!pr || pr.prologueCompleted || pr.step === 'complete') {
+    cachedPrologue = null;
+    return null;
+  }
+  if (
+    cachedPrologue !== null &&
+    cachedPrologue.active === true &&
+    cachedPrologue.step === pr.step &&
+    cachedPrologue.distanceMovedMeters === pr.distanceMovedMeters &&
+    cachedPrologue.dashesTriggered === pr.dashesTriggered &&
+    cachedPrologue.hostilesDefeated === pr.hostilesDefeated &&
+    cachedPrologue.sampleItemSpawned === pr.sampleItemSpawned &&
+    cachedPrologue.sampleItemPickedUp === pr.sampleItemPickedUp &&
+    cachedPrologue.sampleItemEquipped === pr.sampleItemEquipped &&
+    cachedPrologue.outpostGateOpen === pr.outpostGateOpen &&
+    cachedPrologue.prologueCompleted === pr.prologueCompleted &&
+    cachedPrologue.placesReached === pr.placesReached
+  ) {
+    return cachedPrologue;
+  }
+  cachedPrologue = {
     active: true,
     step: pr.step,
     distanceMovedMeters: pr.distanceMovedMeters,
@@ -106,4 +127,5 @@ export function prologueProgress(sim: Sim): HudState['prologue'] {
     prologueCompleted: pr.prologueCompleted,
     placesReached: pr.placesReached,
   };
+  return cachedPrologue;
 }

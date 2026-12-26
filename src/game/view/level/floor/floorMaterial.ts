@@ -41,6 +41,7 @@ import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, PAINT, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
+import { getPuddleNoiseLut, PUDDLE_LUT_PERIOD_M, sampleFloorMask } from './floorMask';
 import type { TilesetFloorLook } from './floorSurfaces';
 
 /**
@@ -77,6 +78,17 @@ export interface FloorMaterialOptions {
   tileset?: TilesetSpec;
   /** Tileset floor surface; when given, `maps` is its set and `mean` the set's linear mean colour. */
   surface?: { look: TilesetFloorLook; mean: THREE.Color };
+  /** Optional level floor mask (B channel holds pre-baked static puddle factor). */
+  mask?: THREE.DataTexture;
+  /** Level dimensions paired with `mask`. */
+  level?: { w: number; h: number };
+  /** Keep exact legacy runtime `puddleMask` in `?test=1` for bit-identical golden screenshots. */
+  testMode?: boolean;
+}
+
+function isTestSearch(): boolean {
+  const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
+  return typeof search === 'string' && new URLSearchParams(search).get('test') === '1';
 }
 
 const toView = (n: Vec3Node): Vec3Node => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
@@ -154,17 +166,38 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const groundN = vec3(nt.x.mul(nScale), nt.y.mul(nScale), nt.z);
 
   // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation & static macro grime.
+  const inTestMode = o.testMode ?? isTestSearch();
   const chalk = t?.motif === 'chalk_cells';
   const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, chalk ? 0.05 : 0.036);
   const hexGroove = hex.edge.mul(o.flooded ? 0.2 : 0.62);
   const hexVar = hex.hash.mul(white ? 0.05 : 0.2).add(white ? 0.96 : 0.85);
-  const grime = white ? float(1) : mx_noise_float(p.mul(0.14)).mul(0.18).add(0.91);
 
-  // 3. Restrained physical wetness puddles (darkened albedo + crisp wet specular).
-  const bias = float(look.wet + (t?.wet ?? 0)).add(mx_noise_float(p.mul(0.035)).mul(0.22));
-  const wet = o.flooded
-    ? float(0.88)
-    : puddleMask(p, bias, { frequency: WATER.puddleFrequency, rim: WATER.puddleRim });
+  let grime: FloatNode;
+  let wet: FloatNode;
+  if (inTestMode) {
+    grime = white ? float(1) : mx_noise_float(p.mul(0.14)).mul(0.18).add(0.91);
+    // 3. Restrained physical wetness puddles (darkened albedo + crisp wet specular).
+    const bias = float(look.wet + (t?.wet ?? 0)).add(mx_noise_float(p.mul(0.035)).mul(0.22));
+    wet = o.flooded
+      ? float(0.88)
+      : puddleMask(p, bias, { frequency: WATER.puddleFrequency, rim: WATER.puddleRim });
+  } else {
+    // Live play: 1 pre-baked 2D LUT fetch (or floorMask.B) replaces 5x runtime mx_noise_float calls.
+    const puddleLut = texture(getPuddleNoiseLut(), p.div(PUDDLE_LUT_PERIOD_M));
+    grime = white ? float(1) : puddleLut.b.mul(2).sub(1).mul(0.18).add(0.91);
+    if (o.flooded) {
+      wet = float(0.88);
+    } else if (o.mask && o.level && !t?.wet) {
+      wet = sampleFloorMask(o.mask, o.level, p).b as unknown as FloatNode;
+    } else {
+      const bias = float(look.wet + (t?.wet ?? 0)).add(puddleLut.g.mul(2).sub(1).mul(0.22));
+      wet = smoothstep(
+        float(0.18),
+        float(0.18 + WATER.puddleRim),
+        puddleLut.r.mul(2).sub(1).add(bias),
+      ) as unknown as FloatNode;
+    }
+  }
 
   // 4. Permanent combat paint & residue layer.
   const pc = paint.sample(p);

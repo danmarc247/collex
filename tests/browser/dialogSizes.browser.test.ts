@@ -27,7 +27,7 @@ const conversation = {
 } as never;
 const CASES: Case[] = [
   { name: 'title', selector: '.dlg-title-screen', state: { flow: 'title' } },
-  { name: 'pause', selector: '.dlg-small:not(.dlg-dead)', state: { flow: 'paused' } },
+  { name: 'pause', selector: '.dlg-pause', state: { flow: 'paused' } },
   {
     name: 'settings',
     selector: '.dlg-settings',

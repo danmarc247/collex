@@ -15,10 +15,8 @@ export function buildCeilingBaffles({
 }: BuildKit): THREE.InstancedMesh {
   const baffleGeo = trackGeo(new THREE.BoxGeometry(1, 0.14, 1));
   const baffleMat = trackMat(
-    new THREE.MeshStandardNodeMaterial({
+    new THREE.MeshBasicNodeMaterial({
       color: 0x05070a,
-      roughness: 0.96,
-      metalness: 0.05,
     }),
   );
   baffleMat.name = 'hub_ceiling_baffles_mat';
