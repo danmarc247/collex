@@ -37,7 +37,11 @@ vi.mock('../../../src/engine/assets/loader', () => {
   });
 
   return {
-    COMMON_SURFACES: ['concrete_wall', 'rust', 'plywood', 'plastic_dark'],
+    loadKitDetails: vi.fn(async () => ({
+      rust: makeSurface(),
+      plywood: makeSurface(),
+      plastic: makeSurface(),
+    })),
     activateLevelAssets: vi.fn(),
     loadSurface: vi.fn(async () => makeSurface()),
     loadPropModel: vi.fn(async () => makePropTemplate()),

@@ -23,3 +23,25 @@ test('the warm-up reveals what waits hidden, but nothing that is never drawn, an
   revealForWarmup(scene);
   expect(rig.visible).toBe(true);
 });
+
+test('warm-up includes terrain masked by the arrival camera and restores its culling', () => {
+  const scene = new THREE.Scene();
+  const floor = new THREE.Mesh();
+  const otherLayer = new THREE.Mesh();
+  const hidden = new THREE.Mesh();
+  const camera = new THREE.PerspectiveCamera();
+  floor.layers.disableAll();
+  floor.frustumCulled = false;
+  otherLayer.layers.set(3);
+  hidden.layers.disableAll();
+  setNeverDrawn(hidden, true);
+  scene.add(floor, otherLayer, hidden);
+
+  const restore = revealForWarmup(scene);
+  expect(floor.layers.test(camera.layers)).toBe(true);
+  expect(otherLayer.layers.mask).toBe(8);
+  expect(hidden.layers.mask).toBe(0);
+  restore();
+  expect(floor.layers.mask).toBe(0);
+  expect(floor.frustumCulled).toBe(false);
+});

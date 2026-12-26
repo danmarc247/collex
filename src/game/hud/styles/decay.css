@@ -4,11 +4,12 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--ui-accent-primary) 8%, transparent) 0 1px,
-    transparent 1px 3px
-  );
+  /* One pixel of ink every three. A tiled alpha mask avoids compiling a full-screen
+     gradient when Friction first crosses the decay threshold. */
+  background-color: color-mix(in srgb, var(--ui-accent-primary) 8%, transparent);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='3'%3E%3Cpath d='M0 2H64V3H0Z'/%3E%3C/svg%3E")
+    left bottom / 64px 3px repeat;
 }
 .decay-fx.decay-on {
   opacity: calc(var(--decay) * 0.85);

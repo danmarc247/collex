@@ -1,5 +1,5 @@
 /**
- * Makes the browser compile a page-paint program during loading instead of on the first kill.
+ * Prepare page-paint programs during loading for the radar reveal and the first kill.
  *
  * The clearance bar sits between two pixels, because its zone is centred by a transform. When the
  * end of its fill first cuts through a separator, Chromium's rasterizer compiles a program for that
@@ -20,6 +20,13 @@ export function warmHudPaint(parent: HTMLElement, signal: AbortSignal): () => vo
   mark.style.cssText = 'position:absolute;left:8px;top:0;width:2px;height:4px;background:rgb(0 0 0 / 0.004)';
   clip.append(mark);
   el.append(clip);
+  // Chromium uses a separate GPU program to composite the round minimap canvas.
+  // A small painted disc warms it before the HUD fades into the opening flyby.
+  const radar = document.createElement('canvas');
+  radar.width = radar.height = 16;
+  radar.style.cssText = 'position:absolute;left:0;top:0;opacity:0.005;border-radius:50%';
+  radar.getContext('2d')?.fillRect(0, 0, radar.width, radar.height);
+  el.append(radar);
   parent.append(el);
   const remove = () => {
     signal.removeEventListener('abort', remove);

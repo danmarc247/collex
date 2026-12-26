@@ -8,6 +8,7 @@ import type { TierName } from '../quality';
 import { createAssetCache } from './assetCache';
 import { floatGeometry } from './floatGeometry';
 import { estimateGeometryBytes, estimateTextureBytes } from './gpuBytes';
+import { KIT_DETAILS } from './kitDetails';
 import { getKtx2Loader, shouldUseKtx2Textures, toKtx2Path } from './ktx2';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
@@ -233,17 +234,35 @@ export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceM
   });
 }
 
-/** Surface sets the kit and wall details use in every level. */
-export const COMMON_SURFACES: readonly SurfaceId[] = ['concrete_wall', 'rust', 'plywood', 'plastic_dark'];
+type KitDetail = Pick<SurfaceMaps, 'color' | 'tile'>;
+const details = createAssetCache<string, KitDetail>(residencyTracker, 'surface');
 
-/**
- * Starts the downloads every level needs (all character rigs and the common surfaces) so they run
- * while the rest of the game starts. Later loadCharacter/loadSurface calls share these promises.
- * A failed preload leaves its slot available for the next request.
- */
+function loadDetail(id: SurfaceId): Promise<KitDetail> {
+  return details.load(`kit:${id}`, 'core', async () => {
+    const { color: path, tile } = SURFACES[id];
+    const color = await texture(path, true);
+    color.userData.meanColor = SURFACE_MEAN_COLORS[id];
+    return {
+      value: { color, tile },
+      estimatedBytes: estimateTextureBytes(color),
+      dispose: () => color.dispose(),
+    };
+  });
+}
+
+export async function loadKitDetails() {
+  const [rust, plywood, plastic] = await Promise.all([
+    loadDetail(KIT_DETAILS.rust),
+    loadDetail(KIT_DETAILS.plywood),
+    loadDetail(KIT_DETAILS.plastic),
+  ]);
+  return { rust, plywood, plastic };
+}
+
+/** Warm the shared rigs and kit colours. The level selects its own complete floor and wall sets. */
 export function preloadCoreAssets(): void {
   for (const id of Object.keys(CHARACTERS) as CharacterId[]) loadCharacter(id, 'core').catch(() => {});
-  for (const id of COMMON_SURFACES) loadSurface(id, 'core').catch(() => {});
+  loadKitDetails().catch(() => {});
 }
 
 /** Shared animation clips of one rig family. Cached and tracked by AssetResidencyTracker. */

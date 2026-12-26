@@ -32,15 +32,17 @@ import { STATIONS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { DETAIL, FX } from './partKit';
 
+type KitDetail = Pick<SurfaceMaps, 'color' | 'tile'>;
+
 export interface KitDetailMaps {
-  rust: SurfaceMaps;
-  plywood: SurfaceMaps;
-  plastic: SurfaceMaps;
+  rust: KitDetail;
+  plywood: KitDetail;
+  plastic: KitDetail;
 }
 
 const is = (id: FloatNode, n: number): FloatNode => step(id.sub(n).abs(), float(0.5));
 
-function normalisedDetail(maps: SurfaceMaps, uvm: ReturnType<typeof uv>): Vec3Node {
+function normalisedDetail(maps: KitDetail, uvm: ReturnType<typeof uv>): Vec3Node {
   const mean = measureMeanColor(maps.color);
   const lum = (mean.r + mean.g + mean.b) / 3;
   // Luminance-only variation keeps the vertex colour's hue.

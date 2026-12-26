@@ -1,3 +1,5 @@
+import '../../src/game/hud/skinTokens.css';
+import '../../src/game/hud/styles/decay.css';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { warmHudPaint } from '../../src/game/boot/paintWarmup';
 
@@ -21,6 +23,17 @@ describe('HUD paint prepared while loading', () => {
       expect(part, `scale ${dpr}`).toBeGreaterThan(0.05);
       expect(part, `scale ${dpr}`).toBeLessThan(0.95);
     }
+  });
+
+  test('paints a nearly invisible round canvas before the radar fades in', () => {
+    warmHudPaint(document.body, new AbortController().signal);
+    const radar = mounted()?.querySelector('canvas');
+    if (!radar) throw new Error('missing radar warm-up');
+    const style = getComputedStyle(radar);
+    expect(style.borderRadius).toBe('50%');
+    expect(Number(style.opacity)).toBeGreaterThan(0);
+    expect(Number(style.opacity)).toBeLessThanOrEqual(0.005);
+    expect(radar.getContext('2d')?.getImageData(8, 8, 1, 1).data[3]).toBe(255);
   });
 
   test('is painted above the loading screen but cannot be seen, read out or clicked', () => {
@@ -48,4 +61,24 @@ describe('HUD paint prepared while loading', () => {
     failed.abort();
     expect(mounted()).toBeNull();
   });
+});
+
+test('combat scanlines repeat a small mask with the current skin colour, without a gradient', () => {
+  const fx = document.createElement('div');
+  fx.className = 'decay-fx decay-on';
+  fx.style.setProperty('--decay', '0.5');
+  document.body.append(fx);
+  try {
+    const style = getComputedStyle(fx);
+    expect(style.backgroundImage).toBe('none');
+    expect(style.maskImage).toContain('data:image/svg+xml');
+    expect(style.maskRepeat).toBe('repeat');
+    expect(style.maskSize).toBe('64px 3px');
+    expect(Number(style.opacity)).toBeCloseTo(0.425);
+    const color = style.backgroundColor;
+    fx.style.setProperty('--ui-accent-primary', 'red');
+    expect(style.backgroundColor).not.toBe(color);
+  } finally {
+    fx.remove();
+  }
 });

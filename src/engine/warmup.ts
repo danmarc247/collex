@@ -27,12 +27,17 @@ export function revealForWarmup(scene: THREE.Object3D): () => void {
     const { visible, frustumCulled } = o;
     const mesh = o as THREE.InstancedMesh & { isBatchedMesh?: boolean };
     const count = mesh.isInstancedMesh ? mesh.count : -1;
-    if (!visible || frustumCulled || count === 0) {
+    // Level chunks outside the starting view use a zero camera mask, independently of
+    // frustumCulled. Include them in compilation without changing dedicated render layers.
+    const masked = mesh.isMesh && o.layers.mask === 0;
+    if (!visible || frustumCulled || count === 0 || masked) {
       undo.push(() => {
+        if (masked) o.layers.disableAll();
         o.visible = visible;
         o.frustumCulled = frustumCulled;
         if (count === 0) mesh.count = 0;
       });
+      if (masked) o.layers.enable(0);
       o.visible = true;
       o.frustumCulled = false;
       if (count === 0) mesh.count = 1;

@@ -6,6 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 116, 26 December 2026 — loading and combat performance
+
+Local verification passed with 6,617 unit, 1,361 Chromium and 108 end-to-end tests, 160 OpenSpec items and no traceability gaps.
+
+- **Collex-5fos** warms terrain temporarily masked out by the opening camera and paints a tiny circular canvas at boot to prepare the minimap. In paired cold WebGPU runs the worst frames at the two reveals fell from 100.1 and 83.3 ms to 16.8 and 16.7 ms. Neither backend created a pipeline after the loading overlay disappeared.
+- **Collex-7qgn** uses a repeating alpha mask for the Friction scanlines. The first activation took 16.8 ms on both backends. On the RTX 5090, seed 7, mid tier and 50 enemies added, the 600-frame WebGPU fight averaged 16.81 ms with 16.8 ms p95. The separate first-kill hitch around frame 20 remains (66.7 ms worst). At 4× CPU throttling the same fight exceeded the frame and simulation budgets.
+- **Collex-6u2z** loads three colour maps for the shared prop kit. Keep full floor and wall sets. With a fresh profile at 50 Mbit/s, the prologue on WebGPU transferred 8.40 MB including the title. In the paired run it opened 3.35 s after confirmation and 5.65 s from navigation including character creation. The latter still exceeds 5 s. A separate 33–50 ms gap can occur early in the flyby.
+- Hardware evidence is in `review/2026-12-26/build116/` locally. Use live Brave without test flags to measure KTX2 downloads. Test mode and the WebGL 2 fallback use WebP.
+
 ## Build 115, 26 December 2026 — bug and performance pass
 
 **Nothing in flight.** Collex-4wbu, Collex-whid, Collex-zall, Collex-qcz1, Collex-px9u and Collex-wcw9 are closed.

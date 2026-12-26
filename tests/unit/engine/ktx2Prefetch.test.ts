@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SURFACES } from '../../../src/engine/assets/manifest';
 import { bindPreloadRenderer, createPlaceDownloads } from '../../../src/game/game/placeDownloads';
@@ -29,7 +30,7 @@ vi.mock('../../../src/game/game/levelGenAsync', () => ({
 }));
 
 vi.mock('../../../src/engine/assets/loader', () => ({
-  COMMON_SURFACES: [],
+  loadKitDetails: vi.fn(async () => ({})),
   loadCharacter: vi.fn(async () => undefined),
   loadSurface: vi.fn(async () => undefined),
   loadPropModel: vi.fn(async () => undefined),
@@ -358,4 +359,19 @@ describe('Staggered idle warmup queues', () => {
       destroySim(sim);
     }
   });
+});
+
+test.each([true, false])('the prologue requests only sampled kit maps (KTX2 %s)', async (enabled) => {
+  ktx2State.enabled = enabled;
+  const files = await placeFiles('corroded_noir', 'high');
+  const textures = files.filter((path) => path.startsWith('assets/textures/'));
+  const bytes = textures.reduce((sum, path) => sum + statSync(`public/${path}`).size, 0);
+  // Reserve 4 MB of the 10 MB place budget for models, the transcoder and other files.
+  expect(bytes).toBeLessThan(6_000_000);
+  expect(textures.filter((path) => path.includes('/concrete_wall_'))).toEqual([]);
+  const ext = enabled ? 'ktx2' : 'webp';
+  for (const id of ['rust', 'plywood', 'plastic_dark']) {
+    const prefix = `assets/textures/${id}_`;
+    expect(textures.filter((path) => path.startsWith(prefix))).toEqual([`${prefix}color.${ext}`]);
+  }
 });

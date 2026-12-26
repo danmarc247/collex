@@ -150,3 +150,22 @@ test('an optional prop abandoned mid-download disposes its maps and keeps the nu
   expect(dispose).toHaveBeenCalledOnce();
   expect(getAssetMemoryStats().bytesByScope['sector-1']).toBe(0);
 });
+
+test('kit preload and level creation share just three colour textures and retry a failed one', async () => {
+  const { loadKitDetails } = await import('../../../src/engine/assets/loader');
+  const fetch = vi
+    .spyOn(THREE.TextureLoader.prototype, 'loadAsync')
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockImplementation(async () => new THREE.Texture());
+  await expect(loadKitDetails()).rejects.toThrow('offline');
+  const [a, b] = await Promise.all([loadKitDetails(), loadKitDetails()]);
+  expect(a.rust.color).toBe(b.rust.color);
+  expect(a.plywood.color.colorSpace).toBe(THREE.SRGBColorSpace);
+  expect(a.plastic.color.userData.meanColor).toHaveLength(3);
+  expect(fetch.mock.calls.map(([url]) => url.split('/').pop()).sort()).toEqual([
+    'plastic_dark_color.webp',
+    'plywood_color.webp',
+    'rust_color.webp',
+    'rust_color.webp',
+  ]);
+});

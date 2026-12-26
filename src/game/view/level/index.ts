@@ -12,6 +12,7 @@ import * as THREE from 'three/webgpu';
 import { stepDitherReveal } from '../../../engine/assets';
 import {
   activateLevelAssets,
+  loadKitDetails,
   loadPropModel,
   loadSurface,
   type SurfaceMaps,
@@ -237,7 +238,10 @@ export function createLevelView(
 
   const prepareSurfaces = async () => {
     const ids = neededSets(tileset);
-    const loaded = await Promise.all(ids.map((id) => loadSurface(id)));
+    const [loaded, details] = await Promise.all([
+      Promise.all(ids.map((id) => loadSurface(id))),
+      loadKitDetails(),
+    ]);
     if (disposed) return;
     const maps = new Map<SurfaceId, SurfaceMaps>();
     ids.forEach((id, i) => {
@@ -254,11 +258,7 @@ export function createLevelView(
     if (finaleHall) {
       for (const mat of walls.materials) finaleHall.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
     }
-    kitMat = createKitMaterial(
-      'props',
-      { rust: get('rust'), plywood: get('plywood'), plastic: get('plastic_dark') },
-      uniforms,
-    );
+    kitMat = createKitMaterial('props', details, uniforms);
   };
 
   const prepareProps = async () => {

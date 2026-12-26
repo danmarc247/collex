@@ -115,7 +115,7 @@ export function createPlaceDownloads(
         assets.loadCharacter('enforcer', 'core'),
         assets.loadCharacter('heretic', 'core'),
         assets.loadCharacter('runner', 'core'),
-        ...assets.COMMON_SURFACES.map((id) => assets.loadSurface(id, 'core')),
+        assets.loadKitDetails(),
       ];
       await Promise.allSettled(tasks);
     };

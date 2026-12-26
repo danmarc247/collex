@@ -1,6 +1,6 @@
 # Collex
 
-**Build 115** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 116** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -80,9 +80,11 @@ review only. Never publish that output.
 
 ### Measuring startup downloads
 
-The production title walkthrough records cumulative browser transfers at the roster, when the first outpost becomes playable, and three seconds later. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
+The production title walkthrough records cumulative browser transfers at the roster, when the first zone becomes playable, and after another 1.5 seconds of rendered gameplay. Look for `Cold start download` in the E2E log. Each JSON attachment includes the document and completed resources, counts repeat transfers, and separates cache hits and unmeasurable responses. Browser transfer sizes include estimated overhead and depend on the server’s compression. The asset manifest alone cannot establish the first-view download.
 
-On 26 December 2026, Playwright measured 2.10 MB in 72 requests at the title and another 6.53 MB until the first outpost was playable (7.39 MB with the files that follow in the background) on Vite preview. Cold visits to Sectors II–V transferred 5.27–6.27 MB each, including startup. The tests enforce 5 MB at the title and 10 MB per place, with one MB equal to 1,000,000 bytes.
+Build 116 on 26 December 2026 transferred 8.40 MB through the first playable frame on WebGPU and 4.72 MB on WebGL 2, including the title. These were cold visits to Vite preview in Brave on Windows with an RTX 5090, seed 7, a new character, 50 Mbit/s and 20 ms latency. WebGPU used KTX2 textures. The WebGL 2 fallback used WebP. The automated test path also uses WebP, so check WebGPU in a fresh browser without `?test=1` or `forceWebGL=1`.
+
+In the same build, the automated Chromium run with software rendering measured 2.33 MB in 74 requests at the title and another 4.93 MB through first play. Cold visits to Sectors II–V transferred 3.91–4.91 MB each, including startup. The limits are 5 MB at the title and another 10 MB per zone or outpost. One MB equals 1,000,000 bytes. Background downloads can start at the roster, so the split varies between visits.
 
 ### Measuring combat performance
 
@@ -233,6 +235,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 116 | 26 Dec 2026 | **Smoother flyby and smaller first download.** The floor and round minimap are ready before the opening camera move. Combat scanlines use a small repeating mask. Props now download only the texture channels they use, saving 6.04 MB on WebGPU in the prologue. |
 | 115 | 26 Dec 2026 | **Fixes and smoother boss fights.** Shooting could crash the simulation after moving from a level with more than 256 props to another one. The stash showed old values after a calibration. The first boss to notice the player cost up to 17 ms in one step and now stays under the 4 ms budget. Every trip kept 13 to 25 old meshes in memory, about 1.4 MB. A panel that cannot load no longer asks again on every update. The warning about flashing lights is gone; *Reduce flashing* stays in the settings. Also in this build, from 25 and 26 December: in-game Field Guide (`H`), input replay, stress test room, compressed textures and props, batched crowds and props, level generation in a worker, wider pause menu, hidden Debug key (`0`) |
 | 114 | 24 Dec 2026 | No freeze in the first fight, cheaper damage numbers and enemy steps |
 | 113 | 24 Dec 2026 | Restores the production hounds, remappable panel keys, less combat work |
