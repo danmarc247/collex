@@ -375,13 +375,13 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Stim & utility buttons:
-      // Stage 0 hides skill hotbar, empty Q STIM, and H GUIDE until 2+ unlocked.
-      // Stage 0–1 (before clearing Map 1) also hides K SKILLS build configurator.
+      // Stage 0 (Zone 0 Prologue only) hides skill hotbar, K SKILLS, empty Q STIM, and H GUIDE until 2+ unlocked.
+      // After Zone 0 (Stage 1+), the full action bar and K SKILLS mapping button are always visible.
       const stage = s.onboardingStage ?? 3;
       const isPrologue = stage === 0;
       setHidden(hotbarEl, isPrologue);
       setHidden(sepLeft, isPrologue);
-      setHidden(skillsBtn.el, stage <= 1);
+      setHidden(skillsBtn.el, isPrologue);
       setHidden(stim.el, isPrologue && s.stims === 0);
       setHidden(
         guideBtn.el,

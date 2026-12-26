@@ -686,7 +686,7 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
 
     dock.update(makeHudState({ onboardingStage: 1, stims: 0 }));
     expect(hotbar.hidden).toBe(false);
-    expect(dock.skillsBtn.hidden).toBe(true);
+    expect(dock.skillsBtn.hidden).toBe(false);
     expect(stim.hidden).toBe(false);
 
     dock.update(makeHudState({ onboardingStage: 2, stims: 0 }));

@@ -19,11 +19,14 @@ export interface OnboardingStageOptions {
 
 export function getOnboardingStage(sim: Sim, opts?: OnboardingStageOptions): OnboardingStage {
   if (opts?.testMode) return 3;
-  if (sim.prologue && !sim.prologue.prologueCompleted) return 0;
+  const inPrologue = sim.level.zoneId === 'zone0_prologue';
+  if (inPrologue && sim.prologue && !sim.prologue.prologueCompleted) return 0;
   const runState = sim.world.get(Run);
   const sectorsCleared = runState?.sectorsCleared ?? 0;
-  const depth = runState?.depth ?? 0;
-  if (sectorsCleared >= 2 || (sim.level.theme === 'hub' && depth >= 1)) return 3;
+  const depth = Math.max(runState?.depth ?? 0, sim.level.depth);
+  const isHigherSector =
+    sim.level.theme === 'hub' ? depth >= 1 : sim.level.theme !== 'tenement' || depth >= 2;
+  if (sectorsCleared >= 2 || isHigherSector) return 3;
   if (sectorsCleared >= 1) return 2;
   return 1;
 }

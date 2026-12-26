@@ -5,7 +5,7 @@ import { Run } from '../../../src/sim/world/traits';
 
 const liveSims: SimInternal[] = [];
 
-function makeSim(opts?: { scene?: 'hub' | 'tenement'; depth?: number }) {
+function makeSim(opts?: { scene?: 'hub' | 'tenement' | 'foundry'; depth?: number }) {
   const sim = createSim({ seed: 7, scene: opts?.scene ?? 'hub', depth: opts?.depth ?? 0 }) as SimInternal;
   liveSims.push(sim);
   return sim;
@@ -16,10 +16,24 @@ afterEach(() => {
 });
 
 describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
-  test('returns Stage 0 while prologue is active and incomplete', () => {
-    const sim = makeSim({ scene: 'hub', depth: 0 });
+  test('returns Stage 0 only while inside Zone 0 Prologue and prologue is incomplete', () => {
+    const sim = makeSim({ scene: 'tenement', depth: 0 });
+    sim.level.zoneId = 'zone0_prologue';
     sim.prologue = createPrologueState();
     expect(getOnboardingStage(sim)).toBe(0);
+
+    // Jumping out of Zone 0 (e.g. to a hub, Map 1, or higher sector) never stays stuck in Stage 0
+    const jumpedToHub = makeSim({ scene: 'hub', depth: 0 });
+    jumpedToHub.prologue = createPrologueState();
+    expect(getOnboardingStage(jumpedToHub)).toBe(1);
+
+    const jumpedToMap1 = makeSim({ scene: 'tenement', depth: 1 });
+    jumpedToMap1.prologue = createPrologueState();
+    expect(getOnboardingStage(jumpedToMap1)).toBe(1);
+
+    const jumpedToSector2 = makeSim({ scene: 'foundry', depth: 1 });
+    jumpedToSector2.prologue = createPrologueState();
+    expect(getOnboardingStage(jumpedToSector2)).toBe(3);
   });
 
   test('returns Stage 1 on first Outpost-04 arrival before Zone 1 clear', () => {
@@ -40,7 +54,7 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
     expect(getOnboardingStage(beforeMap1Clear)).toBe(1);
   });
 
-  test('returns Stage 3 after clearing Map 2 or reaching Outpost II+ hub', () => {
+  test('returns Stage 3 after clearing Map 2 or reaching Sector II+ (depth >= 1)', () => {
     const byClears = makeSim({ scene: 'hub', depth: 0 });
     byClears.world.set(Run, (r) => ({ ...r, sectorsCleared: 2, level: 2 }));
     expect(getOnboardingStage(byClears)).toBe(3);
@@ -55,7 +69,8 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
   });
 
   test('returns Stage 3 whenever testMode is true (bypasses progressive hiding for ?test=1)', () => {
-    const sim = makeSim({ scene: 'hub', depth: 0 });
+    const sim = makeSim({ scene: 'tenement', depth: 0 });
+    sim.level.zoneId = 'zone0_prologue';
     sim.prologue = createPrologueState();
     expect(getOnboardingStage(sim)).toBe(0);
     expect(getOnboardingStage(sim, { testMode: true })).toBe(3);
