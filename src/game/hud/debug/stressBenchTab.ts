@@ -1,8 +1,4 @@
-/**
- * Debug tab: Stress Benchmark Room — progressive mixed-archetype enemy wave ramp
- * with zero-allocation rAF frame-time sampling, sustained 60 FPS ceiling tracking,
- * 4 Hz cached-string DOM updates, and a lightweight corner floating telemetry card.
- */
+/** Debug tab: Stress Benchmark Room — wave ramp, rAF sampler, 60 FPS ceiling & corner telemetry. */
 import type { EnemyKind } from '../../../shared/worldVocab';
 import type { Command, SceneId } from '../../../sim/world/actions';
 import { h, setText } from '../dom';
@@ -11,13 +7,10 @@ import type { DebugTabMount } from './types';
 import { section, toolbar } from './ui';
 
 export const STRESS_ARCHETYPES: readonly EnemyKind[] = ['standin', 'runner', 'enforcer', 'heretic', 'drone'];
-export const RING_BUFFER_SIZE = 120;
-export const DEFAULT_WAVE_INTERVAL_MS = 3000;
-export const DEFAULT_MAX_ENEMIES = 200;
-export const MAX_ENEMY_CEILING = 400;
-export const UI_REFRESH_INTERVAL_MS = 250;
-export const PEAK_MIN_FPS = 58;
-export const PEAK_MAX_P95_MS = 17.5;
+export const [RING_BUFFER_SIZE, DEFAULT_WAVE_INTERVAL_MS, DEFAULT_MAX_ENEMIES, MAX_ENEMY_CEILING] = [
+  120, 3000, 200, 400,
+] as const;
+export const [UI_REFRESH_INTERVAL_MS, PEAK_MIN_FPS, PEAK_MAX_P95_MS] = [250, 58, 17.5] as const;
 const LOG_COLS = ['WAVE', 'SPAWNED', 'MEAN FPS', 'P95 MS', 'WORST MS', 'STATUS'] as const;
 const PHASE_UI = {
   idle: ['IDLE', 'muted-chip', 'START RAMP', 'RESUME'],
@@ -33,6 +26,7 @@ const KPI_DEFS = [
   ['ENEMIES ALIVE', 'stress-enemies', '0 / 0', '', ''],
   ['60 FPS PEAK CEILING', 'stress-peak', '0', 'peak', ''],
   ['DRAW CALLS / TRIS', '', '—', '', 'stress-render'],
+  ['VRAM / SCALE', 'stress-gpu', 'SCALE 100%', '', 'stress-gpu-card'],
 ] as const;
 type BenchPhase = keyof typeof PHASE_UI;
 
@@ -42,19 +36,18 @@ export interface SpawnBatchEntry {
   readonly radius: number;
   readonly elite: boolean;
 }
-export interface FrameMetrics {
-  liveFps: number;
-  p95Ms: number;
-  worstMs: number;
-  fps1s: number;
-  p95_1s: number;
-  window1sMs: number;
-  samples: number;
-}
+export type FrameMetrics = Record<
+  'liveFps' | 'p95Ms' | 'worstMs' | 'fps1s' | 'p95_1s' | 'window1sMs' | 'samples',
+  number
+>;
 export interface RenderTelemetry {
   readonly drawCalls: number;
   readonly triangles: number;
   readonly enemies?: number;
+  readonly backend?: 'webgpu' | 'webgl2' | string;
+  readonly geometries?: number;
+  readonly textures?: number;
+  readonly adaptiveScale?: number;
 }
 export interface StressBenchDeps {
   readonly now?: () => number;
@@ -66,7 +59,6 @@ export interface StressBenchDeps {
   readonly onCloseOverlay?: () => void;
   readonly floatingHost?: () => HTMLElement | null;
 }
-
 function sortP95(arr: Float64Array, n: number): number {
   for (let i = 1; i < n; i++) {
     const v = arr[i] ?? 0;
@@ -76,13 +68,9 @@ function sortP95(arr: Float64Array, n: number): number {
   }
   return n > 0 ? (arr[Math.min(n - 1, Math.ceil(n * 0.95) - 1)] ?? 0) : 0;
 }
-
-/** Fixed-size circular Float64Array ring buffer with reused scratch buffer for P95/worst. */
 export function createFrameSampler(capacity = RING_BUFFER_SIZE) {
-  const ring = new Float64Array(capacity);
-  const scratch = new Float64Array(capacity);
-  let writeIdx = 0;
-  let count = 0;
+  const [ring, scratch] = [new Float64Array(capacity), new Float64Array(capacity)];
+  let [writeIdx, count] = [0, 0];
   const atBack = (k: number) => ring[(writeIdx - 1 - k + capacity) % capacity] ?? 0;
   return {
     push(dtMs: number): void {
@@ -97,9 +85,7 @@ export function createFrameSampler(capacity = RING_BUFFER_SIZE) {
         return;
       }
       const n60 = Math.min(count, 60);
-      let sum60 = 0;
-      let wMs = 0;
-      let wCount = 0;
+      let [sum60, wMs, wCount] = [0, 0, 0];
       for (let i = 0; i < count; i++) {
         const dt = atBack(i);
         if (i < n60) sum60 += dt;
@@ -124,8 +110,6 @@ export function createFrameSampler(capacity = RING_BUFFER_SIZE) {
     },
   };
 }
-
-/** Deterministic mixed batch across all 5 archetypes with 20% elites. */
 export function buildMixedEnemyBatch(totalCount: number, waveIndex: number): readonly SpawnBatchEntry[] {
   const clamped = Math.max(0, Math.trunc(totalCount));
   if (clamped === 0) return [];
@@ -149,16 +133,36 @@ export function buildMixedEnemyBatch(totalCount: number, waveIndex: number): rea
   return batch;
 }
 
+const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
 function defaultRenderStats(): RenderTelemetry | null {
   const g = typeof window !== 'undefined' ? window.__game : undefined;
   if (!g?.ready || typeof g.snapshot !== 'function') return null;
   try {
-    const { drawCalls, triangles, enemies } = g.snapshot();
-    if (typeof drawCalls === 'number' && typeof triangles === 'number')
-      return { drawCalls, triangles, enemies: typeof enemies === 'number' ? enemies : undefined };
-  } catch {}
-  return null;
+    const s = g.snapshot() as unknown as Record<string, unknown>;
+    if (typeof s.drawCalls !== 'number' || typeof s.triangles !== 'number') return null;
+    return {
+      drawCalls: s.drawCalls,
+      triangles: s.triangles,
+      enemies: num(s.enemies),
+      backend: typeof s.backend === 'string' ? s.backend : undefined,
+      geometries: num(s.geometries),
+      textures: num(s.textures),
+      adaptiveScale: num(s.adaptiveScale),
+    };
+  } catch {
+    return null;
+  }
 }
+const resolveBackend = (r: RenderTelemetry | null, q: string) => {
+  if (r?.backend) return r.backend === 'webgpu' ? 'WebGPU' : r.backend === 'webgl2' ? 'WebGL 2' : r.backend;
+  if (new URLSearchParams(q).get('forceWebGL') === '1') return 'WebGL 2';
+  return typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WebGPU' : 'WebGL 2';
+};
+const fmtScale = (s?: number) => `${Math.round((Number.isFinite(s) ? (s as number) : 1) * 100)}%`;
+const fmtMem = (r: RenderTelemetry | null) =>
+  typeof r?.geometries === 'number' || typeof r?.textures === 'number'
+    ? `G ${r.geometries ?? '—'} · T ${r.textures ?? '—'}`
+    : '';
 const isCombat = (id?: string | null) =>
   id === 'reference' || id === 'tenement' || id === 'foundry' || id === 'stacks';
 const fmtTris = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(Math.round(n)));
@@ -173,11 +177,10 @@ const bound = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, init:
   let last = init;
   return {
     el,
-    set(s: string): void {
-      if (s !== last) {
-        last = s;
-        setText(el, s);
-      }
+    set: (s: string) => {
+      if (s === last) return;
+      last = s;
+      setText(el, s);
     },
   };
 };
@@ -210,7 +213,6 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
   const nav = deps.navigate ?? ((u: string) => w()?.location?.assign(u));
   const readRender = deps.readRenderStats ?? defaultRenderStats;
   const host = deps.floatingHost ?? (() => d()?.querySelector?.<HTMLElement>('.hud') ?? d()?.body ?? null);
-
   return (ctx) => {
     const sampler = createFrameSampler(RING_BUFFER_SIZE);
     const m = { liveFps: 0, p95Ms: 0, worstMs: 0, fps1s: 0, p95_1s: 0, window1sMs: 0, samples: 0 };
@@ -230,10 +232,8 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       if (msg) ctx.log(msg);
       ctx.intents?.uiSound('click');
     };
-    const sendCmd = (cmd: Extract<Command, { type: 'spawn_enemy' | 'clear_enemies' }>) => {
-      if (ctx.intents?.debugAction) ctx.intents.debugAction(cmd);
-      else ctx.intents?.command?.(cmd);
-    };
+    const sendCmd = (cmd: Extract<Command, { type: 'spawn_enemy' | 'clear_enemies' }>) =>
+      ctx.intents?.debugAction ? ctx.intents.debugAction(cmd) : ctx.intents?.command?.(cmd);
     const enableGod = () => {
       ctx.intents?.command?.({ type: 'god_mode', on: true });
       const dbg = ctx.intents?.debugAction;
@@ -255,7 +255,9 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
     const schedule = () => {
       if (!fl.disposed && rafId === null) rafId = req(onFrame);
     };
+    const initB = resolveBackend(render, search());
     const status = bound('span', 'dbgx-chip muted-chip', 'IDLE');
+    const backend = bound('span', 'dbgx-chip muted-chip', initB, 'stress-backend');
     const area = bound('span', 'mono small', 'ARENA READY');
     const emptyRow = h('tr', { class: 'dbgx-stress-empty' }, h('td', { colspan: 6, text: 'No waves yet.' }));
     const logBody = h('tbody', {}, emptyRow);
@@ -265,24 +267,22 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       return { card: h('div', attrs, h('span', { class: 'mono', text: lbl }), v.el), set: v.set };
     });
     if (kpis[6]) kpis[6].card.hidden = render === null;
-    const [fStatus, fWave, fFps, fPeak, fRender] = [
-      bound('span', 'dbgx-chip live', 'RUNNING'),
-      bound('span', 'mono', 'W0 · 0 ALIVE'),
-      bound('div', 'mono dbgx-stress-fline', 'FPS — | P95 — | MAX —'),
-      bound('div', 'mono dbgx-stress-fpeak', '60 FPS PEAK: 0'),
-      bound('div', 'mono dbgx-stress-fline', ''),
-    ] as const;
+    const fStatus = bound('span', 'dbgx-chip live', 'RUNNING');
+    const fBackend = bound('span', 'dbgx-chip muted-chip', initB, 'stress-float-backend');
+    const fWave = bound('span', 'mono', 'W0 · 0 ALIVE');
+    const fFps = bound('div', 'mono dbgx-stress-fline', 'FPS — | P95 — | MAX —');
+    const fPeak = bound('div', 'mono dbgx-stress-fpeak', '60 FPS PEAK: 0 · SCALE 100%');
+    const fRender = bound('div', 'mono dbgx-stress-fline', '');
     fRender.el.hidden = true;
-    function logWave(wNum: number, sp: number, fps: number, p95: number, worst: number): void {
+    const logWave = (wNum: number, sp: number, fps: number, p95: number, worst: number) => {
       if (c.logged++ === 0) detach(emptyRow);
       const ok = fps >= PEAK_MIN_FPS && p95 <= PEAK_MAX_P95_MS;
       const f = (v: number) => (v > 0 ? v.toFixed(1) : '—');
       const tds = [`W${wNum}`, String(sp), f(fps), f(p95), f(worst)].map((t) => h('td', { text: t }));
       const b = h('span', { class: `dbgx-chip ${ok ? 'live' : 'warn'}`, text: ok ? '60 FPS OK' : 'DROPPED' });
       logBody.append(h('tr', { 'data-testid': 'stress-wave-row' }, ...tds, h('td', {}, b)));
-    }
-
-    function spawnWave(): void {
+    };
+    const spawnWave = () => {
       const rem = Math.min(cap, MAX_ENEMY_CEILING) - c.spawned;
       if (rem <= 0) {
         phase = 'ceiling';
@@ -290,7 +290,7 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       }
       recordSpawn(Math.min(10, rem), ++c.wave, `Stress wave ${c.wave}`);
       c.ms = c.worst = 0;
-    }
+    };
     function recordSpawn(count: number, waveIdx: number, prefix: string): void {
       let added = 0;
       for (const e of buildMixedEnemyBatch(count, waveIdx)) {
@@ -309,15 +309,23 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       sampler.computeInto(m);
       const cur = alive();
       const ok = m.samples > 0;
+      const bLabel = resolveBackend(render, search());
+      backend.set(bLabel);
+      fBackend.set(bLabel);
+      backend.el.className =
+        fBackend.el.className = `dbgx-chip ${bLabel === 'WebGPU' ? 'live' : 'muted-chip'}`;
       kpis[0]?.set(ok ? `${m.liveFps.toFixed(1)} FPS` : '—');
       kpis[1]?.set(ok ? `${m.p95Ms.toFixed(1)} ms` : '—');
       kpis[2]?.set(ok ? `${m.worstMs.toFixed(1)} ms` : '—');
       kpis[3]?.set(`W${c.wave}`);
       kpis[4]?.set(`${cur} / ${c.spawned}`);
       kpis[5]?.set(String(c.peak));
+      const scale = fmtScale(render?.adaptiveScale);
+      const mem = fmtMem(render);
+      kpis[7]?.set(mem ? `${mem} · ${scale}` : `SCALE ${scale}`);
       if (render) {
         kpis[6]?.set(`${render.drawCalls} / ${fmtTris(render.triangles)}`);
-        fRender.set(`DRAWS ${render.drawCalls} | TRIS ${fmtTris(render.triangles)}`);
+        fRender.set(`DRAWS ${render.drawCalls} | TRIS ${fmtTris(render.triangles)}${mem ? ` | ${mem}` : ''}`);
       }
       if (kpis[6]) kpis[6].card.hidden = render === null;
       fRender.el.hidden = render === null;
@@ -331,11 +339,12 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       setText(fToggle, floatText);
       toggleBtn.className = fToggle.className = `dbg-btn ${phase === 'running' ? 'danger' : 'accent'}`;
       fWave.set(`W${c.wave} · ${cur} ALIVE`);
-      const fls = ok
-        ? `FPS ${m.liveFps.toFixed(1)} | P95 ${m.p95Ms.toFixed(1)}ms | MAX ${m.worstMs.toFixed(1)}ms`
-        : 'FPS — | P95 — | MAX —';
-      fFps.set(fls);
-      fPeak.set(`60 FPS PEAK: ${c.peak}`);
+      fFps.set(
+        ok
+          ? `FPS ${m.liveFps.toFixed(1)} | P95 ${m.p95Ms.toFixed(1)}ms | MAX ${m.worstMs.toFixed(1)}ms`
+          : 'FPS — | P95 — | MAX —',
+      );
+      fPeak.set(`60 FPS PEAK: ${c.peak} · SCALE ${scale}`);
     }
     function onFrame(ts: number): void {
       rafId = null;
@@ -379,12 +388,10 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       click();
     }
     const toggleRamp = () => {
-      if (phase !== 'running') startOrResume();
-      else {
-        phase = 'paused';
-        flushUi(now());
-        click('Stress ramp paused');
-      }
+      if (phase !== 'running') return startOrResume();
+      phase = 'paused';
+      flushUi(now());
+      click('Stress ramp paused');
     };
     const burst = () => {
       enableGod();
@@ -407,10 +414,8 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
     };
     const enterRoom = () => {
       const sp = new URLSearchParams(search());
-      if (areaId !== null ? flow === 'playing' && isCombat(areaId) : isCombat(sp.get('scene'))) {
-        startOrResume();
-        return;
-      }
+      if (areaId !== null ? flow === 'playing' && isCombat(areaId) : isCombat(sp.get('scene')))
+        return startOrResume();
       const next = new URLSearchParams({ scene: 'reference', stressBench: '1' });
       if (sp.get('forceWebGL') === '1') next.set('forceWebGL', '1');
       nav(`${(import.meta.env?.BASE_URL as string | undefined) ?? '/'}?${next.toString()}`);
@@ -422,7 +427,7 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
     };
     const toggleBtn = btn('START RAMP', toggleRamp, 'accent', 'stress-toggle-ramp');
     const fToggle = btn('PAUSE', toggleRamp, 'accent');
-    const fHead = h('div', { class: 'dbgx-stress-fhead' }, fStatus.el, fWave.el);
+    const fHead = h('div', { class: 'dbgx-stress-fhead' }, fStatus.el, fBackend.el, fWave.el);
     const fBtns = [fToggle, btn('+20', burst, 'danger'), btn('RESET', reset)];
     const fActs = h('div', { class: 'dbgx-stress-factions' }, ...fBtns);
     const fKids = [fHead, fFps.el, fPeak.el, fRender.el, fActs];
@@ -437,10 +442,9 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       if (Number.isFinite(v) && v >= 1000) intervalMs = v;
     };
     const onCap = (v: number) => {
-      if (Number.isFinite(v) && v > 0) {
-        cap = Math.min(MAX_ENEMY_CEILING, v);
-        if (phase === 'ceiling' && c.spawned < cap) phase = 'running';
-      }
+      if (!Number.isFinite(v) || v <= 0) return;
+      cap = Math.min(MAX_ENEMY_CEILING, v);
+      if (phase === 'ceiling' && c.spawned < cap) phase = 'running';
     };
     const intSel = selectBox([2000, 3000, 5000], DEFAULT_WAVE_INTERVAL_MS, 'stress-interval', 's', onInt);
     const capSel = selectBox([50, 100, 150, 200, 300, 400], DEFAULT_MAX_ENEMIES, 'stress-ceiling', '', onCap);
@@ -455,7 +459,7 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
     ];
     const el = section(
       h('h4', { class: 'dbg-group-title', text: 'STRESS BENCHMARK ROOM · PROGRESSIVE WAVE PRESSURE' }),
-      h('div', { class: 'dbg-card-head' }, status.el, area.el),
+      h('div', { class: 'dbg-card-head' }, status.el, backend.el, area.el),
       h('div', { class: 'dbg-grid' }, ...btns),
       toolbar(lbl('WAVE INTERVAL'), intSel, lbl('ENEMY CEILING'), capSel),
       h('div', { class: 'dbgx-stress-grid' }, ...kpis.map((k) => k.card)),
@@ -470,14 +474,13 @@ export function createStressBenchTabMount(deps: StressBenchDeps = {}): DebugTabM
       el,
       update(s: HudState): void {
         if (fl.disposed) return;
-        areaId = s.scene;
-        flow = s.flow;
+        [areaId, flow, fl.fresh] = [s.scene, s.flow, true];
         const dots = s.dots.reduce((n, it) => n + (it.kind === 'enemy' || it.kind === 'elite' ? 1 : 0), 0);
         hudAlive = Math.max(dots, s.enemyBars?.length ?? 0);
-        fl.fresh = true;
         const ok = s.flow === 'playing' && isCombat(s.scene);
-        const ready = `ARENA READY (${s.place || s.scene.toUpperCase()})`;
-        area.set(ok ? ready : 'OUTPOST — CLICK ENTER BENCHMARK ROOM');
+        area.set(
+          ok ? `ARENA READY (${s.place || s.scene.toUpperCase()})` : 'OUTPOST — CLICK ENTER BENCHMARK ROOM',
+        );
       },
       dispose(): void {
         if (fl.disposed) return;

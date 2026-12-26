@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud, type OutpostPanelCallbacks } from '../../../src/game/hud';
+import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
+
+beforeAll(preloadLazyPanels);
+
 import type { StashPanelViewModel } from '../../../src/game/hud/stashPanel';
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 import { createRng } from '../../../src/sim/core';

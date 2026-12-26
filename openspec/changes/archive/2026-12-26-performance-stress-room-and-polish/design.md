@@ -1,6 +1,6 @@
 # Design: Intensive Performance, First-Zone Loading, Stress Benchmark Room & Hand-Crafted Polish
 
-Links to binding architecture rules in [AGENTS.md](../../../AGENTS.md) and budgets in [GAME.md](../../../GAME.md).
+Links to binding architecture rules in [AGENTS.md](../../../../AGENTS.md) and budgets in [GAME.md](../../../../GAME.md).
 Applicable skills: `superpowers`, `performance-budgets`, `threejs-webgpu-tsl`, `game-systems`, `game-audio`, `ink-story`, `ui-input-accessibility`, `progressive-loading`, `test-strategy`, `verify-game`.
 
 ## System Changes

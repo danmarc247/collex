@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
+import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
+
+beforeAll(preloadLazyPanels);
+
 import { createHubShortcutRegistry, type HubShortcutTarget } from '../../../src/game/contracts/hubShortcuts';
 import {
   createCharacterInSlot,

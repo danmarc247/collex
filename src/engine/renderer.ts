@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { initKtx2Support } from './assets';
 import { hasWebGl2, NoGraphicsError } from './graphicsSupport';
 
 export type Backend = 'webgpu' | 'webgl2';
@@ -27,6 +28,7 @@ export async function createEngine(canvas: HTMLCanvasElement, forceWebGL: boolea
     // The renderer falls back to WebGL 2 by itself, so without it there is nothing left to try.
     throw hasWebGl2() ? reason : new NoGraphicsError(reason);
   }
+  await initKtx2Support(renderer).catch(() => false);
   const backend: Backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend
     ? 'webgpu'
     : 'webgl2';

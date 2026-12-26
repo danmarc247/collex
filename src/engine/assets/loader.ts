@@ -1,5 +1,6 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { registerAssetLoaderStatsProvider } from '../libraryProfiler';
@@ -7,6 +8,7 @@ import type { TierName } from '../quality';
 import { createAssetCache } from './assetCache';
 import { floatGeometry } from './floatGeometry';
 import { estimateGeometryBytes, estimateTextureBytes } from './gpuBytes';
+import { getKtx2Loader } from './ktx2';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 import { loadPackedGltf } from './packedGltf';
@@ -44,6 +46,17 @@ export interface PropTemplate {
 }
 
 const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+let attachedKtx2Loader: KTX2Loader | null = null;
+
+function getGltfLoader(): GLTFLoader {
+  const ktx2 = getKtx2Loader();
+  if (ktx2 && ktx2 !== attachedKtx2Loader) {
+    gltfLoader.setKTX2Loader(ktx2);
+    attachedKtx2Loader = ktx2;
+  }
+  return gltfLoader;
+}
+
 const textureLoader = new THREE.TextureLoader();
 
 const surfaces = createAssetCache<SurfaceId, SurfaceMaps>(residencyTracker, 'surface');
@@ -221,7 +234,7 @@ export function loadAnim(family: string, scope?: AssetScope): Promise<THREE.Anim
   return anims.load(family, resolveAnimScope(family, scope), async () => {
     const a = ANIMS[family];
     if (!a) throw new Error(`unknown animation family: ${family}`);
-    const { animations } = await loadPackedGltf(gltfLoader, url(a.file));
+    const { animations } = await loadPackedGltf(getGltfLoader(), url(a.file));
     return { value: animations, estimatedBytes: estimateAnimBytes(animations, a.bytes) };
   });
 }
@@ -243,7 +256,7 @@ export function loadCharacter(id: CharacterId, scope?: AssetScope): Promise<Char
     return cached;
   }
   return characters.load(id, targetScope, async () => {
-    const model = gltfLoader.loadAsync(url(c.file));
+    const model = getGltfLoader().loadAsync(url(c.file));
     const [{ scene }, clips] = await Promise.all([model, loadAnim(c.anim, targetScope)]).catch((error) => {
       // Only the model belongs to this request. Other characters share the clips.
       void model.then(
@@ -268,7 +281,7 @@ export function loadPropModel(
 ): Promise<PropTemplate | null> {
   const key = `${name}:${targetHeight}`;
   return propCache.load(key, scope ?? activeAssetScope() ?? 'core', () =>
-    gltfLoader
+    getGltfLoader()
       .loadAsync(url(`assets/props/${name}.glb`))
       .then((g) => {
         let retainedMaps: Set<THREE.Texture> | null = null;

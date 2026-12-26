@@ -1,7 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { createCameraRig } from '../../../src/game/camera';
 import { createHud, createHudStore } from '../../../src/game/hud';
+import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
+
+beforeAll(preloadLazyPanels);
+
 import { createOverlayController } from '../../../src/game/hud/overlayMachine';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createHudSync } from '../../../src/game/hudSync';

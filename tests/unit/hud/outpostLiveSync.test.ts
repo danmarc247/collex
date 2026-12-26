@@ -1,6 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
+import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
+
+beforeAll(preloadLazyPanels);
+
 import { createCameraRig } from '../../../src/game/camera';
 import { createHubShortcutRegistry } from '../../../src/game/contracts/hubShortcuts';
 import { createDebriefFeed, createOperatorDebriefs } from '../../../src/game/contracts/operatorDebriefs';

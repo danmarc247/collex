@@ -40,16 +40,66 @@ export { GALLERY_ZONE_NAMES, LABYRINTH, LATE_ZONE_NAMES, PLACE_NAMES } from './t
 export { matchesLevelSchema, validateLevel } from './validate';
 export { buildWetRoomFinale, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';
 
+const MAX_PREGENERATED_LEVELS = 3;
+const pregeneratedLevels = new Map<string, Level>();
+
+export function levelCacheKey(scene: SceneId, seed: number, depth: number, ecologyId?: string): string {
+  return `${scene}|${seed | 0}|${depth | 0}|${ecologyId ?? ''}`;
+}
+
+/** Stores a pregenerated level in the bounded LRU cache (max 3 entries). */
+export function storePregeneratedLevel(
+  scene: SceneId,
+  seed: number,
+  depth: number,
+  level: Level,
+  ecologyId?: string,
+): void {
+  const key = levelCacheKey(scene, seed, depth, ecologyId);
+  if (pregeneratedLevels.has(key)) pregeneratedLevels.delete(key);
+  pregeneratedLevels.set(key, level);
+  while (pregeneratedLevels.size > MAX_PREGENERATED_LEVELS) {
+    const oldest = pregeneratedLevels.keys().next().value;
+    if (oldest === undefined) break;
+    pregeneratedLevels.delete(oldest);
+  }
+}
+
+/** Returns and removes a cached pregenerated level on exact key match. */
+export function takePregeneratedLevel(
+  scene: SceneId,
+  seed: number,
+  depth: number,
+  ecologyId?: string,
+): Level | undefined {
+  const key = levelCacheKey(scene, seed, depth, ecologyId);
+  const cached = pregeneratedLevels.get(key);
+  if (cached !== undefined) pregeneratedLevels.delete(key);
+  return cached;
+}
+
+/** Clears all cached pregenerated levels. */
+export function clearPregeneratedLevels(): void {
+  pregeneratedLevels.clear();
+}
+
+/** Always builds synchronously without consulting the pregeneration cache. */
+export function buildLevelSync(scene: SceneId, seed: number, depth: number, ecologyId?: string): Level {
+  if (scene === 'hub') return buildHub(seed, depth);
+  if (scene === 'reference') return buildReference(seed);
+  if (!ecologyId) return buildSector(scene, seed, depth);
+  return buildSector(scene, seed, depth, (t, s, d) => generateSector(t, s, d, undefined, ecologyId));
+}
+
 /**
  * Builds the level of a scene. Hub and reference are hand-built (seed kept, layout fixed).
  * Sectors are generated; an attempt that fails validation is replaced by one with a derived
  * seed (stored in `level.seed`), and after 20 failed attempts this throws.
  */
 export function buildLevel(scene: SceneId, seed: number, depth: number, ecologyId?: string): Level {
-  if (scene === 'hub') return buildHub(seed, depth);
-  if (scene === 'reference') return buildReference(seed);
-  if (!ecologyId) return buildSector(scene, seed, depth);
-  return buildSector(scene, seed, depth, (t, s, d) => generateSector(t, s, d, undefined, ecologyId));
+  const cached = takePregeneratedLevel(scene, seed, depth, ecologyId);
+  if (cached) return cached;
+  return buildLevelSync(scene, seed, depth, ecologyId);
 }
 
 /** Sector with retries; `attempt` is exposed for tests (a generator that always fails). */

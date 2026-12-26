@@ -1,7 +1,11 @@
 import gsap from 'gsap';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../../src/game/hud';
+import { preloadLazyPanels } from '../../../src/game/hud/lazyPanelCache';
+
+beforeAll(preloadLazyPanels);
+
 import type { HudIntents, HudState } from '../../../src/game/hud/state';
 
 class StubClassList {

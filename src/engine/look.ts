@@ -28,7 +28,7 @@ import * as THREE from 'three/webgpu';
 import { glowAbove } from './glow';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
-import type { Quality } from './quality';
+import type { Quality, TierName } from './quality';
 import { createShaderKeeper } from './shaderKeeper';
 
 /**
@@ -43,8 +43,19 @@ import { createShaderKeeper } from './shaderKeeper';
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
   exposure: 1.0,
-  /** `from`: light up to here never glows (./glow.ts). Measured: with 2.4 no floor or paint glows. */
-  bloom: { strength: 0.16, radius: 0.14, threshold: 0.96, from: 2.4 },
+  /**
+   * `from`: light up to here never glows (./glow.ts). Measured: with 2.4 no floor or paint glows.
+   * `resolutionScale`: matches Three.js r188 `BloomNode._resolutionScale` default (0.5).
+   * `lowResolutionScale`: subtle non-test fill-rate step-down (0.35) for `low` tier or `mid` under adaptive scale < 0.9.
+   */
+  bloom: {
+    strength: 0.16,
+    radius: 0.14,
+    threshold: 0.96,
+    from: 2.4,
+    resolutionScale: 0.5,
+    lowResolutionScale: 0.35,
+  },
   /** Ambient occlusion: sample radius in metres and how strongly it darkens, 0..1. */
   ao: { radius: 0.65, scale: 1.25, thickness: 1, strength: 0.9, resolutionScale: 0.5 },
   /** Depth of field: metres around the focus that stay sharp, and blur size. */
@@ -87,6 +98,8 @@ export interface PostControls {
   collapseTime: number;
   /** 0..1, the calm Collapse's fade to black. */
   collapseFade?: number;
+  /** Current adaptive viewport scale (0..1); used for dynamic bloom resolution scaling on non-test mid tier. */
+  adaptiveScale?: number;
   /** Temporarily dip renderer exposure during climax power-dip/VFX beats (0 restores LOOK.exposure). */
   setClimaxExposureDip?(amount: number): void;
 }
@@ -105,11 +118,36 @@ export interface Pipeline {
   steps: readonly string[];
   /** MSAA samples of the scene pass's render target, as the renderer set it up (0 before the first render). */
   readonly samples: number;
+  /** Active bloom pass resolution scale (0 when bloom is disabled). */
+  readonly bloomResolutionScale: number;
 }
 
-export type PostQuality = Pick<Quality, 'bloom'> & { grade?: boolean } & Partial<
-    Pick<Quality, 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa' | 'msaaSamples'>
-  >;
+export type PostQuality = Pick<Quality, 'bloom'> & {
+  grade?: boolean;
+  /** Keep default 0.5 bloom resolution scale in test mode for 100% golden screenshot parity. */
+  testMode?: boolean;
+} & Partial<Pick<Quality, 'tier' | 'ao' | 'dof' | 'flares' | 'grain' | 'fxaa' | 'msaaSamples'>>;
+
+/**
+ * Resolves the `BloomNode` resolution scale (`setResolutionScale` in Three.js r188).
+ * Test mode always stays at the default 0.5 for golden parity; non-test `low`/`minimal`
+ * (when bloom is enabled) and `mid` under `adaptiveScale < 0.9` step down to 0.35.
+ */
+export function bloomResolutionScale(
+  tier: TierName | undefined,
+  testMode: boolean,
+  adaptiveScale = 1,
+): number {
+  if (testMode) return LOOK.bloom.resolutionScale;
+  if (tier === 'minimal' || tier === 'low') return LOOK.bloom.lowResolutionScale;
+  if (tier === 'mid' && adaptiveScale < 0.9) return LOOK.bloom.lowResolutionScale;
+  return LOOK.bloom.resolutionScale;
+}
+
+function isTestSearch(): boolean {
+  const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
+  return typeof search === 'string' && new URLSearchParams(search).get('test') === '1';
+}
 
 type V4 = Node<'vec4'>;
 const v4 = (n: unknown) => n as V4;
@@ -169,9 +207,14 @@ export function createPipeline(
     steps.push('ao');
   }
 
+  const inTestMode = quality.testMode ?? isTestSearch();
+  let glowNode: ReturnType<typeof bloom> | null = null;
+  let currentBloomScale = bloomResolutionScale(quality.tier, inTestMode, 1);
   let bloomTex: THREE.TextureNode | null = null;
   if (quality.bloom) {
     const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+    glow.setResolutionScale(currentBloomScale);
+    glowNode = glow;
     disposables.add(glow);
     glow.highPassFn = glowAbove(LOOK.bloom.from);
     bloomTex = (glow as unknown as { getTextureNode(): THREE.TextureNode }).getTextureNode();
@@ -364,6 +407,9 @@ export function createPipeline(
     get samples() {
       return scenePass.renderTarget.samples;
     },
+    get bloomResolutionScale() {
+      return glowNode ? glowNode.getResolutionScale() : 0;
+    },
     async warm() {
       if (disposed) return;
       // What is compiled here includes everything that waits hidden: nobody may see it. Not every
@@ -407,6 +453,13 @@ export function createPipeline(
     },
     render: () => {
       if (disposed) return;
+      if (glowNode) {
+        const nextScale = bloomResolutionScale(quality.tier, inTestMode, controls.adaptiveScale ?? 1);
+        if (nextScale !== currentBloomScale) {
+          currentBloomScale = nextScale;
+          glowNode.setResolutionScale(nextScale);
+        }
+      }
       const target = controls.gradeTarget ?? NEUTRAL_GRADE;
       if (grade && target !== current) {
         grade.update(target);

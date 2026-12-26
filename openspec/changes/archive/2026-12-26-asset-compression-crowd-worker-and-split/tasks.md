@@ -1,0 +1,7 @@
+# Tasks: asset-compression-crowd-worker-and-split
+
+- [x] 1.1 Wire `KTX2Loader` (`public/basis/`, `src/engine/assets/ktx2.ts`, `src/engine/renderer.ts`, `src/engine/assets/loader.ts`), add `scripts/assets-ktx2.mjs`, optimize oversized `public/assets/props/*.glb` (> 200 KB) with `gltf-transform`, and add unit tests (`tests/unit/engine/ktx2AndProps.test.ts`).
+- [x] 1.2 Add distance-tiered crowd animation LOD (60 Hz / 30 Hz / far / off-screen) and off-screen cosmetic skip in `src/game/view/actors/crowdDraw.ts` with unit & benchmark tests (`tests/unit/view/crowdAnimLod.test.ts`, `tests/bench/crowdAnimLod.bench.ts`).
+- [x] 1.3 Add off-main-thread level generation Web Worker (`src/sim/level/levelGen.worker.ts`, `src/sim/level/levelGenAsync.ts`) with speculative pre-generation cache and synchronous fallback, wired into Title idle preloading, plus unit tests (`tests/unit/sim/levelGenAsync.test.ts`).
+- [x] 1.4 Split heavy non-frame-1 HUD modal panels (`worldMap`, `outpostPanels`, `stations/index`, `skillLoadoutPanel`, `controlsHelp`) behind lazy dynamic `import()` shells (`src/game/hud/lazyPanels.ts`) with idle pre-warming and unit tests (`tests/unit/hud/lazyPanels.test.ts`).
+- [x] 1.5 Add tier-aware bloom resolution scaling (`src/engine/look.ts`), stationary shadow-follow guard (`src/game/view/level/lights/keyLight.ts`), WebGPU/VRAM telemetry in `src/game/hud/debug/stressBenchTab.ts`, `scripts/profile-webgpu.mjs`, and unit tests (`tests/unit/engine/webgpuTuning.test.ts`).

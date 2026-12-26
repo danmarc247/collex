@@ -31,6 +31,8 @@ export class KeyLight {
   private readonly up = new THREE.Vector3();
   private readonly snapped = new THREE.Vector3();
   private readonly texel: number;
+  private lastX = Number.NaN;
+  private lastZ = Number.NaN;
   private lastRs = Number.NaN;
   private lastUs = Number.NaN;
   private lastD = Number.NaN;
@@ -81,12 +83,21 @@ export class KeyLight {
 
   /** Centres the shadow box on the focus, snapped to whole texels in light space. */
   follow(x: number, z: number): void {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    if (x === this.lastX && z === this.lastZ) return;
     const r = this.right.x * x + this.right.z * z;
     const u = this.up.x * x + this.up.z * z;
     const d = this.dir.x * x + this.dir.z * z;
     const rs = Math.round(r / this.texel) * this.texel;
     const us = Math.round(u / this.texel) * this.texel;
-    if (rs === this.lastRs && us === this.lastUs && Math.abs(d - this.lastD) < 0.05) return;
+    const depthEps = Math.max(0.05, this.texel);
+    if (rs === this.lastRs && us === this.lastUs && Math.abs(d - this.lastD) < depthEps) {
+      this.lastX = x;
+      this.lastZ = z;
+      return;
+    }
+    this.lastX = x;
+    this.lastZ = z;
     this.lastRs = rs;
     this.lastUs = us;
     this.lastD = d;
@@ -99,6 +110,7 @@ export class KeyLight {
     this.sun.target.position.copy(this.snapped);
     this.sun.position.copy(this.snapped).addScaledVector(this.dir, KEY_LIGHT.distance);
     this.sun.target.updateMatrixWorld();
+    this.sun.updateMatrixWorld();
   }
 
   dispose(): void {

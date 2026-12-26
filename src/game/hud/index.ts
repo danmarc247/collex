@@ -12,7 +12,6 @@ import './fonts.css';
 import { cancelPanelMotion } from '../../engine/motion';
 import { listUiSkins } from '../contracts/skinRegistry';
 import type { Hud, OutpostPanelCallbacks } from './contracts';
-import { createControlsHelp } from './controlsHelp';
 import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setText } from './dom';
@@ -20,12 +19,19 @@ import { createGuideController } from './guide/toast';
 import type { HudPanel } from './hudKeys';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
+import {
+  resolveControlsHelp as createLazyControlsHelp,
+  resolveOutpostPanels as createLazyOutpostPanels,
+  resolveSkillLoadoutPanel as createLazySkillLoadoutPanel,
+  resolveStationPanel as createLazyStationPanel,
+  resolveWorldMap as createLazyWorldMap,
+} from './lazyPanelCache';
+import { scheduleLazyPanelWarm } from './lazyPanels';
 import { lootFilterTab } from './lootFilterScreen';
 import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
 import { createStackView } from './menus/stack';
-import { createOutpostPanels } from './outpostPanels';
 import { captureOverlayInput } from './overlayInput';
 import {
   createOverlayController,
@@ -36,18 +42,15 @@ import {
 import { createPlayLayer } from './playLayer';
 import { bindRootPresentation } from './rootPresentation';
 import { createSettings } from './settings';
-import { createSkillLoadoutPanel } from './skillLoadoutPanel';
 import { createSlowNotice } from './slowNotice';
-import { createStationPanel } from './stations/index';
 import { createUi } from './ui';
-import { createWorldMap } from './worldMap';
-
-export type { ScreenBox } from './screenBox';
-
-const isStationPanelKind = (kind: HudState['openStation']): boolean => kind !== null && kind !== 'exit';
 
 export type { Hud, OutpostPanelCallbacks } from './contracts';
+export type { OutpostPanelKind } from './overlayMachine';
+export type { ScreenBox } from './screenBox';
 export { initialHudState };
+
+const isStationPanelKind = (kind: HudState['openStation']): boolean => kind !== null && kind !== 'exit';
 
 export function createHudStore(): StoreApi<HudState> {
   return createStore<HudState>(initialHudState);
@@ -57,8 +60,6 @@ export function createHudStore(): StoreApi<HudState> {
 export function createDebugStore<T>(init: () => T): StoreApi<T> {
   return createStore<T>(init);
 }
-
-export type { OutpostPanelKind } from './overlayMachine';
 
 export function createHud(
   root: HTMLElement,
@@ -113,7 +114,7 @@ export function createHud(
     setInventory(false);
     rerender();
   });
-  const skillLoadoutPanel = createSkillLoadoutPanel({
+  const skillLoadoutPanel = createLazySkillLoadoutPanel({
     onAssignSkill: (slot, skillId) => intents.command({ type: 'assign_skill', slot, skillId }),
     onSwapSlots: (slotA, slotB) => intents.command({ type: 'swap_skill_slots', a: slotA, b: slotB }),
     onClose: () => {
@@ -124,21 +125,19 @@ export function createHud(
     onUiSound: (name) => ui.sound(name),
   });
 
-  const outpost = createOutpostPanels(el, intents, (kind) => setOutpostPanel(kind, false), outpostCallbacks);
-  const {
-    stashPanel,
-    hubBountyPanel,
-    telemetryWallPanel,
-    calibrationBenchPanel,
-    outpostPanelByKind,
-    hideOutpostPanel,
-  } = outpost;
-  const stationPanel = createStationPanel(ui, intents);
+  const outpost = createLazyOutpostPanels(
+    el,
+    intents,
+    (kind) => setOutpostPanel(kind, false),
+    outpostCallbacks,
+  );
+  const { stashPanel, hubBountyPanel, telemetryWallPanel, calibrationBenchPanel } = outpost;
+  const stationPanel = createLazyStationPanel(ui, intents);
   const title = createDeferredTitle(ui, intents, () => {
     setSettings(true);
     rerender();
   });
-  const controlsHelp = createControlsHelp();
+  const controlsHelp = createLazyControlsHelp();
   const openSettingsFromPause = () => setSettings(true);
   const slowNotice = createSlowNotice(ui, intents);
   slotRegistry.register(slowNotice.widget);
@@ -147,7 +146,7 @@ export function createHud(
     openGuideFromPause(),
   );
   const dead = createDead(ui, intents);
-  const worldMap = createWorldMap(intents);
+  const worldMap = createLazyWorldMap(intents);
   const guide = createGuideController({
     hostEl: el,
     overlay,
@@ -209,7 +208,7 @@ export function createHud(
       case 'debug':
         return debugAtlas.dialog.el;
       default:
-        return isOutpostPanel(state) ? outpostPanelByKind(state).el : null;
+        return isOutpostPanel(state) ? outpost.outpostPanelByKind(state).el : null;
     }
   }
 
@@ -221,7 +220,8 @@ export function createHud(
     const prev = prevOverlay;
     prevOverlay = next;
     if (next !== 'none') intents.stopWaypointTravel?.();
-    if (isOutpostPanel(prev)) hideOutpostPanel(prev, next === 'none' && store.getState().flow === 'playing');
+    if (isOutpostPanel(prev))
+      outpost.hideOutpostPanel(prev, next === 'none' && store.getState().flow === 'playing');
     syncOverlayAttributes(next);
 
     if (prev === 'inventory') inventory.setOpen(false);
@@ -238,7 +238,7 @@ export function createHud(
     }
 
     const s = store.getState();
-    if (isOutpostPanel(next)) outpostPanelByKind(next).setVisible(true);
+    if (isOutpostPanel(next)) outpost.outpostPanelByKind(next).setVisible(true);
     else if (next === 'inventory') {
       inventory.setOpen(true);
       inventory.update(s);
@@ -391,7 +391,7 @@ export function createHud(
       prevBarks = s.barks;
       pause.update(s, paused);
     }
-    controlsHelp.update(s.settings.bindings);
+    controlsHelp.update(s.settings.bindings, paused);
     if (s.flow === 'dead') dead.update(s);
     if (overlay.isOpen('inventory')) inventory.update(s);
     skillLoadoutPanel.update(s, overlay.isOpen('skillLoadout'));
@@ -420,11 +420,16 @@ export function createHud(
   let disposed = false;
   const unsubscribe = store.subscribe(render);
   render(store.getState());
+  const cancelWarm = scheduleLazyPanelWarm(
+    [worldMap, outpost, stationPanel, skillLoadoutPanel, controlsHelp],
+    ac.signal,
+  );
 
   return {
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelWarm();
       unsubscribe();
       unsubscribeOverlay();
       overlay.dispose();
@@ -440,6 +445,7 @@ export function createHud(
         playLayer.dispose();
         skillLoadoutPanel.dispose();
         outpost.dispose();
+        controlsHelp.dispose();
         debugAtlas.dispose();
         guide.dispose();
         pause.dispose();

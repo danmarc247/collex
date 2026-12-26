@@ -13,6 +13,7 @@ import { warmCombatOnce } from '../../sim/combatWarmup';
 import { listSectorModules } from '../../sim/content/registry';
 import type { Sim } from '../../sim/world/sim';
 import { nextPlaces } from '../nextPlaces';
+import { disposeLevelGenWorker, pregenerateLevel } from './levelGenAsync';
 import type { GameModules } from './modules';
 
 export interface PlaceDownloads {
@@ -94,9 +95,15 @@ export function createPlaceDownloads(
     request: number,
     hasProgress: boolean,
     savedPlace: string,
+    seed: number,
   ): (() => Promise<void>)[] => {
     const active = () => !disposed && request === generation;
     const inSector1 = !hasProgress || savedPlace === 'projection_sanctuary' || savedPlace === 'corroded_noir';
+
+    const warmPregenLevels = async (): Promise<void> => {
+      if (!active()) return;
+      void pregenerateLevel('hub', seed, 0);
+    };
 
     const warmCoreRigsAndSurfaces = async (): Promise<void> => {
       const assets = await import('../../engine/assets/loader');
@@ -152,9 +159,10 @@ export function createPlaceDownloads(
       warmCombatOnce();
     };
 
-    if (!inSector1) return [warmCoreRigsAndSurfaces, warmEnvAndCombat];
+    if (!inSector1) return [warmPregenLevels, warmCoreRigsAndSurfaces, warmEnvAndCombat];
     return hasProgress
       ? [
+          warmPregenLevels,
           warmCoreRigsAndSurfaces,
           warmOutpost04SurfacesAndProps,
           warmOutpost04Stations,
@@ -162,6 +170,7 @@ export function createPlaceDownloads(
           warmEnvAndCombat,
         ]
       : [
+          warmPregenLevels,
           warmCoreRigsAndSurfaces,
           warmZone0,
           warmOutpost04SurfacesAndProps,
@@ -191,7 +200,10 @@ export function createPlaceDownloads(
         files.setPaused(false);
         // On Title in a live browser, pre-decode Zone 0 & Outpost-04 assets across non-blocking idle slices.
         if (now.onTitle && typeof document !== 'undefined') {
-          runIdleQueue(request, buildTitleWarmupSlices(request, now.hasProgress, currentPlace));
+          runIdleQueue(
+            request,
+            buildTitleWarmupSlices(request, now.hasProgress, currentPlace, sim.level.seed),
+          );
         }
       });
     },
@@ -205,6 +217,7 @@ export function createPlaceDownloads(
       generation++;
       cancelIdle();
       files.dispose();
+      disposeLevelGenWorker();
     },
   };
 }

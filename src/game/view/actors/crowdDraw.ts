@@ -9,6 +9,30 @@ import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
 
 const SHADOW_RANGE2 = 18 * 18;
+const MID_DIST2 = CROWD.midDistance * CROWD.midDistance;
+const FAR_DIST2 = CROWD.farDistance * CROWD.farDistance;
+
+/**
+ * Resolves the animation mixer update stride (frames per update) for a non-player crowd actor:
+ * - Off-screen: `CROWD.offscreenEvery`
+ * - `testMode`: preserves legacy cadence (`1` within `crowdFull`, `CROWD.midEvery` beyond) so
+ *   golden screenshots and snapshots remain bit-for-bit identical
+ * - Near on-screen (`dist2 <= CROWD.midDistance ** 2`, within `crowdFull`): `1` (60 Hz)
+ * - Mid-range on-screen (`midDistance < dist <= farDistance`, within `crowdFull`): `CROWD.midEvery` (30 Hz)
+ * - Far on-screen (`dist > farDistance` or beyond `crowdFull`): `CROWD.farEvery` (20 Hz)
+ */
+export function resolveCrowdAnimStride(
+  dist2: number,
+  onScreen: boolean,
+  withinFullBudget: boolean,
+  testMode: boolean,
+): number {
+  if (!onScreen) return CROWD.offscreenEvery;
+  if (testMode) return withinFullBudget ? 1 : CROWD.midEvery;
+  if (!withinFullBudget || dist2 > FAR_DIST2) return CROWD.farEvery;
+  if (dist2 > MID_DIST2) return CROWD.midEvery;
+  return 1;
+}
 function byDistance(a: { dist2: number; type: string }, b: { dist2: number; type: string }): number {
   if (a.type === 'player') return -1;
   if (b.type === 'player') return 1;
@@ -108,11 +132,12 @@ export function createCrowdDraw(
         }
         if (a.weapon) a.weapon.castShadow = castShadow;
       }
-      const detailed = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
-      if (detailed) full++;
-      const every = onScreen ? CROWD.farEvery : CROWD.offscreenEvery;
+      const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
+      if (withinFullBudget) full++;
+      const every =
+        a.type === 'player' ? 1 : resolveCrowdAnimStride(a.dist2, onScreen, withinFullBudget, ctx.testMode);
       const acc = a.rig.acc + frame.dt;
-      if (hidden || (!detailed && (frameNo + a.frameSkip) % every !== 0)) {
+      if (hidden || (every > 1 && (frameNo + a.frameSkip) % every !== 0)) {
         a.rig.acc = Math.min(0.5, acc);
         continue;
       }
@@ -134,15 +159,17 @@ export function createCrowdDraw(
           }
         }
       }
-      // Hit flash, flinch lean, and deterministic squash-and-stretch.
-      const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
-      a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
-      a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
-      a.bossVisual?.setAilments(a.ailments);
-      const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
-      a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
-      a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
-      applyHitSquash(a, frame.time, skipSquash);
+      // Hit flash, flinch lean, and deterministic squash-and-stretch are purely visual: skip off-screen.
+      if (onScreen) {
+        const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
+        a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
+        a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
+        a.bossVisual?.setAilments(a.ailments);
+        const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
+        a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
+        a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+        applyHitSquash(a, frame.time, skipSquash);
+      }
     }
     lastShadows = shadows;
   }

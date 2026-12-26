@@ -6,6 +6,17 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 26 December 2026 — Asset Compression (KTX2 + Prop GLBs), Crowd Anim LOD, Level-Gen Worker, Boot Split & WebGPU Tuning
+
+**Nothing in flight.** Archived OpenSpec change `asset-compression-crowd-worker-and-split` (`2026-12-26-asset-compression-crowd-worker-and-split`) and closed `Collex-kvoa` (`.1`–`.5`; `npx bd ready` = 0 open issues):
+
+- **KTX2 Transcoding & Prop GLB Optimization (`Collex-kvoa.1`):** Copied Three.js Basis transcoders to `public/basis/`, added lazy `src/engine/assets/ktx2.ts` (`initKtx2Support` wired after `renderer.init()` in `renderer.ts` and attached to `GLTFLoader` in `loader.ts`, `.webp` fallback intact), added `scripts/assets-ktx2.mjs`, and re-optimized all 29 oversized prop GLBs (> 250 KiB) in `public/assets/props/` with `gltf-transform` (**16.51 MB → 9.43 MB, -42.9% / -7.07 MB**, 0 validation errors).
+- **Distance-Tiered Crowd Animation LOD (`Collex-kvoa.2`):** Added 4-ring mixer cadence in `src/game/view/actors/crowdDraw.ts` + `tuning.ts` (60 Hz near `<= 12 m`, 30 Hz mid `12–22 m`, 20 Hz far, 10 Hz off-screen; skips off-screen squash/lean/flash; bit-identical in `?test=1`). Cuts 100-actor mixer updates by **37.2%** and 150-enemy bench mixer updates by **41.9%** (**34.7% faster**).
+- **Off-Main-Thread Level-Gen Web Worker (`Collex-kvoa.3`):** Added `src/game/game/levelGen.worker.ts` + `src/game/game/levelGenAsync.ts` with a 3-entry speculative LRU cache (`src/sim/level/index.ts`), Title-screen idle pre-generation (`placeDownloads.ts`), and automatic synchronous fallback in Node/`?test=1`.
+- **Boot Bundle Splitting (`Collex-kvoa.4`):** Split `worldMap`, `outpostPanels`, `stations/index`, `skillLoadoutPanel`, and `controlsHelp` into lazy dynamic `import()` chunks (`src/game/hud/lazyPanels.ts`, `lazyPanelCache.ts`) with idle pre-warming. Boot gzip dropped **-30.8 KB (`955,184 B → 924,413 B`)** (`index-*.js`: `183.5 → 143.5 KB` gzip).
+- **WebGPU Hardware Tuning & Stress Telemetry (`Collex-kvoa.5`):** Added tier-aware bloom `resolutionScale` (`0.5` standard/golden, `0.35` on non-test low/adaptive-scaled mid) in `src/engine/look.ts`, stationary sub-texel shadow-follow guard in `src/game/view/level/lights/keyLight.ts`, live backend/VRAM/adaptive-scale telemetry in `src/game/hud/debug/stressBenchTab.ts`, and `scripts/profile-webgpu.mjs`.
+- **Verification:** `typecheck`, `lint` (2,687 files, 0 warnings), `architecture:check` (1,630 modules, 0 violations, 1,597 files pass `size:check`), `policy:check`, `policy:test` (53/53), `build` (`924,413 B` gzip <= `960 KB`), 724/724 unit test files (6,496 tests), 173/173 Chromium browser suites (1,373 tests), 110/110 Playwright E2E tests (all 5 `@visual` goldens pass), `openspec validate --all` (159/159), and `spec:trace` (0 gaps) passed.
+
 ## 26 December 2026 — 60 FPS Crowd Performance, Exploit Hardening, Zero Telemetry, Stress Room & Craft Polish
 
 **Nothing in flight.** Archived OpenSpec change `performance-stress-room-and-polish` (`2026-12-26-performance-stress-room-and-polish`), closed `Collex-3s5v` (`.1`–`.10`) and resolved all remaining owner/hosting beads (`collex-u3d.2`, `collex-u3d.14`, `collex-u3d`; `npx bd ready` = 0 open issues):
