@@ -40,29 +40,29 @@ const warnings = () => uiSound.mock.calls.filter(([name]) => name === 'lowHealth
 
 test('the health display changes its shape, not only its colour, and keeps its size', () => {
   store.setState({ hp: 30 });
-  const plate = () => getComputedStyle(el('.ad-rail-num')).backgroundColor;
-  const pattern = () => getComputedStyle(el('.ad-rail-hp')).backgroundImage;
+  const plate = () => getComputedStyle(el('.dock-rail-num')).backgroundColor;
+  const pattern = () => getComputedStyle(el('.dock-rail-hp')).backgroundImage;
   expect(plate()).toBe('rgba(0, 0, 0, 0)');
   expect(pattern()).toBe('none');
-  const before = el('.ad-rail-num').getBoundingClientRect();
+  const before = el('.dock-rail-num').getBoundingClientRect();
 
   store.setState({ hp: 29 });
   expect(plate()).not.toBe('rgba(0, 0, 0, 0)');
   expect(pattern()).toContain('repeating-linear-gradient');
-  const after = el('.ad-rail-num').getBoundingClientRect();
+  const after = el('.dock-rail-num').getBoundingClientRect();
   expect([after.width, after.height]).toEqual([before.width, before.height]);
 });
 
 test('the warning blinks slowly, and stands still with reduced motion', () => {
   store.setState({ hp: 10 });
-  const style = getComputedStyle(el('.ad-rail-num'));
-  expect(style.animationName).toBe('ad-low-health');
+  const style = getComputedStyle(el('.dock-rail-num'));
+  expect(style.animationName).toBe('dock-low-health');
   // Slower than three flashes a second.
   expect(Number.parseFloat(style.animationDuration)).toBeGreaterThanOrEqual(1);
 
   store.setState({ settings: { ...store.getState().settings, reducedMotion: true } });
-  expect(getComputedStyle(el('.ad-rail-num')).animationName).toBe('none');
-  expect(getComputedStyle(el('.ad-rail-num')).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(el('.dock-rail-num')).animationName).toBe('none');
+  expect(getComputedStyle(el('.dock-rail-num')).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('one sound plays for each drop below the limit', () => {

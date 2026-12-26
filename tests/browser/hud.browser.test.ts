@@ -95,8 +95,8 @@ describe('HUD', () => {
     expect(value()).toBe('100');
     setup({ hp: 40 });
     expect(value()).toBe('40');
-    expect(parseFloat(q<HTMLElement>('[data-testid=dock-hp] .ad-rail-fill').style.width)).toBe(40);
-    await expect.poll(() => q('[data-testid=dock-hp] .ad-rail-num').textContent, ROLLED).toBe('40/100');
+    expect(parseFloat(q<HTMLElement>('[data-testid=dock-hp] .dock-rail-fill').style.width)).toBe(40);
+    await expect.poll(() => q('[data-testid=dock-hp] .dock-rail-num').textContent, ROLLED).toBe('40/100');
     expect(q('[data-testid=dock-energy]')).toBeTruthy();
   });
 
@@ -498,13 +498,13 @@ describe('HUD', () => {
     expect(store.getState().decay).toBe(0);
     setup({ flow: 'playing', compliance: 37.6, friction: 8 });
     const values = () =>
-      [...host.querySelectorAll('.ad-meters [role=progressbar]')].map((el) =>
+      [...host.querySelectorAll('.dock-meters [role=progressbar]')].map((el) =>
         el.getAttribute('aria-valuenow'),
       );
     expect(values()).toEqual(['38', '8']);
     setup({ compliance: 64, friction: 64 });
     expect(values()).toEqual(['64', '64']);
-    for (const css of ['.ad-meter-comp', '.ad-meter-fric']) expect(q(css).style.width).toBe('64%');
+    for (const css of ['.dock-meter-comp', '.dock-meter-fric']) expect(q(css).style.width).toBe('64%');
   });
   test('Labels leak: decay above 0.8 reads CHASSIS COHERENCE, NEURAL LOAD and a Δ prefix', () => {
     const spoken = (id: string) =>
@@ -553,10 +553,10 @@ describe('HUD', () => {
   test('Hotbar: DODGE is available at exactly the dodge cost and dimmed one below it', () => {
     setup({ flow: 'playing', energy: DODGE.cost });
     const slot = () =>
-      [...host.querySelectorAll<HTMLElement>('.ad-slot')].find((e) => e.textContent?.includes('DASH'));
-    expect(slot()?.classList.contains('ad-dim')).toBe(false);
+      [...host.querySelectorAll<HTMLElement>('.dock-slot')].find((e) => e.textContent?.includes('DASH'));
+    expect(slot()?.classList.contains('dock-dim')).toBe(false);
     setup({ energy: DODGE.cost - 1 });
-    expect(slot()?.classList.contains('ad-dim')).toBe(true);
+    expect(slot()?.classList.contains('dock-dim')).toBe(true);
   });
 });
 

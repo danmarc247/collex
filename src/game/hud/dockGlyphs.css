@@ -1,35 +1,35 @@
-.hud .ad-slot[data-action-glyph] {
+.hud .dock-slot[data-action-glyph] {
   padding-right: 19px;
 }
-.hud .ad-action-icon,
-.hud .ad-ready,
-.hud .ad-unavailable {
+.hud .dock-action-icon,
+.hud .dock-ready,
+.hud .dock-unavailable {
   position: absolute;
   right: 3px;
   pointer-events: none;
 }
-.hud .ad-action-icon {
+.hud .dock-action-icon {
   top: 2px;
 }
-.hud .ad-ready,
-.hud .ad-unavailable {
+.hud .dock-ready,
+.hud .dock-unavailable {
   bottom: 3px;
 }
-.hud .ad-ready {
+.hud .dock-ready {
   color: var(--ui-accent-primary, #18e0d0);
 }
-.hud .ad-slot:not(.hb-dim) .ad-unavailable,
-.hud .ad-slot.hb-dim .ad-ready {
+.hud .dock-slot:not(.hb-dim) .dock-unavailable,
+.hud .dock-slot.hb-dim .dock-ready {
   display: none;
 }
-.hud .ad-stim .ad-badge {
+.hud .dock-stim .dock-badge {
   right: 21px;
 }
-.hud .ad-slot.ad-stim {
+.hud .dock-slot.dock-stim {
   min-width: 57px;
 }
 /* Keep the accessible name and the separately abbreviated equipped weapon. */
-.hud[data-hud="compact"] .ad-slot[data-action-glyph] .ad-label:not(.ad-weapon-short) {
+.hud[data-hud="compact"] .dock-slot[data-action-glyph] .dock-label:not(.dock-weapon-short) {
   display: block;
   position: absolute;
   width: 1px;
@@ -37,12 +37,12 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.hud[data-hud="compact"] .ad-slot.ad-stim .ad-badge {
+.hud[data-hud="compact"] .dock-slot.dock-stim .dock-badge {
   top: auto;
   bottom: 3px;
   right: auto;
   left: 4px;
 }
-.hud[data-hud="compact"] .ad-slot.ad-stim {
+.hud[data-hud="compact"] .dock-slot.dock-stim {
   min-width: 43px;
 }

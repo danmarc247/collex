@@ -290,7 +290,7 @@ describe('Progressive Field Guide HUD (Collex-tw1x.4)', () => {
     const hostEl = new FakeEl('div');
     const dockGuideBtn = new FakeEl('button');
     const dockBadge = new FakeEl('span');
-    dockBadge.className = 'ad-badge';
+    dockBadge.className = 'dock-badge';
     dockGuideBtn.append(dockBadge);
     const overlay = createOverlayController();
     const ac = new AbortController();

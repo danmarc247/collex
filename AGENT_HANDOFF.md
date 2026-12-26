@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 117, 26 December 2026 — controls after travel
+
+Collex-sk2b. Build 116 reproduced the missing buttons with cosmetic filters for `ad-slot` and `ad-row` on entry to Sector I from Outpost-04. The health and energy bars stayed visible. The action dock now uses `dock-*` classes throughout. Keep the existing test IDs and Zone 0 gating. The gate test applies the conflicting rules and checks attacks, dodge, all four skills and K. The separate keyboard hint strip is unchanged.
+
 ## Build 116, 26 December 2026 — loading and combat performance
 
 Local verification passed with 6,617 unit, 1,361 Chromium and 108 end-to-end tests, 160 OpenSpec items and no traceability gaps.

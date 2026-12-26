@@ -51,14 +51,14 @@ interface ActionBtnRefs {
 }
 
 function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: () => void): ActionBtnRefs {
-  const keyEl = h('span', { class: 'ad-key', text: key });
-  const nameEl = h('span', { class: 'ad-label', text: label });
-  const badgeEl = h('span', { class: 'ad-badge', hidden: true });
+  const keyEl = h('span', { class: 'dock-key', text: key });
+  const nameEl = h('span', { class: 'dock-label', text: label });
+  const badgeEl = h('span', { class: 'dock-badge', hidden: true });
   const el = h(
     'button',
     {
       type: 'button',
-      class: onClick ? `ad-slot ad-click ${extraClass}` : `ad-slot ${extraClass}`,
+      class: onClick ? `dock-slot dock-click ${extraClass}` : `dock-slot ${extraClass}`,
       tabindex: -1,
     },
     keyEl,
@@ -75,31 +75,31 @@ const LOW_HEALTH = 0.3;
 export function createActionDock(intents: HudIntents, options?: ActionDockOptions): ActionDockPart {
   // --- Top 16px Integrated Vitals Rail -------------------------------------------------------
   const lvEl = h('span', {
-    class: 'ad-lv',
+    class: 'dock-lv',
     'data-testid': 'dock-level',
     'data-level': '1',
     text: 'LV01',
   });
-  const hpLabel = h('span', { class: 'ad-finale-label', text: FINALE_VITALS.health, hidden: true });
-  const hpFill = h('div', { class: 'ad-rail-fill ad-rail-hp' });
-  const hpText = h('span', { class: 'ad-rail-num', text: '100/100' });
+  const hpLabel = h('span', { class: 'dock-finale-label', text: FINALE_VITALS.health, hidden: true });
+  const hpFill = h('div', { class: 'dock-rail-fill dock-rail-hp' });
+  const hpText = h('span', { class: 'dock-rail-num', text: '100/100' });
   const hpRoll = createRollingText(hpText);
-  const hpTrack = h('div', { class: 'ad-rail-track' }, hpFill);
+  const hpTrack = h('div', { class: 'dock-rail-track' }, hpFill);
   const hpWrap = h(
     'div',
-    { class: 'ad-rail-group ad-rail-group-hp', 'data-testid': 'dock-hp' },
+    { class: 'dock-rail-group dock-rail-group-hp', 'data-testid': 'dock-hp' },
     hpLabel,
     hpTrack,
     hpText,
   );
 
-  const enLabel = h('span', { class: 'ad-finale-label', text: FINALE_VITALS.energy, hidden: true });
-  const enFill = h('div', { class: 'ad-rail-fill ad-rail-en' });
-  const enText = h('span', { class: 'ad-rail-num', text: '100/100' });
-  const enTrack = h('div', { class: 'ad-rail-track' }, enFill);
+  const enLabel = h('span', { class: 'dock-finale-label', text: FINALE_VITALS.energy, hidden: true });
+  const enFill = h('div', { class: 'dock-rail-fill dock-rail-en' });
+  const enText = h('span', { class: 'dock-rail-num', text: '100/100' });
+  const enTrack = h('div', { class: 'dock-rail-track' }, enFill);
   const enWrap = h(
     'div',
-    { class: 'ad-rail-group ad-rail-group-en', 'data-testid': 'dock-energy' },
+    { class: 'dock-rail-group dock-rail-group-en', 'data-testid': 'dock-energy' },
     enLabel,
     enTrack,
     enText,
@@ -111,7 +111,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   const vitalsRail = h(
     'div',
-    { class: 'ad-vitals', 'data-hud-region': 'bars', 'aria-label': 'Vitals' },
+    { class: 'dock-vitals', 'data-hud-region': 'bars', 'aria-label': 'Vitals' },
     lvEl,
     hpWrap,
     enWrap,
@@ -121,33 +121,33 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   );
 
   // --- Main Unified Row: Core Actions | 4 Configurable Skills | Stim | Utility Stubs ---------
-  const lmb = makeCoreBtn('LMB', 'UNARMED', 'ad-core');
-  const shortName = h('span', { class: 'ad-label ad-weapon-short' });
+  const lmb = makeCoreBtn('LMB', 'UNARMED', 'dock-core');
+  const shortName = h('span', { class: 'dock-label dock-weapon-short' });
   lmb.el.append(shortName);
   let lastWeapon = '';
-  const rmb = makeCoreBtn('RMB', 'ALT', 'ad-core');
-  const dodge = makeCoreBtn('SPC', 'DASH', 'ad-core');
-  const dodgeSweep = h('span', { class: 'ad-skill-sweep', 'aria-hidden': 'true' });
+  const rmb = makeCoreBtn('RMB', 'ALT', 'dock-core');
+  const dodge = makeCoreBtn('SPC', 'DASH', 'dock-core');
+  const dodgeSweep = h('span', { class: 'dock-skill-sweep', 'aria-hidden': 'true' });
   dodge.el.append(dodgeSweep);
 
-  const sepLeft = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
+  const sepLeft = h('span', { class: 'dock-sep', 'aria-hidden': 'true' });
 
   const skillBtns: DockSkillBtn[] = SLOT_INDICES.map((idx) => {
-    const keyEl = h('span', { class: 'ad-key', text: String(idx + 1) });
-    const costEl = h('span', { class: 'ad-cost', hidden: true });
+    const keyEl = h('span', { class: 'dock-key', text: String(idx + 1) });
+    const costEl = h('span', { class: 'dock-cost', hidden: true });
     const nameEl = h('span', {
-      class: 'ad-skill-code',
+      class: 'dock-skill-code',
       'data-testid': `skill-name-${idx}`,
       text: '+',
     });
-    const sweepEl = h('span', { class: 'ad-skill-sweep', 'aria-hidden': 'true' });
-    const cdEl = h('span', { class: 'ad-skill-cd', hidden: true });
-    const chargesEl = h('span', { class: 'ad-skill-charges', hidden: true });
+    const sweepEl = h('span', { class: 'dock-skill-sweep', 'aria-hidden': 'true' });
+    const cdEl = h('span', { class: 'dock-skill-cd', hidden: true });
+    const chargesEl = h('span', { class: 'dock-skill-charges', hidden: true });
     const btn = h(
       'button',
       {
         type: 'button',
-        class: 'ad-slot ad-skill ad-click',
+        class: 'dock-slot dock-skill dock-click',
         tabindex: -1,
         'data-testid': `skill-slot-${idx}`,
         'data-slot': String(idx),
@@ -172,7 +172,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       sweepEl,
       cdEl,
       chargesEl,
-      tooltip: h('span', { class: 'ad-skill-tip', role: 'tooltip' }),
+      tooltip: h('span', { class: 'dock-skill-tip', role: 'tooltip' }),
       hasSkill: false,
       lastId: undefined,
       lastSourceId: undefined,
@@ -194,10 +194,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     return ref;
   });
 
-  const sepRight = h('span', { class: 'ad-sep', 'aria-hidden': 'true' });
+  const sepRight = h('span', { class: 'dock-sep', 'aria-hidden': 'true' });
 
   let stims = 0;
-  const stim = makeCoreBtn('Q', 'STIM', 'ad-stim', () => {
+  const stim = makeCoreBtn('Q', 'STIM', 'dock-stim', () => {
     if (stims <= 0) refuse(stim.el, intents.uiSound);
     // Sent even when empty: the simulation answers with the reason.
     intents.command({ type: 'useStim' });
@@ -207,24 +207,25 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   stim.badgeEl.hidden = false;
   setText(stim.badgeEl, '0');
 
-  const bag = makeCoreBtn('I', 'GEAR', 'ad-util', () => intents.toggleInventory());
+  const bag = makeCoreBtn('I', 'GEAR', 'dock-util', () => intents.toggleInventory());
   dockGlyph(lmb.el, 'attack');
   dockGlyph(bag.el, 'gear');
   const dimDodge = dockGlyph(dodge.el, 'dodge');
   const dimStim = dockGlyph(stim.el, 'stim');
-  const skillsBtn = makeCoreBtn('K', 'SKILLS', 'ad-util', () => options?.onToggleSkillLoadout?.());
+  const skillsBtn = makeCoreBtn('K', 'SKILLS', 'dock-util', () => options?.onToggleSkillLoadout?.());
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
-  const guideBtn = makeCoreBtn('H', 'GUIDE', 'ad-util');
+  const guideBtn = makeCoreBtn('H', 'GUIDE', 'dock-util');
   guideBtn.el.setAttribute('data-testid', 'dock-guide-btn');
   const updateKeys = dockKeys(dodge, stim, bag, skillsBtn, skillBtns);
   const hotbarEl = h(
     'div',
-    { class: 'ad-hotbar', 'data-hud-region': 'hotbar' },
+    { class: 'dock-hotbar', 'data-hud-region': 'hotbar' },
     ...skillBtns.flatMap((b) => [b.el, b.tooltip]),
   );
+  // Keep the dock- prefix. Cosmetic filters can hide ad-slot and ad-row, leaving only vitals.
   const row = h(
     'div',
-    { class: 'ad-row', 'aria-label': 'Unified action and skill bar' },
+    { class: 'dock-row', 'aria-label': 'Unified action and skill bar' },
     lmb.el,
     rmb.el,
     dodge.el,

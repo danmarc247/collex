@@ -93,7 +93,7 @@ test('a stim that can be used is not refused', () => {
 
 test('the dock shows its keys, and the map keys open and Escape closes', async () => {
   play({}, true);
-  const shown = [...host.querySelectorAll<HTMLElement>('.ad-key')]
+  const shown = [...host.querySelectorAll<HTMLElement>('.dock-key')]
     .filter((el) => el.checkVisibility())
     .map((el) => el.textContent);
   expect(shown).toEqual(expect.arrayContaining(['Q', 'I', 'K', '1', '2', '3', '4']));

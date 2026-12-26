@@ -51,8 +51,8 @@ test('the dock names normal heat, the warning and overheating, and nothing on it
   const look = (sector2: Sector2HazardHudState | null) => {
     store.setState({ flow: 'playing', scene: 'foundry', sector2 });
     const rail = host.querySelector<HTMLElement>('[data-testid=dock-heat]');
-    const number = rail?.querySelector<HTMLElement>('.ad-rail-num');
-    const fill = rail?.querySelector<HTMLElement>('.ad-rail-thrm');
+    const number = rail?.querySelector<HTMLElement>('.dock-rail-num');
+    const fill = rail?.querySelector<HTMLElement>('.dock-rail-thrm');
     if (!rail || !number || !fill) throw Error('no heat meter');
     const parts = [rail, number, fill];
     return {
@@ -113,7 +113,7 @@ test.each([
   await document.fonts.ready;
   expect(text('dock-shield')).toBe('SHIELD 65/65 120s');
   expect(text('dock-supplies')).toBe('VIALS 6 · CLEATS 4 (20s)');
-  const rail = host.querySelector<HTMLElement>('.ad-vitals');
+  const rail = host.querySelector<HTMLElement>('.dock-vitals');
   const dock = host.querySelector('.action-dock')?.getBoundingClientRect();
   if (!rail || !dock) throw Error('no dock');
   expect(rail.scrollWidth).toBeLessThanOrEqual(rail.clientWidth);
@@ -130,7 +130,7 @@ test.each([
   }
   // The bars stay readable where there is room; in a tiny window the numbers have to do.
   if (width >= 1280)
-    for (const track of rail.querySelectorAll('.ad-rail-track'))
+    for (const track of rail.querySelectorAll('.dock-rail-track'))
       expect(track.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
 });
 

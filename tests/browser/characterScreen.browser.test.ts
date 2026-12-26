@@ -272,7 +272,7 @@ describe('Unified Character & Gear screen', () => {
       expect(rect.width).toBeLessThanOrEqual(w - 16);
       if (w === 3840) {
         expect.soft(q('[data-testid=inv-rig-meta]').textContent).toBe('UNARMED · 0/6');
-        expect.soft(q('.ad-weapon-short').textContent).toBe('Unarmed');
+        expect.soft(q('.dock-weapon-short').textContent).toBe('Unarmed');
         expect
           .soft(parseFloat(getComputedStyle(q('.dlg-inventory .dlg-title')).fontSize))
           .toBeGreaterThanOrEqual(30);

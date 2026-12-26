@@ -28,8 +28,8 @@ afterEach(() => {
 
 test('the sweep covers the share of the cooldown that is left and ends with it', () => {
   const dodge = host.querySelector<HTMLElement>('[data-action-glyph="dodge"]');
-  const sweep = dodge?.querySelector<HTMLElement>('.ad-skill-sweep');
-  const skillSweep = host.querySelector<HTMLElement>('[data-testid="skill-slot-0"] .ad-skill-sweep');
+  const sweep = dodge?.querySelector<HTMLElement>('.dock-skill-sweep');
+  const skillSweep = host.querySelector<HTMLElement>('[data-testid="skill-slot-0"] .dock-skill-sweep');
   if (!dodge || !sweep || !skillSweep) throw Error('Missing sweep');
   const at = (percent: number) => {
     store.setState({ dodgeCooldownPct: percent, dodgeCooling: percent > 0 });
@@ -41,7 +41,7 @@ test('the sweep covers the share of the cooldown that is left and ends with it',
   expect(getComputedStyle(sweep).position).toBe(getComputedStyle(skillSweep).position);
   expect(sweep.getBoundingClientRect().width).toBeGreaterThan(30);
   // The sweep is not the only sign: the button also dims and swaps its small icon.
-  expect(dodge.classList.contains('ad-dim')).toBe(true);
+  expect(dodge.classList.contains('dock-dim')).toBe(true);
   expect(at(0)).toEqual(['0deg', 'false']);
-  expect(dodge.classList.contains('ad-dim')).toBe(false);
+  expect(dodge.classList.contains('dock-dim')).toBe(false);
 });

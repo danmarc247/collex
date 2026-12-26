@@ -469,7 +469,7 @@ describe('HUD scalar dirty guards skip all redundant DOM work on idle frames', (
     });
     const root = dock.el as unknown as TrackingEl;
     expect(root.querySelector('[data-testid=dock-level]')?.peekAttr('data-level')).toBe('5');
-    expect(root.querySelector('.ad-rail-hp')?.peekStyle('width')).toBe('50.0%');
+    expect(root.querySelector('.dock-rail-hp')?.peekStyle('width')).toBe('50.0%');
     expect(root.querySelector('[data-testid=hud-stims]')?.textContent).toContain('1');
     dock.dispose();
   });

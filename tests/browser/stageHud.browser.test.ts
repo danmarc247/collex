@@ -75,7 +75,7 @@ describe('the interface on the last stage', () => {
     });
     const [box, ...more] = boxes();
     expect(more).toEqual([]);
-    const bar = find('.ad-vitals').getBoundingClientRect();
+    const bar = find('.dock-vitals').getBoundingClientRect();
     expect(box?.bottom).toBeLessThanOrEqual(bar.top);
     expect(bar.top - (box?.bottom ?? 0)).toBeLessThan(24);
     expect(box?.top).toBeGreaterThan(h * 0.7);

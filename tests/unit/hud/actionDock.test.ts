@@ -251,9 +251,9 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     const el = dock.el as unknown as FakeEl;
 
     expect(el.classList.contains('action-dock')).toBe(true);
-    expect(el.querySelector('.ad-vitals')).not.toBeNull();
-    expect(el.querySelector('.ad-row')).not.toBeNull();
-    expect(el.querySelector('.ad-meters')).not.toBeNull();
+    expect(el.querySelector('.dock-vitals')).not.toBeNull();
+    expect(el.querySelector('.dock-row')).not.toBeNull();
+    expect(el.querySelector('.dock-meters')).not.toBeNull();
 
     // 4 configurable skill slots inside the same row
     for (let i = 0; i < 4; i++) {
@@ -305,8 +305,8 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     dock.update(state);
 
     // Both ratings already run from 0 to 100 (Collex-d25s)
-    expect(el.querySelector('.ad-meter-comp')?.style.getPropertyValue('width')).toBe('40%');
-    expect(el.querySelector('.ad-meter-fric')?.style.getPropertyValue('width')).toBe('65%');
+    expect(el.querySelector('.dock-meter-comp')?.style.getPropertyValue('width')).toBe('40%');
+    expect(el.querySelector('.dock-meter-fric')?.style.getPropertyValue('width')).toBe('65%');
 
     // Energy insufficiency flag on slot 0 (cost 25 > energy 20)
     const slot0 = el.querySelector('[data-testid="skill-slot-0"]');

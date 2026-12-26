@@ -59,6 +59,8 @@ test('a saved third floor resumes directly from the character slot', async ({ pa
   await expect(page.getByRole('button', { name: /return to outpost/i })).toHaveCount(0);
   await resume.click();
   await expect(page.getByTestId('dock-level')).toHaveText('LV08', { timeout: 90000 });
+  await expect(page.getByTestId('hotbar-skills-btn')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.dock-hotbar .dock-skill:visible')).toHaveCount(4);
   await expect
     .poll(async () => ((await idb(page, 'collex:save:slot:0')) as { resume?: unknown } | undefined)?.resume, {
       timeout: 60000,
@@ -170,5 +172,7 @@ test('a death in a campaign zone returns to the outpost without a floor offer', 
   await expect(page.getByRole('button', { name: /resume.*floor/i })).toHaveCount(0);
   await start.click();
   await expect(page.getByTestId('dock-level')).toHaveText('LV08', { timeout: 90000 });
+  await expect(page.getByTestId('hotbar-skills-btn')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.dock-hotbar .dock-skill:visible')).toHaveCount(4);
   await expect(page.locator('.place-name')).toContainText(/OUTPOST/i);
 });

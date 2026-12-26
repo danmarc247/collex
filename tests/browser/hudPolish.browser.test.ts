@@ -467,7 +467,7 @@ test.each([
     await expect.poll(() => one('.hud').style.getPropertyValue('--hud-scale')).toBe(String(scale));
     await document.fonts.ready;
     if (one('.hud').dataset.hud === 'compact') {
-      const label = one('.ad-weapon-short');
+      const label = one('.dock-weapon-short');
       expect(shown(label)).toBe(true);
       expect(label.textContent).toBe('Boom-Pole…');
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
@@ -477,8 +477,8 @@ test.each([
     const shots: string | undefined = import.meta.env.VITE_SHOTS;
     if (w === 3840) {
       expect.soft(box('.action-dock').height).toBeGreaterThanOrEqual(112);
-      expect.soft(box('.ad-lv').height).toBeGreaterThanOrEqual(20);
-      expect.soft(box('.ad-skill').width).toBeGreaterThanOrEqual(130);
+      expect.soft(box('.dock-lv').height).toBeGreaterThanOrEqual(20);
+      expect.soft(box('.dock-skill').width).toBeGreaterThanOrEqual(130);
     }
     if (shots && textScale === 1) await page.screenshot({ path: `${shots}/hud-${w}.png` });
     const regions = [...host.querySelectorAll<HTMLElement>('[data-hud-region]')];
@@ -509,9 +509,9 @@ test.each([
     expect(one('[data-testid=hud-stims]').textContent).toContain('99');
     expect(regionProblems()).toEqual([]);
     expect(overlaps(box('.place'), box('.currencies'))).toBe(false);
-    expect(host.querySelectorAll('.ad-skill')).toHaveLength(4);
-    for (const slot of host.querySelectorAll('.ad-skill')) {
-      for (const other of ['.ad-meters', '[data-testid=hud-stims]'])
+    expect(host.querySelectorAll('.dock-skill')).toHaveLength(4);
+    for (const slot of host.querySelectorAll('.dock-skill')) {
+      for (const other of ['.dock-meters', '[data-testid=hud-stims]'])
         expect(overlaps(slot.getBoundingClientRect(), box(other))).toBe(false);
     }
   },
@@ -543,7 +543,7 @@ test('compact action glyphs keep the label and signal empty stims and dodge reco
   for (const name of ['attack', 'dodge', 'stim', 'gear']) {
     const slot = one(`[data-action-glyph="${name}"]`);
     expect(shown(one(`[data-icon="slot:${name}"]`))).toBe(true);
-    expect(slot.querySelector('.ad-label')?.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(slot.querySelector('.dock-label')?.getBoundingClientRect().width).toBeLessThanOrEqual(1);
     expect(slot.scrollWidth).toBeLessThanOrEqual(slot.clientWidth);
   }
   const stim = one('[data-testid=hud-stims]');
@@ -627,9 +627,11 @@ test('the live dock shows cooldown, charges, energy and the granting gear on hov
   playing({ skills });
   const first = one('[data-testid=skill-slot-0]');
   const second = one('[data-testid=skill-slot-1]');
-  expect(one('[data-testid=skill-slot-0] .ad-skill-sweep').style.getPropertyValue('--cd-deg')).toBe('180deg');
-  expect(one('[data-testid=skill-slot-1] .ad-skill-charges').textContent).toBe('2');
-  expect(one('[data-testid=skill-slot-2]').classList.contains('ad-insufficient')).toBe(true);
+  expect(one('[data-testid=skill-slot-0] .dock-skill-sweep').style.getPropertyValue('--cd-deg')).toBe(
+    '180deg',
+  );
+  expect(one('[data-testid=skill-slot-1] .dock-skill-charges').textContent).toBe('2');
+  expect(one('[data-testid=skill-slot-2]').classList.contains('dock-insufficient')).toBe(true);
   first.focus();
   const tip = () => [...host.querySelectorAll<HTMLElement>('[role=tooltip]')].filter(shown);
   expect(tip().map((el) => el.textContent)).toEqual([expect.stringContaining('Factory Baton')]);
@@ -649,7 +651,7 @@ test('the live dock shows cooldown, charges, energy and the granting gear on hov
       ],
     },
   });
-  expect(one('[data-testid=skill-slot-0] .ad-skill-charges').textContent).toBe('3');
+  expect(one('[data-testid=skill-slot-0] .dock-skill-charges').textContent).toBe('3');
   expect(first.getAttribute('data-on-cooldown')).toBe('false');
   expect(first.getAttribute('aria-description')).not.toMatch(/Infinity|NaN|Factory Baton/);
   expect(second.getAttribute('data-empty')).toBe('true');

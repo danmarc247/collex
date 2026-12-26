@@ -19,7 +19,7 @@
   border-color: var(--ink);
 }
 .btn:active:not([aria-disabled="true"]),
-.ad-click:active {
+.dock-click:active {
   filter: brightness(1.35);
 }
 /* A refused action: `triggerDenialFeedback` sets this for 180 ms, also when motion is reduced. */

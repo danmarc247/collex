@@ -1,6 +1,6 @@
 # Collex
 
-**Build 116** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 117** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -235,6 +235,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 117 | 26 Dec 2026 | **Action bar after travel.** Renamed the combat controls so browser ad filters no longer hide attacks, dodge, skill slots 1–4 and K while leaving health and energy visible. |
 | 116 | 26 Dec 2026 | **Smoother flyby and smaller first download.** The floor and round minimap are ready before the opening camera move. Combat scanlines use a small repeating mask. Props now download only the texture channels they use, saving 6.04 MB on WebGPU in the prologue. |
 | 115 | 26 Dec 2026 | **Fixes and smoother boss fights.** Shooting could crash the simulation after moving from a level with more than 256 props to another one. The stash showed old values after a calibration. The first boss to notice the player cost up to 17 ms in one step and now stays under the 4 ms budget. Every trip kept 13 to 25 old meshes in memory, about 1.4 MB. A panel that cannot load no longer asks again on every update. The warning about flashing lights is gone; *Reduce flashing* stays in the settings. Also in this build, from 25 and 26 December: in-game Field Guide (`H`), input replay, stress test room, compressed textures and props, batched crowds and props, level generation in a worker, wider pause menu, hidden Debug key (`0`) |
 | 114 | 24 Dec 2026 | No freeze in the first fight, cheaper damage numbers and enemy steps |

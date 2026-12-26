@@ -30,7 +30,7 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
       ['hp', hp],
       ['energy', energy],
     ]) {
-      const dock = host.querySelector<HTMLElement>(`[data-testid=dock-${id}] .ad-finale-label`);
+      const dock = host.querySelector<HTMLElement>(`[data-testid=dock-${id}] .dock-finale-label`);
       expect(dock?.checkVisibility()).toBe(store.getState().map.finale);
       if (store.getState().map.finale) expect(dock?.textContent).toBe(label);
       const bar = host.querySelector(`[data-testid=dock-${id}] [role=progressbar]`);
@@ -40,7 +40,7 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
   try {
     enter('wet_room_finale');
     labels('RETENTION INDEX', 'STIM / ADRENALINE BUFFER');
-    expect(host.querySelector('.ad-rail-group-thrm')?.checkVisibility()).toBe(false);
+    expect(host.querySelector('.dock-rail-group-thrm')?.checkVisibility()).toBe(false);
     for (const id of ['hud-minimap', 'minimap-readout'])
       expect(host.querySelector(`[data-testid=${id}]`)?.closest('[hidden]')).toBeTruthy();
     const overlay = host.querySelector<HTMLElement>('[data-testid=collapse-overlay]');
@@ -51,7 +51,7 @@ test('finale hides the radar, relabels both bars and restores decay labels on ex
     expect(hud.capturesInput()).toBe(true);
     store.setState({ collapsePhase: 'cursor', refusalStep: 120 });
     expect(text?.textContent).toBe('>');
-    expect(host.querySelector('.ad-vitals')?.checkVisibility({ visibilityProperty: true })).toBe(false);
+    expect(host.querySelector('.dock-vitals')?.checkVisibility({ visibilityProperty: true })).toBe(false);
     store.setState({ collapsePhase: 'running', refusalStep: undefined });
     expect(overlay?.hidden).toBe(true);
     store.setState({ collapsePhase: 'idle' });

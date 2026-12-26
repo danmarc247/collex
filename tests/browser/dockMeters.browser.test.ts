@@ -27,7 +27,7 @@ afterEach(() => {
 
 /** Filled share of a meter in percent, as drawn. */
 function filled(name: 'comp' | 'fric'): number {
-  const fill = host.querySelector<HTMLElement>(`.ad-meter-${name}`);
+  const fill = host.querySelector<HTMLElement>(`.dock-meter-${name}`);
   const track = fill?.parentElement;
   if (!fill || !track) throw new Error(`no ${name} meter`);
   fill.style.transition = 'none';
@@ -43,9 +43,9 @@ test.each([0, 1, 50, 100])('at %i of 100 both meters are filled that far', (valu
 test('meter values and fills use the same rounded, bounded values from the store', () => {
   store.setState({ flow: 'playing', scene: 'tenement', compliance: 23.6, friction: 71.2 });
   const read = () =>
-    Array.from(host.querySelectorAll('.ad-meters [role=progressbar]'), (meter) => [
+    Array.from(host.querySelectorAll('.dock-meters [role=progressbar]'), (meter) => [
       meter.getAttribute('aria-valuenow'),
-      meter.querySelector<HTMLElement>('.ad-meter-fill')?.style.width,
+      meter.querySelector<HTMLElement>('.dock-meter-fill')?.style.width,
     ]);
   expect(read()).toEqual([
     ['24', '24%'],
@@ -95,7 +95,7 @@ test('pointing at a bar of the dock names it; the names follow the interface dec
   ]);
   expect(host.querySelector('[data-testid=dock-hp]')?.textContent).toContain('38/80');
   // The compact dock shows the numbers without the names (owner, 23 December 2026).
-  expect(host.querySelector('.ad-finale-label')?.checkVisibility()).toBe(false);
+  expect(host.querySelector('.dock-finale-label')?.checkVisibility()).toBe(false);
   store.setState({ decay: 0.65 });
   expect(bars().map(([, name]) => name)).toEqual(['COHERENCE', 'STAMINA', 'SYNC', 'ENTROPY']);
   store.setState({ decay: 0.85 });

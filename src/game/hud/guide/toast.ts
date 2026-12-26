@@ -210,7 +210,7 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
     : readPersistedGuideSets(options.storage);
   const unlockedSet = persisted.unlocked;
   const seenSet = persisted.seen;
-  const dockBadge = options.dockGuideBtn.querySelector?.<HTMLElement>('.ad-badge') ?? null;
+  const dockBadge = options.dockGuideBtn.querySelector?.<HTMLElement>('.dock-badge') ?? null;
 
   let panel: GuidePanel | null = null;
   let panelLoading: Promise<GuidePanel> | null = null;

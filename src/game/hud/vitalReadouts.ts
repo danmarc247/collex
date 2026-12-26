@@ -107,7 +107,7 @@ export function createArmorChip() {
 type Supplies = Pick<Sector2HazardHudState, 'zoneId' | 'coolantVials' | 'cleatPairs' | 'cleatSteps'>;
 
 export function createSupplyCounts() {
-  const el = h('span', { class: 'ad-supplies', 'data-testid': 'dock-supplies', hidden: true });
+  const el = h('span', { class: 'dock-supplies', 'data-testid': 'dock-supplies', hidden: true });
   let prevRef: Supplies | null | undefined;
   return {
     el,
@@ -136,7 +136,7 @@ type Shield = Pick<
 
 /** Charge and time left of the heat shield, beside the heat meter. Only in a Zone of Sector II. */
 export function createShieldReadout() {
-  const el = h('span', { class: 'ad-supplies', 'data-testid': 'dock-shield', hidden: true });
+  const el = h('span', { class: 'dock-supplies', 'data-testid': 'dock-shield', hidden: true });
   let prevRef: Shield | null | undefined;
   return {
     el,
@@ -160,12 +160,12 @@ type Heat = Pick<Sector2HazardHudState, 'thermalMeter' | 'overheated' | 'heatWar
 
 /** Heat meter of the dock in Sector II. Shows the warning before overheating in words, shape and colour. */
 export function createHeatRail() {
-  const fill = h('div', { class: 'ad-rail-fill ad-rail-thrm' });
-  const text = h('span', { class: 'ad-rail-num', text: '0%' });
+  const fill = h('div', { class: 'dock-rail-fill dock-rail-thrm' });
+  const text = h('span', { class: 'dock-rail-num', text: '0%' });
   const el = h(
     'div',
-    { class: 'ad-rail-group ad-rail-group-thrm', 'data-testid': 'dock-heat', hidden: true },
-    h('div', { class: 'ad-rail-track' }, fill),
+    { class: 'dock-rail-group dock-rail-group-thrm', 'data-testid': 'dock-heat', hidden: true },
+    h('div', { class: 'dock-rail-track' }, fill),
     text,
   );
   let prevRef: Heat | null | undefined;
@@ -356,14 +356,14 @@ export function patchDockSkillSlot(
   if (btn.lastInsuff !== insufficient) {
     btn.lastInsuff = insufficient;
     btn.el.setAttribute('data-insufficient-energy', insufficient ? 'true' : 'false');
-    toggleClass(btn.el, 'ad-insufficient', insufficient);
+    toggleClass(btn.el, 'dock-insufficient', insufficient);
   }
 
   const onCd = !isEmpty && info.cooldownSteps > 0;
   if (btn.lastOnCd !== onCd) {
     btn.lastOnCd = onCd;
     btn.el.setAttribute('data-on-cooldown', onCd ? 'true' : 'false');
-    toggleClass(btn.el, 'ad-cooldown', onCd);
+    toggleClass(btn.el, 'dock-cooldown', onCd);
     setHidden(btn.cdEl, !onCd);
     if (!onCd) btn.lastCdTenths = -1;
   }

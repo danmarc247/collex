@@ -74,7 +74,7 @@ test.each([
 });
 
 test('dock and map hints refresh after rebinding and hide occupied shortcuts', () => {
-  const hint = (id: string) => host.querySelector(`[data-testid="${id}"] .ad-key`)?.textContent;
+  const hint = (id: string) => host.querySelector(`[data-testid="${id}"] .dock-key`)?.textContent;
   const title = () => host.querySelector('[data-testid=hud-minimap]')?.getAttribute('title');
   bind({ stim: ['KeyK'], inventory: ['KeyM'] });
   expect(hint('hud-stims')).toBe('K');

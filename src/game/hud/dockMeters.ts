@@ -30,8 +30,8 @@ export function describeBar(track: HTMLElement, label: string, percent: number):
 }
 
 function half(side: 'l' | 'r', name: 'comp' | 'fric') {
-  const fill = h('div', { class: `ad-meter-fill ad-meter-${name}` });
-  const track = h('div', { class: `ad-meter-half ad-meter-half-${side}` }, fill);
+  const fill = h('div', { class: `dock-meter-fill dock-meter-${name}` });
+  const track = h('div', { class: `dock-meter-half dock-meter-half-${side}` }, fill);
   let lastLabel = '';
   let lastPercent = -1;
   return {
@@ -56,7 +56,7 @@ export function createDockMeters() {
   const el = h(
     'div',
     {
-      class: 'ad-meters',
+      class: 'dock-meters',
       'data-hud-region': 'meters',
       role: 'group',
       'aria-label': 'Compliance and Friction',

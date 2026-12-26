@@ -67,5 +67,5 @@ The HUD (`src/game/hud/actionDock.ts`) SHALL display slots `1`–`4` over the ca
 #### Scenario: HUD skill bar shows radial cooldown, charge badge, energy-dim, and granting tooltip
 - **GIVEN** the game boots with `?test=1&seed=7&forceWebGL=1` with equipped items granting skills in slots `1`–`4`
 - **WHEN** slot `1` is on cooldown, slot `2` has `maxCharges > 1`, and energy drops below slot `3`'s cost
-- **THEN** slot `1` shows a radial cooldown sweep, slot `2` displays its charge count badge, and slot `3` carries the `ad-insufficient` class
+- **THEN** slot `1` shows a radial cooldown sweep, slot `2` displays its charge count badge, and slot `3` carries the `dock-insufficient` class
 - **AND** focusing or hovering a slot displays a tooltip naming the equipped item that grants that skill

@@ -673,7 +673,7 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
 
   test('actionDock hides hotbar, K SKILLS, and empty Q STIM at Stage 0; dockMeters hides hairline at Stage 0 and quiet Stage 1', () => {
     const dock = createActionDock(makeIntents());
-    const hotbar = dock.el.querySelector('.ad-hotbar') as HTMLElement;
+    const hotbar = dock.el.querySelector('.dock-hotbar') as HTMLElement;
     const stim = dock.el.querySelector('[data-testid="hud-stims"]') as HTMLElement;
 
     dock.update(makeHudState({ onboardingStage: 0, stims: 0, compliance: 0, friction: 0 }));

@@ -8,20 +8,20 @@ type Slot = 'attack' | 'gear' | 'stim' | 'dodge';
 export function dockGlyph(button: HTMLButtonElement, slot: Slot) {
   button.setAttribute('data-action-glyph', slot);
   const icon = glyph(hotbarGlyphs[slot], 15);
-  icon.classList.add('ad-action-icon');
+  icon.classList.add('dock-action-icon');
   const ready = glyph(hotbarGlyphs.ready, 11);
-  ready.classList.add('ad-ready');
+  ready.classList.add('dock-ready');
   button.append(icon, ready);
   if (slot === 'stim' || slot === 'dodge') {
     const unavailable = glyph(slot === 'stim' ? hotbarGlyphs.empty : hotbarGlyphs.cooling, 11);
-    unavailable.classList.add('ad-unavailable');
+    unavailable.classList.add('dock-unavailable');
     button.append(unavailable);
   }
   let dim = false;
   return (unavailable: boolean) => {
     if (unavailable === dim) return;
     dim = unavailable;
-    toggleClass(button, 'ad-dim', dim);
+    toggleClass(button, 'dock-dim', dim);
     toggleClass(button, 'hb-dim', dim);
   };
 }
