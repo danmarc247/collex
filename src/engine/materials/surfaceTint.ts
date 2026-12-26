@@ -14,13 +14,38 @@ const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1
 
 const meanCache = new WeakMap<THREE.Texture, THREE.Color>();
 
+function isDrawableImageSource(image: unknown): image is CanvasImageSource {
+  if (!image || typeof image !== 'object') return false;
+  if (typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) return true;
+  if (typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement) return true;
+  if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) return true;
+  if (typeof OffscreenCanvas !== 'undefined' && image instanceof OffscreenCanvas) return true;
+  if (typeof SVGImageElement !== 'undefined' && image instanceof SVGImageElement) return true;
+  if (typeof HTMLVideoElement !== 'undefined' && image instanceof HTMLVideoElement) return true;
+  return false;
+}
+
+function readPrecomputedMean(tex: THREE.Texture): readonly [number, number, number] | null {
+  const mean = (tex.userData as { meanColor?: unknown } | undefined)?.meanColor;
+  if (
+    Array.isArray(mean) &&
+    mean.length === 3 &&
+    typeof mean[0] === 'number' &&
+    typeof mean[1] === 'number' &&
+    typeof mean[2] === 'number'
+  ) {
+    return [mean[0], mean[1], mean[2]];
+  }
+  return null;
+}
+
 /** Mean colour of a texture's image in linear space. Cached per texture. */
 export function measureMeanColor(tex: THREE.Texture): THREE.Color {
   const cached = meanCache.get(tex);
   if (cached) return cached;
   const out = new THREE.Color(0.18, 0.18, 0.18);
-  const image = tex.image as CanvasImageSource | undefined;
-  if (image && typeof document !== 'undefined') {
+  const image: unknown = tex.image;
+  if (isDrawableImageSource(image) && typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');
     canvas.width = 16;
     canvas.height = 16;
@@ -39,6 +64,15 @@ export function measureMeanColor(tex: THREE.Texture): THREE.Color {
       }
       const n = data.length / 4;
       out.setRGB(Math.max(r / n, 0.004), Math.max(gg / n, 0.004), Math.max(b / n, 0.004));
+    }
+  } else {
+    const precomputed = readPrecomputedMean(tex);
+    if (precomputed) {
+      out.setRGB(
+        Math.max(precomputed[0], 0.004),
+        Math.max(precomputed[1], 0.004),
+        Math.max(precomputed[2], 0.004),
+      );
     }
   }
   meanCache.set(tex, out);

@@ -273,7 +273,8 @@ export function createLevelViews(deps: {
       loadingScreen.finish();
       arrive();
     } catch (reason) {
-      // Half a level cannot be played.
+      // Half a level cannot be played. Dismiss the preload curtain so the fault overlay is visible.
+      loadingScreen.dispose();
       deps.onFatal(reason);
     } finally {
       travelling = false;

@@ -1,8 +1,11 @@
 import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { disposeKtx2Loader, shouldUseKtx2Textures, toKtx2Path } from '../../../src/engine/assets/ktx2';
-import { SURFACES } from '../../../src/engine/assets/manifest';
+import { SURFACES, type SurfaceId } from '../../../src/engine/assets/manifest';
+import { SURFACE_MEAN_COLORS } from '../../../src/engine/assets/surfaceMeans';
+import { measureMeanColor } from '../../../src/engine/materials/surfaceTint';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const PUBLIC_DIR = join(ROOT, 'public');
@@ -71,5 +74,44 @@ describe('KTX2 surface texture streaming', () => {
 
     vi.stubGlobal('location', { search: '?seed=7' });
     expect(shouldUseKtx2Textures()).toBe(false);
+  });
+
+  test('every SURFACES entry has a precomputed linear RGB mean colour for CompressedTexture tinting', () => {
+    for (const id of Object.keys(SURFACES) as SurfaceId[]) {
+      const mean = SURFACE_MEAN_COLORS[id];
+      expect(mean, `missing SURFACE_MEAN_COLORS entry for ${id}`).toBeDefined();
+      expect(mean).toHaveLength(3);
+      for (const ch of mean) {
+        expect(Number.isFinite(ch) && ch >= 0.004 && ch <= 1).toBe(true);
+      }
+    }
+  });
+
+  test('measureMeanColor never calls drawImage on a CompressedTexture and uses userData.meanColor', () => {
+    const drawImage = vi.fn(() => {
+      throw new TypeError('drawImage must not be called on CompressedTexture');
+    });
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage }),
+      }),
+    });
+
+    const texWithMean = new THREE.CompressedTexture([], 1024, 1024);
+    texWithMean.userData = { meanColor: [0.11419, 0.10443, 0.09559] };
+    const mean = measureMeanColor(texWithMean);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(mean.r).toBeCloseTo(0.11419, 5);
+    expect(mean.g).toBeCloseTo(0.10443, 5);
+    expect(mean.b).toBeCloseTo(0.09559, 5);
+
+    const texWithoutMean = new THREE.CompressedTexture([], 512, 512);
+    const fallback = measureMeanColor(texWithoutMean);
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(fallback.r).toBeCloseTo(0.18, 5);
+    expect(fallback.g).toBeCloseTo(0.18, 5);
+    expect(fallback.b).toBeCloseTo(0.18, 5);
   });
 });

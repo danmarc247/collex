@@ -13,6 +13,7 @@ import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from '.
 import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 import { loadPackedGltf } from './packedGltf';
 import { activeAssetScope, residencyTracker, selectAssetScope } from './residency';
+import { SURFACE_MEAN_COLORS } from './surfaceMeans';
 
 export type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 
@@ -216,6 +217,10 @@ export function loadSurface(id: SurfaceId, scope?: AssetScope): Promise<SurfaceM
         );
       throw error;
     });
+    const precomputedMean = SURFACE_MEAN_COLORS[id];
+    if (precomputedMean) {
+      color.userData = { ...color.userData, meanColor: precomputedMean };
+    }
     const loaded = emissive ? [color, normal, orm, emissive] : [color, normal, orm];
     const bytes = loaded.reduce((sum, tex) => sum + estimateTextureBytes(tex), 0);
     return {
