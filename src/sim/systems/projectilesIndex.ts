@@ -38,7 +38,10 @@ export class PointGrid {
     this.zs = new Float64Array(size);
     this.hits = new Int32Array(size);
     this.next = new Int32Array(size);
-    this.touched = new Int32Array(size);
+    // The next `link` still has to clear the cells of the points before.
+    const touched = new Int32Array(size);
+    touched.set(this.touched);
+    this.touched = touched;
   }
 
   link(nav: Pick<NavGrid, 'w' | 'h'>, count: number): void {

@@ -1,3 +1,4 @@
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
@@ -357,7 +358,7 @@ export function createActorSync({
         a.rig.mesh.userData.elite = a.elite && fx.getDeathFrame(ent) ? 1 : 0;
       }
       if (a.weapon && elapsed > 30) {
-        a.weapon.removeFromParent();
+        dropDrawn(a.weapon);
         a.weapon = null;
       }
     }

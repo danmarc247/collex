@@ -8,7 +8,9 @@
  * - driven: `setTime()` pins it to a time computed from simulation steps (attacks, dodges, hits,
  *   deaths), so animation and gameplay never drift apart and test frames are exact.
  */
+
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import { cloneMerged, type MergedCharacter } from './rig';
 
 interface Layer {
@@ -196,7 +198,7 @@ export class CharacterRig {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
     this.mesh.skeleton.dispose();
-    this.root.removeFromParent();
+    dropDrawn(this.root);
   }
 }
 

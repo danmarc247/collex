@@ -6,7 +6,6 @@ import { ensureBuiltInSectorsRegistered } from '../../sim/sectors/registerBuiltI
 import { activeReview as review } from '../contracts/reviews';
 import { getActiveSlot, loadRoster } from '../contracts/rosterStorage';
 import { bindPreloadRenderer, createGame, type Game, hasStartRequest, reloadAndStart } from '../game';
-import { showFlashNotice } from '../overlays/flashNotice';
 import { type IntroLoader, startIntroLoader } from '../overlays/introLoader';
 import {
   adoptLegacySave,
@@ -77,32 +76,14 @@ async function disposeRenderer(renderer: typeof activeRenderer): Promise<void> {
   await renderer.dispose();
 }
 
-/** First start: nothing that moves or flickers is drawn before the notice is confirmed. */
-async function confirmFlashNotice(): Promise<void> {
-  if (testMode || (await hasStoredSettings())) return;
-  const settings = await loadSettings();
-  await storeSettings({
-    ...settings,
-    reduceFlashing: await showFlashNotice(settings.reduceFlashing, document.body, fatal.signal),
-  });
-}
-
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
   const firstVisitCalibration = !testMode && !review && !quality && !(await hasStoredSettings());
   if (review) {
     removeBanner = (await import('../overlays/reviewBanner')).showReviewBanner(review);
-    fatal.signal.throwIfAborted();
-  } else {
-    await confirmFlashNotice();
   }
   fatal.signal.throwIfAborted();
-  const options = review
-    ? loadSettings().then(async (settings) => ({
-        ...settings,
-        reduceFlashing: await showFlashNotice(settings.reduceFlashing, document.body, fatal.signal),
-      }))
-    : loadSettings();
+  const options = loadSettings();
   let stopSound: (() => void) | undefined;
   const loader = startIntroLoader(
     !review && !testMode && !collapsePreview,

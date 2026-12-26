@@ -5,16 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inventory, recall } from './agent-tools.ts';
 import { OPA_VERSION } from './install-opa.mjs';
+import { NO_TELEMETRY, reportingTools } from './telemetry-off.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 const env = {
   ...process.env,
   CI: 'true',
-  OPENSPEC_TELEMETRY: '0',
-  OPENSPEC_NO_UPDATE_CHECK: '1',
+  ...NO_TELEMETRY,
   NX_DAEMON: 'false',
-  NX_NO_CLOUD: 'true',
 };
 const checks = [];
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -62,6 +61,11 @@ check('Nx dependency tree', () => {
 });
 for (const name of ['tsc', 'vite', 'vitest', 'biome', 'depcruise', 'playwright', 'openspec', 'bd'])
   check(name, () => run(local(name), [name === 'bd' ? 'version' : '--version']).split('\n')[0]);
+check('Telemetry off', () => {
+  const left = reportingTools();
+  if (left.length) throw Error(`${left.join(', ')} still reporting, run node scripts/telemetry-off.mjs`);
+  return 'every tool';
+});
 check('Nx affected tasks', () => {
   const info = JSON.parse(
     run(process.execPath, [

@@ -52,6 +52,7 @@
     "plan": "node scripts/plan-change.mjs",
     "bootstrap": "bash scripts/setup.sh",
     "health": "node scripts/health.mjs",
+    "security:check": "npm audit && npm audit signatures && npm --prefix engineering/toolchain/nx audit --package-lock-only && node scripts/telemetry-off.mjs --check",
     "nx": "node scripts/nx.mjs"
   },
   "devDependencies": {
@@ -84,10 +85,10 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "5.3.1",
-    "@fontsource/ibm-plex-mono": "5.3.2",
-    "@fontsource/inter": "5.3.2",
-    "@fontsource/noto-sans": "5.3.1",
+    "@fontsource-variable/bodoni-moda": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "@fontsource/inter": "6.0.0",
+    "@fontsource/noto-sans": "6.0.0",
     "@homie-rocks/scatter": "0.1.0",
     "@yantra-core/sutra": "1.8.0",
     "camera-controls": "3.1.2",
@@ -121,10 +122,10 @@
   },
   "overrides": {
     "@donmccurdy/caporal": {
-      "glob": "15.0.10"
+      "glob": "15.0.15"
     },
     "skills": {
-      "tar": "8.2.0"
+      "tar": "8.2.1"
     }
   },
   "allowScripts": {

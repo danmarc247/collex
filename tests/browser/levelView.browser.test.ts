@@ -558,7 +558,11 @@ describe('level view', () => {
       expect(rack).toBeDefined();
       expect(npcs).toBeDefined();
       // The crew stands where the simulation has it, and nobody else is drawn.
-      const seen = () => npcs?.children.filter((c) => c.visible).map((c) => [c.userData.npcId, c.position.x]);
+      // The other children are the batches that draw every body and every beacon.
+      const seen = () =>
+        npcs?.children
+          .filter((c) => c.visible && c.userData.npcId)
+          .map((c) => [c.userData.npcId, c.position.x]);
       expect(seen()).toEqual([['quartermaster', 14.5]]);
       sim.world.queryFirst(Npc)?.set(Npc, { x: 19.5, state: 'walk' });
       view.update(sim, [], frame(9500, level.start.x, level.start.z));

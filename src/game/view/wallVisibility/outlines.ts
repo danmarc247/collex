@@ -4,8 +4,10 @@
  * all enemies, all markers), plus one per covered boss with a shared skin and one per covered boss line;
  * none for what is not covered.
  */
+
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { Level } from '../../../sim/level';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
@@ -150,7 +152,7 @@ export class WallOutlines {
     this.onWhite.value = this.white;
     this.enemies.mesh.material = this.tints.enemy[this.white] as THREE.Material;
     // Figures of the last level are gone; their copies must not keep them alive.
-    for (const m of this.frameCopies) m.removeFromParent();
+    for (const m of this.frameCopies) dropDrawn(m);
     this.frameCopies.clear();
     this.copies = new WeakMap();
   }
@@ -208,7 +210,7 @@ export class WallOutlines {
   }
 
   dispose(): void {
-    for (const m of this.frameCopies) m.removeFromParent();
+    for (const m of this.frameCopies) dropDrawn(m);
     this.frameCopies.clear();
     this.copies = new WeakMap();
     this.enemies.dispose();

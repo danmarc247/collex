@@ -12,7 +12,7 @@ const FIXED = [
   /^debug\//,
   /^minimap(\/|\.ts)/,
   /^(introLoader|orbitalTransitionOverlay|icons)\.ts$/,
-  /^(flashNotice|saveNotice|itemIcons|skinTokens)\.css$/,
+  /^(saveNotice|itemIcons|skinTokens)\.css$/,
 ];
 const FILES = readdirSync(HUD, { recursive: true, encoding: 'utf8' })
   .map((name) => name.replaceAll('\\', '/'))
@@ -126,7 +126,6 @@ describe('signature', () => {
     'src/game/hud/menus/title.ts',
     'src/game/overlays/introLoader.ts',
     'src/game/overlays/zonePreloadOverlay.ts',
-    'src/game/overlays/flashNotice.css',
     'src/game/hud/styles/base.css',
   ])('%s keeps the Bodoni Moda serif', (file) => {
     expect(readFileSync(file, 'utf8')).toContain('"Bodoni Moda"');

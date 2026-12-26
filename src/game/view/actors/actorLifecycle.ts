@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { CharacterId } from '../../../engine/assets/manifest';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/world/sim';
@@ -63,11 +64,11 @@ export function createActorLifecycle({
       a.sciFiChassis = null;
     }
     if (a.ornament) {
-      a.ornament.removeFromParent();
+      dropDrawn(a.ornament);
       a.ornament = null;
     }
     if (a.weapon) {
-      a.weapon.removeFromParent();
+      dropDrawn(a.weapon);
       a.weapon = null;
     }
     a.weaponKey = '';
@@ -142,11 +143,11 @@ export function createActorLifecycle({
 
   function release(a: Actor): void {
     if (a.weapon) {
-      a.weapon.removeFromParent();
+      dropDrawn(a.weapon);
       a.weapon = null;
     }
     if (a.ornament) {
-      a.ornament.removeFromParent();
+      dropDrawn(a.ornament);
       a.ornament = null;
     }
     detachBossVisual(a);
@@ -227,7 +228,7 @@ export function createActorLifecycle({
 
   function setWeapon(a: Actor, key: string, sizeMul: number): void {
     if (a.weaponKey === key) return;
-    if (a.weapon) a.weapon.removeFromParent();
+    if (a.weapon) dropDrawn(a.weapon);
     a.weapon = null;
     a.weaponKey = key;
     if (!key || !a.rig.handR) return;
@@ -270,8 +271,8 @@ export function createActorLifecycle({
       disposed = true;
       warmup.dispose();
       for (const a of actors.values()) {
-        if (a.weapon) a.weapon.removeFromParent();
-        if (a.ornament) a.ornament.removeFromParent();
+        if (a.weapon) dropDrawn(a.weapon);
+        if (a.ornament) dropDrawn(a.ornament);
         detachBossVisual(a);
         a.bossSpec = null;
         a.heroVisual?.dispose();

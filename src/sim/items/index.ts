@@ -71,6 +71,7 @@ export {
 } from './rarityPacing';
 export { type RarityStatus, rarityStatusFor } from './rarityStatus';
 export { freezeReturns, limitPurchase, scrapValue } from './resale';
+export { sameItem, sameItems } from './sameItem';
 export {
   recordSignatureKill,
   SIGNATURE_TIER,

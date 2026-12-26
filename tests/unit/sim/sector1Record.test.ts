@@ -5,7 +5,7 @@ import {
   buildTelemetryWallSnapshot,
 } from '../../../src/game/contracts/outpostSnapshots';
 import { clearedSector1Zones } from '../../../src/game/contracts/telemetryWall';
-import { telemetryKey } from '../../../src/game/hudSync/panelKeys';
+import { createTelemetryDirtyCheck } from '../../../src/game/hudSync/panelKeys';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -50,7 +50,9 @@ describe('record of Sector I on the telemetry wall', () => {
   test('counts the rares killed in the running game and keeps them in the save', () => {
     const sim = start();
     deployZone(sim, ZONE);
-    const key = telemetryKey(sim, []);
+    const check = createTelemetryDirtyCheck();
+    check.changed(sim, []);
+    expect(check.changed(sim, [])).toBe(false);
     const before = wall(sim).raresNeutralized;
     // Red barrels go off beside them, so that they die inside the step.
     for (const e of makeRare(sim, 3)) {
@@ -62,7 +64,7 @@ describe('record of Sector I on the telemetry wall', () => {
     }
     step(sim, noActions());
     expect(wall(sim).raresNeutralized).toBe(before + 3);
-    expect(telemetryKey(sim, [])).not.toBe(key);
+    expect(check.changed(sim, [])).toBe(true);
     expect(wall(reopen(sim)).raresNeutralized).toBe(before + 3);
   });
 

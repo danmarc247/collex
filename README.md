@@ -1,6 +1,6 @@
 # Collex
 
-**Build 114** (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 115** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -12,7 +12,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 
 ## Core Gameplay Loop
 
-- **Fast Top-Down Action Combat:** Push into vast hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave permanent bioluminescent residue across the floor.
+- **Fast Top-Down Action Combat:** Push into vast hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave bioluminescent residue across the floor. It stays for good unless **Settings** makes it wear off after 60 or 300 seconds.
 - **Rating vs. Entropy:**
   - **Rating (Sync)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating sector response.
   - **Entropy** climbs when you push past containment limits—drawing tougher elites, unlocking rare **Cipher Keys**, and opening the door to unstable endgame hardware.
@@ -37,12 +37,14 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 | Directional move | `W` `A` `S` `D` or arrow keys |
 | Dodge roll | `Space` |
 | Interact | `F` or `E` |
+| Skills | `1` to `4` |
 | Stim cartridge | `Q` |
 | Inventory & stat sheet | `I` or `C`, gamepad Back |
 | Skill loadout | `K`, right stick click |
 | Local Fog-of-War Hex Map | `M`, D-pad up |
 | World Sector Atlas | `N`, D-pad down |
-| Live Debug Sandbox & Library Graph | `Tab` or `F9` |
+| Field Guide | `H` |
+| Debug Sandbox & Library Graph (hidden) | Tap `0` three times quickly, then `0` or `F9` |
 | Orbit camera | `Z` / `X` or middle-mouse drag |
 | Zoom | Mouse wheel |
 | Pause / close panel | `Esc` |
@@ -54,6 +56,7 @@ Change panel bindings in Settings → Controls. While a panel is open, the D-pad
 ```bash
 npm run bootstrap       # restore locked tooling and check this checkout
 npm run health          # repeat checks without reinstalling
+npm run security:check  # known vulnerabilities, package signatures, telemetry settings
 npm run dev             # start Vite dev server (http://localhost:5173/)
 npm run build           # production build
 npm run verify          # typecheck, lint, unit, browser, build, e2e, openspec
@@ -70,7 +73,7 @@ In **Sandbox**, select a level in a class row to replace the equipped gear and a
 
 [View the quick setup controls](docs/engineering/media/debug-quick-start.png)
 
-Debug is always available during live play. Press **Tab** or **F9** or select **DBG**, then choose **REVIEW** and **JUMP**. Each check opens a temporary character in a new tab. Direct links such as `?review=talk` work too. Automated test mode hides Debug.
+Debug starts hidden. Tap **0** three times quickly to reveal it. From then on, **0**, **F9** or the **DBG** button opens and closes it during play. Choose **REVIEW** and **JUMP**. Each check opens a temporary character in a new tab. Direct links such as `?review=talk` work too. Automated test mode hides Debug.
 
 Production builds exclude Beads, OpenSpec drafts and Ink source. Use `npm run dev` for live project data in the debug tabs. `DEVDATA_SNAPSHOT=1 npm run build` embeds private project data for internal
 review only. Never publish that output.
@@ -162,7 +165,7 @@ flowchart LR
 
 ### Exhaustive Loaded Runtime Libraries
 
-Every runtime library is also inspectable live inside the in-game `Tab` Debug Console (**LIBRARY LAB** tab, sourced from [`src/engine/libraryRegistry.ts`](src/engine/libraryRegistry.ts)):
+Every runtime library is also inspectable live inside the in-game Debug Console (**LIBRARY LAB** tab, sourced from [`src/engine/libraryRegistry.ts`](src/engine/libraryRegistry.ts)):
 
 | Layer | Library | Version | Role & Primary Integration |
 |---|---|---|---|
@@ -188,35 +191,67 @@ Every runtime library is also inspectable live inside the in-game `Tab` Debug Co
 | **UI & Motion** | `d3-interpolate` | `3.0.2` | Chart transitions (`src/game/hud/character/d3Adapter.ts`) |
 | **UI & Motion** | `d3-force` | `3.0.1` | Ink graph layout (`src/game/hud/debug/d3Graph.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
-| **UI & Motion** | `@fontsource-variable/bodoni-moda` | `5.3.1` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/ibm-plex-mono` | `5.3.2` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/inter` | `5.3.2` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/noto-sans` | `5.3.1` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource-variable/bodoni-moda` | `6.0.0` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/ibm-plex-mono` | `6.0.0` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/inter` | `6.0.0` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/noto-sans` | `6.0.0` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
 | **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
 | **Audio & Story** | `inkjs` | `2.4.1` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
-| **Audio & Story** | `tone` | `15.1.22` | 45-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |
-| **Audio & Story** | `zzfx` | `1.4.0` | Zero-latency procedural combat & UI micro-SFX (`src/engine/audio/sfx.ts`) |
+| **Audio & Story** | `tone` | `15.1.22` | 80-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |
+| **Audio & Story** | `zzfx` | `1.4.0` | Zero-latency procedural combat & UI micro-SFX (`src/engine/audio/boot.ts`) |
 | **State & Bus** | `xstate` | `5.33.5` | App-level state machine (`title` → `playing` → `paused` → `dead`) |
 | **State & Bus** | `zustand` | `5.1.1` | Unidirectional HUD view-model store (`src/game/hud/index.ts`) |
 | **State & Bus** | `nanoevents` | `10.0.0` | Zero-overhead typed in-memory event bus (`src/engine/bus.ts`) |
-| **State & Bus** | `idb-keyval` | `6.3.0` | IndexedDB persistence for settings & save slots (`src/engine/save.ts`) |
+| **State & Bus** | `idb-keyval` | `6.3.0` | IndexedDB persistence for settings & save slots (`src/game/storage/index.ts`) |
 
 ### Sound Design
 
 - **No generated music.** The owner supplies one `.mp3` loop per slot: main menu, hubs, zones, boss encounters, won game, refused finale and credits, 42 in all. File names: `CUSTOM_MUSIC.md`.
-- 45 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
-- 82 synthesized spatial effects via Tone.js and ZzFX.
+- 80 layered procedural ambience streams (rain, drips, fluorescent hum, distant machinery, PA fragments) blended by room zone through shared reverb and delay buses, synchronized with deterministic light flicker.
+- 327 synthesized sounds via Tone.js and ZzFX, placed in space where the event happens.
+
+## Privacy & Security
+
+The game has no telemetry, accounts or trackers. It loads fonts, sounds and models from its own host only, and the browser tests fail on a request to any other host. Saves and settings stay in your browser.
+
+`npm run security:check` looks for known vulnerabilities in both lockfiles, verifies package signatures and checks that the development tools report no usage. `scripts/setup.sh` turns their reporting off, and CI repeats the vulnerability check.
 
 ## Assets & Licences
 
-Every asset is CC0 and tracked in [`assets-src/SOURCES.md`](assets-src/SOURCES.md):
+Every asset and its licence is listed in [`assets-src/SOURCES.md`](assets-src/SOURCES.md). Third-party models and textures are CC0:
 
 - **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_utility_box_01`, `ph_industrial_pipe_lamp`, `ph_concrete_road_barrier_02`), CC0.
 - **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_rough_concrete`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
+- **Made for the game:** landmarks, outpost operators, enemy parts, murals and several surfaces, built by the `scripts/forge-*.mjs` scripts (AGPL-3.0, like the code).
+- **Fonts:** Bodoni Moda, Inter, IBM Plex Mono and Noto Sans (OFL-1.1).
 
 **Code licence:** the game is licensed under the GNU Affero General Public License v3.0 ([`LICENSE`](LICENSE)), chosen by the owner on 20 Dec 2026 because it uses `@yantra-core/sutra` (AGPL-3.0). The source is this repository. One dependency, `gsap`, is free to use but not open source (its own no-charge licence); it is the owner's named exception to the open-source-only package rule.
 
 ## Build History
+
+Numbering restarted at 101 on 23 December 2026. The current builds come first.
+
+| Build | Date | Summary |
+|---|---|---|
+| 115 | 26 Dec 2026 | **Fixes and smoother boss fights.** Shooting could crash the simulation after moving from a level with more than 256 props to another one. The stash showed old values after a calibration. The first boss to notice the player cost up to 17 ms in one step and now stays under the 4 ms budget. Every trip kept 13 to 25 old meshes in memory, about 1.4 MB. A panel that cannot load no longer asks again on every update. The warning about flashing lights is gone; *Reduce flashing* stays in the settings. Also in this build, from 25 and 26 December: in-game Field Guide (`H`), input replay, stress test room, compressed textures and props, batched crowds and props, level generation in a worker, wider pause menu, hidden Debug key (`0`) |
+| 114 | 24 Dec 2026 | No freeze in the first fight, cheaper damage numbers and enemy steps |
+| 113 | 24 Dec 2026 | Restores the production hounds, remappable panel keys, less combat work |
+| 112 | 24 Dec 2026 | Item flavour text returns, recent story lines on the pause screen |
+| 111 | 24 Dec 2026 | Game speed, pause behind panels, attack that stays on and aim assist in the Gameplay settings |
+| 110 | 24 Dec 2026 | `LB` opens skills without dodging, the game pauses without focus, contrast preference |
+| 109 | 24 Dec 2026 | The game no longer writes simulation state directly |
+| 108 | 24 Dec 2026 | Half the shader programs, 1.4 MB less to download, recovery from a lost graphics device |
+| 107 | 24 Dec 2026 | 2,500 rewritten lines of dialogue |
+| 106 | 24 Dec 2026 | Big fights cost half the simulation time, saves and story are written together |
+| 105 | 24 Dec 2026 | Calm settings reach every flash and sound, GPU memory is freed with its place |
+| 104 | 24 Dec 2026 | Shaders stay compiled between places, aiming without a mouse |
+| 103 | 24 Dec 2026 | The next contact stands in a stage spotlight |
+| 102 | 24 Dec 2026 | Windows opened by a mouse press no longer close on release |
+| 101 | 24 Dec 2026 | Key hints, calm lights, fixes to audio, bosses and turrets |
+
+### First numbering, up to 23 December 2026
+
+These rows describe the game as it was then. Later builds replaced some of it.
 
 | Build | Summary |
 |---|---|

@@ -26,6 +26,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import { setNeverDrawn } from '../../../engine/warmup';
 import type { CharacterRig } from './character';
 import {
@@ -611,14 +612,13 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
     triangles,
     loadout,
     dispose() {
-      gear.removeFromParent();
       loadout.dispose();
       rig.afterUpdate = null;
       rig.costume = null;
       rig.handR = prevR;
       rig.handL = prevL;
       for (const c of [...hero.slotR.children, ...hero.slotL.children]) c.removeFromParent();
-      mesh.removeFromParent();
+      dropDrawn(hero.root);
       hero.dispose();
       geometry.dispose();
       material.dispose();

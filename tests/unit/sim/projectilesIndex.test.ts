@@ -66,3 +66,23 @@ test('a floor without enemies has nothing to touch', () => {
   index.fill(refSim());
   expect(index.firstTouch(12, 12, 5, undefined)).toBe(-1);
 });
+
+test('growing for a fuller level forgets every point of the level before', () => {
+  const grid = new PointGrid();
+  const fill = (count: number, at: (i: number) => { x: number; z: number }) => {
+    grid.reserve(count);
+    for (let i = 0; i < count; i++) {
+      const p = at(i);
+      grid.xs[i] = p.x;
+      grid.zs[i] = p.z;
+    }
+    grid.link({ w: 24, h: 24 }, count);
+  };
+  fill(200, (i) => ({ x: 1 + (i % 15) * 2, z: 1 + Math.floor(i / 15) * 2 }));
+  // More than the first capacity of 256, all in one corner.
+  fill(400, () => ({ x: 1, z: 1 }));
+  expect(grid.near(21, 21, 3)).toBe(0);
+  fill(5, () => ({ x: 1, z: 1 }));
+  expect(grid.near(21, 21, 3)).toBe(0);
+  expect([...grid.hits.subarray(0, grid.near(1, 1, 0.5))]).toEqual([0, 1, 2, 3, 4]);
+});

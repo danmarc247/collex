@@ -43,17 +43,6 @@ A setting *Reduce flashing* SHALL be stored with the settings and SHALL start on
 - **WHEN** the setting is switched on during play
 - **THEN** the next frame follows it without a reload
 
-### Requirement: First-start notice
-On the first start the game SHALL show a still notice about flashing lights with the *Reduce flashing* setting before any flickering scene is drawn. It SHALL be reachable by keyboard, SHALL not return once confirmed, and SHALL not appear in test mode.
-
-#### Scenario: First start
-- **WHEN** no settings are stored and the page is opened
-- **THEN** the notice appears first and no flickering light has been drawn
-
-#### Scenario: Second start
-- **WHEN** the notice was confirmed before
-- **THEN** the title screen appears directly
-
 ### Requirement: Calm Collapse, climax and dioramas
 While *Reduce flashing* is on, the finale Collapse SHALL stay below its whiteout and SHALL fade to black over its last 8 seconds instead of snapping, and a boss climax SHALL cause no exposure dip, flash or colour pulse. While *Reduced motion* is on, the Collapse SHALL leave the camera where the game has it. The hologram diorama of Outpost II SHALL hold its light under either setting.
 

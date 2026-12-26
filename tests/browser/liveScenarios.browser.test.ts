@@ -61,6 +61,8 @@ const frames = async (n: number) => {
 // Scenario: Normal URL
 // Scenario: Normal boot
 test('without ?test=1 the title menu has its first button focused and the stats overlay is updated', async () => {
+  // Files share one storage: a character that another file left would take the focus.
+  localStorage.clear();
   const update = vi.spyOn(Stats.prototype, 'update');
   try {
     await withGame({}, async (game, hud) => {

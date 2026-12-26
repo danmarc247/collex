@@ -12,6 +12,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clamp, color, dot, float, normalView, positionViewDirection, pow, userData } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { TierName } from '../../../engine/quality';
 import type { CharacterRig } from './character';
 import { cloneMerged, type MergedCharacter } from './rig';
@@ -120,7 +121,7 @@ export class Afterimages {
     if (this.ghosts.length === 0) return;
     for (let i = 0; i < this.ghosts.length; i++) {
       const g = this.ghosts[i] as Ghost;
-      g.root.removeFromParent();
+      dropDrawn(g.root);
       g.mesh.skeleton.dispose();
     }
     this.ghosts = [];
@@ -172,7 +173,7 @@ export class Afterimages {
     if (this.costumeGhosts.length === 0 && this.costume === null) return;
     for (let i = 0; i < this.costumeGhosts.length; i++) {
       const g = this.costumeGhosts[i] as Ghost;
-      g.root.removeFromParent();
+      dropDrawn(g.root);
       g.mesh.skeleton.dispose();
     }
     this.costumeGhosts = [];

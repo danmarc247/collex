@@ -73,3 +73,23 @@ test('a combat snapshot travels as plain JSON and preserves old transforms and e
     destroySim(sim);
   }
 });
+
+test('an item changed in place without a new value or price is copied again', () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
+  try {
+    const inv = sim.world.get(Inventory);
+    const item = inv?.equipped.weapon;
+    if (!inv || !item) throw Error('Missing starting weapon');
+    item.affixes = [{ id: 'retention', stat: 'retention', value: 10, paradox: false }];
+    const seen = () => withObservationFrame(sim, () => observeWorld(sim).inventory);
+    const first = seen();
+    expect(seen()).toBe(first);
+    item.affixes[0] = { id: 'dodge_distance', stat: 'dodgeDistancePct', value: 10, paradox: false };
+    expect(seen()?.equipped.weapon?.affixes[0]?.id).toBe('dodge_distance');
+    item.affixes[0].value = 11;
+    expect(seen()?.equipped.weapon?.affixes[0]?.value).toBe(11);
+    expect(first?.equipped.weapon?.affixes[0]?.id).toBe('retention');
+  } finally {
+    destroySim(sim);
+  }
+});

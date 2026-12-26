@@ -63,6 +63,10 @@ jobs:
           COLLEX_BUNDLE_MANIFEST: node_modules/.cache/collex-build/chunks.json
         run: node scripts/observe-ci.ts run unit_tests npm test
 
+      - name: dependency_audit
+        if: ${{ !cancelled() }}
+        run: npm audit && npm --prefix engineering/toolchain/nx audit --package-lock-only
+
       - name: openspec_validate
         if: ${{ !cancelled() }}
         env:

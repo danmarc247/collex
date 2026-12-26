@@ -353,6 +353,37 @@ describe('lazy HUD modal proxies', () => {
     expect(root.children).toHaveLength(0);
   });
 
+  test('a panel that cannot load asks once per opening, not on every update', async () => {
+    installStubDom();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const loader = vi.fn(() => Promise.reject(new Error('offline')));
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const station = createLazyStationPanel({} as Ui, makeIntents(), loader);
+    const skills = createLazySkillLoadoutPanel(
+      { onAssignSkill: vi.fn(), onSwapSlots: vi.fn(), onClose: vi.fn() },
+      loader,
+    );
+    const help = createLazyControlsHelp(loader);
+    const show: ((open: boolean) => void)[] = [
+      (open) => station.update({ ...initialHudState(), openStation: open ? 'merchant' : null }),
+      (open) => skills.update(initialHudState(), open),
+      (open) => help.update(undefined, open),
+    ];
+    for (const update of show) {
+      loader.mockClear();
+      for (let i = 0; i < 5; i++) {
+        update(true);
+        await settle();
+      }
+      expect(loader).toHaveBeenCalledTimes(1);
+      update(false);
+      update(true);
+      await settle();
+      expect(loader).toHaveBeenCalledTimes(2);
+    }
+    errors.mockRestore();
+  });
+
   test('controlsHelp & warmLazyPanels: stays idle until pause or idle warm, and respects AbortSignal', async () => {
     installStubDom();
     const updateSpy = vi.fn();

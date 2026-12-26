@@ -3,7 +3,8 @@
  *
  * Each proxy mounts a hidden placeholder container synchronously to preserve DOM order, loads its
  * implementation via dynamic `import()` on first open or idle warm, replays the latest state once
- * resolved, and guards against disposal before or during an in-flight load.
+ * resolved, and guards against disposal before or during an in-flight load. A failed load is tried again
+ * when the panel opens the next time, not on every update.
  */
 
 import type { mergeBindings } from '../../engine/input';
@@ -192,10 +193,11 @@ export function createLazyStationPanel(
       if (disposed) return;
       lastState = s;
       const wantsOpen = s.openStation !== null && s.openStation !== 'exit';
+      const opening = wantsOpen && !open;
       open = wantsOpen;
       setPlaceholderOpen(placeholder, wantsOpen);
       if (real) real.update(s);
-      else if (wantsOpen) void load();
+      else if (opening) void load();
     },
     warm: load,
   };
@@ -235,10 +237,11 @@ export function createLazySkillLoadoutPanel(
       lastState = state;
       lastOpenOverride = openOverride;
       const nextOpen = openOverride ?? ('open' in state ? state.open : false);
+      const opening = nextOpen && !open;
       open = nextOpen;
       setPlaceholderOpen(placeholder, nextOpen);
       if (real) real.update(state, openOverride);
-      else if (nextOpen) void load();
+      else if (opening) void load();
     },
     isOpen: () => (real ? real.isOpen() : open),
     getSelectedSlot: () => (real ? real.getSelectedSlot() : 0),
@@ -411,7 +414,7 @@ export function createLazyControlsHelp(
   const placeholder = createPlaceholder('controls-help');
   let real: ControlsHelpInstance | null = null;
   let disposed = false;
-  let opened = false;
+  let shown = false;
   let hasKeybinds = false;
   let lastKeybinds: Keybinds | undefined;
   const load = createDeferredLoad(
@@ -431,12 +434,11 @@ export function createLazyControlsHelp(
       if (disposed) return;
       lastKeybinds = keybinds;
       hasKeybinds = true;
-      if (open) {
-        opened = true;
-        setPlaceholderOpen(placeholder, true);
-      }
+      const opening = open && !shown;
+      shown = open;
+      if (open) setPlaceholderOpen(placeholder, true);
       if (real) real.update(keybinds);
-      else if (opened) void load();
+      else if (opening) void load();
     },
     dispose() {
       if (disposed) return;

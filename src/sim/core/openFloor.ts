@@ -16,25 +16,33 @@ export interface OpenFloor {
 
 export function openFloor(grid: { w: number; h: number; walk: Uint8Array }): OpenFloor {
   const { w, walk } = grid;
-  const area = new Int32Array(walk.length);
-  const isOpen = (cell: number) =>
-    walk[cell] === 1 && freeSteps(grid, cell % w, Math.floor(cell / w)) === ALL_FREE;
+  const count = walk.length;
+  const area = new Int32Array(count);
+  // -1 marks open cells without an area yet. A boss may need this again in mid-fight, when cover breaks.
+  for (let cell = 0; cell < count; cell++) {
+    if (walk[cell] === 1 && freeSteps(grid, cell % w, (cell / w) | 0) === ALL_FREE) area[cell] = -1;
+  }
+  const queue = new Int32Array(count);
   const sizes = [0];
-  for (let start = 0; start < walk.length; start++) {
-    if (area[start] !== 0 || !isOpen(start)) continue;
+  for (let start = 0; start < count; start++) {
+    if (area[start] !== -1) continue;
     const id = sizes.length;
     area[start] = id;
-    const cells = [start];
-    for (const cell of cells) {
+    queue[0] = start;
+    let tail = 1;
+    for (let head = 0; head < tail; head++) {
+      const cell = queue[head] as number;
+      const dirs = HEX_DIRS[((cell / w) | 0) & 1] as readonly (readonly [number, number])[];
       // An open cell never lies on the rim, so its neighbours need no bounds check.
-      for (const [dc, dr] of HEX_DIRS[Math.floor(cell / w) & 1] ?? []) {
-        const next = cell + dr * w + dc;
-        if (area[next] !== 0 || !isOpen(next)) continue;
+      for (let d = 0; d < 6; d++) {
+        const dir = dirs[d] as readonly [number, number];
+        const next = cell + dir[1] * w + dir[0];
+        if (area[next] !== -1) continue;
         area[next] = id;
-        cells.push(next);
+        queue[tail++] = next;
       }
     }
-    sizes.push(cells.length);
+    sizes.push(tail);
   }
   return { area, sizes };
 }

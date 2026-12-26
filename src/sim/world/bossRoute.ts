@@ -30,8 +30,10 @@ function areaAt(nav: NavGrid, { floor }: BossRoutes, start: number): number {
 function routeThrough(nav: NavGrid, { floor, byArea }: BossRoutes, area: number): NavGrid {
   let route = byArea.get(area);
   if (!route) {
-    const walk = Uint8Array.from(floor.area, (a) => (a === area ? 1 : 0));
-    route = { ...nav, walk, dist: new Uint16Array(walk.length).fill(UNREACHABLE), target: -1 };
+    const cells = floor.area;
+    const walk = new Uint8Array(cells.length);
+    for (let i = 0; i < walk.length; i++) if (cells[i] === area) walk[i] = 1;
+    route = { w: nav.w, h: nav.h, walk, dist: new Uint16Array(walk.length).fill(UNREACHABLE), target: -1 };
     byArea.set(area, route);
   }
   if (route.target === nav.target) return route;
@@ -52,14 +54,20 @@ function routeThrough(nav: NavGrid, { floor, byArea }: BossRoutes, area: number)
   return route;
 }
 
-export function bossDirection(nav: NavGrid, x: number, z: number, out: { x: number; z: number }): boolean {
-  const start = cellAt(nav, x, z);
-  if (start < 0 || nav.target < 0) return false;
+/** Finds the floor for bosses. `enterLevel` calls it, so the first boss to wake does not cost a frame. */
+export function prepareBossRoutes(nav: NavGrid): BossRoutes {
   let routes = nav.bossRoute;
   if (!routes || routes.floor.area.length !== nav.walk.length) {
     routes = { floor: openFloor(nav), byArea: new Map() };
     nav.bossRoute = routes;
   }
+  return routes;
+}
+
+export function bossDirection(nav: NavGrid, x: number, z: number, out: { x: number; z: number }): boolean {
+  const start = cellAt(nav, x, z);
+  if (start < 0 || nav.target < 0) return false;
+  const routes = prepareBossRoutes(nav);
   const area = areaAt(nav, routes, start);
   if (!area) return false;
   const wide = routeThrough(nav, routes, area);

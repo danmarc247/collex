@@ -90,6 +90,7 @@ Leak check, tested: after a load and unload cycle, `renderer.info.memory` must r
 
 - Objects disposed properly: geometries 17 to 17, bytes unchanged.
 - Same objects without `dispose()`: geometries 17 to 57, textures 19 to 59. The counter catches it.
+- `renderer.info.memory` misses one leak: three r188 keeps a render object, with the mesh, its bones and its arrays, for every mesh drawn, until the material or the mesh sends `dispose`. Disposing the geometry is not enough. For a mesh that leaves for good while its material stays, call `dropDrawn` (`src/engine/forgetDrawn.ts`). Check with `renderer._objects._renderObjects.size` (`tests/browser/forgetDrawn.browser.test.ts`).
 
 Soak test (e2e, nightly or before a release): load and unload each level 20 times and play 10 minutes of scripted input with `step`; fail when geometry or texture counts or bytes end above baseline, or when the JS heap after a forced collection keeps growing between cycles.
 

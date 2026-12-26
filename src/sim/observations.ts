@@ -2,7 +2,7 @@
 import { createQuery, type Entity, getStore, type Trait, type TraitRecord, type World } from 'koota';
 import type { ObservationHeader, ObservedEntity, ObservedMotion } from '../shared/observations';
 import { entityIndex } from './core';
-import type { InventoryState, Item } from './items';
+import { type InventoryState, type Item, sameItem, sameItems } from './items';
 import * as S from './systems';
 import { Q_DECOY_POS, Q_ENEMY_POS, Q_PROJ_POS, Q_PROP_POS } from './world/queries';
 import type { Sim } from './world/sim';
@@ -63,7 +63,6 @@ const STOCK_LISTS = ['merchant', 'gaffer', 'supervisor', 'buyback'] as const;
 const K_STOCK = 'stimPrice gamblePrice restockPrice'.split(' ');
 const K_INV = 'stims nextId sovereignCatalysts'.split(' ');
 const K_CUR = 'scrip tape redactions'.split(' ');
-const K_ITEM = 'id name tier calibration value locked junk reserveAction'.split(' ');
 const K_AIL = 'buildup active stacks remainingSteps tickTimer immunitySteps sinceBuildupSteps'.split(' ');
 const K_PT = 'kind x z seen used near ambush friction'.split(' ');
 const K_LIVE1 = 'shieldPool maxShieldPool shieldRegenDelaySteps ferroArmor'.split(' ');
@@ -138,14 +137,6 @@ function readStock(st: StockRec | null): StockRec | null {
   stockCache.set(st, { copy, refs: [st.merchant, st.gaffer, st.supervisor, st.buyback] });
   return copy;
 }
-function sameItem(a: Item | null | undefined, b: Item | null | undefined): boolean {
-  if (!a || !b) return a === b;
-  const ok =
-    eqK(a, b, K_ITEM) && a.affixes.length === b.affixes.length && a.resale?.scrip === b.resale?.scrip;
-  return ok && a.sockets?.lens?.id === b.sockets?.lens?.id && a.sockets?.cue?.id === b.sockets?.cue?.id;
-}
-const sameItems = (a?: readonly Item[], b?: readonly Item[]) =>
-  !a || !b ? a === b : a.length === b.length && a.every((it, i) => sameItem(it, b[i]));
 const invCache = new WeakMap<InventoryState, { copy: InventoryState; items: unknown; rec: unknown }>();
 function readInventory(inv: InventoryState | null, fast: boolean): InventoryState | null {
   if (!inv) return null;

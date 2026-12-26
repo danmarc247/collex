@@ -6,6 +6,20 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 115, 26 December 2026 — bug and performance pass
+
+**Nothing in flight.** Collex-4wbu, Collex-whid, Collex-zall, Collex-qcz1, Collex-px9u and Collex-wcw9 are closed.
+
+- **Crash while shooting (Collex-4wbu, in the game since `6c24cd0b`):** `PointGrid.reserve()` lost the list of used cells when it grew, so after a level with more than 256 props the next level read props that did not exist (`projectilesIndex.ts`).
+- **Stale stash details (Collex-whid):** the change checks in `observations.ts` and `panelKeys.ts` ignored calibration, affix values and socketed gems.
+- **Boss hitch (Collex-zall):** the first boss to notice the player took 9–11 ms of one step to find its floor. `openFloor` is about three times as fast, `enterLevel` prepares it, `warmCombat` warms the code. Same routes in 144,000 compared calls. Steps that took 9–17 ms now take 2–3 ms.
+- **Memory (Collex-qcz1):** three r188 keeps a render object for every drawn mesh until its **material or the mesh itself** sends `dispose`; disposing the geometry is not enough. Use `dropDrawn` / `forgetDrawn` (`src/engine/forgetDrawn.ts`) for meshes that leave for good while their material stays. Not for pooled meshes. On hardware the count now stays level over four rounds of five places. The simulation's own growth levels off at about 44 MB.
+- **First-start notice removed (Collex-px9u, owner):** archived change `drop-first-start-notice`.
+- **Lazy panels:** a failed download is tried again at the next opening, not on every update.
+- **Newest versions, no CVEs, no telemetry (Collex-wcw9, owner):** `npm run security:check` audits both lockfiles, checks package signatures and the usage-reporting setting of OpenSpec, Beads, Dolt, GitHub CLI and Homebrew. `node scripts/telemetry-off.mjs` (part of `scripts/setup.sh`) turns them off. CI audits both lockfiles. `attachErrorCollectors` in the E2E tests fails on any request to a foreign host. The Nx folder pins `minimatch` until Nx moves off the affected version, and keeps TypeScript 6.0.3 because Nx needs the compiler API that TypeScript 7 lacks. After `openspec update` with the default profile, remove the extra frontmatter fields (skills keep `name` and `description`).
+- **Known and left alone:** the first WebGPU fight can still have one or two late frames of 33–67 ms. The game runs 6–8 ms of script in them and creates no pipeline, texture or large buffer.
+- `vite preview` needs the same `COLLEX_E2E_PORT` as the build. Without it, it serves the old `dist` without a warning.
+
 ## 26 December 2026 — Replay, WebGPU Compute Particles, BatchedMesh Props, GPU Auto-Cal, KTX2 Surfaces, Anti-Pop-In Polish & Map 1/2 Mechanic Gates
 
 **Nothing in flight.** Archived OpenSpec change `replay-compute-batched-autocal-ktx2` (`2026-12-26-replay-compute-batched-autocal-ktx2`) and closed `Collex-k7nk` (`.1`–`.5`; `npx bd ready` = 0 open issues):
@@ -189,8 +203,8 @@ Sector IV and V floor hazards remain opt-in for review.
 |---|---|
 | **Sender** | Claude session in T3 Code |
 | **Receiver** | Any agent that opens the Collex workspace next |
-| **Written** | 24 December 2026, 20:20 CET |
-| **Code state** | Build 114 on `main` |
+| **Written** | 26 December 2026, 17:40 CET |
+| **Code state** | Build 115 on `main` |
 | **Active work** | `npx bd list --status in_progress --limit 0` |
 
 ---

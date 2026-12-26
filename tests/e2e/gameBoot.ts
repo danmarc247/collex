@@ -6,6 +6,13 @@ export function attachErrorCollectors(page: Page): string[] {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
+  // The game sends nothing to anyone: no telemetry, no foreign fonts or scripts.
+  page.on('request', (r) => {
+    const { protocol, hostname } = new URL(r.url());
+    const web = /^(https?|wss?):$/.test(protocol);
+    if (web && hostname !== 'localhost' && hostname !== '127.0.0.1')
+      errors.push(`request to a foreign host: ${hostname}`);
+  });
   return errors;
 }
 
@@ -29,5 +36,4 @@ export async function bootTestMode(page: Page, url: string): Promise<string[]> {
 /** Real first launch in a fresh Playwright context, before settings have been stored. */
 export async function firstLaunch(page: Page, url = '/?forceWebGL=1'): Promise<void> {
   await page.goto(url);
-  await page.getByTestId('flash-notice-confirm').click({ timeout: 60_000 });
 }

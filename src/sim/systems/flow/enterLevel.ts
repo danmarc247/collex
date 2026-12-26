@@ -6,6 +6,7 @@ import { floorGuardHp, speciesById } from '../../enemies';
 import { buildLevel, isAmbush, type Level } from '../../level';
 import { STIM } from '../../tuning';
 import type { SceneId } from '../../world/actions';
+import { prepareBossRoutes } from '../../world/bossRoute';
 import { buildNav, invalidateFlow } from '../../world/nav';
 import { shiftOnEntry } from '../../world/shiftIntro';
 import {
@@ -155,6 +156,7 @@ export function enterLevel(
   clearPlayerArmorShred(sim);
 
   spawnProps(sim);
+  prepareBossRoutes(sim.nav);
   const transitioningZone =
     s1.transitioningSector1 || s2.transitioningSector2 || s3.transitioningSector3 || late !== null;
   const profile = s1.transitioningSector1

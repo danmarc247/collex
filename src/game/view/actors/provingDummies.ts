@@ -8,7 +8,9 @@
  * 1 shadow caster distance-culled > 20 m from focus), with static children frozen via
  * `freezeStaticSubtree`. Zero per-frame allocations during `sync()`.
  */
+
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import { PROVING_BAY_CONSTANTS, type ProvingBaySnapshot, type ProvingMode } from '../../../sim/systems';
 
@@ -537,8 +539,8 @@ export function createProvingDummiesRig(parent?: THREE.Object3D): ProvingDummies
         slot.armorMat.dispose();
         slot.telegraphMat.dispose();
       }
+      dropDrawn(group);
       group.clear();
-      group.removeFromParent();
     },
   };
 }

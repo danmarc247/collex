@@ -50,8 +50,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   const copyCrew = crewLabels(npcView, ctx);
   const rackShadowCasters = collectShadowCasters(weaponRack.rackGroup);
   let rackShadowsEnabled = true;
-  const slotShadowCasters = npcView.slots.map((slot) => collectShadowCasters(slot.bodyGroup));
-  const slotShadowsEnabled = npcView.slots.map(() => true);
 
   const readDebriefs = createOperatorDebriefs();
   const scratchUnlocked: Record<WeaponClass, boolean> = {
@@ -140,18 +138,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
 
       npcView.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt, frame.closeUp ? scratchPlayerPos : null);
       copyCrew();
-      for (let i = 0; i < npcView.slots.length; i++) {
-        const slot = npcView.slots[i];
-        const casters = slotShadowCasters[i];
-        if (!slot || !casters) continue;
-        const dx = slot.root.position.x - frame.focus.x;
-        const dz = slot.root.position.z - frame.focus.z;
-        const wantShadows = slot.root.visible && dx * dx + dz * dz <= HUB_SHADOW_RADIUS_SQ;
-        if (wantShadows !== slotShadowsEnabled[i]) {
-          slotShadowsEnabled[i] = wantShadows;
-          setShadowCasters(casters, wantShadows);
-        }
-      }
     },
     dispose() {
       landmarks.dispose();

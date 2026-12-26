@@ -15,6 +15,7 @@ const result = spawnSync(
       NODE_PATH: modules,
       NX_DAEMON: 'false',
       NX_NO_CLOUD: 'true',
+      DO_NOT_TRACK: '1',
       NX_ISOLATE_PLUGINS: 'false',
     },
   },

@@ -26,6 +26,7 @@ The action dock at the bottom of the screen shows your attacks, dodge, skill slo
 | Configure skills | K |
 | Local map | M |
 | Sector atlas | N |
+| Field guide | H |
 | Close a panel or pause | Escape |
 
 ## When a command seems unresponsive

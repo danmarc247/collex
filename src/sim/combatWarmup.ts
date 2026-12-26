@@ -2,6 +2,8 @@ import { createSim, destroySim, type SimInternal } from './create';
 import { step } from './step';
 import { spawnEnemy } from './systems';
 import { noActions } from './world/actions';
+import { bossDirection } from './world/bossRoute';
+import { invalidateFlow, updateFlow } from './world/nav';
 import { Position, Run } from './world/traits';
 
 let sessionCombatWarmed = false;
@@ -45,6 +47,12 @@ export function warmCombat(): number {
       actions.aimZ = at.z;
       actions.moveTo = { x: at.x + dir, z: at.z };
       step(sim, actions);
+    }
+    // The first way a boss looks for, also after cover breaks, falls into a single step.
+    for (let i = 0; i < 40; i++) {
+      invalidateFlow(sim.nav);
+      updateFlow(sim.nav, at.x, at.z);
+      bossDirection(sim.nav, at.x + 1, at.z, { x: 0, z: 0 });
     }
     return sim.world.get(Run)?.kills ?? 0;
   } finally {
