@@ -4,12 +4,15 @@
  * The enemy system (enemies.ts) still starts attacks, runs attack phases, integrates velocity
  * and resolves collision. Spec: openspec/changes/enemy-tactics-live.
  */
+
 import { type Entity, getStore, type World } from 'koota';
 import { evaluateTacticalIntent, type TacticalContext, YukaSteering } from '../ai';
 import { CROWD, type EnemyStats } from '../tuning';
 import { bossDirection } from '../world/bossRoute';
-import { descend, isLineClear, lineOfSight, walkable } from '../world/nav';
+import { cellAt, descend, isLineClear, lineOfSight, UNREACHABLE, walkable } from '../world/nav';
+import { pursuitField } from '../world/pursuit';
 import { Health, Tactic } from '../world/traits';
+import { campaignEnemyLevel } from './campaignXp';
 import { enemyColumns } from './enemies/columns';
 import { type EnemyExtra, must, type SimInternal } from './internal';
 
@@ -474,7 +477,12 @@ function createTactics() {
     } else if (kind === 'understudy') {
       if (!bossDirection(sim.nav, pos.x, pos.z, flow)) return false;
       steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
-    } else if (descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow)) {
+    } else if (
+      descend(sim.nav, sim.nav.dist, pos.x, pos.z, flow) ||
+      (sim.nav.dist[cellAt(sim.nav, pos.x, pos.z)] === UNREACHABLE &&
+        campaignEnemyLevel(sim) !== null &&
+        descend(sim.nav, pursuitField(sim.nav), pos.x, pos.z, flow))
+    ) {
       steer.seek(pos.x + flow.x * TACTICS.carrot, pos.z + flow.z * TACTICS.carrot);
     } else if (dist > 1e-6 && resolveLos(sim, pos, target, dist)) {
       steer.seek(target.x, target.z);

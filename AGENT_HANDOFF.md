@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 119, 27 December 2026 — long chases
+
+Collex-23wm and Collex-tulf. The 60-step navigation field stays bounded. Awake campaign enemies share an extended field when needed. The last five also supply the radar trail, including a way to fixed turrets. Seed 7, level 10 Optic Marksman, Ferrofluid Forge now clears floor 3 after previously stalling for three minutes. The reward ledger only copies at save boundaries.
+
 ## Build 118, 27 December 2026 — compact combat floors
 
 Collex-l5iy, Collex-m12n, Collex-bllx and Collex-ccf0. Combat generation v2 keeps Zone 0 and hub layouts intact. Floor entry selects whole packs at levels 1, 6 and 11. Keep their order stable for paid kill records. All fifteen unique clears activate scaling before the finale. Debug REVIEW has the Corroded Noir opening and Tenement cave. U issues cursor orders unless rebound and J stands and attacks. Ordinary campaign boss rewards consider bag and equipped levels after rarity selection, before signature drops.

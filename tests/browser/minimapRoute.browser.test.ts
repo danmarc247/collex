@@ -165,3 +165,39 @@ test('a 500-hex route is refused and a reachable order keeps the pin until arriv
     mm.el.remove();
   }
 });
+
+test('Radar guidance yields to pins', () => {
+  const w = 30,
+    h = 20;
+  const walk = new Uint8Array(w * h).fill(1);
+  const a = pin(10, 10),
+    b = pin(16, 10);
+  const s = {
+    ...initialHudState(),
+    map: { w, h, tiles: walk, rev: 1 },
+    me: { ...a, angle: 0 },
+    minimap: { ...EMPTY_FEED, grid: { w, h, walk }, tick: 0, stragglers: [b], cleanupRoute: [a, b] },
+  };
+  const mm = createMinimap();
+  document.body.append(mm.el);
+  try {
+    const dash = vi.spyOn(CanvasRenderingContext2D.prototype, 'setLineDash');
+    const strokes = () =>
+      dash.mock.calls.flatMap(([d], i) =>
+        Array.from(d).join(',') === '4,3' ? [(dash.mock.contexts[i] as CanvasRenderingContext2D).canvas] : [],
+      );
+    mm.update(s);
+    mm.setExpanded(true);
+    expect(new Set(strokes()).size).toBe(1);
+    expect(mm.route()).toEqual([]);
+    dash.mockClear();
+    mm.setWaypoint(pin(10, 16));
+    mm.update(s);
+    expect(strokes()).toHaveLength(2);
+    expect(new Set(strokes()).size).toBe(2);
+  } finally {
+    vi.restoreAllMocks();
+    mm.dispose?.();
+    mm.el.remove();
+  }
+});

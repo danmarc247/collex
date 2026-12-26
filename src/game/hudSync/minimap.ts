@@ -18,6 +18,7 @@ import {
 } from '../contracts/minimapData';
 import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
 import { crewServices, type HubCrewAnchor, shiftContact } from '../contracts/shiftContact';
+import { createCleanupRoute } from './cleanupRoute';
 import { HUD_SYNC } from './tuning.data';
 
 interface Spot {
@@ -65,6 +66,7 @@ export function createMinimapFeed() {
   const packCentresInto = createPackAccumulator();
   const threats: MinimapThreat[] = [];
   const packs: MinimapPack[] = [];
+  const cleanupRoute = createCleanupRoute();
   const stragglers: Spot[] = [];
   const feed: MinimapFeed = { rooms, crates, threats, packs, stragglers };
 
@@ -218,6 +220,7 @@ export function createMinimapFeed() {
           to.z = from.z;
         } else stragglers[i] = { x: from.x, z: from.z };
       }
+      feed.cleanupRoute = cleanupRoute(sim.nav, stragglers);
       if (scanning) {
         const guidedCrew =
           lastGuided && crew ? crew.find((person) => crewServices[person.id] === lastGuided) : undefined;

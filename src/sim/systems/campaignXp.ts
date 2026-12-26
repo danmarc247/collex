@@ -181,9 +181,14 @@ export function payCampaignKill(
     delete s.paidEnemies?.[plan.zoneId];
     endZoneRun(sim, plan.zoneId);
   } else if (!plan.runEnded) {
-    const zone = s.paidEnemies?.[plan.zoneId] ?? {};
-    zone[plan.floor] = [...plan.paid];
-    s.paidEnemies = { ...s.paidEnemies, [plan.zoneId]: zone };
+    // The sim owns these arrays. Save and restore clone them at the boundary.
+    // Append once per kill instead of copying the entire history during a burst.
+    s.paidEnemies ??= {};
+    const zone = s.paidEnemies[plan.zoneId] ?? {};
+    s.paidEnemies[plan.zoneId] = zone;
+    const floor = zone[plan.floor] ?? [];
+    zone[plan.floor] = floor;
+    floor.push(place);
   }
   return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
 }

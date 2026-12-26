@@ -6,6 +6,7 @@ import type { Entity } from 'koota';
 import { expect, test } from 'vitest';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { hexToWorld } from '../../src/sim/core';
+import { PACK_WANDER } from '../../src/sim/systems/enemies/wandering';
 import { ENEMY } from '../../src/sim/tuning';
 import { lineOfSight } from '../../src/sim/world/nav';
 import { Enemy, Position, PrevPosition } from '../../src/sim/world/traits';
@@ -90,7 +91,8 @@ test.each([
       for (const e of walkers) {
         // Drones share one drawing and have no figure of their own.
         if (e.get(Enemy)?.kind === 'drone') continue;
-        const spot = lookout(e, ENEMY.wakeRange + 1.5, ENEMY.wakeRange + 4);
+        // Inside the quiet buffer a sleeper brakes and turns without patrolling.
+        const spot = lookout(e, ENEMY.wakeRange + PACK_WANDER.quiet + 0.8, ENEMY.wakeRange + 4);
         if (!spot) continue;
         stand(spot);
         await game.frame();
@@ -99,7 +101,8 @@ test.each([
         if (!drawnAt(from)) continue;
         // Only the first and the last picture are drawn; the steps between need none.
         let walked = 0;
-        for (let i = 0; i < 40 && walked < 0.8 && !isAwake(e); i++) {
+        // Observe two rest-and-stroll cycles, including a possible five-second rest.
+        for (let i = 0; i < 75 && walked < 0.8 && !isAwake(e); i++) {
           game.step(14);
           walked = gap(at(e), from);
         }

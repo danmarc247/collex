@@ -101,3 +101,10 @@ The tactics stage SHALL be deterministic per seed and input list and SHALL keep 
 #### Scenario: Step budget with a full sector awake
 - **WHEN** every enemy of the Stacks floor is awake and the built game code runs 900 steps after 300 steps of warm-up
 - **THEN** the mean step time is under 4 ms
+
+### Requirement: Campaign chase around long walls
+An awake mobile campaign enemy outside the local 60-step navigation field SHALL continue seeking the player using a shared longer route. This SHALL NOT wake unrelated packs or remove the range limit on ordinary navigation.
+
+#### Scenario: An active pack loses the short route
+- **WHEN** more than five enemies remain and a pursuing enemy has to move over 60 cells around walls
+- **THEN** it can close on the player while ordinary navigation remains range limited

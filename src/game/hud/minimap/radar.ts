@@ -302,19 +302,20 @@ export function createRadarPainter() {
       const k = m.pulse ? 1 + 0.15 * inp.pulse : 1;
       drawMarkerShape(ctx, m.shape ?? 'diamond', x, y, k, m.color ?? tokens.waypoint);
     }
+    const path = waypoint ? inp.route : feed.cleanupRoute;
+    if (path?.length)
+      drawRoute(
+        ctx,
+        path,
+        fog,
+        (x, z) => {
+          const q = toRadar(x - s.me.x, z - s.me.z, a, sc);
+          return { x: half + q.x, y: half + q.y };
+        },
+        waypoint ? tokens.waypoint : iconColorFor('enemy', tokens),
+        s.settings.reducedMotion,
+      );
     if (waypoint) {
-      if (inp.route)
-        drawRoute(
-          ctx,
-          inp.route,
-          fog,
-          (x, z) => {
-            const q = toRadar(x - s.me.x, z - s.me.z, a, sc);
-            return { x: half + q.x, y: half + q.y };
-          },
-          tokens.waypoint,
-          s.settings.reducedMotion,
-        );
       project(waypoint.x - s.me.x, waypoint.z - s.me.z);
       const wx = half + p.x;
       const wy = half + p.y;

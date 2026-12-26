@@ -43,6 +43,8 @@ export interface MinimapFeed {
   crates: readonly { x: number; z: number }[];
   threats: readonly MinimapThreat[];
   packs: readonly MinimapPack[];
+  /** First steps of the pursuit route, clipped to known floor on the corner radar only. */
+  cleanupRoute?: readonly { x: number; z: number }[];
   /** The last hostiles of a floor, shown through the fog; empty while more are left. */
   stragglers?: readonly { x: number; z: number }[];
 }

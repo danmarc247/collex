@@ -11,7 +11,7 @@ export interface BossRoutes {
 export interface NavGrid {
   /** Clearance field allocated only for large enemies. */
   bossRoute?: BossRoutes;
-  pursuitTarget?: number;
+  pursuit?: { target: number; dist: Uint16Array };
   /** Changes when a solid prop opens a cell in this grid. */
   walkRevision?: number;
   w: number;
@@ -333,7 +333,7 @@ export function updateFlow(nav: NavGrid, px: number, pz: number): void {
   const c = cellAt(nav, px, pz);
   if (c === nav.target) return;
   nav.target = c;
-  delete nav.pursuitTarget;
+  if (nav.pursuit) nav.pursuit.target = -1;
   fillField(nav, c, nav.dist, _NAV_MAX_COST);
 }
 

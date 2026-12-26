@@ -1,7 +1,8 @@
 import { type Entity, getStore } from 'koota';
 import { BARKS, ENEMY } from '../../tuning';
 import { Paint } from '../../world/events';
-import { cellAt, fillField, lineOfSight, UNREACHABLE } from '../../world/nav';
+import { cellAt, lineOfSight } from '../../world/nav';
+import { pursuitField } from '../../world/pursuit';
 import { Q_DECOY_POS, Q_ENEMY_FULL } from '../../world/queries';
 import { Body, Clock, Health, Player, Position } from '../../world/traits';
 import { getWorldState } from '../ailmentCombos/state';
@@ -106,11 +107,7 @@ export function enemyStep(sim: SimInternal): void {
   // Wake: player within range and in sight of any sleeping member.
   if (player && n > 0 && columns) {
     const last = sim.levelKills > 0 && shouldRevealStragglerPings(n) && campaignEnemyLevel(sim) !== null;
-    // Keep pursuit on the walkable route even if the player left a pack several rooms behind.
-    if (last && sim.nav.target >= 0 && sim.nav.pursuitTarget !== sim.nav.target) {
-      fillField(sim.nav, sim.nav.target, sim.nav.dist, UNREACHABLE - 1);
-      sim.nav.pursuitTarget = sim.nav.target;
-    }
+    if (last) pursuitField(sim.nav);
     const R2 = ENEMY.wakeRange * ENEMY.wakeRange;
     const { enemy, position } = columns;
     for (let i = 0; i < n; i++) {

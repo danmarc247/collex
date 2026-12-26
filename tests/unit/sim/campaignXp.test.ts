@@ -3,8 +3,14 @@ import { listSectorModules } from '../../../src/sim/content/registry';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
-import { CAMPAIGN_ZONES, payCampaignKill, zoneXpBudget } from '../../../src/sim/systems/campaignXp';
-import { getEnemyLiveState, killEnemy, spawnEnemy } from '../../../src/sim/systems/combat';
+import {
+  CAMPAIGN_ZONES,
+  type PaidEnemies,
+  paidEnemiesToSave,
+  payCampaignKill,
+  zoneXpBudget,
+} from '../../../src/sim/systems/campaignXp';
+import { getEnemyLiveState, killEnemy, spawnEnemy, wakePack } from '../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3, extractSector1Zone } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
@@ -261,7 +267,7 @@ test('Last five pursue without waiving the full clear', () => {
   for (const e of idle) {
     const p = e.get(Position);
     if (!p) throw Error('missing survivor');
-    expect(sim.nav.dist[cellAt(sim.nav, p.x, p.z)]).toBeLessThan(65535);
+    expect(sim.nav.pursuit?.dist[cellAt(sim.nav, p.x, p.z)]).toBeLessThan(65535);
   }
 });
 
@@ -272,4 +278,48 @@ test('First pack can be reached by a player-sized body', () => {
   const field = new Uint16Array(nav.walk.length);
   fillField(nav, cellAt(nav, level.start.x, level.start.z), field, UNREACHABLE - 1, true);
   expect(level.spawns.filter((p) => field[cellAt(nav, p.x, p.z)] === UNREACHABLE)).toEqual([]);
+});
+
+test('An active pack loses the short route', () => {
+  const sim = start();
+  deployZone(sim, 'corroded_noir');
+  step(sim, noActions());
+  const { nav } = sim;
+  const full = new Uint16Array(nav.walk.length);
+  fillField(nav, nav.target, full, UNREACHABLE - 1);
+  const cell = (e: ReturnType<typeof enemiesOf>[number]) => {
+    const p = e.get(Position);
+    if (!p) throw Error('missing position');
+    return cellAt(nav, p.x, p.z);
+  };
+  const far = enemiesOf(sim).find((e) => {
+    const d = full[cell(e)] ?? UNREACHABLE;
+    return e.get(Enemy)?.kind === 'standin' && d > 130 && d < UNREACHABLE;
+  });
+  if (!far) throw Error('missing distant pack');
+  const before = cell(far);
+  const pack = far.get(Enemy)?.pack;
+  const cost = full[before];
+  if (pack === undefined || cost === undefined) throw Error('missing pack route');
+  wakePack(sim, pack);
+  for (let i = 0; i < 150; i++) step(sim, noActions());
+  expect(nav.dist[before]).toBe(UNREACHABLE);
+  expect(full[cell(far)]).toBeLessThan(cost - 2);
+  expect(enemiesOf(sim).filter((e) => !e.get(Enemy)?.awake).length).toBeGreaterThan(5);
+});
+
+test('A pack pays into one floor record and never changes an earlier save', () => {
+  const sim = start();
+  deployZone(sim, 'corroded_noir');
+  const pack = enemiesOf(sim).slice(0, 20);
+  killAll(sim, pack.slice(0, 1));
+  const saved = paidEnemiesToSave(sim);
+  const record = () =>
+    Object.values((sim as SimInternal & { paidEnemies: PaidEnemies }).paidEnemies.corroded_noir ?? {})[0];
+  const first = record();
+  expect(first).toHaveLength(1);
+  killAll(sim, pack.slice(1));
+  expect(first === record()).toBe(true);
+  expect(first).toHaveLength(20);
+  expect(Object.values(saved?.corroded_noir ?? {})[0]).toHaveLength(1);
 });
