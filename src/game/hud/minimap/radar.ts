@@ -62,6 +62,7 @@ export function createRadarPainter() {
   const w = { x: 0, z: 0 };
   const hex = { col: 0, row: 0 };
   const farStragglers: number[] = [];
+  const farGuided: number[] = [];
 
   /** Ring and ticks, cached per size, pixel ratio, and skinnable token colors. */
   function frameFor(size: number, dpr: number, tokens: MapTokens = DEFAULT_MAP_TOKENS): HTMLCanvasElement {
@@ -250,7 +251,7 @@ export function createRadarPainter() {
       ctx.textBaseline = 'middle';
     }
     let exit: MinimapDot | null = null;
-    const farGuided: number[] = [];
+    farGuided.length = 0;
     for (let i = 0; i < s.dots.length; i++) {
       const d = s.dots[i];
       if (!d) continue;

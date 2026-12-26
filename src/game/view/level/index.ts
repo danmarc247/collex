@@ -125,7 +125,11 @@ export function createLevelView(
   const restoreAtmosphere = applyAtmosphere(ctx.scene, env?.texture ?? null, tileset);
   const takramAtmo = createTakramAtmosphere(ctx.scene, ctx.camera, tileset, tier.detail);
 
-  const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset);
+  const isHub = level.theme === 'hub';
+  const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset, {
+    testMode: ctx.testMode,
+    inHub: isHub,
+  });
   const pool = new LightPool(
     level,
     ctx.quality.pointLights,
@@ -344,6 +348,7 @@ export function createLevelView(
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
     pendingBreaks.length = 0;
+    key.markShadowDirty();
     group.visible = true;
   };
   const ready = build();
@@ -405,7 +410,7 @@ export function createLevelView(
       fixtures.setLevels(levels, frustum);
       glow.update(levels, pool.weights, frustum, camera.position);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
-      key.follow(frame.focus.x, frame.focus.z);
+      key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
       if (propRevealControllers.length > 0 && propReveal < 1) {
         const instant = ctx.testMode || ctx.reducedMotion;

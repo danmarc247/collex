@@ -7,6 +7,7 @@
  */
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, LevelLight } from '../../../../sim/level';
 import { instanceCapacity } from '../../instances';
 import { DETAIL, FX, PartKit } from '../kit/partKit';
@@ -297,6 +298,8 @@ export function createFixtures(
     });
     meshes.push(poleMesh);
   }
+
+  for (const mesh of meshes) freezeStaticSubtree(mesh);
 
   return {
     meshes,

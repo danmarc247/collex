@@ -478,6 +478,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       ornaments.dispose();
       supportGear.dispose();
       kits.dispose();
+      crowd.dispose();
       batches.dispose();
       disposeChassis();
       for (const mc of merged.values()) {

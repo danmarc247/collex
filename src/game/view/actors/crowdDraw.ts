@@ -7,10 +7,50 @@ import { CLOAK } from './cloak';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
+import { createVatCrowdBatch, type VatCrowdBatch } from './vatCrowd';
 
 const SHADOW_RANGE2 = 26 * 26;
 const MID_DIST2 = CROWD.midDistance * CROWD.midDistance;
 const FAR_DIST2 = CROWD.farDistance * CROWD.farDistance;
+const DEFAULT_VAT_CAPACITY = 128;
+
+export interface CrowdDrawOptions {
+  /** Enable GPU VAT crowd fast-path for distant/overflow enemies (always bypassed in `testMode`). */
+  readonly vatEnabled?: boolean;
+  /** Maximum instances per VAT crowd batch (default 128). */
+  readonly vatCapacity?: number;
+  /** Optional clip provider per meshId; falls back to `rig.mesh.animations` or `rig.clips`. */
+  readonly getClips?: (meshId: string) => readonly THREE.AnimationClip[] | undefined;
+}
+
+/**
+ * Returns true when an on-screen crowd enemy should render via the GPU VAT fast-path instead of
+ * per-frame CPU `AnimationMixer` + bone hierarchy updates. Always returns `false` in `testMode`
+ * so `?test=1` golden screenshots remain 100% bit-identical.
+ */
+export function shouldUseVatCrowd(
+  dist2: number,
+  onScreen: boolean,
+  withinFullBudget: boolean,
+  testMode: boolean,
+  vatEnabled = true,
+): boolean {
+  if (!vatEnabled || testMode || !onScreen) return false;
+  return !withinFullBudget || dist2 > FAR_DIST2;
+}
+
+function extractActorClips(
+  a: Actor,
+  getClips?: (meshId: string) => readonly THREE.AnimationClip[] | undefined,
+): readonly THREE.AnimationClip[] | null {
+  const provided = getClips?.(a.meshId);
+  if (provided && provided.length > 0) return provided;
+  const meshAnims = a.rig.mesh.animations;
+  if (meshAnims && meshAnims.length > 0) return meshAnims;
+  const rigClips = (a.rig as unknown as { clips?: ReadonlyMap<string, THREE.AnimationClip> }).clips;
+  if (rigClips && rigClips.size > 0) return [...rigClips.values()];
+  return null;
+}
 
 /**
  * Resolves the animation mixer update stride (frames per update) for a non-player crowd actor:
@@ -86,6 +126,7 @@ export function createCrowdDraw(
   group: THREE.Group,
   actors: ReadonlyMap<number, Actor>,
   batches: FigureBatches,
+  options?: CrowdDrawOptions,
 ) {
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const sorted: Actor[] = [];
@@ -94,11 +135,52 @@ export function createCrowdDraw(
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+  const vatEnabled = options?.vatEnabled ?? true;
+  const vatCapacity = options?.vatCapacity ?? DEFAULT_VAT_CAPACITY;
+  const vatGroup = new THREE.Group();
+  vatGroup.name = 'vat_crowds';
+  const vatBatches = new Map<string, VatCrowdBatch | null>();
+  const vatActors = new Set<Actor>();
+  const vatMat = new THREE.Matrix4();
+  const vatQuat = new THREE.Quaternion();
+  const vatEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const vatTint = new THREE.Color(0xffffff);
   let lastShadows = 0;
+
+  function ensureVatBatch(a: Actor): VatCrowdBatch | null {
+    const cached = vatBatches.get(a.meshId);
+    if (cached !== undefined) return cached;
+    const mesh = a.rig.mesh;
+    if (
+      !mesh?.isSkinnedMesh ||
+      !mesh.skeleton ||
+      mesh.skeleton.bones.length === 0 ||
+      !mesh.geometry?.getAttribute('position')
+    ) {
+      vatBatches.set(a.meshId, null);
+      return null;
+    }
+    const clips = extractActorClips(a, options?.getClips);
+    if (!clips || clips.length === 0) {
+      vatBatches.set(a.meshId, null);
+      return null;
+    }
+    try {
+      const batch = createVatCrowdBatch(mesh, clips, vatCapacity, { name: `vat_${a.meshId}` });
+      if (!vatGroup.parent) group.add(vatGroup);
+      vatGroup.add(batch.mesh);
+      vatBatches.set(a.meshId, batch);
+      return batch;
+    } catch {
+      vatBatches.set(a.meshId, null);
+      return null;
+    }
+  }
 
   function runMixers(frame: FrameInfo, frameNo: number): void {
     // Crowd detail: on-screen characters animate every frame up to the tier's budget (nearest
     // first), further on-screen ones every `farEvery` frames, off-screen ones rarely.
+    vatActors.clear();
     sorted.length = 0;
     for (const a of actors.values()) sorted.push(a);
     if (sorted.length > 1) sorted.sort(byDistance);
@@ -146,6 +228,21 @@ export function createCrowdDraw(
       }
       const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (withinFullBudget) full++;
+      const dissolved = (a.rig.mesh.userData.dissolve ?? 0) > 0.01;
+      if (
+        a.type === 'enemy' &&
+        !a.bossVisual &&
+        a.kind !== 'understudy' &&
+        !a.kit?.flies &&
+        !dissolved &&
+        shouldUseVatCrowd(a.dist2, onScreen, withinFullBudget, ctx.testMode, vatEnabled) &&
+        ensureVatBatch(a) !== null
+      ) {
+        vatActors.add(a);
+        if (a.rig.root.parent) a.rig.root.removeFromParent();
+        a.rig.acc = 0;
+        continue;
+      }
       const every =
         a.type === 'player' ? 1 : resolveCrowdAnimStride(a.dist2, onScreen, withinFullBudget, ctx.testMode);
       const acc = a.rig.acc + frame.dt;
@@ -177,8 +274,27 @@ export function createCrowdDraw(
 
   /** Writes the instanced parts of every figure in view, nearest first. */
   function drawFigures(time: number): void {
+    for (const b of vatBatches.values()) b?.begin();
     for (const a of sorted) {
       if (a.type === 'player' || !a.onScreen || !a.rig.root.visible) continue;
+      if (vatActors.has(a)) {
+        const vatBatch = vatBatches.get(a.meshId);
+        if (vatBatch) {
+          const root = a.rig.root;
+          vatEuler.set(a.rig.lean.rotation.x, root.rotation.y, a.rig.lean.rotation.z, 'YXZ');
+          vatQuat.setFromEuler(vatEuler);
+          vatMat.compose(root.position, vatQuat, root.scale);
+          const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
+          vatTint.setRGB(1 + lit, 1 + lit, 1 + lit);
+          const clipName = a.rig.current || 'Idle';
+          const animTime = a.corpse
+            ? Math.max(0, time - a.deathStep / 60)
+            : time * (a.rig.speedNow === 0 ? 0 : a.rig.speedNow) + a.seed * 7.3;
+          if (vatBatch.push(vatMat, clipName, animTime, vatTint, 1)) {
+            continue;
+          }
+        }
+      }
       const kitAnimated = a.kit
         ? a.kit.animate(time, a.corpse ? 'dead' : a.rig.speedNow === 0 ? 'frozen' : 'live')
         : false;
@@ -276,6 +392,7 @@ export function createCrowdDraw(
       if (a.weapon) pushNode(a.weapon, a.castingShadow);
       if (a.ornament?.visible) pushNode(a.ornament, a.castingShadow);
     }
+    for (const b of vatBatches.values()) b?.end();
     batches.end();
   }
   function pushNode(node: THREE.Object3D, casts: boolean): void {
@@ -319,5 +436,16 @@ export function createCrowdDraw(
     drawFigures,
     applyDeathToActor,
     remainingShadows: () => Math.max(0, ctx.quality.shadowCasters - lastShadows),
+    vatCount: () => {
+      let total = 0;
+      for (const b of vatBatches.values()) if (b) total += b.count;
+      return total;
+    },
+    dispose: () => {
+      for (const b of vatBatches.values()) b?.dispose();
+      vatBatches.clear();
+      vatActors.clear();
+      vatGroup.removeFromParent();
+    },
   };
 }

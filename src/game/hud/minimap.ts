@@ -13,6 +13,7 @@ import { PLAYER } from '../../sim/tuning';
 import { h, setAttr, setHidden, setText } from './dom';
 import { keyHints } from './keyHints';
 import { createTrail, EMPTY_FEED, type MinimapFeed, type Waypoint } from './minimap/data';
+import { computeRadarSignature } from './minimap/dirtySig';
 import {
   type ActiveWaypoint,
   formatDistanceMetres,
@@ -33,66 +34,24 @@ import {
 } from './minimap/registry';
 import { createWaypointRoute } from './minimap/route';
 import { createFogLayer, shownUnderFog } from './minimap/staticLayer';
-import { createMapTokenCache, type MapTokens } from './minimap/tokens';
+import { createMapTokenCache } from './minimap/tokens';
 import './minimap/minimap.css';
-import type { Part } from './part';
+import type { MinimapOptions, MinimapPart, MinimapStats } from './minimap/types';
 import type { HudState } from './state';
+
+export type { MinimapOptions, MinimapPart, MinimapStats };
 
 export const MINIMAP = {
   /** Radar size in CSS px, and below 600 px of window height. */
   size: 176,
   smallSize: 120,
-  /** Minimum time between redraws (20 per second). */
+  /** Minimum time between redraws when active (20 per second). */
   minRedrawMs: 50,
+  /** Reduced redraw interval while stationary and only pulsing markers animate (~11 Hz). */
+  idlePulseMs: 90,
   /** Pulse period for pings and the waypoint (off with reduced motion). */
   pulseMs: 1600,
 } as const;
-
-export interface MinimapStats {
-  radar: { count: number; ms: number };
-  fog: { count: number; ms: number };
-  fov: { count: number; ms: number };
-  overlayMap: { count: number; ms: number };
-  overlayLive: { count: number; ms: number };
-}
-
-export interface MinimapPart extends Part {
-  toggleExpanded(): void;
-  setExpanded(open: boolean): void;
-  isExpanded(): boolean;
-  /** HUD-side custom waypoint pin, or null. */
-  waypoint(): Waypoint | null;
-  route(): readonly { x: number; z: number }[];
-  setWaypoint(w: Waypoint | null): void;
-  /** Resolved active guidance waypoint (custom pin > rimPointer provider > exit). */
-  activeWaypoint(): ActiveWaypoint | null;
-  /** Discrete corner-radar zoom step index (0..2) and current scale (px/m). */
-  radarZoomIndex(): number;
-  radarScale(): number;
-  zoomRadar(delta: number): void;
-  /** Cached skinnable `--map-*` tokens and explicit refresh hook for theme changes. */
-  tokens(): MapTokens;
-  refreshTokens(): void;
-  /** Redraw counters and total cost, for tests and the redraw budget. */
-  stats(): MinimapStats;
-  /** Rooms visited and total (non-corridor) this level. */
-  visits(): { visited: number; total: number };
-  trail(): { xs: readonly number[]; zs: readonly number[] };
-  /** Fog state of a hex: 0 never seen, 1 remembered, 2 in view. */
-  fogState(col: number, row: number): 0 | 1 | 2;
-  /** Awake packs the minimap may show or ping (in view now or seen awake before). */
-  knownPacks(): readonly { id: number }[];
-  /** Zoom and placement helpers of the overlay, for tests. */
-  overlay: ReturnType<typeof createOverlay>;
-}
-
-export interface MinimapOptions {
-  onTravel?(target: Waypoint): void;
-  /** The `[ATLAS N]` button of the Local Map header was activated. */
-  onOpenAtlas?(): void;
-  /** Clock in milliseconds for redraw throttling and pulse phase (defaults to `performance.now`). */
-  now?: () => number;
-}
 
 export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   const nowFn = opts.now ?? (() => performance.now());
@@ -155,11 +114,20 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
   let mapRev = -1;
   let mapKey = '';
   let lastDraw = Number.NEGATIVE_INFINITY;
+  let lastOverlayDraw = Number.NEGATIVE_INFINITY;
+  let lastSceneSig = '';
+  let lastPulseBucket = -1;
+  let radarDirty = true;
   let size = 0;
   let dpr = 1;
   let last: HudState | null = null;
   const radarCost = { count: 0, ms: 0 };
   const ctx = canvas.getContext('2d');
+
+  function invalidateRadar(): void {
+    lastDraw = Number.NEGATIVE_INFINITY;
+    radarDirty = true;
+  }
 
   const overlay = createOverlay({
     fog,
@@ -174,7 +142,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       : undefined,
     setWaypoint: (w) => {
       waypoint = w;
-      lastDraw = Number.NEGATIVE_INFINITY;
+      invalidateRadar();
       if (last) part.update(last);
     },
     onClose: () => setExpanded(false),
@@ -182,7 +150,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     getTokens: () => tokenCache.get(el),
     getProviders: () => listMapMarkerProviders(),
     onHiddenCategoriesChange: () => {
-      lastDraw = Number.NEGATIVE_INFINITY;
+      invalidateRadar();
       if (last) part.update(last);
     },
   });
@@ -204,7 +172,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     if (next === radarZoomIdx) return;
     radarZoomIdx = next;
     syncZoomButtons();
-    lastDraw = Number.NEGATIVE_INFINITY;
+    invalidateRadar();
     if (last) part.update(last);
   }
 
@@ -219,7 +187,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
 
   const unsubProviders = onMapMarkerProvidersChange(() => {
     overlay.syncLegend();
-    lastDraw = Number.NEGATIVE_INFINITY;
+    invalidateRadar();
     if (last) part.update(last);
   });
 
@@ -248,7 +216,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     if (open === overlay.isOpen()) return;
     overlay.setOpen(open, last ? { s: last, feed, trail, pulse: 0.5 } : null);
     el.classList?.toggle('is-expanded', open);
-    lastDraw = Number.NEGATIVE_INFINITY;
+    invalidateRadar();
   }
 
   // + and - zoom the overlay from anywhere while it is open; Tab toggles overlay mode; Escape closes it first.
@@ -265,7 +233,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     e.stopPropagation();
   };
   const onResize = () => {
-    lastDraw = Number.NEGATIVE_INFINITY;
+    invalidateRadar();
     overlay.onResize();
   };
   const listeners = new AbortController();
@@ -284,7 +252,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     route: () => route,
     setWaypoint(w) {
       waypoint = w;
-      lastDraw = Number.NEGATIVE_INFINITY;
+      invalidateRadar();
     },
     activeWaypoint: () => activeWp,
     radarZoomIndex: () => radarZoomIdx,
@@ -293,7 +261,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     tokens: () => tokenCache.get(el),
     refreshTokens() {
       tokenCache.invalidate();
-      lastDraw = Number.NEGATIVE_INFINITY;
+      invalidateRadar();
       if (last) part.update(last);
     },
     visits: () => fog.visits.count(feed.rooms),
@@ -351,6 +319,8 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
         overlay.setMapBounds(b.worldW, b.worldH);
         trail.clear();
         waypoint = null;
+        lastPulseBucket = -1;
+        invalidateRadar();
       }
       // HUD-side memory updates every store change (cheap); drawing is throttled.
       const feather = !s.settings.reducedMotion && s.settings.quality !== 'minimal';
@@ -378,16 +348,21 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
           (travelPin === waypoint ? PLAYER.arriveRadius : GEOMETRY.arriveRadius)
       ) {
         waypoint = null;
-        lastDraw = Number.NEGATIVE_INFINITY;
+        invalidateRadar();
       }
 
       routing.setGoal(waypoint);
       route = routing.read(feed.grid, s.me, feed.tick ?? 0);
       const now = nowFn();
-      if (!levelChanged && now - lastDraw < MINIMAP.minRedrawMs) return;
-      lastDraw = now;
+      const overlayOpen = overlay.isOpen();
+      if (!levelChanged && !radarDirty && now - lastDraw < MINIMAP.minRedrawMs) {
+        if (overlayOpen && now - lastOverlayDraw >= MINIMAP.minRedrawMs) {
+          lastOverlayDraw = now;
+          overlay.update({ s, feed, trail, pulse: pulse(s, now) });
+        }
+        return;
+      }
       fitCanvas();
-      const ph = pulse(s, now);
       const tokens = tokenCache.get(el);
       const scale = radarScaleForStep(radarZoomIdx);
       const providerMarkers = collectProviderMarkers(
@@ -397,25 +372,56 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       );
       activeWp = resolveActiveWaypoint(waypoint, s.dots, providerMarkers);
 
-      if (ctx) {
-        const t0 = performance.now();
-        radar.draw(ctx, size, dpr, {
-          s,
-          feed,
-          fog,
-          trail,
-          waypoint,
-          route,
-          pulse: ph,
-          radarScale: scale,
-          tokens,
-          activeWaypoint: activeWp,
-          providerMarkers,
-        });
-        radarCost.count++;
-        radarCost.ms += performance.now() - t0;
+      const { sceneSig, hasPulsing } = computeRadarSignature({
+        s,
+        mapKey: key,
+        radarZoomIdx,
+        size,
+        dpr,
+        fogRev: fog.rev,
+        trailLen: trail.xs.length,
+        waypoint,
+        activeWp,
+        route,
+        feed,
+        providerMarkers,
+      });
+      const sceneChanged = levelChanged || radarDirty || sceneSig !== lastSceneSig;
+      const pulseBucket = hasPulsing ? Math.floor(now / MINIMAP.idlePulseMs) : -1;
+      const shouldDrawRadar = sceneChanged || (hasPulsing && pulseBucket !== lastPulseBucket);
+      const ph = pulse(s, now);
+
+      if (shouldDrawRadar) {
+        lastDraw = now;
+        lastSceneSig = sceneSig;
+        lastPulseBucket = pulseBucket;
+        radarDirty = false;
+        if (ctx) {
+          const t0 = performance.now();
+          radar.draw(ctx, size, dpr, {
+            s,
+            feed,
+            fog,
+            trail,
+            waypoint,
+            route,
+            pulse: ph,
+            radarScale: scale,
+            tokens,
+            activeWaypoint: activeWp,
+            providerMarkers,
+          });
+          radarCost.count++;
+          radarCost.ms += performance.now() - t0;
+        }
       }
-      overlay.update({ s, feed, trail, pulse: ph });
+
+      if (overlayOpen && (shouldDrawRadar || now - lastOverlayDraw >= MINIMAP.minRedrawMs)) {
+        lastOverlayDraw = now;
+        overlay.update({ s, feed, trail, pulse: ph });
+      }
+
+      if (!sceneChanged) return;
 
       const range = radarRangeMetres(size, scale);
       if (activeWp) {

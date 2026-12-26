@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level } from '../../../../sim/level';
 import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
 import type { TilesetSpec } from '../tilesets';
@@ -40,8 +41,7 @@ export function createWalls(
       side.frustumCulled = true;
       // First of all solid things: what the walls cover is drawn right after them.
       side.renderOrder = DRAW_ORDER.walls;
-      side.updateMatrix();
-      side.matrixAutoUpdate = false;
+      freezeStaticSubtree(side);
       firstSide ??= side;
       meshes.push(side);
     }
@@ -52,8 +52,7 @@ export function createWalls(
       cap.receiveShadow = false;
       cap.frustumCulled = true;
       cap.renderOrder = DRAW_ORDER.walls;
-      cap.updateMatrix();
-      cap.matrixAutoUpdate = false;
+      freezeStaticSubtree(cap);
       meshes.push(cap);
     }
   }

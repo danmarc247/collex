@@ -12,6 +12,7 @@
  * a shadow into the key light's shadow box.
  */
 import * as THREE from 'three/webgpu';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, PropKind } from '../../../../sim/level';
 import { instanceCapacity } from '../../instances';
 import { DETAIL, PartKit } from '../kit/partKit';
@@ -307,6 +308,7 @@ export function createProps(
   rubbleOverlay.visible = false;
   rubbleOverlay.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   meshes.push(rubbleOverlay);
+  for (const mesh of meshes) freezeStaticSubtree(mesh);
   let rubbleWriteCursor = 0;
   let rubbleCount = 0;
 

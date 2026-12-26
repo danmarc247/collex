@@ -10,6 +10,7 @@
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { SurfaceId } from '../../../../engine/assets/manifest';
+import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import { type Level, Surface } from '../../../../sim/level';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
@@ -65,8 +66,7 @@ export function createFloor(
       mesh.receiveShadow = true;
       mesh.castShadow = false;
       mesh.frustumCulled = true;
-      mesh.updateMatrix();
-      mesh.matrixAutoUpdate = false;
+      freezeStaticSubtree(mesh);
       meshes.push(mesh);
     }
   }

@@ -380,7 +380,7 @@ describe('look and budget', () => {
     const drawsBefore = mm.stats().radar.count;
     nowMs += 250;
     mm.update(st);
-    expect(mm.stats().radar.count).toBe(drawsBefore + 1);
+    expect(mm.stats().radar.count).toBe(drawsBefore);
     expect(c.toDataURL()).toBe(a);
   });
 
