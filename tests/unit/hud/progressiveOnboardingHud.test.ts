@@ -595,6 +595,10 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
     expect(quickPrepBtn?.closest('.quick-prep-service')?.hasAttribute('hidden')).toBe(false);
 
     panel.update(Object.assign({}, vm, { onboardingStage: 2 as const }));
+    expect(loadoutsEl?.hidden).toBe(true);
+    expect(bulkScrapBtn?.closest('.quick-prep-service')?.hasAttribute('hidden')).toBe(false);
+
+    panel.update(Object.assign({}, vm, { onboardingStage: 3 as const }));
     expect(loadoutsEl?.hidden).toBe(false);
     expect(bulkScrapBtn?.closest('.quick-prep-service')?.hasAttribute('hidden')).toBe(false);
     panel.dispose();
@@ -682,8 +686,11 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
 
     dock.update(makeHudState({ onboardingStage: 1, stims: 0 }));
     expect(hotbar.hidden).toBe(false);
-    expect(dock.skillsBtn.hidden).toBe(false);
+    expect(dock.skillsBtn.hidden).toBe(true);
     expect(stim.hidden).toBe(false);
+
+    dock.update(makeHudState({ onboardingStage: 2, stims: 0 }));
+    expect(dock.skillsBtn.hidden).toBe(false);
     dock.dispose();
 
     const meters = createDockMeters();
@@ -725,7 +732,7 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
     mm.dispose?.();
   });
 
-  test('bagToolbar hides bulk-junk / tier-marking controls at Stage 0 when items.length <= 2', () => {
+  test('bagToolbar hides bulk-junk / salvaging controls before Map 1 clear (Stage <= 1) and unlocks at Stage 2+', () => {
     const intents = makeIntents();
     const ui = createUi(intents);
     const bag = document.createElement('div');
@@ -744,12 +751,12 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
     expect(markBtn.parentElement?.hidden).toBe(true);
     expect(salvageBtn.hidden).toBe(true);
 
-    state = makeHudState({ onboardingStage: 0, items: [makeItem(1), makeItem(2), makeItem(3)] });
+    state = makeHudState({ onboardingStage: 1, items: [makeItem(1), makeItem(2), makeItem(3)] });
     toolbar.sync();
-    expect(markBtn.parentElement?.hidden).toBe(false);
-    expect(salvageBtn.hidden).toBe(false);
+    expect(markBtn.parentElement?.hidden).toBe(true);
+    expect(salvageBtn.hidden).toBe(true);
 
-    state = makeHudState({ onboardingStage: 1, items: [] });
+    state = makeHudState({ onboardingStage: 2, items: [] });
     toolbar.sync();
     expect(markBtn.parentElement?.hidden).toBe(false);
     expect(salvageBtn.hidden).toBe(false);

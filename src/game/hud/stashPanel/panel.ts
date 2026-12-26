@@ -131,9 +131,8 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     if (disposed) return;
 
     const stage = viewModel.onboardingStage ?? 3;
-    const earlyOnboarding = stage <= 1;
-    setHidden(loadouts.el, earlyOnboarding);
-    if (compactorEl) setHidden(compactorEl, earlyOnboarding);
+    setHidden(loadouts.el, stage <= 2);
+    if (compactorEl) setHidden(compactorEl, stage <= 1);
 
     const scrip =
       typeof viewModel.scrip === 'number' && Number.isFinite(viewModel.scrip)

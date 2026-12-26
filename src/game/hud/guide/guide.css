@@ -249,6 +249,17 @@
   color: var(--ui-ink-muted);
 }
 
+@keyframes guide-toast-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .hud .guide-unlock-toast {
   position: absolute;
   top: var(--sp-lg);
@@ -270,6 +281,17 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
+  animation: guide-toast-fade-in 160ms ease-out;
+}
+
+.hud[data-reduced-motion="true"] .guide-unlock-toast {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud .guide-unlock-toast {
+    animation: none;
+  }
 }
 
 .hud .guide-unlock-toast:hover,

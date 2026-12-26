@@ -58,7 +58,7 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   const canAttackNow =
     nearestEnemy !== null &&
     nearestEnemy.dist <= attackRange &&
-    (!isRanged || isLineClear(sim.nav, px, pz, nearestEnemy.x, nearestEnemy.z));
+    isLineClear(sim.nav, px, pz, nearestEnemy.x, nearestEnemy.z);
 
   // Swinging at a boss that cannot be hurt for a while is no reason to walk through its marks.
   if (!nearestEnemy?.awake || nearestEnemy.dist > COMBAT_ENGAGE_RADIUS) botState.ticksWithoutHit = 0;

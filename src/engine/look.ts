@@ -130,17 +130,16 @@ export type PostQuality = Pick<Quality, 'bloom'> & {
 
 /**
  * Resolves the `BloomNode` resolution scale (`setResolutionScale` in Three.js r188).
- * Test mode always stays at the default 0.5 for golden parity; non-test `low`/`minimal`
- * (when bloom is enabled) and `mid` under `adaptiveScale < 0.9` step down to 0.35.
+ * Test mode and `mid`+ tiers stay at a steady 0.5 (no runtime RT reallocation or bloom pop
+ * when adaptiveScale fluctuates); non-test `low`/`minimal` (when bloom is enabled) use 0.35.
  */
 export function bloomResolutionScale(
   tier: TierName | undefined,
   testMode: boolean,
-  adaptiveScale = 1,
+  _adaptiveScale = 1,
 ): number {
   if (testMode) return LOOK.bloom.resolutionScale;
   if (tier === 'minimal' || tier === 'low') return LOOK.bloom.lowResolutionScale;
-  if (tier === 'mid' && adaptiveScale < 0.9) return LOOK.bloom.lowResolutionScale;
   return LOOK.bloom.resolutionScale;
 }
 

@@ -2,7 +2,7 @@
 import type { AudioEngine } from '../../engine/audio/api';
 import type { InputState } from '../../engine/input';
 import type { StatsOverlay } from '../../engine/statsOverlay';
-import { type Command, noActions } from '../../sim/world/actions';
+import { type Actions, type Command, noActions } from '../../sim/world/actions';
 import { type Sim, STEP } from '../../sim/world/sim';
 import type { Flow } from '../flow';
 import type { Hud } from '../hud';
@@ -11,6 +11,7 @@ import type { Autoplay } from './autoplay';
 import type { LevelViews } from './levelViews';
 import type { PlayerInput } from './playerInput';
 import type { Present } from './present';
+import { createLiveReplayRecorder, type LiveReplayRecorder } from './replayRecorder';
 import type { Saving } from './saving';
 import type { ScreenFeedback } from './screenFeedback';
 import type { SimSteps } from './simSteps';
@@ -24,6 +25,7 @@ export interface GameLoop {
   readonly fps: number;
   start(): void;
   stop(): void;
+  exportReplayJson(): string | null;
 }
 
 export function createLoop(deps: {
@@ -57,15 +59,36 @@ export function createLoop(deps: {
   steps: Pick<SimSteps, 'run'>;
   saving: Pick<Saving, 'played'>;
   present: Present;
+  /** Optional live input recorder for deterministic bug-repro capture. */
+  replay?: LiveReplayRecorder;
+  /** Convenience flag to auto-start an internal live replay recorder for this loop. */
+  recordReplay?: boolean;
   disposed(): boolean;
   fatalSignal?: AbortSignal;
   onFatal(reason: unknown): void;
 }): GameLoop {
   const { sim, flow, input, hud, audio, viewport, autoplay, terminal, playerInput, levels, steps } = deps;
+  const replay = deps.replay ?? (deps.recordReplay ? createLiveReplayRecorder() : null);
+  if (!deps.replay && replay) replay.start(sim);
+  let replayStep = 0;
   let accumulator = 0;
   let fps = 0;
   let lastTime = performance.now();
   let rafId = 0;
+
+  const stepSim = (actions: Actions): void => {
+    if (replay?.active) {
+      if (deps.queue.length > 0) {
+        replay.capture(replayStep++, {
+          ...actions,
+          commands: [...(actions.commands ?? []), ...deps.queue],
+        });
+      } else {
+        replay.capture(replayStep++, actions);
+      }
+    }
+    steps.run(actions);
+  };
 
   /** Panel inputs the HUD's own key handler does not see, such as a mouse side button. */
   const readPanels = (): void => {
@@ -96,18 +119,18 @@ export function createLoop(deps: {
 
   const runStep = (): void => {
     if (deps.collapsing?.()) {
-      steps.run(noActions());
+      stepSim(noActions());
       return;
     }
     if (!autoplay.enabled) {
       playerInput.takeLatched();
-      steps.run(playerInput.actions);
+      stepSim(playerInput.actions);
       return;
     }
     const bot = autoplay.nextActions();
     playerInput.aim.x = bot.aimX;
     playerInput.aim.z = bot.aimZ;
-    steps.run(bot);
+    stepSim(bot);
     autoplay.report();
   };
 
@@ -165,11 +188,11 @@ export function createLoop(deps: {
       const waits = pace?.pausePanels && !deps.collapsing?.() && hud.panelOpen();
       if (!waits) advance(dt * speed);
       // What the player does in the panel still counts, one step for each frame with a command.
-      else if (deps.queue.length > 0) steps.run(noActions());
+      else if (deps.queue.length > 0) stepSim(noActions());
       // Real time, not the capped step: a slow machine saves as often as a fast one.
       deps.saving.played(elapsed);
     } else if (flow.state === 'dead' && deps.queue.length > 0) {
-      steps.run(noActions());
+      stepSim(noActions());
     }
     input.endFrame();
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
@@ -200,6 +223,9 @@ export function createLoop(deps: {
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
         rafId = 0;
       }
+    },
+    exportReplayJson() {
+      return replay?.exportJson() ?? null;
     },
   };
 }

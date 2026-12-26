@@ -4,6 +4,14 @@
   overflow: hidden;
   pointer-events: none;
 }
+@keyframes nameplate-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .hub-nameplate {
   position: absolute;
   top: 0;
@@ -19,6 +27,15 @@
   letter-spacing: 0.04em;
   white-space: pre;
   text-align: center;
+  animation: nameplate-fade-in 120ms ease-out;
+}
+.hud[data-reduced-motion="true"] .hub-nameplate {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-nameplate {
+    animation: none;
+  }
 }
 
 .hub-nameplate[data-speaking] {

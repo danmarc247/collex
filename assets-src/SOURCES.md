@@ -115,6 +115,7 @@ One line per source file or pack. Add the line in the same PR as the asset.
 | public/assets/textures/forge_amber_resin_{color,normal,orm}.webp | Collex surface set for `amber_dew` (1024 px WebP): every pixel computed in code from fixed seeds, built by `scripts/forge-surface-amber-resin.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-surface-amber-resin | 2026-12-24 |
 | public/assets/textures/forge_prism_crystal_{color,normal,orm,emissive}.webp | Collex surface set for `polarized_prism` (1024 px WebP): every pixel computed in code from fixed seeds, built by `scripts/forge-surface-prism-crystal.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-surface-prism-crystal | 2026-12-24 |
 | public/assets/textures/forge_drafting_vellum_{color,normal,orm}.webp | Collex surface set for `schematic_vellum` and `hub_bleach` (1024 px WebP): every pixel computed in code from fixed seeds, built by `scripts/forge-surface-drafting-vellum.mjs` | local (project-authored) | AGPL-3.0 (project original) | forge-surface-drafting-vellum | 2026-12-24 |
+| public/assets/textures/*.ktx2 | KTX2 GPU-compressed siblings (ETC1S color, UASTC+Zstd normal/ORM/emissive) transcoded locally from the documented WebP surface sets via `scripts/assets-ktx2.mjs` | local (project-authored) | AGPL-3.0 (project original) | assets-ktx2 | 2026-12-26 |
 
 ## Landmark studies
 

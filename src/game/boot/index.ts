@@ -21,6 +21,7 @@ import {
 } from '../storage';
 import { installCrashPath } from './crashPath';
 import { restartAfterDeviceLoss } from './deviceLoss';
+import { runGpuAutoCalibration } from './gpuAutoCalibrate';
 import { warmHudPaint } from './paintWarmup';
 import { readBootParams } from './params';
 import { guardPendingAudio } from './pendingAudio';
@@ -88,6 +89,7 @@ async function confirmFlashNotice(): Promise<void> {
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
+  const firstVisitCalibration = !testMode && !review && !quality && !(await hasStoredSettings());
   if (review) {
     removeBanner = (await import('../overlays/reviewBanner')).showReviewBanner(review);
     fatal.signal.throwIfAborted();
@@ -173,10 +175,13 @@ async function boot(): Promise<void> {
     });
   };
 
+  const calibratedTier = firstVisitCalibration ? runGpuAutoCalibration(renderer, backend) : undefined;
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
-  const [[settings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
+  const [[loadedSettings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
   fatal.signal.throwIfAborted();
+  const settings = calibratedTier ? { ...loadedSettings, quality: calibratedTier } : loadedSettings;
+  if (calibratedTier) void storeSettings(settings).catch(() => {});
   const game = await createGame({
     fatalSignal: fatal.signal,
     canvas,

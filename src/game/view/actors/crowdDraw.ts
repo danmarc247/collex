@@ -8,7 +8,7 @@ import type { FigureBatches, FigurePart } from './figureBatches';
 import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
 
-const SHADOW_RANGE2 = 18 * 18;
+const SHADOW_RANGE2 = 26 * 26;
 const MID_DIST2 = CROWD.midDistance * CROWD.midDistance;
 const FAR_DIST2 = CROWD.farDistance * CROWD.farDistance;
 
@@ -132,6 +132,18 @@ export function createCrowdDraw(
         }
         if (a.weapon) a.weapon.castShadow = castShadow;
       }
+      // Hit flash, flinch lean, and deterministic squash-and-stretch always run at 60 Hz on-screen
+      // so ranged hits never stutter on LOD-throttled enemies; skipped off-screen.
+      if (onScreen && !hidden) {
+        const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
+        a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
+        a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
+        a.bossVisual?.setAilments(a.ailments);
+        const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
+        a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
+        a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+        applyHitSquash(a, frame.time, skipSquash);
+      }
       const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (withinFullBudget) full++;
       const every =
@@ -158,17 +170,6 @@ export function createCrowdDraw(
             ms.dirty = true;
           }
         }
-      }
-      // Hit flash, flinch lean, and deterministic squash-and-stretch are purely visual: skip off-screen.
-      if (onScreen) {
-        const f = ctx.reduceFlashing ? 0 : Math.max(0, 1 - (frame.time - a.flashT0) / FLASH_TIME);
-        a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
-        a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
-        a.bossVisual?.setAilments(a.ailments);
-        const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
-        a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
-        a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
-        applyHitSquash(a, frame.time, skipSquash);
       }
     }
     lastShadows = shadows;

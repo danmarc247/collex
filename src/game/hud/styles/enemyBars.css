@@ -4,6 +4,14 @@
   inset: 0;
   pointer-events: none;
 }
+@keyframes ebar-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .ebar {
   position: absolute;
   left: 0;
@@ -16,6 +24,15 @@
   gap: 2px;
   pointer-events: none;
   will-change: transform;
+  animation: ebar-fade-in 120ms ease-out;
+}
+.hud[data-reduced-motion="true"] .ebar {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ebar {
+    animation: none;
+  }
 }
 .ebar.ebar-elite {
   margin-left: -44px;

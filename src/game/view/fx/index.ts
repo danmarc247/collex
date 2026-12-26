@@ -24,6 +24,7 @@ import {
   type Sector2BossTelegraphRenderer,
 } from './bossTelegraphs';
 import { type ActorLookup, calibrationCue, levelUpCue, passiveCue } from './combatCues';
+import { attachComputeParticles, type WebGpuComputeParticles } from './computeParticles';
 import { abilityCue, affixCue, hazardCue, relicCue } from './cues';
 import type { BossDeathArchetype, DeathChoreographyFrame } from './deathChoreography';
 import {
@@ -94,6 +95,7 @@ export class Fx {
   private readonly deaths: DeathPool;
   private readonly propScuffs = new PropScuffs();
   private readonly liveBoss: LiveBossTelegraphs;
+  private computeParticles: WebGpuComputeParticles | null = null;
   private disposed = false;
   private readonly cancelCheck = (ent: number): void => {
     if (this.look && !this.look.canStrike(ent)) this.telegraphs.cancel(ent, this.time);
@@ -169,6 +171,10 @@ export class Fx {
 
   get activeDeathCount() {
     return this.deaths.activeDeathCount;
+  }
+  attachComputeRenderer(renderer: THREE.WebGPURenderer | null | undefined): boolean {
+    this.computeParticles = attachComputeParticles(this.group, this.computeParticles, renderer);
+    return this.computeParticles !== null;
   }
   /** *Reduce flashing* also calms the death sequences and attack marks and switches the flash lights off. */
   setReducedMotion(on: boolean, reduceFlashing = false): void {
@@ -308,13 +314,7 @@ export class Fx {
           } else if (e.elite) {
             this.trails.shock('elite', e.x, e.z, 2, time);
             this.worldText.spawn('ELITE DOWN', e.x, 2.0, e.z, 'event', time, this.rng.next());
-            this.startDeathChoreography({
-              entity: e.entity,
-              x: e.x,
-              z: e.z,
-              rarity: 'rare',
-              kind: e.kind,
-            });
+            this.startDeathChoreography({ entity: e.entity, x: e.x, z: e.z, rarity: 'rare', kind: e.kind });
           }
           break;
         }
@@ -352,6 +352,7 @@ export class Fx {
         case 'explosion':
           P.burst('fireball', e.x, 0.8, e.z, 0, -1, m);
           P.burst('sparks', e.x, 0.8, e.z, 0, PAL.amber, m * 1.5);
+          this.computeParticles?.burst(e.x, 0.8, e.z, Math.round(24 * m));
           P.burst('smoke', e.x, 0.8, e.z, 0, -1, m);
           this.trails.shock('explosion', e.x, e.z, e.radius, time);
           this.lights.flash('explosion', e.x, e.z, time);
@@ -451,6 +452,7 @@ export class Fx {
     drawDecoys(observeWorld(sim).decoys, cam, this.spritesAdd);
     this.projectiles.update(sim, alpha, time, cam, this.spritesAdd);
     this.particles.update(dt, cam, this.spritesAdd, this.spritesAlpha);
+    this.computeParticles?.update(dt, this.deaths.reducedMotion);
     this.lights.update(time);
     this.worldText.update(time, sim);
     this.spritesAdd.end();
@@ -478,6 +480,7 @@ export class Fx {
     this.disposed = true;
     this.clear();
     this.deaths.dispose();
+    this.computeParticles?.dispose();
     this.spritesAdd.dispose();
     this.spritesAlpha.dispose();
     this.decalsAlpha.dispose();

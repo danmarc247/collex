@@ -159,8 +159,8 @@ describe('Distance-tiered crowd animation LOD', () => {
     const group = new THREE.Group();
     const batches = new FigureBatches();
 
-    // Place stationary enemy in mid-range on-screen (x = 0, z = -15 -> dist = 15, stride = 2).
-    const mid = makeMockActor(2, 0, -15, { frameSkip: 0 });
+    // Place stationary enemy in mid-range on-screen (x = 0, z = -22 -> dist = 22, stride = 2).
+    const mid = makeMockActor(2, 0, -22, { frameSkip: 0 });
     const actors = new Map<number, Actor>([[2, mid.actor]]);
     const draw = createCrowdDraw(ctx, group, actors, batches);
 
@@ -201,19 +201,19 @@ describe('Distance-tiered crowd animation LOD', () => {
         nearCounters.push(m.mixerCalls);
         allCounters.push(m.mixerCalls);
       }
-      // 40 mid-range on-screen (dist 13..20m, visible along -Z)
+      // 40 mid-range on-screen (dist 19..26m, visible along -Z)
       for (let i = 0; i < 40; i++) {
-        const x = ((i % 8) - 3.5) * 1.6;
-        const z = -13 - Math.floor(i / 8) * 1.4;
+        const x = ((i % 8) - 3.5) * 1.4;
+        const z = -19 - Math.floor(i / 8) * 1.5;
         const m = makeMockActor(21 + i, x, z, { frameSkip: i % CROWD.offscreenEvery });
         actors.set(m.actor.ent, m.actor);
         midCounters.push(m.mixerCalls);
         allCounters.push(m.mixerCalls);
       }
-      // 25 far on-screen (dist 23..28m, visible along -Z)
+      // 25 far on-screen (dist 29..36m, visible along -Z)
       for (let i = 0; i < 25; i++) {
         const x = ((i % 5) - 2) * 2.5;
-        const z = -23 - Math.floor(i / 5) * 1.1;
+        const z = -29 - Math.floor(i / 5) * 1.5;
         const m = makeMockActor(61 + i, x, z, { frameSkip: i % CROWD.offscreenEvery });
         actors.set(m.actor.ent, m.actor);
         farCounters.push(m.mixerCalls);

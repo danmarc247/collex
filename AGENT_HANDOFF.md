@@ -6,6 +6,19 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 26 December 2026 — Replay, WebGPU Compute Particles, BatchedMesh Props, GPU Auto-Cal, KTX2 Surfaces, Anti-Pop-In Polish & Map 1/2 Mechanic Gates
+
+**Nothing in flight.** Archived OpenSpec change `replay-compute-batched-autocal-ktx2` (`2026-12-26-replay-compute-batched-autocal-ktx2`) and closed `Collex-k7nk` (`.1`–`.5`; `npx bd ready` = 0 open issues):
+
+- **Deterministic Input Replay (`Collex-k7nk.1`):** Pure delta-encoded recorder, Zod-validated serializer/parser, and deterministic `runReplay` player (`src/sim/replay.ts`) + live loop wrapper (`src/game/game/replayRecorder.ts`, `loop.ts`).
+- **WebGPU Compute Particles (`Collex-k7nk.2`):** TSL `compute()` + `StorageInstancedBufferAttribute` particle layer (`src/game/view/fx/computeParticles.ts`, `fx/index.ts`), auto-disabled on WebGL 2 (`?forceWebGL=1`) and `reducedMotion`.
+- **Single-`BatchedMesh` Kit Props (`Collex-k7nk.3`):** Collapsed all shared-material shadow-casting kit prop kinds into one `THREE.BatchedMesh` (`src/game/view/level/props/propsView.ts`, `props-kit-batched`), cutting kit prop draws from N → 1 with per-instance culling and breaking intact.
+- **Silent First-Boot GPU Auto-Calibration (`Collex-k7nk.4`):** Bounded 4-frame probe (`src/engine/gpuProbe.ts`, `src/game/boot/gpuAutoCalibrate.ts`, `boot/index.ts`) selects initial quality tier on first visit while honoring stored settings, `?quality=`, review, and `?test=1`.
+- **KTX2 PBR Surface Streaming (`Collex-k7nk.5`):** Generated 82/82 `.ktx2` siblings in `public/assets/textures/` (documented in `assets-src/SOURCES.md`) and wired `.ktx2` streaming in `loader.ts` / `ktx2.ts` for WebGPU hardware block-compression (`BC7`/`ASTC`/`ETC2`/`S3TC`), falling back transparently to native `.webp` on WebGL 2 / `?test=1`.
+- **Visual Fidelity & Anti-Pop-In Polish:** Pre-loaded GLB props start solid (`propReveal = 1`, eliminating mid-flyby shader recompiles); raised crowd LOD rings (`midDistance: 18 m`, `farDistance: 28 m`) and `hideDistance: 42 m`; moved hit flash/flinch/squash above mixer-skip gate (60 Hz hit reactions); raised `shadowCasters` (`mid: 8`, `high: 12`, `ultra: 16`) and `SHADOW_RANGE2: 26 m` (actors + drones); pinned `mid`+ bloom resolution steadily at `0.5`; added smooth `reduced-motion`-safe fade-in to Field Guide toast and hub/enemy nameplates.
+- **Tighter Map 1 & Map 2 Onboarding Gates:** `getOnboardingStage` (`src/sim/systems/onboardingStage.ts`) now gates strictly by real map clears (`sectorsCleared >= 1` for Stage 2, `>= 2` for Stage 3); before Map 1 hides salvaging (`bagToolbar.ts`), `[K] SKILLS` (`actionDock.ts`), socketing (`inventory/panel.ts`), and Stash Compactor (`stashPanel/panel.ts`); Loadout Presets and Build Stat Radar unlock after Map 2 (`?test=1` bypasses to Stage 3).
+- **Scaling & Playthrough Verification:** Fixed melee `isLineClear` check in `src/sim/autoplayBot/lookAround.ts`; **38/38** playthrough & level-gap template checks (`npm run test:playthrough`), `floorDifficultyLive` (3/3), `finaleLength` (4/4 weapons), `typecheck`, `lint` (2,697 files), `architecture:check` (1,635 modules, 0 violations), `policy:test` (53/53), `build`, **729/729** unit suites, **173/173** Chromium browser suites, **110/110** Playwright E2E tests, **160/160** OpenSpecs, and `spec:trace` (0 gaps) passed.
+
 ## 26 December 2026 — Asset Compression (KTX2 + Prop GLBs), Crowd Anim LOD, Level-Gen Worker, Boot Split & WebGPU Tuning
 
 **Nothing in flight.** Archived OpenSpec change `asset-compression-crowd-worker-and-split` (`2026-12-26-asset-compression-crowd-worker-and-split`) and closed `Collex-kvoa` (`.1`–`.5`; `npx bd ready` = 0 open issues):

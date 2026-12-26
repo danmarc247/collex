@@ -115,9 +115,9 @@ export const DISSOLVE_STEPS = 60;
 
 export const CROWD = {
   /** On-screen distance (m) within which actors animate at full 60 Hz (within `crowdFull`). */
-  midDistance: 12,
+  midDistance: 18,
   /** On-screen distance (m) beyond which actors step down from `midEvery` to `farEvery`. */
-  farDistance: 22,
+  farDistance: 28,
   /** Mid-range on-screen actors (`midDistance < dist <= farDistance`) advance every `midEvery` frames (30 Hz). */
   midEvery: 2,
   /**
@@ -129,15 +129,15 @@ export const CROWD = {
   offscreenEvery: 6,
   /** Radius of the sphere tested against the view, in metres (covers weapon reach and shadow). */
   viewRadius: 2.5,
-  /** Beyond this distance actors are hidden. */
-  hideDistance: 30,
+  /** Beyond this distance actors are hidden (outside zoomed-out camera & arrival flyby view). */
+  hideDistance: 42,
   /**
    * Enemy and corpse figures are built only within `buildDistance` of the focus and go back to the
    * rig pool beyond `releaseDistance` (hysteresis), so the scene holds the visible crowd, not the
    * level's population. Between the two a figure is kept but out of the scene graph.
    */
-  buildDistance: 30,
-  releaseDistance: 36,
+  buildDistance: 42,
+  releaseDistance: 48,
   /** Figures of each kind built while loading: a crowd of 50 appears without cloning any. */
   prewarm: 16,
 } as const;

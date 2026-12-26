@@ -8,7 +8,7 @@ import type { TierName } from '../quality';
 import { createAssetCache } from './assetCache';
 import { floatGeometry } from './floatGeometry';
 import { estimateGeometryBytes, estimateTextureBytes } from './gpuBytes';
-import { getKtx2Loader } from './ktx2';
+import { getKtx2Loader, shouldUseKtx2Textures, toKtx2Path } from './ktx2';
 import { ANIMS, CHARACTERS, type CharacterId, SURFACES, type SurfaceId } from './manifest';
 import type { AssetMemoryStats, AssetScope, EvictionResult } from './memoryBudget';
 import { loadPackedGltf } from './packedGltf';
@@ -177,7 +177,19 @@ export function setAssetMemoryTier(tier: TierName): void {
 }
 
 async function texture(path: string, srgb: boolean): Promise<THREE.Texture> {
-  const tex = await textureLoader.loadAsync(url(path));
+  let tex: THREE.Texture | null = null;
+  const ktx2Loader = shouldUseKtx2Textures() ? getKtx2Loader() : null;
+  const ktx2Path = ktx2Loader ? toKtx2Path(path) : null;
+  if (ktx2Loader && ktx2Path) {
+    try {
+      tex = await ktx2Loader.loadAsync(url(ktx2Path));
+    } catch {
+      tex = null;
+    }
+  }
+  if (!tex) {
+    tex = await textureLoader.loadAsync(url(path));
+  }
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;

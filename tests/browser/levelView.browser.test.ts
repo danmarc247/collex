@@ -280,16 +280,34 @@ describe('level view', () => {
       // All four stand inside the shadow reach of the focus, so none is culled.
       expect(view.stats().propsDrawn).toBe(4);
       const transform = new THREE.Matrix4();
-      const slots = new Map<string, number>();
+      const drawnPoints: [number, number][] = [];
+      const batched = view.group.getObjectByName('props-kit-batched');
+      if (batched instanceof THREE.BatchedMesh) {
+        for (let i = 0; i < batched.instanceCount; i++) {
+          if (!batched.getVisibleAt(i)) continue;
+          batched.getMatrixAt(i, transform);
+          transform.premultiply(batched.matrixWorld);
+          const point = new THREE.Vector3().setFromMatrixPosition(transform);
+          drawnPoints.push([point.x, point.z]);
+        }
+      }
+      const seenKinds = new Set<string>();
       for (const prop of level.props) {
+        if (seenKinds.has(prop.kind)) continue;
+        seenKinds.add(prop.kind);
         const mesh = view.group.getObjectByName(`prop-${prop.kind}`);
-        if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`Missing batch for ${prop.kind}`);
-        const slot = slots.get(prop.kind) ?? 0;
-        slots.set(prop.kind, slot + 1);
-        mesh.getMatrixAt(slot, transform);
-        transform.premultiply(mesh.matrixWorld);
-        const point = new THREE.Vector3().setFromMatrixPosition(transform);
-        expect([point.x, point.z]).toEqual([prop.x, prop.z]);
+        if (mesh instanceof THREE.InstancedMesh) {
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, transform);
+            transform.premultiply(mesh.matrixWorld);
+            const point = new THREE.Vector3().setFromMatrixPosition(transform);
+            drawnPoints.push([point.x, point.z]);
+          }
+        }
+      }
+      expect(drawnPoints).toHaveLength(level.props.length);
+      for (const prop of level.props) {
+        expect(drawnPoints).toContainEqual([prop.x, prop.z]);
       }
       expect(view.stats().lights).toBe(QUALITY.low.pointLights + 2);
 

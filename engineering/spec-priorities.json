@@ -61,6 +61,7 @@
     "perf-and-d3-hygiene",
     "performance-stress-room-and-polish",
     "asset-compression-crowd-worker-and-split",
+    "replay-compute-batched-autocal-ktx2",
     "prologue-onboarding",
     "quality-tiers",
     "route-query",

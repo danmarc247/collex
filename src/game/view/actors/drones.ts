@@ -315,7 +315,7 @@ export class Drones {
       this.currentSnapshot = null;
     }
     const hide2 = hideDist * hideDist;
-    const shadowRange2 = 18 * 18;
+    const shadowRange2 = 26 * 26;
     const alive = snapshot.enemies;
     for (let k = 0; k < alive.length && n < cap; k++) {
       const row = alive[k];

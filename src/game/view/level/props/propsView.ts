@@ -1,15 +1,15 @@
 /**
- * Props view: every level prop as one InstancedMesh per kind, all sharing the kit material.
+ * Props view: collapses shared-material kit props into ONE THREE.BatchedMesh draw call,
+ * keeping GLB-overridden kinds and non-shadow-casting rubble on per-kind InstancedMeshes.
  *
  * Instance transform: position (x, 0, z), rotation `rot` quarter turns about y. A broken prop
  * (`propBreak` event, kind `${kind}#${index}`) is dropped from its mesh; nothing is spawned
  * here (debris belongs to the effects view).
  *
- * A sector holds several hundred props, but the camera sees a few dozen. three.js culls an
- * InstancedMesh only as a whole, so `cull()` keeps the instance buffer of each kind down to
- * the props that can show up in this frame: those inside the camera frustum and those close
- * enough to the focus to throw a shadow into the key light's shadow box. Without it a sector
- * drew every prop of the level in the colour pass and again in the shadow pass.
+ * A sector holds several hundred props, but the camera sees a few dozen. `cull()` toggles
+ * BatchedMesh per-instance visibility (zero matrix buffer repacking) and keeps InstancedMesh
+ * buffers packed to the props inside the camera frustum or close enough to the focus to cast
+ * a shadow into the key light's shadow box.
  */
 import * as THREE from 'three/webgpu';
 import type { Level, PropKind } from '../../../../sim/level';
@@ -18,7 +18,7 @@ import { DETAIL, PartKit } from '../kit/partKit';
 import { buildPropGeometry } from './propBuilders';
 
 export interface PropsPart {
-  readonly meshes: THREE.InstancedMesh[];
+  readonly meshes: (THREE.InstancedMesh | THREE.BatchedMesh)[];
   /** Number of prop instances in the level (broken ones included). */
   readonly count: number;
   /** Number of prop instances drawn after the last `cull()` (all unbroken ones before it). */
@@ -29,7 +29,7 @@ export interface PropsPart {
   breakByTag(tag: string): boolean;
   /**
    * Keeps only the props the camera can see or that stand within `shadowRadius` metres of the
-   * focus. Cheap enough for every frame; the instance buffers upload only when the set changes.
+   * focus. Cheap enough for every frame; GPU buffers upload only when the visible set changes.
    */
   cull(
     camera: THREE.Camera,
@@ -74,7 +74,7 @@ function buildRubbleOverlayGeometry(): THREE.BufferGeometry {
   return k.build();
 }
 
-/** One prop kind: its mesh and the level props it draws, in `level.props` order. */
+/** One prop kind on InstancedMesh: its mesh and the level props it draws, in `level.props` order. */
 interface KindBatch {
   mesh: THREE.InstancedMesh;
   /** Index into level.props per slot. */
@@ -88,6 +88,46 @@ interface KindBatch {
   radius: number;
 }
 
+/** All shared-material shadow-casting kit props collapsed into one THREE.BatchedMesh. */
+interface BatchedKit {
+  mesh: THREE.BatchedMesh;
+  propIndices: Int32Array;
+  instIds: Int32Array;
+  posX: Float32Array;
+  posZ: Float32Array;
+  centerY: Float32Array;
+  radius: Float32Array;
+  shown: Uint8Array;
+  slotOf: (number | undefined)[];
+  visibleCount: number;
+}
+
+/** Checks that `geo` matches `ref` in index presence and vertex attribute layout for BatchedMesh. */
+function isBatchCompatible(ref: THREE.BufferGeometry, geo: THREE.BufferGeometry): boolean {
+  if (Boolean(ref.getIndex()) !== Boolean(geo.getIndex())) return false;
+  const refKeys = Object.keys(ref.attributes);
+  const geoKeys = Object.keys(geo.attributes);
+  if (refKeys.length !== geoKeys.length) return false;
+  for (const name of refKeys) {
+    const a = ref.getAttribute(name);
+    const b = geo.getAttribute(name);
+    if (!a || !b) return false;
+    if (a.itemSize !== b.itemSize || a.normalized !== b.normalized) return false;
+    if (a.array.constructor !== b.array.constructor) return false;
+  }
+  return true;
+}
+
+function geometryBounds(geo: THREE.BufferGeometry): { centerY: number; radius: number } {
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const sphere = geo.boundingSphere;
+  return {
+    centerY: sphere?.center.y ?? 0,
+    // The sphere centre may sit off the pivot; its horizontal offset widens the radius.
+    radius: (sphere?.radius ?? 1) + Math.hypot(sphere?.center.x ?? 0, sphere?.center.z ?? 0),
+  };
+}
+
 export function createProps(
   level: Level,
   material: THREE.Material,
@@ -99,7 +139,7 @@ export function createProps(
     list.push(i);
     byKind.set(p.kind, list);
   });
-  const meshes: THREE.InstancedMesh[] = [];
+  const meshes: (THREE.InstancedMesh | THREE.BatchedMesh)[] = [];
   const batches: KindBatch[] = [];
   const batchOf: (KindBatch | undefined)[] = [];
   const alive = new Uint8Array(level.props.length).fill(1);
@@ -110,12 +150,118 @@ export function createProps(
   const one = new THREE.Vector3(1, 1, 1);
   const kinds = [...byKind.keys()].sort();
   const ownedGeos: THREE.BufferGeometry[] = [];
+
+  // Partition kit prop kinds: shadow-casting non-overridden kinds collapse into ONE BatchedMesh.
+  // Non-shadow-casting rubble and GLB overrides (per-kind materials) stay on InstancedMesh.
+  const kitCandidates: { kind: PropKind; list: number[]; geo: THREE.BufferGeometry }[] = [];
+  const instancedEntries: {
+    kind: PropKind;
+    list: number[];
+    geo: THREE.BufferGeometry;
+    mat: THREE.Material;
+  }[] = [];
+
   for (const kind of kinds) {
     const list = byKind.get(kind) ?? [];
     const ov = overrides[kind];
-    const geo = ov ? ov.geometry : buildPropGeometry(kind);
-    if (!ov) ownedGeos.push(geo);
-    const mesh = new THREE.InstancedMesh(geo, ov ? ov.material : material, instanceCapacity(list.length));
+    if (ov) {
+      instancedEntries.push({ kind, list, geo: ov.geometry, mat: ov.material });
+      continue;
+    }
+    const geo = buildPropGeometry(kind);
+    ownedGeos.push(geo);
+    if (kind === 'rubble') {
+      instancedEntries.push({ kind, list, geo, mat: material });
+    } else {
+      kitCandidates.push({ kind, list, geo });
+    }
+  }
+
+  let batchedKit: BatchedKit | null = null;
+  if (kitCandidates.length >= 2) {
+    const refGeo = kitCandidates[0]?.geo;
+    const compatible: typeof kitCandidates = [];
+    for (const entry of kitCandidates) {
+      if (refGeo && isBatchCompatible(refGeo, entry.geo)) {
+        compatible.push(entry);
+      } else {
+        instancedEntries.push({ kind: entry.kind, list: entry.list, geo: entry.geo, mat: material });
+      }
+    }
+    if (compatible.length >= 2) {
+      let totalInstances = 0;
+      let totalVerts = 0;
+      let totalIndices = 0;
+      for (const entry of compatible) {
+        totalInstances += entry.list.length;
+        totalVerts += entry.geo.getAttribute('position')?.count ?? 0;
+        totalIndices += entry.geo.getIndex()?.count ?? 0;
+      }
+      const batched = new THREE.BatchedMesh(totalInstances, totalVerts, totalIndices, material);
+      batched.name = 'props-kit-batched';
+      batched.castShadow = true;
+      batched.receiveShadow = true;
+      batched.frustumCulled = false;
+      batched.perObjectFrustumCulled = false;
+      batched.sortObjects = false;
+
+      const propIndices = new Int32Array(totalInstances);
+      const instIds = new Int32Array(totalInstances);
+      const posX = new Float32Array(totalInstances);
+      const posZ = new Float32Array(totalInstances);
+      const centerY = new Float32Array(totalInstances);
+      const radius = new Float32Array(totalInstances);
+      const shown = new Uint8Array(totalInstances).fill(1);
+      const slotOf: (number | undefined)[] = [];
+
+      let slot = 0;
+      for (const entry of compatible) {
+        const geoId = batched.addGeometry(entry.geo);
+        const bounds = geometryBounds(entry.geo);
+        for (const propIndex of entry.list) {
+          const p = level.props[propIndex];
+          if (!p) continue;
+          const instId = batched.addInstance(geoId);
+          q.setFromAxisAngle(up, p.yaw ?? (p.rot * Math.PI) / 2);
+          pos.set(p.x, 0, p.z);
+          m.compose(pos, q, one);
+          batched.setMatrixAt(instId, m);
+          propIndices[slot] = propIndex;
+          instIds[slot] = instId;
+          posX[slot] = p.x;
+          posZ[slot] = p.z;
+          centerY[slot] = bounds.centerY;
+          radius[slot] = bounds.radius;
+          slotOf[propIndex] = slot;
+          slot++;
+        }
+      }
+      batchedKit = {
+        mesh: batched,
+        propIndices,
+        instIds,
+        posX,
+        posZ,
+        centerY,
+        radius,
+        shown,
+        slotOf,
+        visibleCount: slot,
+      };
+      meshes.push(batched);
+    } else {
+      for (const entry of compatible) {
+        instancedEntries.push({ kind: entry.kind, list: entry.list, geo: entry.geo, mat: material });
+      }
+    }
+  } else {
+    for (const entry of kitCandidates) {
+      instancedEntries.push({ kind: entry.kind, list: entry.list, geo: entry.geo, mat: material });
+    }
+  }
+
+  for (const { kind, list, geo, mat } of instancedEntries) {
+    const mesh = new THREE.InstancedMesh(geo, mat, instanceCapacity(list.length));
     mesh.count = list.length;
     mesh.name = `prop-${kind}`;
     mesh.castShadow = kind !== 'rubble';
@@ -134,16 +280,14 @@ export function createProps(
     mesh.instanceMatrix.needsUpdate = true;
     // Covers every instance of the level: stays valid whichever subset is drawn.
     mesh.computeBoundingSphere();
-    if (!geo.boundingSphere) geo.computeBoundingSphere();
-    const sphere = geo.boundingSphere;
+    const bounds = geometryBounds(geo);
     const batch: KindBatch = {
       mesh,
       props: list,
       home,
       shown: list.map((_, slot) => slot),
-      centerY: sphere?.center.y ?? 0,
-      // The sphere centre may sit off the pivot; its horizontal offset widens the radius.
-      radius: (sphere?.radius ?? 1) + Math.hypot(sphere?.center.x ?? 0, sphere?.center.z ?? 0),
+      centerY: bounds.centerY,
+      radius: bounds.radius,
     };
     for (const propIndex of list) batchOf[propIndex] = batch;
     batches.push(batch);
@@ -207,6 +351,20 @@ export function createProps(
   };
 
   const hide = (index: number) => {
+    const bSlot = batchedKit?.slotOf[index];
+    if (bSlot !== undefined && batchedKit) {
+      if (alive[index] === 0) return true;
+      alive[index] = 0;
+      if (batchedKit.shown[bSlot] === 1) {
+        batchedKit.shown[bSlot] = 0;
+        batchedKit.mesh.setVisibleAt(batchedKit.instIds[bSlot] ?? bSlot, false);
+        batchedKit.visibleCount--;
+        batchedKit.mesh.visible = batchedKit.visibleCount > 0;
+        drawn--;
+      }
+      stampRubble(index);
+      return true;
+    }
     const b = batchOf[index];
     if (!b) return false;
     if (alive[index] === 0) return true;
@@ -250,6 +408,42 @@ export function createProps(
       }
       const focusShadowRadius = Math.min(shadowRadius, MAX_FOCUS_SHADOW_RADIUS);
       let total = 0;
+      if (batchedKit) {
+        const { mesh, propIndices, instIds, posX, posZ, centerY, radius, shown } = batchedKit;
+        let visibleCount = 0;
+        for (let s = 0; s < propIndices.length; s++) {
+          const propIndex = propIndices[s] ?? -1;
+          let show = false;
+          if (alive[propIndex] === 1) {
+            const x = posX[s] ?? 0;
+            const z = posZ[s] ?? 0;
+            const r = radius[s] ?? 1;
+            const reach = focusShadowRadius + r;
+            const dx = x - focusX;
+            const dz = z - focusZ;
+            if (dx * dx + dz * dz <= reach * reach) {
+              show = true;
+            } else {
+              sphere.radius = r + CULL_MARGIN + SHADOW_CAST_MARGIN;
+              sphere.center.set(x, centerY[s] ?? 0, z);
+              show = activeFrustum.intersectsSphere(sphere);
+            }
+          }
+          if (show) visibleCount++;
+          const nextShown = show ? 1 : 0;
+          if (shown[s] !== nextShown) {
+            shown[s] = nextShown;
+            mesh.setVisibleAt(instIds[s] ?? s, show);
+          }
+        }
+        const wasEmpty = batchedKit.visibleCount === 0;
+        batchedKit.visibleCount = visibleCount;
+        // Only toggle mesh.visible on empty <-> non-empty transitions so external callers hiding
+        // level children (e.g. finaleMonolith visibility isolation) are not clobbered by cull().
+        if (visibleCount === 0) mesh.visible = false;
+        else if (wasEmpty) mesh.visible = true;
+        total += visibleCount;
+      }
       for (const b of batches) {
         next.length = 0;
         const reach = focusShadowRadius + b.radius;

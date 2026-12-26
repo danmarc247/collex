@@ -200,7 +200,9 @@ export function createLevelView(
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
   const propRevealControllers: DitherRevealController[] = [];
-  let propReveal = ctx.testMode || ctx.reducedMotion ? 1 : 0;
+  // Pre-loaded GLB props finish loading behind zonePreloadOverlay before pipeline.warm(),
+  // so start solid (propReveal = 1) to avoid unequal dither pop-in and mid-flyby shader recompiles.
+  let propReveal = 1;
   const operatorScene = {
     dt: 0,
     player: { x: 0, z: 0 },
@@ -280,7 +282,7 @@ export function createLevelView(
     ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
-    const instantReveal = ctx.testMode || ctx.reducedMotion;
+    const instantReveal = true;
     if (instantReveal) propReveal = 1;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
     loadedProps.forEach(({ kind, tint, template: tpl }) => {

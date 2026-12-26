@@ -71,10 +71,10 @@ describe('WebGPU hardware tuning guards & stress profiling', () => {
       expect(bloomResolutionScale('low', false, 1)).toBe(LOOK.bloom.lowResolutionScale);
       expect(bloomResolutionScale('minimal', false, 1)).toBe(LOOK.bloom.lowResolutionScale);
 
-      // Non-test mid tier stays 0.5 at >= 0.9 adaptiveScale, steps down below 0.9
+      // Non-test mid tier stays steadily at 0.5 so adaptiveScale never pops bloom mip targets
       expect(bloomResolutionScale('mid', false, 1)).toBe(LOOK.bloom.resolutionScale);
       expect(bloomResolutionScale('mid', false, 0.9)).toBe(LOOK.bloom.resolutionScale);
-      expect(bloomResolutionScale('mid', false, 0.85)).toBe(LOOK.bloom.lowResolutionScale);
+      expect(bloomResolutionScale('mid', false, 0.85)).toBe(LOOK.bloom.resolutionScale);
 
       // High and ultra remain at 0.5
       expect(bloomResolutionScale('high', false, 0.8)).toBe(LOOK.bloom.resolutionScale);

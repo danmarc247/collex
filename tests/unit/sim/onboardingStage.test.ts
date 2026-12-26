@@ -28,26 +28,26 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
     expect(getOnboardingStage(sim)).toBe(1);
   });
 
-  test('returns Stage 2 after clearing 1 sector or reaching level 3', () => {
+  test('returns Stage 2 only after clearing Map 1 (not prematurely by level alone)', () => {
     const byClear = makeSim({ scene: 'hub', depth: 0 });
     byClear.prologue = createPrologueState({ skipPrologue: true });
     byClear.world.set(Run, (r) => ({ ...r, sectorsCleared: 1, level: 1 }));
     expect(getOnboardingStage(byClear)).toBe(2);
 
-    const byLevel = makeSim({ scene: 'hub', depth: 0 });
-    byLevel.prologue = createPrologueState({ skipPrologue: true });
-    byLevel.world.set(Run, (r) => ({ ...r, sectorsCleared: 0, level: 3 }));
-    expect(getOnboardingStage(byLevel)).toBe(2);
+    const beforeMap1Clear = makeSim({ scene: 'hub', depth: 0 });
+    beforeMap1Clear.prologue = createPrologueState({ skipPrologue: true });
+    beforeMap1Clear.world.set(Run, (r) => ({ ...r, sectorsCleared: 0, level: 4 }));
+    expect(getOnboardingStage(beforeMap1Clear)).toBe(1);
   });
 
-  test('returns Stage 3 at 2+ sectors cleared, level 5+, or Outpost II+ hub', () => {
+  test('returns Stage 3 after clearing Map 2 or reaching Outpost II+ hub', () => {
     const byClears = makeSim({ scene: 'hub', depth: 0 });
     byClears.world.set(Run, (r) => ({ ...r, sectorsCleared: 2, level: 2 }));
     expect(getOnboardingStage(byClears)).toBe(3);
 
-    const byLevel = makeSim({ scene: 'hub', depth: 0 });
-    byLevel.world.set(Run, (r) => ({ ...r, sectorsCleared: 0, level: 5 }));
-    expect(getOnboardingStage(byLevel)).toBe(3);
+    const beforeMap2Clear = makeSim({ scene: 'hub', depth: 0 });
+    beforeMap2Clear.world.set(Run, (r) => ({ ...r, sectorsCleared: 1, level: 6 }));
+    expect(getOnboardingStage(beforeMap2Clear)).toBe(2);
 
     const byOutpost2 = makeSim({ scene: 'hub', depth: 1 });
     byOutpost2.world.set(Run, (r) => ({ ...r, sectorsCleared: 0, level: 1, depth: 1 }));

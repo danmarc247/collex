@@ -129,7 +129,7 @@ export function createBagToolbar(
     setAttr(sortBtn, 'data-sort', activeSort);
     setText(viewToggleBtn, `VIEW: ${bagViewMode.toUpperCase()}`);
     toggleClass(bag, 'is-list', bagViewMode === 'list');
-    const hideJunkBar = (state?.onboardingStage ?? 3) === 0 && (state?.items.length ?? 0) <= 2;
+    const hideJunkBar = (state?.onboardingStage ?? 3) <= 1;
     setHidden(junkMarkRow, hideJunkBar);
     setHidden(salvageJunkBtn, hideJunkBar);
     const junkCount = state ? state.items.filter((it) => it.junk === true && it.locked !== true).length : 0;
