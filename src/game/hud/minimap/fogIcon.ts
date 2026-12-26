@@ -2,7 +2,10 @@
 
 import { worldToHex } from '../../../sim/core';
 import type { MinimapDot } from '../state';
-import { drawIcon, drawMark, type IconKind, iconColorFor } from './icons';
+import { drawGuidedHalo, drawIcon, drawMark, type IconKind, iconColorFor } from './icons';
+
+export { drawGuidedHalo };
+
 import type { FogLayer } from './staticLayer';
 import type { MapTokens } from './tokens';
 

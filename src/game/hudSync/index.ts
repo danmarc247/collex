@@ -121,7 +121,8 @@ export function createHudSync(
       const vitals = characterFeed.vitals(world);
       const scan = enemies.read(sim, run.level, rig, focus, vp);
       loot.read(world, rig, focus, vp, currencyReach(sim));
-      minimap.finish(sim, run.exitOpen, focus, scan);
+      const hubCrew = inOutpost && run.depth === 0 ? options.getHubCrew?.() : undefined;
+      minimap.finish(sim, run.exitOpen, focus, scan, hubCrew);
       const chassis = world.chassis;
       const ailments = world.ailments;
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);

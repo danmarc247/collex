@@ -40,7 +40,7 @@
 - Hostile threat index calibrated at four point zero. #speaker:telescreen #line:bark_wake_010
 - Is this channel four? Get off it. Keep the squad back till he's round the corner. #speaker:intercom #line:bark_wake_011
 - Wait. Not yet, he's looking the other way. All right. Let them go. #speaker:intercom #line:bark_wake_012
-- They had been standing in the dark, quite still, until you came close. #speaker:stage #line:bark_wake_013
+- They were standing in the dark, dead still, until I got close. #speaker:k04 #line:bark_wake_013
 - Insurgent resistance window scheduled between junction lights two and three. #speaker:telescreen #line:bark_wake_014
 }
 -> DONE
@@ -59,11 +59,10 @@
 
 = bark_wake_4
 {shuffle:
-- They raise their weapons, then glance down at the yellow boards clipped to their belts. #speaker:stage #line:bark_wake_022
-- They look up. Nobody seems surprised, and they seem the least surprised of all. #speaker:stage #line:bark_wake_023
+- They raised their weapons, then checked the yellow boards on their belts. #speaker:k04 #line:bark_wake_022
 - [HOSTILE COHORT: PROVISIONED] #speaker:telescreen #line:bark_wake_024
 - They're in place. Somebody tell the one at the back to do up his boot. #speaker:intercom #line:bark_wake_025
-- Between two shouts it goes completely quiet. Somebody coughs, and they carry on. #speaker:stage #line:bark_wake_026
+- Someone coughed between two shouts, then they carried right on. #speaker:k04 #line:bark_wake_026
 - Spread out a bit, please. We can't see the ones behind. #speaker:intercom #line:bark_wake_027
 }
 -> DONE
@@ -167,7 +166,6 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 - Put it all back where it was. Mind his arm. #speaker:intercom #line:bark_player_death_009
 - That's {deaths + 1} now. Everybody back to the start of the corridor, please. #speaker:intercom #line:bark_player_death_010
 - The one who got me knew which side I don't see on. I hadn't told anybody that. #speaker:k04 #line:bark_player_death_011
-- The street lamps drop out together, one pole after another down the block. #speaker:stage #line:bark_player_death_012
 }
 -> DONE
 
@@ -184,10 +182,9 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_death_4
 {shuffle:
-- Nobody runs in with a stretcher. The corridor waits until you feel like getting up. #speaker:stage #line:bark_player_death_019
-- The squads stand quite still until your visor clears. One of them has sat down. #speaker:stage #line:bark_player_death_020
+- Nobody's bringing a stretcher. The whole corridor's just waiting for me to stand up. #speaker:k04 #line:bark_player_death_019
+- The squad's just standing there waiting for my visor to clear. One of them sat down. #speaker:k04 #line:bark_player_death_020
 - Termination {deaths}: buffered and discarded. #speaker:telescreen #line:bark_player_death_021
-- Your eyes close, and somewhere below the deck a cold drawer slides open. #speaker:stage #line:bark_player_death_022
 }
 -> DONE
 
@@ -217,7 +214,6 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - That's gone dark. Try the one above. Which one's above? Does anybody know? #speaker:intercom #line:bark_camera_005
 - Sensor post shattered. Identical replacement unit already queued in adjacent locker. #speaker:telescreen #line:bark_camera_006
-- The red light goes out. Behind an intercom, somebody lets out a slow breath. #speaker:stage #line:bark_camera_007
 - That broke easily. Funny, they're all hung just where my swing ends. #speaker:k04 #line:bark_camera_008
 - We've lost him in four. No, I can't see him either. Ring upstairs. #speaker:intercom #line:bark_camera_009
 }
@@ -228,7 +224,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 - Friction anomaly logged. Subject actively breaking telemetry relays. #speaker:telescreen #line:bark_camera_010
 - They hung that one to follow your shoulder. It took them all afternoon. #speaker:intercom #line:bark_camera_011
 - Coverage gap in sector ceiling. Retention team flagging the blind spot. #speaker:telescreen #line:bark_camera_012
-- When the glass has stopped falling you can hear a small fan, running behind the plaster. #speaker:stage #line:bark_camera_013
+- There's a fan running behind the plaster where that camera sat. #speaker:k04 #line:bark_camera_013
 - Good. Do another one. I'd like to see what they do. #speaker:intercom #line:bark_camera_014
 }
 -> DONE
@@ -258,22 +254,19 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_still_2
 {shuffle:
-- Down the corridor, nobody comes any closer until you take a step. #speaker:stage #line:bark_still_006
+- Nobody down the corridor moves until I take a step. #speaker:k04 #line:bark_still_006
 - Why's he stopped? Is he all right? Somebody check he's all right. #speaker:intercom #line:bark_still_007
-- Ten seconds go by. The rain falls exactly as it did ten seconds ago. #speaker:stage #line:bark_still_008
 - Hold on. He's just standing there. Has anybody been told what we do if he just stands there? #speaker:intercom #line:bark_still_009
-- Only your breath moves. Even the drip from the pipe seems to be waiting. #speaker:stage #line:bark_still_010
 }
 -> DONE
 
 = bark_still_3
 {shuffle:
-- Behind the wall somebody is whispering, and somebody else says hush. #speaker:stage #line:bark_still_011
+- Someone's whispering behind that wall. Someone else just told them to hush. #speaker:k04 #line:bark_still_011
 - Leave him a minute. Let him stand there. #speaker:intercom #line:bark_still_012
 - [SUBJECT INERTIA DETECTED: SYSTEM HOLDING] #speaker:telescreen #line:bark_still_013
 - Unscheduled stillness breaks the Retention curve. Resume patrol immediately. #speaker:telescreen #line:bark_still_014
 - Come on, K. Please. There's a whole corridor of people with their arms up. #speaker:intercom #line:bark_still_015
-- The water has gone quite still around your boots. #speaker:stage #line:bark_still_016
 }
 -> DONE
 
@@ -302,16 +295,14 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_scene_hub_2
 {shuffle:
 - They'd all turned round before I got the door open. #speaker:k04 #line:bark_scene_hub_005
-- The linoleum is worn in the same place every four tiles. #speaker:stage #line:bark_scene_hub_006
+- The linoleum's worn in the exact same spot every four tiles. #speaker:k04 #line:bark_scene_hub_006
 - Outpost-04: all stations operational and awaiting transit. #speaker:telescreen #line:bark_scene_hub_007
-- Behind the locked door there is no sound at all, not even a pipe. #speaker:stage #line:bark_scene_hub_008
 }
 -> DONE
 
 = bark_scene_hub_3
 {shuffle:
-- Nobody looks at you until you are close enough to touch. #speaker:stage #line:bark_scene_hub_009
-- The vending machine hums one flat note. Nothing else in the building hums it. #speaker:stage #line:bark_scene_hub_010
+- Nobody in here turns round until I'm within arm's reach. #speaker:k04 #line:bark_scene_hub_009
 - Outpost-04. Shift rotation begins in ten minutes. The clock has said ten minutes for three days. #speaker:telescreen #line:bark_scene_hub_011
 - Nobody ever sits on the third seat. There isn't any dust on it, either. #speaker:k04 #line:bark_scene_hub_012
 }
@@ -339,7 +330,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_scene_tenement_2
 {shuffle:
 - Those upstairs windows are painted on. It's sheet metal. There's no glass. #speaker:k04 #line:bark_scene_tenement_005
-- Washing hangs across the alley, all the same grey shirt. There is a wind, and none of it moves. #speaker:stage #line:bark_scene_tenement_006
+- Same grey shirt hung across the alley, and the wind doesn't move it. #speaker:k04 #line:bark_scene_tenement_006
 - Tenement Row: sector facade stable. Patrol corridor cleared. #speaker:telescreen #line:bark_scene_tenement_007
 - Three blocks north, two lefts, and here's the same rusty stairwell. I know that rust. #speaker:k04 #line:bark_scene_tenement_008
 }
@@ -347,9 +338,8 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_scene_tenement_3
 {shuffle:
-- A stairwell goes up to a steel door. You knock, and it sounds like knocking on a mattress. #speaker:stage #line:bark_scene_tenement_009
+- Knocked on that steel stairwell door. Sounded like hitting a mattress. #speaker:k04 #line:bark_scene_tenement_009
 - Tenement Row, deployment cycle {deaths + 1}. #speaker:telescreen #line:bark_scene_tenement_010
-- There are small chalk crosses under the puddles, one on every corner. #speaker:stage #line:bark_scene_tenement_011
 - They shout my number before they've seen my face. #speaker:k04 #line:bark_scene_tenement_012
 }
 -> DONE
@@ -376,18 +366,16 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_scene_foundry_2
 {shuffle:
 - The furnace is bright orange. I held my hand out to it, and it's cold. #speaker:k04 #line:bark_scene_foundry_005
-- An ore cart goes past by itself. The ore is hollow, and somebody has written RAW IRON on it. #speaker:stage #line:bark_scene_foundry_006
-- Steam comes off the slag. It doesn't smell of anything. #speaker:stage #line:bark_scene_foundry_007
+- Hollow ore cart just rolled past with RAW IRON painted on the side. #speaker:k04 #line:bark_scene_foundry_006
 - Foundry Vaults: ambient light levels nominal. Thermal output regulated. #speaker:telescreen #line:bark_scene_foundry_008
 }
 -> DONE
 
 = bark_scene_foundry_3
 {shuffle:
-- The forge is painted, and so are the bricks. The catwalk rings hollow. #speaker:stage #line:bark_scene_foundry_009
-- A press goes up and down on nothing. It has been doing that for a long time. #speaker:stage #line:bark_scene_foundry_010
+- The forge is painted, the bricks are painted, and the catwalk rings hollow. #speaker:k04 #line:bark_scene_foundry_009
 - Foundry Vaults, cycle {deaths + 1}. Condensation discharge routed to west flank. #speaker:telescreen #line:bark_scene_foundry_011
-- You can hear hammering. The bay is empty, and the hammering comes out of a speaker. #speaker:stage #line:bark_scene_foundry_012
+- Empty bay, and the hammering's coming out of a speaker. #speaker:k04 #line:bark_scene_foundry_012
 }
 -> DONE
 
@@ -422,16 +410,15 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 - The latch popped before the last one even hit the floor. #speaker:k04 #line:bark_exit_005
 - That's the hatch open. You can let him go, we've seen enough. #speaker:intercom #line:bark_exit_006
 - Sector cleared. Please keep eyes forward; ceiling maintenance hatches are open. #speaker:telescreen #line:bark_exit_007
-- A door slides open in a wall that had no door in it ten seconds ago. #speaker:stage #line:bark_exit_008
+- That wall didn't have a door in it ten seconds ago. #speaker:k04 #line:bark_exit_008
 }
 -> DONE
 
 = bark_exit_3
 {shuffle:
-- The way out is open. The corridor behind it looks just like this one. #speaker:stage #line:bark_exit_009
+- Way out's open. Corridor behind it looks identical to this one. #speaker:k04 #line:bark_exit_009
 - You can switch this bit off. No, wait, wait, he's still in the doorway. #speaker:intercom #line:bark_exit_010
 - [TRANSIT NODE: PROVISIONED] #speaker:telescreen #line:bark_exit_011
-- The door opens. Behind you, somebody has already started to sweep up. #speaker:stage #line:bark_exit_012
 }
 -> DONE
 
@@ -468,7 +455,6 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 = bark_vend_good
 {shuffle:
 - This is a heavy one. Please use both hands. #speaker:vending #line:bark_vend_win_005
-- Something clicks, and a solid housing drops softly into the tray. #speaker:stage #line:bark_vend_win_006
 - A good one. This slot does not often give those. #speaker:vending #line:bark_vend_win_007
 - Optics bay flagged that voltage rating for your frame earlier. #speaker:telescreen #line:bark_vend_win_008
 }
@@ -477,7 +463,6 @@ Optical calibration test bed. Stand on the center floor coordinate. #speaker:tel
 = bark_vend_big
 {shuffle:
 - Somebody loaded that on purpose. You don't pull hardware like this by accident. #speaker:k04 #line:bark_vend_win_009
-- The lever eases back up on its own, steady and slow, with no spring snap. #speaker:stage #line:bark_vend_win_010
 - This item was not on the list. Please have it anyway. #speaker:vending #line:bark_vend_win_011
 - Unscheduled prototype drop logged. Someone in Retention adjusted the odds. #speaker:telescreen #line:bark_vend_win_012
 }

@@ -395,18 +395,22 @@ describe('spec: greetings by the roll and the last lines', () => {
 
     const warm = told('courtesy', trust(6));
     const cool = told('courtesy', { ...trust(5), trust_proptable: 0 });
-    for (const beat of ['Pell starts to say something', 'left boot half off', 'takes her goggles off']) {
+    for (const beat of [
+      "Don't know what to say, K. Keep the change.",
+      'tape in my left boot',
+      'Goggles are off',
+    ]) {
       expect(warm).toContain(beat);
       expect(cool).not.toContain(beat);
     }
 
     const pen = { has_pen: true };
-    expect(told('audit', { ...pen, has_umbrella: true })).toContain('It stops raining on you');
-    expect(told('audit', pen)).not.toContain('It stops raining on you');
+    expect(told('audit', { ...pen, has_umbrella: true })).toContain("It's a roof. It's pipes, and a roof.");
+    expect(told('audit', pen)).not.toContain("It's a roof. It's pipes, and a roof.");
 
     for (const [ending, line] of [
-      ['quiet', 'Do you remember it?'],
-      ['audit', 'You turn the card over'],
+      ['quiet', 'do you remember it?'],
+      ['audit', 'K scratched on the back of that card'],
     ] as const) {
       expect(told(ending, { ...pen, knowledge: 95 })).toContain(line);
       expect(told(ending, { ...pen, knowledge: 40 })).not.toContain(line);

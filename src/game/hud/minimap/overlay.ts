@@ -5,7 +5,7 @@ import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';
 import { drawPackRing, drawStraggler } from './enemyPings';
-import { drawFogIcon } from './fogIcon';
+import { drawFogIcon, drawGuidedHalo } from './fogIcon';
 import {
   fitScale,
   GEOMETRY,
@@ -511,8 +511,9 @@ export function createOverlay(deps: OverlayDeps) {
       const kind = dotIcon(d);
       if (hiddenCategories.has(kind)) continue;
       viewToPixel(view, d.x, d.z, p);
-      if (inView(p.x, p.y) && shownUnderFog(fog, d.kind, d.x, d.z)) {
-        drawFogIcon(g, fog, kind, d, p.x, p.y, 1.15, tokens);
+      if (inView(p.x, p.y) && (d.guided || shownUnderFog(fog, d.kind, d.x, d.z))) {
+        if (d.guided) drawGuidedHalo(g, p.x, p.y, inp.pulse, tokens);
+        drawFogIcon(g, fog, kind, d, p.x, p.y, 1.15, tokens, d.guided ? true : undefined);
         if (d.unread) drawPin(g, p.x, p.y, tokens);
       }
     }

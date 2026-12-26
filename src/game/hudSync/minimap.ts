@@ -17,6 +17,7 @@ import {
   type MinimapThreat,
 } from '../contracts/minimapData';
 import { createOperatorDebriefs, openDebriefs } from '../contracts/operatorDebriefs';
+import { crewServices, type HubCrewAnchor, shiftContact } from '../contracts/shiftContact';
 import { HUD_SYNC } from './tuning.data';
 
 interface Spot {
@@ -60,17 +61,24 @@ export function createMinimapFeed() {
   let scanning = false;
   const readDebriefs = createOperatorDebriefs();
   let debriefs: DebriefBeaconsSnapshot | null = null;
+  let lastGuided: StationKind | null = null;
   const packCentresInto = createPackAccumulator();
   const threats: MinimapThreat[] = [];
   const packs: MinimapPack[] = [];
   const stragglers: Spot[] = [];
   const feed: MinimapFeed = { rooms, crates, threats, packs, stragglers };
 
-  const addDot = (x: number, z: number, kind: MinimapDot['kind'], station?: StationKind): void => {
+  const addDot = (
+    x: number,
+    z: number,
+    kind: MinimapDot['kind'],
+    station?: StationKind,
+    guided?: boolean,
+  ): void => {
     const unread = station && debriefs && openDebriefs(debriefs, station).length > 0 ? true : undefined;
     let d = dotPool[dots.length];
     if (!d) {
-      d = { x, z, kind, station, unread };
+      d = { x, z, kind, station, unread, guided };
       dotPool[dots.length] = d;
     } else {
       d.x = x;
@@ -78,6 +86,7 @@ export function createMinimapFeed() {
       d.kind = kind;
       d.station = station;
       d.unread = unread;
+      d.guided = guided;
     }
     dots.push(d);
   };
@@ -151,10 +160,19 @@ export function createMinimapFeed() {
         };
       }
       timer += dt;
-      const inOutpostOne = level.theme === 'hub' && observeWorld(sim).run?.depth === 0;
+      const run = observeWorld(sim).run;
+      const inOutpostOne = level.theme === 'hub' && run?.depth === 0;
       const report = inOutpostOne ? readDebriefs(sim) : null;
-      scanning = report !== debriefs || levelChanged || changed || timer >= HUD_SYNC.minimapScanInterval;
+      const guided =
+        level.theme === 'hub' && (run?.depth ?? 0) <= 1 ? shiftContact(sim.shiftIntro?.beat) : null;
+      scanning =
+        guided !== lastGuided ||
+        report !== debriefs ||
+        levelChanged ||
+        changed ||
+        timer >= HUD_SYNC.minimapScanInterval;
       debriefs = report;
+      lastGuided = guided;
       if (scanning) {
         timer = 0;
         dots.length = 0;
@@ -182,7 +200,13 @@ export function createMinimapFeed() {
       if (scanning && d2 <= RANGE2) addDot(at.x, at.z, 'drop');
     },
     /** After the passes over enemies and drops: stations, threats, packs, crates and the last hostiles. */
-    finish(sim: Sim, exitOpen: boolean, player: Spot, enemies: LastHostiles): void {
+    finish(
+      sim: Sim,
+      exitOpen: boolean,
+      player: Spot,
+      enemies: LastHostiles,
+      crew?: readonly HubCrewAnchor[],
+    ): void {
       // A boss has its own mark and bar. Live positions: the clearance snapshot keeps those of the last kill.
       const pinged =
         sim.level.theme !== 'hub' && enemies.boss.id === -1 && shouldRevealStragglerPings(enemies.alive);
@@ -196,12 +220,27 @@ export function createMinimapFeed() {
         } else stragglers[i] = { x: from.x, z: from.z };
       }
       if (scanning) {
+        const guidedCrew =
+          lastGuided && crew ? crew.find((person) => crewServices[person.id] === lastGuided) : undefined;
+        let placedGuided = false;
         for (let i = 0; i < sim.level.stations.length; i++) {
           const s = sim.level.stations[i];
           if (!s) continue;
           if (s.kind === 'exit') {
             if (exitOpen) addDot(s.x, s.z, 'exit');
-          } else addDot(s.x, s.z, 'station', s.kind);
+          } else {
+            const isGuided = lastGuided !== null && s.kind === lastGuided;
+            if (isGuided && guidedCrew) {
+              addDot(guidedCrew.x, guidedCrew.z, 'station', s.kind, true);
+              placedGuided = true;
+            } else {
+              addDot(s.x, s.z, 'station', s.kind, isGuided || undefined);
+              if (isGuided) placedGuided = true;
+            }
+          }
+        }
+        if (lastGuided && guidedCrew && !placedGuided) {
+          addDot(guidedCrew.x, guidedCrew.z, 'station', lastGuided, true);
         }
         threatMemory.updateInto(living, player, threats);
         packCentresInto(awake, packs);

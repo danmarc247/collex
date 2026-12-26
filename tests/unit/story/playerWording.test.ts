@@ -28,7 +28,6 @@ const PRESCRIBED: Readonly<Record<string, string>> = {
 
 /** Lines that openspec/specs/story prescribes, or that use a word in its everyday sense. */
 const STORY_EXCEPTIONS: Readonly<Record<string, string>> = {
-  chapter_03_022: 'a lamp casting reflections',
   greet_bleach_vending_013: 'to prop a door open',
   chapter_13_001: 'card STAGE MARKS, Sector V',
   chapter_17_001: 'card RENEWED FOR ANOTHER SEASON, last chapter',

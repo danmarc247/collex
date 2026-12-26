@@ -7,9 +7,8 @@
 // writer is. Scenes that touch it branch on `seen ? ch14`.
 // ============================================================================
 === hub4_marguerite_arrival ===
-Marguerite Okonkwo-Bell stands at the bench without her goggles. In the white light her eyes are smaller than you expected. #speaker:stage #mood:hush #line:hub4_marguerite_arrival_001
-Outpost IV. Shut the lift behind you, would you? It lets the dark in. #speaker:marguerite #line:hub4_marguerite_arrival_002
-They gave me a hundred and forty lamp brackets for this hall. I've been here nine days, and I haven't found a lamp. #speaker:marguerite #line:hub4_marguerite_arrival_003
+Outpost IV. Shut the lift behind you, would you? It lets the dark in. #speaker:marguerite #mood:hush #line:hub4_marguerite_arrival_002
+They gave me a hundred and forty lamp brackets for this hall. I've been here nine days, and I haven't found a lamp. Pell's already lost half his stock in the glare. #speaker:marguerite #line:hub4_marguerite_arrival_003
 * [Ask where the light comes from #line:hub4_marguerite_arrival_004]
     Something's lighting the room. #speaker:k04 #line:hub4_marguerite_arrival_005
     ~ bump(trust_gaffer, 1)
@@ -26,8 +25,7 @@ They gave me a hundred and forty lamp brackets for this hall. I've been here nin
 - -> DONE
 
 === hub4_pell_arrival ===
-Every crate behind Pell Hargreave is white. So are the labels. He has written on them in grease pencil, large, so that he can find them again. #speaker:stage #line:hub4_pell_arrival_001
-Morning. If it is. I had a clock, but the hands went. #speaker:merchant #line:hub4_pell_arrival_002
+Morning. If it is. I had a clock, but the hands went. Everything's white back here, even the labels. #speaker:merchant #line:hub4_pell_arrival_002
 Eleven crates came down, and no list. I opened one to see, and it was what you're about to ask me for. #speaker:merchant #line:hub4_pell_arrival_003
 * [Ask for the usual #line:hub4_pell_arrival_004]
     Seals. Cells. Stims. #speaker:k04 #line:hub4_pell_arrival_005
@@ -37,15 +35,14 @@ Eleven crates came down, and no list. I opened one to see, and it was what you'r
 * [Ask who labelled the first crate #line:hub4_pell_arrival_007]
     That label isn't in your writing. #speaker:k04 #line:hub4_pell_arrival_008
     ~ learn(3)
-    No. Small letters, blue, leans a bit to the left. I thought it was you. I was going to say thank you. #speaker:merchant #line:hub4_pell_arrival_009
+    No. Small letters, blue, leans a bit to the left. Philippa's been checking the handwriting. I thought it was you. I was going to say thank you. #speaker:merchant #line:hub4_pell_arrival_009
 * [Leave the crates closed #line:hub4_pell_arrival_010]
     Later. #speaker:k04 #line:hub4_pell_arrival_011
     That's crate seven, later. I wouldn't worry about it. I'll be here. #speaker:merchant #line:hub4_pell_arrival_012
 - -> DONE
 
 === hub4_philippa_arrival ===
-Philippa Marrow has pinned a sheet of vellum over her window. Through it, the hall is a pencil drawing of a hall. She seems to prefer it. #speaker:stage #mood:hush #line:hub4_philippa_arrival_001
-Outpost IV. White Void, Schematic Vellum, Frost Monolith. Sign anywhere—the whole hall is margin. #speaker:philippa #line:hub4_philippa_arrival_002
+Outpost IV. White Void, Schematic Vellum, Frost Monolith. Sign anywhere—the whole hall is margin. #speaker:philippa #mood:hush #line:hub4_philippa_arrival_002
 Inspect the walls before deploying. They are floor plans, and one dotted path matches your stride. Do not walk it. #speaker:philippa #line:hub4_philippa_arrival_003
 * [Ask who drew the plans #line:hub4_philippa_arrival_004]
     Who drew them? #speaker:k04 #line:hub4_philippa_arrival_005
@@ -62,8 +59,7 @@ Inspect the walls before deploying. They are floor plans, and one dotted path ma
 - -> DONE
 
 === hub4_marguerite_void_clear ===
-Marguerite turns a piece of Alabaster Coral over in her palm. It weighs less than the glove holding it. #speaker:stage #line:hub4_marguerite_void_clear_001
-It grew in there. No water, no light, no floor I'd put my name to. And look at it. #speaker:marguerite #line:hub4_marguerite_void_clear_002
+Alabaster Coral—grew in there. No water, no light, no floor I'd put my name to, and it weighs less than a glove. #speaker:marguerite #line:hub4_marguerite_void_clear_002
 Ran your visor back. Six minutes of blank white—no wall, no floor, no you—then this coral. #speaker:marguerite #line:hub4_marguerite_void_clear_003
 * [Ask what was there before #line:hub4_marguerite_void_clear_004]
     What was it, before the coral? #speaker:k04 #line:hub4_marguerite_void_clear_005
@@ -73,8 +69,7 @@ Ran your visor back. Six minutes of blank white—no wall, no floor, no you—th
     I didn't notice six minutes. #speaker:k04 #line:hub4_marguerite_void_clear_008
     ~ bump(trust_gaffer, 1)
     ~ learn(3)
-    She waits to see whether you will say anything else. You do not. #speaker:stage #mood:hold #line:hub4_marguerite_void_clear_009
-    No. I'd write that down, if I still wrote things down. #speaker:marguerite #line:hub4_marguerite_void_clear_010
+    No. I'd write that down, if I still wrote things down. #speaker:marguerite #mood:hold #line:hub4_marguerite_void_clear_010
 * [Recalibrate for drawn lines #line:hub4_marguerite_void_clear_011]
     It's Schematic Vellum next. I need to see lines. #speaker:k04 #line:hub4_marguerite_void_clear_012
     ~ bump(trust_gaffer, 1)
@@ -82,8 +77,7 @@ Ran your visor back. Six minutes of blank white—no wall, no floor, no you—th
 - -> DONE
 
 === hub4_odalys_void_clear ===
-Odalys Frame has a white bolt in the vice and is filing one face of it, to see what is underneath. #speaker:stage #line:hub4_odalys_void_clear_001
-One, two, three strokes. Still white. Four, five. Still white. It's white all the way through. #speaker:odalys #line:hub4_odalys_void_clear_002
+One, two, three strokes with the file. Still white. Four, five. This bolt's white all the way through. #speaker:odalys #line:hub4_odalys_void_clear_002
 There's no forge mark, no grain. Nobody made this and painted it. Somebody just thought, bolt, and there it was. #speaker:odalys #line:hub4_odalys_void_clear_003
 * [Ask if it'll hold #line:hub4_odalys_void_clear_004]
     Does it hold torque? #speaker:k04 #line:hub4_odalys_void_clear_005
@@ -95,16 +89,14 @@ There's no forge mark, no grain. Nobody made this and painted it. Somebody just 
     ~ k03_hash_matched = true
     ~ bump(trust_proptable, 2)
     ~ learn(4)
-    She picks a rivet from your left wrist and draws the file across it, once. Grey. Then brown. Then a little rust. #speaker:stage #mood:hold #line:hub4_odalys_void_clear_009
-    There. That one had a life before you got it. I'm very glad to see that rust. #speaker:odalys #line:hub4_odalys_void_clear_010
+    Your wrist rivet—grey, then brown, then rust. There. That one had a life before you got it. I'm very glad to see that rust. #speaker:odalys #mood:hold #line:hub4_odalys_void_clear_010
 * [Take the bolt #line:hub4_odalys_void_clear_011]
     I'll keep it. #speaker:k04 #line:hub4_odalys_void_clear_012
     Keep it in a different pocket. It makes the others look tired. #speaker:odalys #line:hub4_odalys_void_clear_013
 - -> DONE
 
 === hub4_philippa_void_clear ===
-Philippa stamps the first box. The stamp leaves the only black mark in the hall, and both of you look at it. #speaker:stage #sfx:stamp #line:hub4_philippa_void_clear_001
-White Void cleared. Compass Vector holds Schematic Vellum next—it plots your vector, then charges straight down it. #speaker:philippa #line:hub4_philippa_void_clear_002
+White Void cleared. Compass Vector holds Schematic Vellum next—it plots your vector, then charges straight down it. #speaker:philippa #sfx:stamp #line:hub4_philippa_void_clear_002
 I compared the blue handwriting against all forty staff. Pell wrote two samples; his hand shook. #speaker:philippa #line:hub4_philippa_void_clear_003
 * [Ask whether anyone matched #line:hub4_philippa_void_clear_004]
     Who matched? #speaker:k04 #line:hub4_philippa_void_clear_005
@@ -126,8 +118,7 @@ I compared the blue handwriting against all forty staff. Pell wrote two samples;
 - -> DONE
 
 === hub4_teddy_vellum_clear ===
-Teddy Vasquez-Moll has taken off one shoe and is holding it to his ear. #speaker:stage #mood:hush #line:hub4_teddy_vellum_clear_001
-Wait—hear that? Dead air. No reverb at all. Checked my ears twice. #speaker:teddy #line:hub4_teddy_vellum_clear_002
+Wait—hear that? Dead air. No reverb at all. Even Odalys's vice didn't echo. Checked my ears twice. #speaker:teddy #mood:hush #line:hub4_teddy_vellum_clear_002
 I put your Vellum recording next to the plan on the wall. Footsteps, breathing, every swing. They're all written there. It's forty milliseconds ahead of you. #speaker:teddy #line:hub4_teddy_vellum_clear_003
 * [Ask what happens if you stop #line:hub4_teddy_vellum_clear_004]
     And when I stood still? #speaker:k04 #line:hub4_teddy_vellum_clear_005
@@ -141,13 +132,11 @@ I put your Vellum recording next to the plan on the wall. Footsteps, breathing, 
     It's off. They've got forty minutes of a tap dripping. Nobody's rung up about it yet. #speaker:teddy #line:hub4_teddy_vellum_clear_009
 * [Tell him about his shoe #line:hub4_teddy_vellum_clear_010]
     Your shoe. #speaker:k04 #line:hub4_teddy_vellum_clear_011
-    He looks at it, then at you, and puts it on. The first step he takes is loud, and he smiles at it. #speaker:stage #line:hub4_teddy_vellum_clear_012
-    Well, nobody drew that one. #speaker:teddy #line:hub4_teddy_vellum_clear_013
+    Right, forgot I took it off to test the floor. Hear that sole slap? Well, nobody drew that one. #speaker:teddy #line:hub4_teddy_vellum_clear_013
 - -> DONE
 
 === hub4_pell_vellum_clear ===
-Pell has a sheet of vellum spread on the counter, weighted down with four tins of coffee. #speaker:stage #line:hub4_pell_vellum_clear_001
-This came off a wall when you put Compass Vector through it. I thought it was a stock list. #speaker:merchant #line:hub4_pell_vellum_clear_002
+This vellum came off a wall when you put Compass Vector through it. I thought it was a stock list. #speaker:merchant #line:hub4_pell_vellum_clear_002
 It's a graph. Up the side, how bored you are. Along the bottom, minutes. And where the line dips, there's a little drawing of a crate. #speaker:merchant #line:hub4_pell_vellum_clear_003
 * [Look at the crates #line:hub4_pell_vellum_clear_004]
     I know those. I found those. #speaker:k04 #line:hub4_pell_vellum_clear_005
@@ -157,7 +146,6 @@ It's a graph. Up the side, how bored you are. Along the bottom, minutes. And whe
     You packed them. #speaker:k04 #line:hub4_pell_vellum_clear_008
     ~ bump(trust_merchant, 2)
     ~ learn(2)
-    He chews for a while in a slow circle. #speaker:stage #line:hub4_pell_vellum_clear_009
     I ordered four thousand umbrellas once, because it was raining. I looked out of the window, and I did something about it. I don't think I have since. #speaker:merchant #line:hub4_pell_vellum_clear_010
 * [Fold the sheet #line:hub4_pell_vellum_clear_011]
     Put it under the counter. #speaker:k04 #line:hub4_pell_vellum_clear_012
@@ -166,8 +154,7 @@ It's a graph. Up the side, how bored you are. Along the bottom, minutes. And whe
 - -> DONE
 
 === hub4_philippa_vellum_clear ===
-Philippa has moved the stamp to the far side of the desk, where she would have to stand up to reach it. #speaker:stage #mood:hush #line:hub4_philippa_vellum_clear_001
-Two down. Frost Monolith remains—Gold-Veined Monolith in center bay, Ink Colossus curing behind it. #speaker:philippa #line:hub4_philippa_vellum_clear_002
+Two down. Frost Monolith remains—Gold-Veined Monolith in center bay, Ink Colossus curing behind it. #speaker:philippa #mood:hush #line:hub4_philippa_vellum_clear_002
 {
 - seen ? ch14:
     Found Standing Order Zero inked full-scale on the Vellum wall. The whole facility was drafted around it, then hidden behind a coat rack. #speaker:philippa #line:hub4_philippa_vellum_clear_003
@@ -191,8 +178,7 @@ Two down. Frost Monolith remains—Gold-Veined Monolith in center bay, Ink Colos
 - -> DONE
 
 === hub4_sunil_frost_clear ===
-The refund slot of the Logistics Dispenser opens from the inside. Two fingers put a paper cup on the ledge and go back in. #speaker:stage #line:hub4_sunil_frost_clear_001
-It's hot water. No charge. You were in that ice nineteen minutes, and nobody'd written a word about it on the wall. #speaker:sunil #line:hub4_sunil_frost_clear_002
+Cup's on the refund ledge—hot water, no charge. You were in that ice nineteen minutes, and nobody'd written a word about it on the wall. #speaker:sunil #line:hub4_sunil_frost_clear_002
 One, two, three. That's how I know it was real. If they've planned a thing, I get a slip first. I didn't get a slip for the cold. #speaker:sunil #line:hub4_sunil_frost_clear_003
 * [Drink the water #line:hub4_sunil_frost_clear_004]
     It's good. #speaker:k04 #line:hub4_sunil_frost_clear_005
@@ -201,16 +187,14 @@ One, two, three. That's how I know it was real. If they've planned a thing, I ge
 * [Ask him to open the hatch #line:hub4_sunil_frost_clear_007]
     You could come out. #speaker:k04 #line:hub4_sunil_frost_clear_008
     ~ learn(3)
-    Behind the steel somebody counts to three, starts on four, and does not finish it. #speaker:stage #mood:hold #line:hub4_sunil_frost_clear_009
-    I've got a spanner in here, and a door that's only drawn on. I'm working on the door. #speaker:sunil #line:hub4_sunil_frost_clear_010
+    One, two, three... I've got Odalys's spanner in here, and a door that's only drawn on. I'm working on the door. #speaker:sunil #mood:hold #line:hub4_sunil_frost_clear_010
 * [Leave a coin #line:hub4_sunil_frost_clear_011]
     That's for the cup. #speaker:k04 #line:hub4_sunil_frost_clear_012
     No, no. If you pay for it, it's stock. #speaker:sunil #line:hub4_sunil_frost_clear_013
 - -> DONE
 
 === hub4_marguerite_frost_clear ===
-Ink has dried on your forearms in long black runs. Marguerite wipes it off with her sleeve. There is a cloth right beside her. #speaker:stage #mood:hush #line:hub4_marguerite_frost_clear_001
-So that's Ink Colossus down. Half the lines in this hall went when it fell. Look. There was a door there this morning. #speaker:marguerite #line:hub4_marguerite_frost_clear_002
+Hold still, you've got ink dried all down your forearms. So that's Ink Colossus down. Half the lines in this hall went when it fell. Look. There was a door there this morning. #speaker:marguerite #mood:hush #line:hub4_marguerite_frost_clear_002
 Thirty years I've hung lamps so people would look here and not there. There's nothing to hide it with in here. I think they just hoped you wouldn't ask. #speaker:marguerite #line:hub4_marguerite_frost_clear_003
 * [Ask what is below #line:hub4_marguerite_frost_clear_004]
     What's under us? #speaker:k04 #line:hub4_marguerite_frost_clear_005
@@ -228,14 +212,12 @@ Thirty years I've hung lamps so people would look here and not there. There's no
 - -> DONE
 
 === hub4_ludo_all_zones_clear ===
-Ludo Fennimore stands at the Transit Gate with a pencil behind his ear. The gate is a very good drawing of a gate. #speaker:stage #sfx:clank #line:hub4_ludo_all_zones_clear_001
-White Void, Schematic Vellum, Frost Monolith, Ink Colossus. All crossed off. So I went to open up for you, and there wasn't a handle. #speaker:ludo #line:hub4_ludo_all_zones_clear_002
+White Void, Schematic Vellum, Frost Monolith, Ink Colossus. All crossed off. So I went to open up for you, and there wasn't a handle. #speaker:ludo #sfx:clank #line:hub4_ludo_all_zones_clear_002
 Twenty-two years I've done doors. I stood and looked at it for a good while. Then I drew one. #speaker:ludo #line:hub4_ludo_all_zones_clear_003
 * [Try the handle #line:hub4_ludo_all_zones_clear_004]
     Does it turn? #speaker:k04 #line:hub4_ludo_all_zones_clear_005
     ~ learn(3)
-    It turns. On the far side something heavy that was never there slides back, and the smell of wet concrete comes through. #speaker:stage #mood:hold #line:hub4_ludo_all_zones_clear_006
-    That's Outpost V. Watch the third step. There isn't one. #speaker:ludo #line:hub4_ludo_all_zones_clear_007
+    Hear that lock slide back? Smell that wet concrete? That's Outpost V. Solis already went down ahead of you. Watch the third step. There isn't one. #speaker:ludo #mood:hold #line:hub4_ludo_all_zones_clear_007
 * [Ask who else could draw a door #line:hub4_ludo_all_zones_clear_008]
     Then anybody could have done that. #speaker:k04 #line:hub4_ludo_all_zones_clear_009
     ~ learn(5)
@@ -292,7 +274,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 = g1
 {shuffle:
-- I drew a line round the counter so I'd stop walking into it. This morning somebody had measured the line. #speaker:merchant #line:greet_bleach_merchant_009
+- I drew a line round the counter so I'd stop walking into it. This morning Philippa had measured the line. #speaker:merchant #line:greet_bleach_merchant_009
 - Sixty-three point seven. I left it out all night this time, with the lid off. Sixty-three point seven. #speaker:merchant #line:greet_bleach_merchant_010
 - It's a steady trade. It's only you. But you do come in. #speaker:merchant #line:greet_bleach_merchant_011
 }
@@ -351,7 +333,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 {shuffle:
 - The bench is the grey thing. Sit on it before you lose it. #speaker:marguerite #line:greet_bleach_gaffer_006
 - Visor down two stops, or you'll have a head on you by lunch. I learned that the hard way. #speaker:marguerite #line:greet_bleach_gaffer_007
-- Don't lean on that wall. We're not sure about that wall. #speaker:marguerite #line:greet_bleach_gaffer_008
+- Don't lean on that wall. Odalys kicked it twice and we're still not sure about it. #speaker:marguerite #line:greet_bleach_gaffer_008
 }
 -> DONE
 
@@ -484,7 +466,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 
 = g1
 {shuffle:
-- They painted the machine white with me in it. Nobody knocked. #speaker:sunil #line:greet_bleach_vending_008
+- They painted the machine white with me in it. Nobody knocked. Even Ludo walked right past me. #speaker:sunil #line:greet_bleach_vending_008
 - I pushed a coin out to see where it'd roll. It got to a line on the floor and turned right. #speaker:sunil #line:greet_bleach_vending_009
 - On the plan there's a box that says vending. And inside the box it says, one voice. It could've said whose. #speaker:sunil #line:greet_bleach_vending_010
 }
@@ -543,7 +525,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 {shuffle:
 - You've frost in that elbow. Good. That's a proper fault. I know what to do about ice. Give it here. #speaker:odalys #line:greet_bleach_proptable_009
 - It's light, this white plate, and it's strong. I wouldn't trust it to hold a door. #speaker:odalys #line:greet_bleach_proptable_010
-- I asked Stores for rust remover. They wanted to know what rust was. #speaker:odalys #line:greet_bleach_proptable_011
+- I asked Pell for rust remover. Even he had to check the label. #speaker:odalys #line:greet_bleach_proptable_011
 }
 -> DONE
 
@@ -652,7 +634,7 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
 = g0
 {shuffle:
 - The gate's the tall white one. No, that's a wall. Give me your sleeve. This one. #speaker:ludo #line:greet_bleach_gate_003
-- Three zones. All the lamps are white, so I've put stickers on. #speaker:ludo #line:greet_bleach_gate_004
+- Three zones. All the lamps are white, so Marguerite lent me stickers. #speaker:ludo #line:greet_bleach_gate_004
 - Pins, seal, lamp. I say it out loud down here. It seems to help it happen. #speaker:ludo #line:greet_bleach_gate_005
 }
 -> DONE

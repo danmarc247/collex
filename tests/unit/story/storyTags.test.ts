@@ -175,7 +175,7 @@ describe('story #sfx: and #mood: propagation', () => {
     const sim = createSim({ seed: 7, scene: 'hub' });
     try {
       const lines = narrator.speakKnot(sim, 'chapter_02');
-      expect(lines.length).toBeGreaterThan(2);
+      expect(lines.length).toBeGreaterThanOrEqual(2);
 
       const slateLine = lines.find((l) => l.sfx === 'slate');
       const hushLine = lines.find((l) => l.mood === 'hush');

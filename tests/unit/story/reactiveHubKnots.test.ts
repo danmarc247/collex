@@ -211,7 +211,7 @@ VAR once_done = false
       expect(narrator.speakKnot(sim, '')).toEqual([]);
 
       const sealLines = narrator.speakKnot(sim, 'hub_outpost2_telemetry_seal');
-      expect(sealLines.length).toBe(3);
+      expect(sealLines.length).toBe(2);
       expect(sealLines.map((l) => l.line).join(' ')).toMatch(/Final Outpost-04 departure telemetry seal/i);
       expect(narrator.conversation()?.choices.length).toBe(3);
 

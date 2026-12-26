@@ -21,7 +21,7 @@ Cycle forty-one. Recovered black-box audio from Sub-Level 00 drainage conduit. #
 ~ seen += ch02
 ~ learn(2)
 Shift Cycle One. Outpost-04. Atmospheric condensate: moderate. #card:CHAPTER TWO: THE FOURTH COFFEE #speaker:titlecard #sfx:slate #line:chapter_02_001
-14:40 local. The coffee machine finishes filling a canister and forgets to chime. #speaker:stage #mood:hush #line:chapter_02_002
+Still raining upstairs, Kroll says. #speaker:merchant #mood:hush #line:chapter_02_002
 How many coffees today, K? Don't count the one I spilled. #speaker:merchant #line:chapter_02_003
 * [Three. #line:chapter_02_004]
     Three. #speaker:k04 #line:chapter_02_005
@@ -33,7 +33,6 @@ How many coffees today, K? Don't count the one I spilled. #speaker:merchant #lin
     I don't drink coffee. #speaker:k04 #line:chapter_02_011
     You do. They put it in the ration that goes in your arm. Same stuff, you just miss out on the smell. #speaker:merchant #line:chapter_02_012
 - I like the fourth. Hands go quiet, about when the third one has let you down. #speaker:merchant #line:chapter_02_013
-Pell Hargreave chews his gum in a slow, flat rhythm and watches the boiler gauge instead of you. #speaker:stage #line:chapter_02_014
 Know how hot this thing runs? Sixty-three point seven degrees. I put a thermometer in it once. #speaker:merchant #line:chapter_02_015
 Warm enough that you can feel your fingers. Cool enough to get it down when the siren goes. #speaker:merchant #line:chapter_02_016
 Same in every sector, they tell me. Somebody sat in a room and decided that. I think about them a lot. #speaker:merchant #line:chapter_02_017
@@ -57,10 +56,8 @@ Same in every sector, they tell me. Somebody sat in a room and decided that. I t
     No. It'll keep your knees under you till you find a med-kit. That's all I've ever asked of it. #speaker:merchant #line:chapter_02_030
     ~ learn(1)
     -> ch02_menu
-* [Say nothing. Listen to the rain. #line:chapter_02_031]
-    Rain ticks on the vent covers overhead, stops, and starts again somewhere further along. #speaker:stage #mood:hold #line:chapter_02_032
-    Pell looks at the gauge, then at you, then at the gauge. He wipes a clean bit of counter. #speaker:stage #line:chapter_02_033
-    Not a talker. That's all right. Security like the quiet ones. #speaker:merchant #line:chapter_02_034
+* [Say nothing. #line:chapter_02_031]
+    Not a talker. That's all right. Vesper Kroll likes the quiet ones, and so does Security. #speaker:merchant #line:chapter_02_034
     I talk enough for two anyway. Careful with questions down here, though. The coffee's the only thing that's free. #speaker:merchant #line:chapter_02_035
     ~ learn(2)
     -> ch02_menu
@@ -68,7 +65,6 @@ Same in every sector, they tell me. Somebody sat in a room and decided that. I t
     -> ch02_turn
 
 = ch02_turn
-Pell leans across the steel counter. When he speaks again it is hardly louder than the fan. #speaker:stage #line:chapter_02_037
 Security had your file out this morning. I didn't ask to be in it. They told me to put something to you and write down what you say. #speaker:merchant #line:chapter_02_038
 What do you remember? From before they gave you the room. Quarters 4-K. #speaker:merchant #line:chapter_02_039
 * [Nothing. Honestly. #line:chapter_02_040]
@@ -85,41 +81,28 @@ What do you remember? From before they gave you the room. Quarters 4-K. #speaker
 * [Pick up the cup and step back. #line:chapter_02_048]
     ~ bump(trust_merchant, -1)
     ~ learn(1)
-    You lift the canister off the tray. It is warm all the way round, and somebody has wiped the rim. #speaker:stage #line:chapter_02_049
     That's an answer too. I'll have to write it down, you know. They like those best. #speaker:merchant #line:chapter_02_050
-- The coffee machine clanks once and lets out its steam. #speaker:stage #sfx:clank #line:chapter_02_051
-The airlock opens. Kaz Dedrick of Internal Security comes in without wiping his boots. #speaker:stage #line:chapter_02_052
-Pell. The board. #speaker:kaz #line:chapter_02_053
-Pell hands over a yellow waterproof clipboard. There is a name on the back, too faded to read. #speaker:stage #line:chapter_02_054
-Kaz touches his earpiece, listens for two seconds, and swings the clipboard edge straight across Pell's jaw. #speaker:stage #sfx:crack #line:chapter_02_055
-It is short and practised. It makes the sound of a drawer being shut. #speaker:stage #line:chapter_02_056
-Pell goes down on one knee beside the counter, still holding his gum in his teeth. He does not look surprised. #speaker:stage #line:chapter_02_057
-That wasn't on this morning's sheet. #speaker:merchant #line:chapter_02_058
-Kaz puts his boot to the coffee machine. It slides four inches, and a spare canister rolls across the wet linoleum to your toe. #speaker:stage #line:chapter_02_059
+- Pell. The board. #speaker:kaz #line:chapter_02_053
+Clipboard cracks across Pell's jaw. #speaker:stage #sfx:crack #line:chapter_02_055
+That wasn't on this morning's sheet, Kaz. #speaker:merchant #line:chapter_02_058
 You hand things out, you write them down. All right? #speaker:kaz #line:chapter_02_060
 -> ch02_after
 
 = ch02_after
 * [Step between them. #line:chapter_02_061]
-    You step in close enough to smell the rain on Kaz's coat. He looks at your visor, and then down at his own knuckles. #speaker:stage #line:chapter_02_062
     Easy, K-04. He's behind on his paperwork. Stay out of it. #speaker:kaz #line:chapter_02_063
     ~ bump(trust_merchant, 2)
     ~ learn(4)
-    Kaz backs off toward the airlock, flexing his thumb. He holsters the baton on the second try. #speaker:stage #line:chapter_02_064
 * [Stay where you are. #line:chapter_02_065]
-    You stay by the machine. The canister rocks against your boot and settles. #speaker:stage #line:chapter_02_066
     ~ bump(trust_merchant, -1)
     ~ learn(2)
-    Kaz nods to you on his way past, the way people nod to someone who has held a door. #speaker:stage #line:chapter_02_067
+    Smart call, K-04. Stay out of Internal Security business. #speaker:kaz #line:chapter_02_067
 * [Pick up the canister and read the tag. #line:chapter_02_068]
     ~ kept_receipt = true
     ~ learn(5)
-    You pick up the canister. Under the rim, still damp, is a narrow paper slip. #speaker:stage #line:chapter_02_069
     DISPATCH 0004. ONE (1) RATION CANISTER, 63.7C. TIME: 14:40. RECIPIENT VITALS: NOMINAL. #speaker:telescreen #line:chapter_02_070
     Nominal. #speaker:k04 #line:chapter_02_071
-- Kaz leaves. The door takes a long time to close behind him, and nobody says anything until it has. #speaker:stage #mood:hush #line:chapter_02_072
-Pell presses a shop rag to his lip. It comes away red, and brown from the coffee. #speaker:stage #line:chapter_02_073
-Try not to be interesting for a while, K. They come round more often than they used to. #speaker:merchant #line:chapter_02_074
+- Try not to be interesting for a while, K. Kaz comes round more often than he used to. Have Maren Solis check your seals. #speaker:merchant #line:chapter_02_074
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -148,9 +131,6 @@ Ninety-nine point four percent of active terminals logged option one before lock
 Foundry Vaults Level Three: cease striking bulkhead pipes with metal tools. #speaker:telescreen #line:chapter_03_018
 Pipe vibration trips false rupture alarms on central pressure telemetry. #speaker:telescreen #line:chapter_03_019
 End of Ward Authority transmission. Maintain productivity. #speaker:telescreen #line:chapter_03_020
-The news feed drops back to a static corridor monitor. #speaker:telescreen #line:chapter_03_021
-A single sodium lamp buzzes above a flooded stairwell grating, casting long reflections across oil-dark water. #speaker:stage #mood:hold #line:chapter_03_022
-Rain beats steadily across the concrete lip until the screen cycles back to the grid map. #speaker:stage #line:chapter_03_023
 -> DONE
 
 === chapter_04
@@ -164,8 +144,6 @@ Cycle Zero. Recovered billeting log from Quarters 4-K. #card:CHAPTER FOUR: RESID
 // ---------------------------------------------------------------------------
 === ch01_kroll_briefing
 Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
-Rainwater comes in along the west bulkhead and has made a black pool in front of the lift. Someone has put down a towel. #speaker:stage #mood:hush #line:ch01_kroll_briefing_002
-Vesper Kroll is behind the console with one hand on her headset. She holds up a finger for you to wait. #speaker:stage #line:ch01_kroll_briefing_003
 K-04. Relay Four caught you at 04:00, then dropped you twice. Fix your transponder. #speaker:kroll #line:ch01_kroll_briefing_004
 Cell Seven holds the water tower. We want the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
 Corroded Noir's been sealed since the relay blew. You're first through. #speaker:kroll #line:ch01_kroll_briefing_005
@@ -187,10 +165,8 @@ Leave your beacon on. Below street level it's all I have. #speaker:kroll #line:c
     Skip the summary. Open the gate. #speaker:k04 #line:ch01_kroll_briefing_017
     ~ bump(trust_kroll, -1)
     Fine. Less talking suits nights. #speaker:kroll #line:ch01_kroll_briefing_018
-    Shut your visor past the lower seal. Acid mist pits glass in minutes. #speaker:kroll #line:ch01_kroll_briefing_019
-- Kroll throws the brass breaker with one flick of her wrist, without looking for it. #speaker:stage #sfx:clank #line:ch01_kroll_briefing_020
-Under the floor grating the locks let go, one after another. #speaker:stage #line:ch01_kroll_briefing_021
-Gate Four's armed. Hit Pell if you need gear. Move. #speaker:kroll #line:ch01_kroll_briefing_022
+    Shut your visor past the seal. Solis hates pitted glass. #speaker:kroll #line:ch01_kroll_briefing_019
+- Gate Four's armed. Hit Pell if you need gear. Move. #speaker:kroll #sfx:clank #line:ch01_kroll_briefing_022
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -198,9 +174,7 @@ Gate Four's armed. Hit Pell if you need gear. Move. #speaker:kroll #line:ch01_kr
 // ---------------------------------------------------------------------------
 === ch02b_solis_calibration
 Outpost-04 Optics & Calibration Bay. Post-patrol inspection. #speaker:titlecard #sfx:click #line:ch02b_solis_calibration_001
-Dr. Maren Solis pulls the lamp arm down over the bench until its cyan ring settles on your right shoulder. She has not said hello yet. #speaker:stage #mood:hush #line:ch02b_solis_calibration_002
-Hold still, K-04. No, let the arm hang. Something's had a good go at that enamel. #speaker:solis #line:ch02b_solis_calibration_003
-She lays a steel gauge in the gouge on your pauldron and leans in until her loupe almost touches it. #speaker:stage #line:ch02b_solis_calibration_004
+Hold still, K-04. No, let the arm hang. Something's had a good go at that pauldron enamel. #speaker:solis #line:ch02b_solis_calibration_003
 Forty-five degrees, near enough. Down to the white ceramic. It hasn't chipped underneath, so you were lucky or you were quick. #speaker:solis #line:ch02b_solis_calibration_005
 That's not shrapnel. That's the head of a punch-press, one of the big ones in the Corroded Noir stamping alleys. Did you stand under it? #speaker:solis #line:ch02b_solis_calibration_006
 * [Hold still and tell her how it happened. #line:ch02b_solis_calibration_007]
@@ -220,17 +194,15 @@ That's not shrapnel. That's the head of a punch-press, one of the big ones in th
     ~ bump(trust_solis, -1)
     Fine. I'll write that you left before I'd finished. I write that a lot. #speaker:solis #line:ch02b_solis_calibration_017
     If you start missing low, in the yellow light, it's the visor and not your hands. Come back then. #speaker:solis #line:ch02b_solis_calibration_018
-- Solis swings the lamp clear of your helmet and wipes the rust off her gauge with an oiled rag, tooth by tooth. #speaker:stage #sfx:clank #line:ch02b_solis_calibration_019
-That's dry. Don't lean on it tonight, K-04, if you can help it. #speaker:solis #line:ch02b_solis_calibration_020
+- That's dry. Don't lean on it tonight, K-04, and tell Pell Hargreave I'm still waiting on my gaskets. #speaker:solis #sfx:clank #line:ch02b_solis_calibration_020
 -> DONE
 
 // ---------------------------------------------------------------------------
 // OUTPOST-04 HUB REACTIVE KNOTS: Pell Hargreave, Dr. Maren Solis, Vesper Kroll.
 // ---------------------------------------------------------------------------
 === hub_pell_corroded_clear ===
-Pell is counting copper slugs into a crate. He loses the number when he hears your boots, and does not seem to mind. #speaker:stage #line:hub_pell_corroded_clear_001
 You walked out of the Corroded Noir stamping alleys on your own feet, K-04. The last one came back with no soles on his boots. #speaker:merchant #line:hub_pell_corroded_clear_002
-I heard the sump valves go, and then nothing for a while. Never mind. Something to drink, or are you here to buy? #speaker:merchant #line:hub_pell_corroded_clear_003
+Kroll called down when the sump valves went, then nothing for a while. Something to drink, or are you here to buy? #speaker:merchant #line:hub_pell_corroded_clear_003
 * [Draw fourth canister #line:hub_pell_corroded_clear_004]
     Same again. The fourth one. #speaker:k04 #line:hub_pell_corroded_clear_005
     ~ bump(trust_merchant, 1)
@@ -246,7 +218,6 @@ I heard the sump valves go, and then nothing for a while. Never mind. Something 
 - -> DONE
 
 === hub_pell_first_death ===
-Pell already has a canister open on the counter when you come in. The steam has nearly stopped. He has been waiting a while. #speaker:stage #mood:hush #line:hub_pell_first_death_001
 Rough extraction from the lower deck, K-04. Long time on the table. Pulse took forever. #speaker:merchant #line:hub_pell_first_death_002
 New plates came up first. Before the medics even called. Don't look at me like that. #speaker:merchant #line:hub_pell_first_death_003
 * [Draw the canister #line:hub_pell_first_death_004]
@@ -259,19 +230,17 @@ New plates came up first. Before the medics even called. Don't look at me like t
     ~ learn(2)
     Nothing I can see. It goes on somebody else's page, upstairs. I'd leave it there. #speaker:merchant #line:hub_pell_first_death_009
 * [Stay silent #line:hub_pell_first_death_010]
-    Pell waits a bit, chews twice, and goes back to sorting shells so that you do not have to talk. #speaker:stage #line:hub_pell_first_death_011
     Check your seals before the lift goes. Please. #speaker:merchant #line:hub_pell_first_death_012
 - -> DONE
 
 === hub_maren_corroded_clear ===
-Dr. Maren Solis runs a violet lamp down your chest plate. Every seam lights up with rust. #speaker:stage #line:hub_maren_corroded_clear_001
-Corroded Noir's done, then. Stand still. You're shedding on my floor, K-04. #speaker:solis #line:hub_maren_corroded_clear_002
+Corroded Noir's done, then. Stand still. You're shedding rust on my floor, K-04. #speaker:solis #line:hub_maren_corroded_clear_002
 There's rust haze over the whole visor. You've been squinting, haven't you? Give me a second to flush it. #speaker:solis #line:hub_maren_corroded_clear_003
 * [Zero the reticle #line:hub_maren_corroded_clear_004]
     Go ahead. Straighten the sights while you're there. #speaker:k04 #line:hub_maren_corroded_clear_005
     ~ bump(trust_solis, 1)
     ~ learn(1)
-    There. That's as straight as I can get them. You'll be glad of it in the Sub-Deck, it's dark. #speaker:solis #line:hub_maren_corroded_clear_006
+    There. Straight as I can get them. Grab a warm canister from Pell before Sub-Deck, it's freezing down there. #speaker:solis #line:hub_maren_corroded_clear_006
 * [Ask how the glass is #line:hub_maren_corroded_clear_007]
     How long before that stuff eats through the glass? #speaker:k04 #line:hub_maren_corroded_clear_008
     ~ learn(1)
@@ -283,7 +252,6 @@ There's rust haze over the whole visor. You've been squinting, haven't you? Give
 - -> DONE
 
 === hub_maren_cyanotype_clear ===
-Blue dust falls off your gauntlets onto Solis's clean steel mat. She looks at it, then at you, and lets it go. #speaker:stage #mood:hush #line:hub_maren_cyanotype_clear_001
 So that's the Cyanotype Vault. I didn't think your lenses would come back from that brine. I'd put a spare pair out. #speaker:solis #line:hub_maren_cyanotype_clear_002
 Those blue walls swallow the rangefinder. There's twenty seconds in your log where you couldn't see a thing. What did you do? #speaker:solis #line:hub_maren_cyanotype_clear_003
 * [Have the prism checked #line:hub_maren_cyanotype_clear_004]
@@ -301,8 +269,7 @@ Those blue walls swallow the rangefinder. There's twenty seconds in your log whe
 - -> DONE
 
 === hub_kroll_corroded_clear ===
-Vesper Kroll flips a switch, and the lamp for Zone One goes from red to green. She looks at it a moment longer than she needs to. #speaker:stage #sfx:click #line:hub_kroll_corroded_clear_001
-Corroded Noir pressure's back. Held your ping the whole way, minus press noise. #speaker:kroll #line:hub_kroll_corroded_clear_002
+Corroded Noir pressure's back. Held your ping the whole way, minus press noise. #speaker:kroll #sfx:click #line:hub_kroll_corroded_clear_002
 Two left before the big lock: Sub-Deck Media and Cyanotype Vault. #speaker:kroll #line:hub_kroll_corroded_clear_003
 * [Ask for the next coordinates #line:hub_kroll_corroded_clear_004]
     Send me the way to both of them. #speaker:k04 #line:hub_kroll_corroded_clear_005
@@ -320,8 +287,7 @@ Two left before the big lock: Sub-Deck Media and Cyanotype Vault. #speaker:kroll
 - -> DONE
 
 === hub_kroll_all_zones_clear ===
-All three Sector One lamps are green above the gate console. Kroll pulls a heavy brass pin out of the board and rubs the mark it left on her palm. #speaker:stage #sfx:clank #line:hub_kroll_all_zones_clear_001
-Corroded Noir, Sub-Deck, Cyanotype. All green. First time on my watch. #speaker:kroll #line:hub_kroll_all_zones_clear_002
+Corroded Noir, Sub-Deck, Cyanotype. All green. First time on my watch. #speaker:kroll #sfx:clank #line:hub_kroll_all_zones_clear_002
 Freight token for Outpost II is yours. Sign the departure seal at the gate console. #speaker:kroll #line:hub_kroll_all_zones_clear_003
 Sodium Sanctuary's forty degrees hotter. Slag vents, hard lamps, zero rain. #speaker:kroll #line:hub_kroll_all_zones_clear_004
 * [Accept transit token #line:hub_kroll_all_zones_clear_005]
@@ -333,14 +299,13 @@ Sodium Sanctuary's forty degrees hotter. Slag vents, hard lamps, zero rain. #spe
     What goes first in that heat? #speaker:k04 #line:hub_kroll_all_zones_clear_009
     ~ bump(trust_kroll, 1)
     ~ learn(2)
-    Seals go first, then cheap glass, then people. Find the Foundry quartermaster on landing. #speaker:kroll #line:hub_kroll_all_zones_clear_010
+    Seals go first, then glass, then people. Find Pell down in Foundry. #speaker:kroll #line:hub_kroll_all_zones_clear_010
 * [Ask for the shaft #line:hub_kroll_all_zones_clear_011]
     Get the shaft ready. I'm going to the console. #speaker:k04 #line:hub_kroll_all_zones_clear_012
     Cage is coming up. Gate console arms the drop. #speaker:kroll #line:hub_kroll_all_zones_clear_013
 - -> DONE
 
 === hub_pell_arrival ===
-Pell Hargreave wipes the steam off a canister with his sleeve, reads 63.7 °C off the side, and checks the latch on your forearm without asking. #speaker:stage #mood:hush #line:hub_pell_arrival_001
 First shift, K-04. You look cold. There's a ration and a set of gaskets here for you, before Corroded Noir. #speaker:merchant #line:hub_pell_arrival_002
 The wet down there goes through plain rubber in twenty minutes. Mine lasted fifteen. Keep a spare canister on your belt. #speaker:merchant #line:hub_pell_arrival_003
 * [Draw first ration canister #line:hub_pell_arrival_004]
@@ -358,7 +323,6 @@ The wet down there goes through plain rubber in twenty minutes. Mine lasted fift
 - -> DONE
 
 === hub_maren_arrival ===
-Dr. Maren Solis brings the lamp arm down over the bench and turns your helmet a little to the left, with two fingers, until the ring sits square. #speaker:stage #mood:hush #line:hub_maren_arrival_001
 I like to look at people before their first time out, K-04. There's not a mark on this lens. Remember it like that. #speaker:solis #line:hub_maren_arrival_002
 Don't look straight at the lamps in Corroded Noir when they flicker. It burns a line across your sight, and I can't polish it out. #speaker:solis #line:hub_maren_arrival_003
 If your build doesn't suit you, my Calibration Bench does Chassis Profiles too. Free up to Unit Level 10. #speaker:solis #line:hub_maren_arrival_013
@@ -377,9 +341,8 @@ If your build doesn't suit you, my Calibration Bench does Chassis Profiles too. 
 - -> DONE
 
 === hub_pell_subdeck_clear ===
-Pell is holding a brass shell under the counter lamp, turning it to read the rim. He has stopped chewing. #speaker:stage #line:hub_pell_subdeck_clear_001
 You got Deck-05 Sovereign, and that's Sub-Deck Media clear. Sit down a second. There's something about what you brought up. #speaker:merchant #line:hub_pell_subdeck_clear_002
-See that stamp? Hospital reserve. Somebody sold the ward's ammunition to the people shooting at you. #speaker:merchant #line:hub_pell_subdeck_clear_003
+See that stamp? Hospital reserve. Philippa Marrow would have a fit—somebody sold the ward's ammunition to the people shooting at you. #speaker:merchant #line:hub_pell_subdeck_clear_003
 * [Draw chemical glove liners #line:hub_pell_subdeck_clear_004]
     I need the thick glove liners. For the next one. #speaker:k04 #line:hub_pell_subdeck_clear_005
     ~ bump(trust_merchant, 1)
@@ -395,8 +358,7 @@ See that stamp? Hospital reserve. Somebody sold the ward's ammunition to the peo
 - -> DONE
 
 === hub_maren_subdeck_clear ===
-Dr. Maren Solis clips a probe to your helmet and watches a jagged line crawl over the monitor. She rubs her own ear. #speaker:stage #mood:hush #line:hub_maren_subdeck_clear_001
-So that's Sub-Deck Media. Are your ears still ringing? Deck-05 Sovereign left a hum in the helmet, I can see it from here. #speaker:solis #line:hub_maren_subdeck_clear_002
+So that's Sub-Deck Media. Kroll said your comms were echoing—Deck-05 Sovereign left a hum in the helmet, I can see it from here. #speaker:solis #line:hub_maren_subdeck_clear_002
 If you're for the Cyanotype Vault next, your rangefinder won't like it. The brine throws the light everywhere. #speaker:solis #line:hub_maren_subdeck_clear_003
 * [Apply anti-halide coat #line:hub_maren_subdeck_clear_004]
     Put something on the glass, then. For the blue. #speaker:k04 #line:hub_maren_subdeck_clear_005
@@ -413,8 +375,7 @@ If you're for the Cyanotype Vault next, your rangefinder won't like it. The brin
 - -> DONE
 
 === hub_kroll_subdeck_clear ===
-Vesper Kroll throws the second brass switch, and Sub-Deck Media goes green beside Corroded Noir. She has her headset round her neck for once. #speaker:stage #sfx:click #line:hub_kroll_subdeck_clear_001
-Two of three. Deck-05 Sovereign's off my board. Finally quiet. #speaker:kroll #line:hub_kroll_subdeck_clear_002
+Two of three. Deck-05 Sovereign's off my board. Finally quiet. #speaker:kroll #sfx:click #line:hub_kroll_subdeck_clear_002
 Old Sub-Deck intercoms bounced your own ping back. Answered you twice by mistake. #speaker:kroll #line:hub_kroll_subdeck_clear_003
 * [Ask for the Cyanotype route #line:hub_kroll_subdeck_clear_004]
     Send me the way to the Cyanotype Vault. #speaker:k04 #line:hub_kroll_subdeck_clear_005
@@ -432,7 +393,6 @@ Old Sub-Deck intercoms bounced your own ping back. Answered you twice by mistake
 - -> DONE
 
 === hub_pell_cyanotype_clear ===
-Pell has your foot up on a crate and is scraping blue salt off the heel with a kitchen spatula. A ring of orange gaskets waits on the counter. #speaker:stage #line:hub_pell_cyanotype_clear_001
 That's the Cyanotype Vault done, then, and it's nearly done your boots. Hold still. #speaker:merchant #line:hub_pell_cyanotype_clear_002
 Outpost II's forty degrees hotter than here, all the way down the freight shaft. This rubber's finished. I'll put silicone on you instead. #speaker:merchant #line:hub_pell_cyanotype_clear_003
 * [Install thermal gaskets #line:hub_pell_cyanotype_clear_004]
@@ -450,8 +410,7 @@ Outpost II's forty degrees hotter than here, all the way down the freight shaft.
 - -> DONE
 
 === hub_outpost2_telemetry_seal ===
-Three green lights come on across the gate console. Kroll slides a brass key into the lift lock and keeps hold of it. #speaker:stage #sfx:clank #line:hub_outpost2_telemetry_seal_001
-Final Outpost-04 departure telemetry seal, K-04. Sign it, I turn the key, Outpost II opens. #speaker:kroll #line:hub_outpost2_telemetry_seal_002
+Final Outpost-04 departure telemetry seal, K-04. Sign it, I turn the key, Outpost II opens. #speaker:kroll #sfx:clank #line:hub_outpost2_telemetry_seal_002
 Shaft clock reads 04:04. Stuck since I transferred in. Uplink logs it "received." #speaker:kroll #line:hub_outpost2_telemetry_seal_003
 * [Commit telemetry seal #line:hub_outpost2_telemetry_seal_004]
     I'll sign. Open the Sector Two lift. #speaker:k04 #line:hub_outpost2_telemetry_seal_005
@@ -475,7 +434,6 @@ Shaft clock reads 04:04. Stuck since I transferred in. Uplink logs it "received.
 { ending == "renewal":
     -> renewed_pell
 }
-The boiler ticks. The rack is quiet. Pell Hargreave wipes a counter that has been dry for some time. #speaker:stage #mood:hush #line:post_story_merchant_001
 There's nothing coming out of Sector V, K-04. No audits, no morning sheet. I keep picking up the phone to see if it still hums. #speaker:merchant #line:post_story_merchant_002
 Counter stays functional—scrip, canisters, fresh gaskets. Stop in whenever you pass. #speaker:merchant #line:post_story_merchant_003
 * [Check ration stock #line:post_story_merchant_004]
@@ -484,7 +442,7 @@ Counter stays functional—scrip, canisters, fresh gaskets. Stop in whenever you
     It'll be hot. I might try sixty-five degrees one morning, see if anybody comes. You'll find the counter open either way. #speaker:merchant #line:post_story_merchant_006
 * [Ask about Sector V #line:post_story_merchant_007]
     Have you heard anything from Sector V? #speaker:k04 #line:post_story_merchant_008
-    Not a word since the Spire went dark. No deliveries I didn't order, either. I've started counting things because I want to know. #speaker:merchant #line:post_story_merchant_009
+    Not a word since the Spire went dark. Maren's uplink light went off too, and Kroll's clock started ticking. I've started counting things because I want to know. #speaker:merchant #line:post_story_merchant_009
 * [Open the counter #line:post_story_merchant_010]
     Good. Stay open. #speaker:k04 #line:post_story_merchant_011
     I will. I wouldn't know where else to stand, to be honest with you. #speaker:merchant #line:post_story_merchant_012
@@ -494,8 +452,7 @@ Counter stays functional—scrip, canisters, fresh gaskets. Stop in whenever you
 { ending == "renewal":
     -> renewed_solis
 }
-Dr. Maren Solis has parked the lamp arm and laid out a clean mat. The little light that meant somebody upstairs was watching has gone off. #speaker:stage #mood:hush #line:post_story_gaffer_001
-It went out when you finished Sector V, K-04. Nobody's asked me for a single one of your files since. I keep looking at it. #speaker:solis #line:post_story_gaffer_002
+The uplink light went out when you finished Sector V, K-04. Pell came in just to stare at it. Nobody's asked me for a single one of your files since. #speaker:solis #line:post_story_gaffer_002
 Bench remains functional for lenses, seals, chassis alignment. Come in without a work order. #speaker:solis #line:post_story_gaffer_003
 * [Confirm bench readiness #line:post_story_gaffer_004]
     Keep the lamp on for me. #speaker:k04 #line:post_story_gaffer_005
@@ -513,8 +470,7 @@ Bench remains functional for lenses, seals, chassis alignment. Come in without a
 { ending == "renewal":
     -> renewed_kroll
 }
-Vesper Kroll switches the board over to local. The Sector One lamps stay green. She has taken her headset off for once. #speaker:stage #sfx:click #line:post_story_supervisor_001
-Sector V's dead air, K-04. Central too. Drafted a briefing from habit—blank page. #speaker:kroll #line:post_story_supervisor_002
+Sector V's dead air, K-04. Central too. Drafted a briefing from habit—blank page. #speaker:kroll #sfx:click #line:post_story_supervisor_002
 Board and gate stay functional. Pick your own contracts, leave when you want. #speaker:kroll #line:post_story_supervisor_003
 * [Confirm gate and bounties #line:post_story_supervisor_004]
     Keep the gate running. And the board. #speaker:k04 #line:post_story_supervisor_005
@@ -522,7 +478,7 @@ Board and gate stay functional. Pick your own contracts, leave when you want. #s
     Both green. Standard bounties. Still on nights if you want a voice on comms. #speaker:kroll #line:post_story_supervisor_006
 * [Ask about the bulkhead clock #line:post_story_supervisor_007]
     The clock over the door. Is it going? #speaker:k04 #line:post_story_supervisor_008
-    Ticking since Sector V. Thought it was a pipe leak before I looked up. #speaker:kroll #line:post_story_supervisor_009
+    Ticking since Sector V. Solis heard it from her bay. #speaker:kroll #line:post_story_supervisor_009
 * [Leave it with her #line:post_story_supervisor_010]
     Good. Keep the gate armed. #speaker:k04 #line:post_story_supervisor_011
     Armed. Board's live. Call in when you're back. #speaker:kroll #line:post_story_supervisor_012

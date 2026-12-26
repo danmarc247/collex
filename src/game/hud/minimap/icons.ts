@@ -166,6 +166,29 @@ export function drawPin(ctx: CanvasRenderingContext2D, x: number, y: number, tok
   ctx.restore();
 }
 
+/** Pulsing halo marker for the active guided hub contact (e.g. first NPCs to talk to). */
+export function drawGuidedHalo(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pulse: number,
+  tokens: MapTokens,
+): void {
+  const haloR = 7.5 + 2.5 * pulse;
+  ctx.save();
+  ctx.fillStyle = tokens.waypointGlow;
+  ctx.beginPath();
+  ctx.arc(x, y, haloR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = tokens.waypoint;
+  ctx.globalAlpha = 0.55 + 0.45 * pulse;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, y, haloR + 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Interface-decay text mark for the five store dot kinds (interface-decay spec). */
 export function drawMark(
   ctx: CanvasRenderingContext2D,

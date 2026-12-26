@@ -125,6 +125,8 @@ export interface MinimapDot {
   /** Which station, for station dots (the minimap draws NPCs and machines differently). */
   station?: StationKind;
   unread?: boolean;
+  /** Active onboarding/shift-intro contact: always visible through fog with a pulsing halo on the minimap. */
+  guided?: boolean;
 }
 
 export interface Bark {

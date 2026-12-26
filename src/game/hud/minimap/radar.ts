@@ -21,7 +21,7 @@ import {
   resolveActiveWaypoint,
   toRadar,
 } from './geometry';
-import { dotIcon, drawIcon, drawMarkerShape, drawPin, iconColorFor } from './icons';
+import { dotIcon, drawGuidedHalo, drawIcon, drawMarkerShape, drawPin, iconColorFor } from './icons';
 import { drawMapGlyph } from './mapGlyph';
 import type { MapMarker } from './registry';
 import { drawRoute, type RoutePoints } from './routeLine';
@@ -250,19 +250,26 @@ export function createRadarPainter() {
       ctx.textBaseline = 'middle';
     }
     let exit: MinimapDot | null = null;
+    const farGuided: number[] = [];
     for (let i = 0; i < s.dots.length; i++) {
       const d = s.dots[i];
       if (!d) continue;
       if (d.kind === 'exit') exit = d;
       worldToHex(d.x, d.z, hex);
       const visNow = fog.isVisible(hex.col, hex.row);
-      if (MOVING_DOTS.has(d.kind) ? !visNow : !visNow && !fog.isRevealed(hex.col, hex.row)) continue;
+      if (!d.guided && (MOVING_DOTS.has(d.kind) ? !visNow : !visNow && !fog.isRevealed(hex.col, hex.row))) {
+        continue;
+      }
       project(d.x - s.me.x, d.z - s.me.z);
       const x = half + p.x;
       const y = half + p.y;
-      if (!inside(x, y)) continue;
-      if (marks) drawFogMark(ctx, fog, d, x, y, tokens, visNow);
-      else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens, visNow);
+      if (!inside(x, y)) {
+        if (d.guided) farGuided.push(bearing(d.x - s.me.x, d.z - s.me.z));
+        continue;
+      }
+      if (d.guided) drawGuidedHalo(ctx, x, y, inp.pulse, tokens);
+      if (marks) drawFogMark(ctx, fog, d, x, y, tokens, d.guided ? true : visNow);
+      else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens, d.guided ? true : visNow);
       if (d.unread) drawPin(ctx, x, y, tokens);
     }
     // Seen elites and boss (also asleep), only while their cell is in view.
@@ -356,6 +363,9 @@ export function createRadarPainter() {
 
     for (let i = 0; i < farStragglers.length; i++) {
       rimChevron(ctx, half, r - 4, farStragglers[i] as number, 'rgb(255,36,66)', true, 4.2);
+    }
+    for (let i = 0; i < farGuided.length; i++) {
+      rimChevron(ctx, half, r - 4, farGuided[i] as number, tokens.waypoint, true, 4.8);
     }
 
     // Unified active waypoint rim chevron (custom pin > rimPointer provider > exit).

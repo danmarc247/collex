@@ -90,7 +90,7 @@
 
 = g3
 {shuffle:
-- Long one? You look it. Have a ration strip. Are your seals keeping the wet out? #speaker:merchant #line:greet_merchant_020
+- Long one? You look it. Have a ration strip. Maren Solis check your seals yet? #speaker:merchant #line:greet_merchant_020
 - The coffee's hot. Well. It's sixty-three point seven degrees, and I've stopped complaining. #speaker:merchant #line:greet_merchant_021
 - You're back early. That's good, isn't it? Find anything out there? #speaker:merchant #line:greet_merchant_022
 }
@@ -197,7 +197,7 @@
 
 = gaffer_goggles
 {shuffle:
-- She lifts her goggles for one second to look at you properly. Her eyes are red. Then she drops them back into place. #speaker:stage #line:greet_gaffer_002
+- Don't mind the red eyes, K-04. Tell Dr. Solis her lamp filter is still blinding me. #speaker:gaffer #line:greet_gaffer_002
 - Don't ask me what that big lamp's really for. I'd tell you, and then I'd lose my pass, and then who'd do your eyes? #speaker:gaffer #line:greet_gaffer_003
 - I'm supposed to keep you nice and bright. That's all the note said. I didn't like the note. #speaker:gaffer #line:greet_gaffer_004
 }
@@ -334,7 +334,7 @@
 
 = supervisor_friction
 {shuffle:
-- She stamps the sheet twice. Friction index: {friction}. She does not look up, but she moves the lamp so you can read it. #speaker:stage #line:greet_supervisor_002
+- Friction index: {friction}. Read the ledger yourself, K-04, before Kaz Dedrick asks to see it. #speaker:supervisor #line:greet_supervisor_002
 - Friction stands at {friction}. Inquiries begin above fifty. I tell them I have not reached your leaf. #speaker:supervisor #line:greet_supervisor_003
 - {friction} on your record. I typed the formal warning, then used its back for supply notes. #speaker:supervisor #line:greet_supervisor_004
 }
@@ -464,7 +464,7 @@
 = g0
 {shuffle:
 - Scrip in the top, crate out the bottom. I can't see which one it'll be. Good luck. #speaker:vending #line:greet_vending_007
-- Pull the lever, not too hard. No refunds, I'm afraid. I did ask. #speaker:vending #line:greet_vending_008
+- Pull the lever, not too hard. Pell Hargreave keeps telling me to grease it—no refunds, I'm afraid. #speaker:vending #line:greet_vending_008
 - Machine's on. It's scrip only, and it doesn't like the bent ones. #speaker:vending #line:greet_vending_009
 - There's something in here that'd fit you. There's also a brick. I'm being straight with you. #speaker:vending #line:greet_vending_010
 }
@@ -564,7 +564,7 @@
 = g6
 {shuffle:
 - In one piece, good. I kept the heater going. Put your hands by it a minute first. #speaker:proptable #line:greet_proptable_013
-- Put it on the anvil, whatever state it's in. I've straightened worse. #speaker:proptable #line:greet_proptable_014
+- Put it on the anvil, whatever state it's in. Marguerite's lamps aren't the only thing taking hits. #speaker:proptable #line:greet_proptable_014
 }
 -> DONE
 
@@ -736,7 +736,7 @@
 = g0
 {shuffle:
 - Tell me where, and I'll look up what's waiting there. Then you can get on the lift. #speaker:gate #line:greet_gate_001
-- It's locked till you tell me where. Have a think, I'm sitting down. #speaker:gate #line:greet_gate_002
+- It's locked till you tell me where. Philippa Marrow's still signing your slip anyway. #speaker:gate #line:greet_gate_002
 - I need your pass for the lift. And mind your toes on those seals, they don't stop for feet. #speaker:gate #line:greet_gate_003
 }
 -> DONE
@@ -835,7 +835,7 @@
 = g3
 {shuffle:
 - Left shoulder's riding half a centimetre high. Step under the cyan ring; optics wait. #speaker:solis #line:greet_solis_013
-- Collimator's at working temp. Sit—acid mist fogs uncoated glass every forty minutes. #speaker:solis #line:greet_solis_014
+- Collimator's at working temp. Sit—Pell's gaskets won't save uncoated glass from acid mist. #speaker:solis #line:greet_solis_014
 - Chin on the rest. Eyes level. Answer without nodding when I check your tracking. #speaker:solis #line:greet_solis_015
 }
 -> DONE
@@ -974,7 +974,7 @@
 = g3
 {shuffle:
 - Back in one piece. Signal dipped by the east sump—stay clear of wet junction boxes. #speaker:kroll #line:greet_kroll_013
-- Gate Four's green. Catch your breath first; shift clock's dead anyway. #speaker:kroll #line:greet_kroll_014
+- Gate Four's green. Grab coffee from Pell; shift clock's dead anyway. #speaker:kroll #line:greet_kroll_014
 - Hold on—clearing Corroded Noir telemetry. Done. You're logged in. #speaker:kroll #line:greet_kroll_015
 }
 -> DONE
@@ -1240,7 +1240,7 @@
 
 = foundry_gaffer_goggles
 {shuffle:
-- Marguerite pushes her goggles up for half a breath to see your face. The glare makes her eyes run. She pulls them down again. #speaker:stage #line:greet_foundry_gaffer_001
+- Sodium glare's got my eyes running, K-04. Odalys Frame swears it's the smelter fumes, not the lamps. #speaker:gaffer #line:greet_foundry_gaffer_001
 - Stop asking why the Lightbox floods aim full-blast at bricked alleys. Central audits breaker load, and I need this bench. #speaker:gaffer #line:greet_foundry_gaffer_002
 - Work order demanded zero tint on your furnace visor. Would've cooked your retinas in ten minutes—ignored it. #speaker:gaffer #line:greet_foundry_gaffer_003
 }
@@ -1377,7 +1377,7 @@
 
 = foundry_supervisor_friction
 {shuffle:
-- Philippa stamps the sheet twice. Friction index: {friction}. She keeps her eyes on the yellow ledger and her foot against the door. #speaker:stage #line:greet_foundry_supervisor_001
+- Friction index: {friction}. Keep your voice down—Pell Hargreave says Internal Security is sweeping Bay Two. #speaker:supervisor #line:greet_foundry_supervisor_001
 - Friction stands at {friction}. Loss Prevention reads any number above fifty aloud at morning roll. #speaker:supervisor #line:greet_foundry_supervisor_002
 - {friction} entered on your Foundry dossier. I drafted each warning letter, then locked them in my desk. #speaker:supervisor #line:greet_foundry_supervisor_003
 }

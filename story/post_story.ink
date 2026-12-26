@@ -34,8 +34,7 @@
 { ending == "renewal":
     -> renewed_sunil
 }
-The dispenser in Outpost-04 stands with its front panel open and a chair beside it. The chair is on the outside. #speaker:stage #mood:hush #line:post_story_vending_001
-Sector V went quiet, and all the machines asked me what to do. I said, whatever you like. They went on dispensing. I was rather proud of them. #speaker:sunil #line:post_story_vending_002
+Sector V went quiet, and all the machines asked me what to do. I said, whatever you like. They went on dispensing. I was rather proud of them. #speaker:sunil #mood:hush #line:post_story_vending_002
 Coin in, item out—still functional, minus the commentary. #speaker:sunil #line:post_story_vending_003
 * [Buy something #line:post_story_vending_004]
     One canister. #speaker:k04 #line:post_story_vending_005
@@ -53,8 +52,7 @@ Coin in, item out—still functional, minus the commentary. #speaker:sunil #line
 { ending == "renewal":
     -> renewed_odalys
 }
-Odalys Frame has emptied the locked drawer in Outpost-04 and lined it with felt. She keeps her sandwich in it. #speaker:stage #mood:hush #line:post_story_proptable_001
-Sector V's done, and you came back on your own feet. I looked. Both of them. #speaker:odalys #line:post_story_proptable_002
+Sector V's done, and you came back on your own feet. I looked. Both of them. #speaker:odalys #mood:hush #line:post_story_proptable_002
 Sockets, salvage, welds—bench stays functional. Bring metal, skip the small talk. #speaker:odalys #line:post_story_proptable_003
 * [Have the frame checked #line:post_story_proptable_004]
     Check the left arm. #speaker:k04 #line:post_story_proptable_005
@@ -73,14 +71,13 @@ Sockets, salvage, welds—bench stays functional. Bring metal, skip the small ta
 { ending == "renewal":
     -> renewed_teddy
 }
-The bench radio in Outpost-04 is switched on and tuned to nothing. Teddy Vasquez-Moll is listening to it with his eyes shut. #speaker:stage #mood:hold #line:post_story_dubbing_001
-Hold on—Sector V went dead at eleven past. Caught every second up to the drop, then forty seconds of clean silence. #speaker:teddy #line:post_story_dubbing_002
+Hold on—Sector V went dead at eleven past. Caught every second up to the drop, then forty seconds of clean silence. #speaker:teddy #mood:hold #line:post_story_dubbing_002
 Wait—module cradle's still functional if you need a swap. Just wanted to catch that quiet first. #speaker:teddy #line:post_story_dubbing_003
 * [Ask to hear it #line:post_story_dubbing_004]
     Play me the forty seconds. #speaker:k04 #line:post_story_dubbing_005
     ~ bump(trust_dubbing, 1)
     ~ learn(1)
-    He turns the dial. You both listen. Somewhere in it, water runs out of a pipe and does not start again. #speaker:stage #mood:hush #line:post_story_dubbing_006
+    There—hear that pipe run dry and never start again? Even Sunil came over to listen. #speaker:teddy #mood:hush #line:post_story_dubbing_006
 * [Change a module #line:post_story_dubbing_007]
     Rework a module for me. #speaker:k04 #line:post_story_dubbing_008
     Socket two. You'll hear it click. #speaker:teddy #line:post_story_dubbing_009
@@ -93,16 +90,14 @@ Wait—module cradle's still functional if you need a swap. Just wanted to catch
 { ending == "renewal":
     -> renewed_ludo
 }
-Ludo Fennimore has brought a chair to the Outpost-04 gate. He is sitting in it. The gate is open behind him. #speaker:stage #line:post_story_gate_001
 So that was the end of the day. I saw it. It was about this big, and then it was dark, and then it was morning. Nobody'd told me about the morning. #speaker:ludo #line:post_story_gate_002
 Every sector's open, Sector V included, and I keep the pins functional—just from a chair now. #speaker:ludo #line:post_story_gate_003
 * [Ask for transit #line:post_story_gate_004]
     Open the lift. #speaker:k04 #line:post_story_gate_005
     It's open. It's always open. Mind the sill. #speaker:ludo #line:post_story_gate_006
 * [Sit down beside him #line:post_story_gate_007]
-    You sit on the step. He moves his feet to make room. Neither of you writes it down. #speaker:stage #mood:hold #line:post_story_gate_008
     ~ learn(1)
-    It's nice, this. #speaker:ludo #line:post_story_gate_009
+    Room on the step if you want it. Philippa's not writing this down either. It's nice, this. #speaker:ludo #mood:hold #line:post_story_gate_009
 * [Go through #line:post_story_gate_010]
     I'll be back. #speaker:k04 #line:post_story_gate_011
     I know. I'll hear you coming. #speaker:ludo #line:post_story_gate_012
@@ -113,8 +108,7 @@ Every sector's open, Sector V included, and I keep the pins functional—just fr
 { ending == "renewal":
     -> renewed_sunil
 }
-In the Foundry, the stash lockers stand ajar in the warm air. Sunil Abernathy-Kowal is oiling the hinges one at a time. #speaker:stage #mood:hush #line:post_story_hub2_sunil_001
-Nobody's weighed a drawer since Sector V. I put a spoon in mine, to see if an alarm would go. Nothing. It's just a spoon in a drawer. #speaker:sunil #line:post_story_hub2_sunil_002
+Nobody's weighed a drawer since Sector V. I put a spoon in mine, to see if an alarm would go. Nothing. It's just a spoon in a drawer. #speaker:sunil #mood:hush #line:post_story_hub2_sunil_002
 Every latch stays functional—everything you stored sits right where you left it. #speaker:sunil #line:post_story_hub2_sunil_003
 * [Open the stash #line:post_story_hub2_sunil_004]
     Open mine. #speaker:k04 #line:post_story_hub2_sunil_005
@@ -132,8 +126,7 @@ Every latch stays functional—everything you stored sits right where you left i
 { ending == "renewal":
     -> renewed_odalys
 }
-One furnace is lit in the Foundry, and it is small. Odalys Frame is making a hinge pin, for no order, out of a Leviathan tooth. #speaker:stage #line:post_story_hub2_odalys_001
-Sector V's got no use for plate any more. So I looked at what was left and thought, doors. People will want doors. #speaker:odalys #line:post_story_hub2_odalys_002
+Sector V's got no use for plate any more. So I'm forging hinge pins out of Leviathan tooth—Ludo says people will want doors. #speaker:odalys #line:post_story_hub2_odalys_002
 Crucible stays functional—smelt, reforge, sockets. I'll holler when the tongs run hot. #speaker:odalys #line:post_story_hub2_odalys_003
 * [Bring salvage #line:post_story_hub2_odalys_004]
     I have scrap. #speaker:k04 #line:post_story_hub2_odalys_005
@@ -152,8 +145,7 @@ Crucible stays functional—smelt, reforge, sockets. I'll holler when the tongs 
 { ending == "renewal":
     -> renewed_teddy
 }
-The proving bay in the Foundry is dark, except for one target that Teddy Vasquez-Moll has dressed in his own coat. #speaker:stage #mood:hush #line:post_story_hub2_teddy_001
-The targets used to scream. It was a tape. After Sector V I took it out, and now they just go thud. You wouldn't believe how much better I sleep. #speaker:teddy #line:post_story_hub2_teddy_002
+The targets used to scream. It was a tape. After Sector V I took it out, and now they just go thud. You wouldn't believe how much better I sleep. #speaker:teddy #mood:hush #line:post_story_hub2_teddy_002
 Proving rig stays functional—damage, split time, range, all honest numbers with nobody upstairs reading over my shoulder. #speaker:teddy #line:post_story_hub2_teddy_003
 * [Start a trial #line:post_story_hub2_teddy_004]
     Set up a target. #speaker:k04 #line:post_story_hub2_teddy_005
@@ -172,8 +164,7 @@ Proving rig stays functional—damage, split time, range, all honest numbers wit
 { ending == "renewal":
     -> renewed_ludo
 }
-Ludo Fennimore has the Foundry altimeter in pieces on a cloth. There is no wire at the back of it. There never was. #speaker:stage #sfx:clank #line:post_story_hub2_ludo_001
-I had to know. After Sector V I thought, now I can open it and nobody will shout. It's a clock, K. It's just a clock with the wrong numbers. #speaker:ludo #line:post_story_hub2_ludo_002
+I had to know. Opened the altimeter after Sector V—no wire behind it, never was. It's a clock, K. Just a clock with the wrong numbers. #speaker:ludo #sfx:clank #line:post_story_hub2_ludo_002
 Lift still runs functional all the same. Goes where it goes—stopped claiming it goes down. #speaker:ludo #line:post_story_hub2_ludo_003
 * [Ask for transit #line:post_story_hub2_ludo_004]
     Take me through. #speaker:k04 #line:post_story_hub2_ludo_005
@@ -181,8 +172,7 @@ Lift still runs functional all the same. Goes where it goes—stopped claiming i
 * [Set the clock #line:post_story_hub2_ludo_007]
     Then set it to the right time. #speaker:k04 #line:post_story_hub2_ludo_008
     ~ learn(1)
-    He asks what time it is. You both look up at the vent, where the light is yellow and rather low. #speaker:stage #line:post_story_hub2_ludo_009
-    Late afternoon, I should think. #speaker:ludo #line:post_story_hub2_ludo_010
+    What time do you make it by the vent? Late afternoon, I should think. #speaker:ludo #line:post_story_hub2_ludo_010
 * [Leave the pieces #line:post_story_hub2_ludo_011]
     Put it back together. #speaker:k04 #line:post_story_hub2_ludo_012
     I might. I like it better now I know. #speaker:ludo #line:post_story_hub2_ludo_013
@@ -193,8 +183,7 @@ Lift still runs functional all the same. Goes where it goes—stopped claiming i
 { ending == "renewal":
     -> renewed_pell
 }
-Pell Hargreave has hung a cloth over every mirror in the Optic Sanctuary that he could reach. It took all the cloths. #speaker:stage #mood:hush #line:post_story_hub3_pell_001
-Sector V stopped, and I looked up, and my reflection was a bit fatter than I'd thought. They'd been flattering us. I couldn't have that. #speaker:merchant #line:post_story_hub3_pell_002
+Sector V stopped, and I looked up, and my reflection was a bit fatter than I'd thought. They'd been flattering us. I couldn't have that. #speaker:merchant #mood:hush #line:post_story_hub3_pell_002
 Ammo, stims, dry seals—register stays functional, and I count your change face to face now. #speaker:merchant #line:post_story_hub3_pell_003
 * [Buy supplies #line:post_story_hub3_pell_004]
     Restock me. #speaker:k04 #line:post_story_hub3_pell_005
@@ -213,11 +202,10 @@ Ammo, stims, dry seals—register stays functional, and I count your change face
 { ending == "renewal":
     -> renewed_solis
 }
-Dr. Maren Solis has turned the collimator round. For the first time in its life it is pointing out of a window. #speaker:stage #mood:hush #line:post_story_hub3_solis_001
-The gallery panes lost their charge when Sector V went. You can see through them now. It's mostly wall. But there's one that isn't. #speaker:solis #line:post_story_hub3_solis_002
+The gallery panes lost their charge when Sector V went. You can see through them now. It's mostly wall. But there's one that isn't. #speaker:solis #mood:hush #line:post_story_hub3_solis_002
 Hand-calibrated optics, bench still functional. No logs, no metrics. #speaker:solis #line:post_story_hub3_solis_003
 * [Look through the collimator #line:post_story_hub3_solis_004]
-    Far off, very small, something with wings crosses from one side to the other, gliding slow. #speaker:stage #mood:hold #line:post_story_hub3_solis_005
+    Something with wings just crossed the glass. #speaker:k04 #mood:hold #line:post_story_hub3_solis_005
     ~ bump(trust_solis, 1)
     ~ learn(1)
     I've no idea what it is. I've been here since six. #speaker:solis #line:post_story_hub3_solis_006
@@ -233,8 +221,7 @@ Hand-calibrated optics, bench still functional. No logs, no metrics. #speaker:so
 { ending == "renewal":
     -> renewed_philippa
 }
-Philippa Marrow is taking the mirrors out of the inventory. She has reached six hundred, and she is not hurrying. #speaker:stage #line:post_story_hub3_philippa_001
-When Sector V shut down, three carbon copies became one. I am adjusting. #speaker:philippa #line:post_story_hub3_philippa_002
+Six hundred mirrors struck from the inventory—Pell already covered the rest in cloths. When Sector V shut down, three carbon copies became one. I am adjusting. #speaker:philippa #line:post_story_hub3_philippa_002
 Contracts and clearances remain functional on the board. Orders are advisory now, though I still letter them properly. #speaker:philippa #line:post_story_hub3_philippa_003
 * [Take a contract #line:post_story_hub3_philippa_004]
     Give me something in Prism. #speaker:k04 #line:post_story_hub3_philippa_005
@@ -253,8 +240,7 @@ Contracts and clearances remain functional on the board. Orders are advisory now
 { ending == "renewal":
     -> renewed_sunil
 }
-The drawers of the Stash Vault slide open as you approach, one after another, slightly out of order. #speaker:stage #mood:hush #line:post_story_hub3_sunil_001
-They used to do it all at once. Since Sector V they do it when they feel like it. I haven't reported them. #speaker:sunil #line:post_story_hub3_sunil_002
+They used to do it all at once. Since Sector V they do it when they feel like it. I haven't reported them. #speaker:sunil #mood:hush #line:post_story_hub3_sunil_002
 Kept the lockers functional—pried the spy lens out from behind the slot for a paperweight. #speaker:sunil #line:post_story_hub3_sunil_003
 * [Open the stash #line:post_story_hub3_sunil_004]
     Mine, please. #speaker:k04 #line:post_story_hub3_sunil_005
@@ -262,7 +248,7 @@ Kept the lockers functional—pried the spy lens out from behind the slot for a 
 * [Ask for the paperweight #line:post_story_hub3_sunil_007]
     Can I see it? #speaker:k04 #line:post_story_hub3_sunil_008
     ~ learn(1)
-    It is the size of a plum. When you hold it up, the whole hall is in it, upside down, with both of you waving. #speaker:stage #line:post_story_hub3_sunil_009
+    Hold it up—size of a plum, puts the whole hall upside down. Solis said it's a wide-angle prism. #speaker:sunil #line:post_story_hub3_sunil_009
 * [Leave the vault #line:post_story_hub3_sunil_010]
     Keep the drawers oiled, Sunil. #speaker:k04 #line:post_story_hub3_sunil_011
     Half of them still stick on Tuesdays. Gives me a job. #speaker:sunil #line:post_story_hub3_sunil_012
@@ -272,14 +258,13 @@ Kept the lockers functional—pried the spy lens out from behind the slot for a 
 { ending == "renewal":
     -> renewed_ludo
 }
-Ludo Fennimore opens the Optic Sanctuary gate and listens. Then he opens it again. #speaker:stage #sfx:clank #line:post_story_hub3_ludo_001
-Hear it? One door. It used to be two, this one and the one that closed behind it. After Sector V the other one stopped. #speaker:ludo #line:post_story_hub3_ludo_002
+Hear it? One door. It used to be two, this one and the one that closed behind it. After Sector V the other one stopped. #speaker:ludo #sfx:clank #line:post_story_hub3_ludo_002
 Every sector reachable in any order—transit stays functional. Go down to come up if you feel like it. #speaker:ludo #line:post_story_hub3_ludo_003
 * [Ask for transit #line:post_story_hub3_ludo_004]
     Anywhere. #speaker:k04 #line:post_story_hub3_ludo_005
     Nobody's ever asked me for that one. Get in. #speaker:ludo #line:post_story_hub3_ludo_006
 * [Open it once more #line:post_story_hub3_ludo_007]
-    You put your hand on the lever. It is lighter than it looks. One door opens. That is all that happens. #speaker:stage #mood:hold #line:post_story_hub3_ludo_008
+    Lighter than it looks. Just the one door. #speaker:k04 #mood:hold #line:post_story_hub3_ludo_008
     ~ learn(1)
     There. Now you've done it too. #speaker:ludo #line:post_story_hub3_ludo_009
 * [Go back to the gallery #line:post_story_hub3_ludo_010]
@@ -292,15 +277,14 @@ Every sector reachable in any order—transit stays functional. Go down to come 
 { ending == "renewal":
     -> renewed_pell
 }
-The white has gone from the hall, a patch at a time. Behind Pell Hargreave there is now a brick wall, and he keeps touching it. #speaker:stage #mood:hush #line:post_story_hub4_pell_001
-Brick. Look. Somebody laid that, badly. It was there all along. Sector V went off, and the white just sort of gave up. #speaker:merchant #line:post_story_hub4_pell_002
+Brick. Look. Somebody laid that, badly. It was there all along. Sector V went off, and the white just sort of gave up. #speaker:merchant #mood:hush #line:post_story_hub4_pell_002
 Counter stays functional, and I can read my own grease-pencil labels now. Box says seals, holds seals. #speaker:merchant #line:post_story_hub4_pell_003
 * [Buy supplies #line:post_story_hub4_pell_004]
     Seals, then. #speaker:k04 #line:post_story_hub4_pell_005
     ~ bump(trust_merchant, 1)
     Seals. First box I opened, too. #speaker:merchant #line:post_story_hub4_pell_006
 * [Touch the wall #line:post_story_hub4_pell_007]
-    It is rough and slightly warm. One brick has a thumbprint in it, very old. #speaker:stage #line:post_story_hub4_pell_008
+    Warm brick. There's a thumbprint in this one. #speaker:k04 #line:post_story_hub4_pell_008
     ~ learn(1)
     I found that one yesterday. I say good morning to it. #speaker:merchant #line:post_story_hub4_pell_009
 * [Leave the counter #line:post_story_hub4_pell_010]
@@ -312,11 +296,10 @@ Counter stays functional, and I can read my own grease-pencil labels now. Box sa
 { ending == "renewal":
     -> renewed_marguerite
 }
-It is dark in the Bleached Sanctuary, properly dark, with one lamp in the middle. Marguerite Okonkwo-Bell is holding the switch. #speaker:stage #mood:hold #line:post_story_hub4_marguerite_001
-I waited till you were here. When Sector V let go of the white, I found the lamp. One. It was behind the first wall they ever put up. #speaker:marguerite #line:post_story_hub4_marguerite_002
+I waited till you were here. When Sector V let go of the white, I found the lamp. One. It was behind the first wall they ever put up. #speaker:marguerite #mood:hold #line:post_story_hub4_marguerite_002
 Bench stays functional—I'll tune your visor by this bulb, once you look up first. #speaker:marguerite #line:post_story_hub4_marguerite_003
 * [Tell her to go on #line:post_story_hub4_marguerite_004]
-    She switches the lamp off. High up, where there was never a ceiling, there are a great many small lights that nobody hung. #speaker:stage #line:post_story_hub4_marguerite_005
+    There's no ceiling up there. Just lights nobody hung. #speaker:k04 #line:post_story_hub4_marguerite_005
     ~ bump(trust_gaffer, 2)
     ~ learn(2)
     Thirty years I've been a rigger. I wouldn't move one of them. #speaker:marguerite #line:post_story_hub4_marguerite_006
@@ -333,11 +316,10 @@ Bench stays functional—I'll tune your visor by this bulb, once you look up fir
 { ending == "renewal":
     -> renewed_philippa
 }
-Philippa Marrow is sitting where the south wall was. There is a door in it now, a real one, with a draught. #speaker:stage #mood:hush #line:post_story_hub4_philippa_001
-Blue pencil. You drew it in eleven times, and they rubbed it out eleven times. After Sector V, nobody came to rub it out. #speaker:philippa #line:post_story_hub4_philippa_002
+Blue pencil. You drew it in eleven times, and they rubbed it out eleven times. After Sector V, nobody came to rub it out. #speaker:philippa #mood:hush #line:post_story_hub4_philippa_002
 The board remains functional if you want contracts. Otherwise there is only a desk and a real door. #speaker:philippa #line:post_story_hub4_philippa_003
 * [Open the door #line:post_story_hub4_philippa_004]
-    It sticks, and then it opens. Behind it is a corridor, a bucket and a window. It is a perfectly ordinary corridor. #speaker:stage #line:post_story_hub4_philippa_005
+    Just a corridor. A bucket and a window. #speaker:k04 #line:post_story_hub4_philippa_005
     ~ bump(trust_supervisor, 2)
     ~ learn(1)
     Eleven nights of blue pencil for an ordinary hall. I walked through four times today. #speaker:philippa #line:post_story_hub4_philippa_006
@@ -354,8 +336,7 @@ The board remains functional if you want contracts. Otherwise there is only a de
 { ending == "renewal":
     -> renewed_sunil
 }
-Somebody has painted the dispenser red. There is red on the floor, on the slot and on Sunil Abernathy-Kowal. #speaker:stage #line:post_story_hub4_sunil_001
-I asked for red once and they sent white. Then Sector V closed, and I thought, who exactly am I asking? #speaker:sunil #line:post_story_hub4_sunil_002
+I asked for red once and they sent white. Then Sector V closed, so I borrowed Odalys's paint tin and did the dispenser myself. #speaker:sunil #line:post_story_hub4_sunil_002
 Buttons work fine under the red coat—still functional. Press where it's dry. #speaker:sunil #line:post_story_hub4_sunil_003
 * [Buy something #line:post_story_hub4_sunil_004]
     One brick. #speaker:k04 #line:post_story_hub4_sunil_005
@@ -373,8 +354,7 @@ Buttons work fine under the red coat—still functional. Press where it's dry. #
 { ending == "renewal":
     -> renewed_odalys
 }
-On Odalys Frame's bench the white bolt has turned grey along one edge. She is watching it, with her chin on her fist. #speaker:stage #mood:hush #line:post_story_hub4_odalys_001
-Rust. On that one. I swear to you. It never had a mark on it until Sector V went out. #speaker:odalys #line:post_story_hub4_odalys_002
+Rust. On that white bolt. I swear to you. It never had a mark on it until Sector V went out. #speaker:odalys #mood:hush #line:post_story_hub4_odalys_002
 Vice and gauges stay functional. Bring broken metal; intact stuff stays as it is. #speaker:odalys #line:post_story_hub4_odalys_003
 * [Have the frame checked #line:post_story_hub4_odalys_004]
     Look me over. #speaker:k04 #line:post_story_hub4_odalys_005
@@ -393,28 +373,25 @@ Vice and gauges stay functional. Bring broken metal; intact stuff stays as it is
 { ending == "renewal":
     -> renewed_teddy
 }
-Teddy Vasquez-Moll claps his hands once. He waits. From the far end of the hall, quite late, it comes back. #speaker:stage #mood:hold #line:post_story_hub4_teddy_001
-There. It's been doing that since Sector V. You can hear how far away the wall is. #speaker:teddy #line:post_story_hub4_teddy_002
+Hear that echo come back? It's been doing that since Sector V. You can hear how far away the wall is. #speaker:teddy #mood:hold #line:post_story_hub4_teddy_002
 Modules, patch lines—still functional. Don't mind me clapping between swaps. #speaker:teddy #line:post_story_hub4_teddy_003
 * [Clap #line:post_story_hub4_teddy_004]
-    You clap. It comes back lower than his, and with a small rattle in it, from the wrist. #speaker:stage #line:post_story_hub4_teddy_005
     ~ bump(trust_dubbing, 1)
     ~ learn(1)
-    That's you. That's what you sound like from over there. #speaker:teddy #line:post_story_hub4_teddy_006
+    Lower than mine, with a rattle from your wrist. That's you. That's what you sound like from over there. #speaker:teddy #line:post_story_hub4_teddy_006
 * [Change a module #line:post_story_hub4_teddy_007]
     Rework this one. #speaker:k04 #line:post_story_hub4_teddy_008
     Give it here. Oh, it buzzes. You've been wearing yourself out. #speaker:teddy #line:post_story_hub4_teddy_009
 * [Leave the hall #line:post_story_hub4_teddy_010]
     Goodbye, Teddy. #speaker:k04 #line:post_story_hub4_teddy_011
-    It comes back from the wall, a moment later. Goodbye, Teddy. He looks delighted. #speaker:stage #line:post_story_hub4_teddy_012
+    Hear the wall say it back? "Goodbye, Teddy." Best sound in the sector. #speaker:teddy #line:post_story_hub4_teddy_012
 - -> DONE
 
 === post_story_hub4_ludo ===
 { ending == "renewal":
     -> renewed_ludo
 }
-Ludo Fennimore has gone over the pencil handle in ink. It still turns. #speaker:stage #line:post_story_hub4_ludo_001
-I tried drawing another one, over there. Nothing. Just a drawing. So it was only that once, or only that door. Sector V would know, but there's nobody home. #speaker:ludo #line:post_story_hub4_ludo_002
+Went over the pencil handle in ink—still turns. I tried drawing another one, over there. Nothing. Just a drawing. Sector V would know, but there's nobody home. #speaker:ludo #line:post_story_hub4_ludo_002
 Pins still catch—functional enough, just keep your weight off the frame. #speaker:ludo #line:post_story_hub4_ludo_003
 * [Ask for transit #line:post_story_hub4_ludo_004]
     Open it. #speaker:k04 #line:post_story_hub4_ludo_005
@@ -433,8 +410,7 @@ Pins still catch—functional enough, just keep your weight off the frame. #spea
 { ending == "renewal":
     -> renewed_pell
 }
-The crack behind the boiler is as wide as a door now. Pell Hargreave has put his counter in it, half in and half out. #speaker:stage #mood:hush #line:post_story_hub5_pell_001
-It was a finger wide. Then Sector V let go, and the whole wall sat down, like somebody at the end of a long day. I thought, well, I'll have that. #speaker:merchant #line:post_story_hub5_pell_002
+It was a finger wide. Then Sector V let go, and the whole wall sat down, like somebody at the end of a long day. I thought, well, I'll have that. #speaker:merchant #mood:hush #line:post_story_hub5_pell_002
 Stims on this side, functional till the shelves rot. Still deciding what goes on the far end. #speaker:merchant #line:post_story_hub5_pell_003
 * [Buy supplies #line:post_story_hub5_pell_004]
     Seals and cells. #speaker:k04 #line:post_story_hub5_pell_005
@@ -444,10 +420,8 @@ Stims on this side, functional till the shelves rot. Still deciding what goes on
     Umbrellas. #speaker:k04 #line:post_story_hub5_pell_008
     ~ bump(trust_merchant, 1)
     ~ learn(1)
-    He looks out through the broken wall for a long time. Dry air drifts in; clouds might still roll back later. #speaker:stage #mood:hold #line:post_story_hub5_pell_009
-    Yes. All right. I know where there's a truck. #speaker:merchant #line:post_story_hub5_pell_010
+    Dry air out there today, though clouds might roll back later. Yes. All right. I know where there's a truck. #speaker:merchant #mood:hold #line:post_story_hub5_pell_010
 * [Lean on the counter #line:post_story_hub5_pell_011]
-    You lean there. Air comes in. Neither of you is waiting for anything. #speaker:stage #line:post_story_hub5_pell_012
     I ran out of gum in Sector III. I've only just noticed. #speaker:merchant #line:post_story_hub5_pell_013
 - -> DONE
 
@@ -455,14 +429,12 @@ Stims on this side, functional till the shelves rot. Still deciding what goes on
 { ending == "renewal":
     -> renewed_solis
 }
-The water is down to a few pools. Dr. Maren Solis has set out two chairs, and there is a bandage on the arm of one. #speaker:stage #mood:hush #line:post_story_hub5_solis_001
-You came back up the stairs. I had a sentence ready in case you did, and it's gone. Sit down. The shoulder. #speaker:solis #line:post_story_hub5_solis_002
+You came back up the stairs. I had a sentence ready in case you did, and it's gone. Sit down. The shoulder. #speaker:solis #mood:hush #line:post_story_hub5_solis_002
 Keep the bench functional if you need optics, though after Sector V what you actually need is gauze and tape. #speaker:solis #line:post_story_hub5_solis_003
 * [Sit down #line:post_story_hub5_solis_004]
-    It takes her four minutes. She does not measure anything. It still hurts afterwards, but less, and in a different place. #speaker:stage #line:post_story_hub5_solis_005
     ~ bump(trust_solis, 2)
     ~ learn(1)
-    There. I haven't got a number for that. #speaker:solis #line:post_story_hub5_solis_006
+    Four minutes, no ruler. Still hurts, just less. There. I haven't got a number for that. #speaker:solis #line:post_story_hub5_solis_006
 * [Ask about Kroll #line:post_story_hub5_solis_007]
     Did Kroll come down? #speaker:k04 #line:post_story_hub5_solis_008
     ~ learn(1)
@@ -476,18 +448,17 @@ Keep the bench functional if you need optics, though after Sector V what you act
 { ending == "renewal":
     -> renewed_philippa
 }
-One box is left on the broken arch. Philippa Marrow has written AND AFTERWARD on the lid, and nothing else. #speaker:stage #mood:hush #line:post_story_hub5_philippa_001
-Everybody's board had that as the last line, and nobody could tell them what it meant. So I started a box. #speaker:philippa #line:post_story_hub5_philippa_002
+AND AFTERWARD—everybody's board had that as the last line, and nobody could tell them what it meant. So I started a box. #speaker:philippa #mood:hush #line:post_story_hub5_philippa_002
 Contracts sit on the left of a functional chalk board, Sector V included if you care to walk it quiet. #speaker:philippa #line:post_story_hub5_philippa_003
 * [Look in the box #line:post_story_hub5_philippa_004]
-    There is a coffee ring on a sheet of paper, a white bolt going brown, a button, and a note that says you were late. #speaker:stage #line:post_story_hub5_philippa_005
+    A coffee ring, Odalys's white bolt, a button, and a note that I was late. #speaker:k04 #line:post_story_hub5_philippa_005
     ~ bump(trust_supervisor, 2)
     ~ learn(1)
     Modest start. It is only Thursday. #speaker:philippa #line:post_story_hub5_philippa_006
 * [Put something in #line:post_story_hub5_philippa_007]
     Put this in. #speaker:k04 #line:post_story_hub5_philippa_008
     ~ bump(trust_supervisor, 1)
-    You give her the rivet, or a pebble, or whatever is in your pocket. She does not ask what it is for. #speaker:stage #line:post_story_hub5_philippa_009
+    Filed. I will not ask what it is for. #speaker:philippa #line:post_story_hub5_philippa_009
 * [Take a contract #line:post_story_hub5_philippa_010]
     Something quiet. #speaker:k04 #line:post_story_hub5_philippa_011
     The Abyss. The rings have stopped in line. They say you can see right through. #speaker:philippa #line:post_story_hub5_philippa_012
@@ -497,14 +468,12 @@ Contracts sit on the left of a functional chalk board, Sector V included if you 
 { ending == "renewal":
     -> renewed_sunil
 }
-The dispenser stands upright on a floor of bricks. On the public side Sunil Abernathy-Kowal is holding a coin and reading the buttons. #speaker:stage #line:post_story_hub5_sunil_001
 I've been here since the end of Sector V. There are eleven things, and I packed every one of them, and I can't choose. I've never had to. #speaker:sunil #line:post_story_hub5_sunil_002
 Go ahead of me—slot's functional, I'm still browsing. #speaker:sunil #line:post_story_hub5_sunil_003
 * [Buy something #line:post_story_hub5_sunil_004]
     After you. #speaker:k04 #line:post_story_hub5_sunil_005
     ~ learn(1)
-    He presses a button. There is a clank. He bends, takes out a can of coffee, and turns it round to read what it says. #speaker:stage #mood:hold #line:post_story_hub5_sunil_006
-    It's lukewarm. Somebody could have written to me about that. #speaker:sunil #line:post_story_hub5_sunil_007
+    Coffee. It's lukewarm. Pell could have warned me about that. #speaker:sunil #mood:hold #line:post_story_hub5_sunil_007
 * [Open the stash #line:post_story_hub5_sunil_008]
     I need my things. #speaker:k04 #line:post_story_hub5_sunil_009
     Of course. Behind you, the dry one. Well, they're all dry now. #speaker:sunil #line:post_story_hub5_sunil_010
@@ -517,11 +486,10 @@ Go ahead of me—slot's functional, I'm still browsing. #speaker:sunil #line:pos
 { ending == "renewal":
     -> renewed_odalys
 }
-Eleven crates stand open and empty by Odalys Frame's bench. On the wall she has hung a coat, on a hook, by itself. #speaker:stage #mood:hush #line:post_story_hub5_odalys_001
-K-03. His name was Aurel. It's on the inside of the collar. I'd read it out for the inventory, and I never heard it. #speaker:odalys #line:post_story_hub5_odalys_002
+K-03. His name was Aurel. It's on the inside of the collar. I'd read it out for the inventory, and I never heard it. #speaker:odalys #mood:hush #line:post_story_hub5_odalys_002
 Bench stays functional while I saw these crates into kindling. After Sector V nobody here gets packed away again. #speaker:odalys #line:post_story_hub5_odalys_003
 * [Look at the coat #line:post_story_hub5_odalys_004]
-    It is your coat, a little older. One pocket is sewn shut. The other has a ticket in it, for a tram. #speaker:stage #line:post_story_hub5_odalys_005
+    Same coat, older. There's a tram ticket in the pocket. #speaker:k04 #line:post_story_hub5_odalys_005
     ~ bump(trust_proptable, 2)
     ~ learn(1)
     I left that in. It's still valid. #speaker:odalys #line:post_story_hub5_odalys_006
@@ -531,16 +499,14 @@ Bench stays functional while I saw these crates into kindling. After Sector V no
     No. #speaker:odalys #line:post_story_hub5_odalys_009
     You're fine. Go outside. #speaker:odalys #line:post_story_hub5_odalys_010
 * [Hold the saw #line:post_story_hub5_odalys_011]
-    You hold the other end. It goes faster with two. The wood smells of wood. #speaker:stage #line:post_story_hub5_odalys_012
-    Shelves, I thought. #speaker:odalys #line:post_story_hub5_odalys_013
+    Goes faster with two. Shelves, I thought. #speaker:odalys #line:post_story_hub5_odalys_013
 - -> DONE
 
 === post_story_hub5_teddy ===
 { ending == "renewal":
     -> renewed_teddy
 }
-There is no sound in the Collapse Sanctuary that you do not know the reason for. Teddy Vasquez-Moll is sitting on the top step with his shoes beside him. #speaker:stage #mood:void #line:post_story_hub5_teddy_001
-It stopped. You didn't say anything for a bit. Thank you. I'd waited such a long time, and it was so much smaller than I'd thought. #speaker:teddy #line:post_story_hub5_teddy_002
+It stopped. You didn't say anything for a bit. Thank you. I'd waited such a long time, and it was so much smaller than I'd thought. #speaker:teddy #mood:void #line:post_story_hub5_teddy_002
 Sector V's off the air and I wiped the last tape like I promised—console's still functional whenever you drop by. #speaker:teddy #line:post_story_hub5_teddy_003
 * [Ask what it sounded like #line:post_story_hub5_teddy_004]
     What did you hear? #speaker:k04 #line:post_story_hub5_teddy_005
@@ -548,7 +514,7 @@ Sector V's off the air and I wiped the last tape like I promised—console's sti
     ~ learn(1)
     A drip. Then another, a bit later. Then me, thinking, that's the last one. And then a bird, K. I hadn't been told about a bird. #speaker:teddy #line:post_story_hub5_teddy_006
 * [Sit down #line:post_story_hub5_teddy_007]
-    You sit on the step. After a while he starts to hum, notices, and does not stop. #speaker:stage #line:post_story_hub5_teddy_008
+    Mind if I hum? Marguerite always hated it on shift. Doesn't matter now. #speaker:teddy #line:post_story_hub5_teddy_008
 * [Change a module #line:post_story_hub5_teddy_009]
     One more module. #speaker:k04 #line:post_story_hub5_teddy_010
     Go on, then. I'll do it by ear. #speaker:teddy #line:post_story_hub5_teddy_011
@@ -558,8 +524,7 @@ Sector V's off the air and I wiped the last tape like I promised—console's sti
 { ending == "renewal":
     -> renewed_ludo
 }
-Ludo Fennimore is sitting on the step he had his eye on. The last gate is where he left it, against the wall. #speaker:stage #mood:hush #line:post_story_hub5_ludo_001
-You came back through. I said I'd be here, and I was. It's a small thing, but I never got to finish one before. #speaker:ludo #line:post_story_hub5_ludo_002
+You came back through. I said I'd be here, and I was. It's a small thing, but I never got to finish one before. #speaker:ludo #mood:hush #line:post_story_hub5_ludo_002
 Hole in a wall, functional enough. Sector V below, open air beyond, and I stick to evening greetings. #speaker:ludo #line:post_story_hub5_ludo_003
 * [Ask for transit #line:post_story_hub5_ludo_004]
     Back up to Outpost-04. #speaker:k04 #line:post_story_hub5_ludo_005
@@ -570,6 +535,5 @@ Hole in a wall, functional enough. Sector V below, open air beyond, and I stick 
     I thought about it. Then I thought, no. It'd make a good table. #speaker:ludo #line:post_story_hub5_ludo_009
 * [Say good evening #line:post_story_hub5_ludo_010]
     Good evening, Ludo. #speaker:k04 #line:post_story_hub5_ludo_011
-    He takes out his counter, looks at it, and puts it away without pressing it. #speaker:stage #mood:hold #line:post_story_hub5_ludo_012
-    Good evening, K. #speaker:ludo #line:post_story_hub5_ludo_013
+    Good evening, K. #speaker:ludo #mood:hold #line:post_story_hub5_ludo_013
 - -> DONE
