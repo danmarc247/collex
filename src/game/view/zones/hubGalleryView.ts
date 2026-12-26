@@ -10,6 +10,7 @@
  * Pre-allocates all geometries and materials once and disposes cleanly with zero GPU leaks.
  */
 
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   abs,
   clamp,
@@ -30,6 +31,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createDisposalBag } from '../../../engine/disposalBag';
+import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import { hexToWorld } from '../../../sim/core';
 import {
   HUB_GALLERY_PORTAL_ANCHORS,
@@ -160,6 +162,28 @@ function createPortalVeilMaterial(
   return mat;
 }
 
+function bakeTranslatedPart(
+  source: THREE.BufferGeometry,
+  x: number,
+  y: number,
+  z: number,
+): THREE.BufferGeometry {
+  const clone = source.clone();
+  clone.translate(x, y, z);
+  return clone;
+}
+
+function mergeStaticBatch(parts: readonly THREE.BufferGeometry[], name: string): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts as THREE.BufferGeometry[], false);
+  if (!merged) {
+    throw new Error(`hubGalleryView: mergeGeometries failed for ${name}`);
+  }
+  merged.name = name;
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 /**
  * Builds the Outpost III (`hub_gallery`) WebGPU/TSL landmark, terminal, and portal view.
  */
@@ -211,110 +235,148 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     .mul(0.9)
     .min(vec3(MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE));
 
-  // 1. Optic Sanctuary Arches along the central gallery promenade
-  const archPillarGeo = bag.geometry(new THREE.BoxGeometry(0.65, 4.4, 0.65));
-  const archLintelGeo = bag.geometry(new THREE.BoxGeometry(6.8, 0.55, 0.72));
-  const archTrimGeo = bag.geometry(new THREE.BoxGeometry(6.2, 0.14, 0.78));
-
   // The hub's definitions count map cells; the level places cell (col, row) on the hex grid.
   const spawnX = HUB_GALLERY_ZONE_PARAMS.spawnCell[0];
   const world = (col: number, row: number) => hexToWorld(col, row);
-  const archZOffsets = [9, 15, 21];
-  for (let i = 0; i < archZOffsets.length; i++) {
-    const z = archZOffsets[i] ?? 15;
-    const archRoot = new THREE.Group();
-    archRoot.name = `hub_gallery_optic_arch_${i + 1}`;
-    const at = world(spawnX, z);
-    archRoot.position.set(at.x, 0, at.z);
 
-    const leftPillar = new THREE.Mesh(archPillarGeo, sanctuaryStoneMat);
-    leftPillar.position.set(-3.1, 2.2, 0);
-    const rightPillar = new THREE.Mesh(archPillarGeo, sanctuaryStoneMat);
-    rightPillar.position.set(3.1, 2.2, 0);
-    const lintel = new THREE.Mesh(archLintelGeo, sanctuaryStoneMat);
-    lintel.position.set(0, 4.45, 0);
-    const trim = new THREE.Mesh(archTrimGeo, archEmissiveMat);
-    trim.position.set(0, 4.18, 0);
+  // Temporary primitive templates merged into 3 static batches (stone, metal, arch trim)
+  const archPillarGeo = new THREE.BoxGeometry(0.65, 4.4, 0.65);
+  const archLintelGeo = new THREE.BoxGeometry(6.8, 0.55, 0.72);
+  const archTrimGeo = new THREE.BoxGeometry(6.2, 0.14, 0.78);
+  const plinthBaseGeo = new THREE.CylinderGeometry(1.1, 1.35, 0.55, 8);
+  const consoleBaseGeo = new THREE.BoxGeometry(1.2, 1.15, 0.72);
+  const portalPillarGeo = new THREE.BoxGeometry(0.45, 3.4, 0.55);
+  const portalHeaderGeo = new THREE.BoxGeometry(3.2, 0.42, 0.6);
 
-    archRoot.add(leftPillar, rightPillar, lintel, trim);
-    landmarkGroup.add(archRoot);
-  }
+  const stoneParts: THREE.BufferGeometry[] = [];
+  const metalParts: THREE.BufferGeometry[] = [];
+  const trimParts: THREE.BufferGeometry[] = [];
 
-  // 2. Gallery Display Plinths flanking the sanctuary
-  const plinthBaseGeo = bag.geometry(new THREE.CylinderGeometry(1.1, 1.35, 0.55, 8));
-  const plinthPrismGeo = bag.geometry(new THREE.OctahedronGeometry(0.45, 0));
   const plinthCoords: readonly (readonly [number, number])[] = [
     [spawnX - 6, 12],
     [spawnX + 6, 12],
     [spawnX - 6, 19],
     [spawnX + 6, 19],
   ];
-  const plinthCrystals: THREE.Mesh[] = [];
+  const plinthPositions: { readonly x: number; readonly z: number }[] = [];
 
-  for (let i = 0; i < plinthCoords.length; i++) {
-    const coords = plinthCoords[i];
-    if (!coords) continue;
-    const plinthRoot = new THREE.Group();
-    plinthRoot.name = `hub_gallery_plinth_${i + 1}`;
-    const at = world(coords[0], coords[1]);
-    plinthRoot.position.set(at.x, 0, at.z);
+  const activeTerminals = HUB_GALLERY_TERMINALS.filter((def) => !HUB_STATION_ASSETS[def.stationKind]);
 
-    const base = new THREE.Mesh(plinthBaseGeo, plinthMetalMat);
-    base.position.y = 0.275;
-    const crystal = new THREE.Mesh(plinthPrismGeo, archEmissiveMat);
-    crystal.position.y = 1.25;
+  try {
+    // 1. Optic Sanctuary Arches along the central gallery promenade
+    const archZOffsets = [9, 15, 21];
+    for (let i = 0; i < archZOffsets.length; i++) {
+      const z = archZOffsets[i] ?? 15;
+      const at = world(spawnX, z);
+      stoneParts.push(
+        bakeTranslatedPart(archPillarGeo, at.x - 3.1, 2.2, at.z),
+        bakeTranslatedPart(archPillarGeo, at.x + 3.1, 2.2, at.z),
+        bakeTranslatedPart(archLintelGeo, at.x, 4.45, at.z),
+      );
+      trimParts.push(bakeTranslatedPart(archTrimGeo, at.x, 4.18, at.z));
+    }
 
-    plinthRoot.add(base, crystal);
-    landmarkGroup.add(plinthRoot);
-    plinthCrystals.push(crystal);
+    // 2. Gallery Display Plinth bases flanking the sanctuary
+    for (let i = 0; i < plinthCoords.length; i++) {
+      const coords = plinthCoords[i];
+      if (!coords) continue;
+      const at = world(coords[0], coords[1]);
+      plinthPositions.push({ x: at.x, z: at.z });
+      metalParts.push(bakeTranslatedPart(plinthBaseGeo, at.x, 0.275, at.z));
+    }
+
+    // 3. Static console base(s) merged into metal batch
+    for (const def of activeTerminals) {
+      const at = world(def.cell[0], def.cell[1]);
+      metalParts.push(bakeTranslatedPart(consoleBaseGeo, at.x, 0.575, at.z));
+    }
+
+    // 4. Static portal pillars & headers merged into stone/metal batches
+    for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {
+      const at = world(anchor.hubCell[0], anchor.hubCell[1]);
+      stoneParts.push(
+        bakeTranslatedPart(portalPillarGeo, at.x - 1.35, 1.7, at.z),
+        bakeTranslatedPart(portalPillarGeo, at.x + 1.35, 1.7, at.z),
+      );
+      metalParts.push(bakeTranslatedPart(portalHeaderGeo, at.x, 3.5, at.z));
+    }
+
+    const staticStoneGeo = bag.geometry(mergeStaticBatch(stoneParts, 'hub_gallery_static_stone_geo'));
+    const staticMetalGeo = bag.geometry(mergeStaticBatch(metalParts, 'hub_gallery_static_metal_geo'));
+    const staticTrimGeo = bag.geometry(mergeStaticBatch(trimParts, 'hub_gallery_static_trim_geo'));
+
+    const staticStoneMesh = new THREE.Mesh(staticStoneGeo, sanctuaryStoneMat);
+    staticStoneMesh.name = 'hub_gallery_static_stone';
+    const staticMetalMesh = new THREE.Mesh(staticMetalGeo, plinthMetalMat);
+    staticMetalMesh.name = 'hub_gallery_static_metal';
+    const staticTrimMesh = new THREE.Mesh(staticTrimGeo, archEmissiveMat);
+    staticTrimMesh.name = 'hub_gallery_static_trim';
+
+    landmarkGroup.add(staticStoneMesh, staticMetalMesh, staticTrimMesh);
+  } finally {
+    for (const g of stoneParts) g.dispose();
+    for (const g of metalParts) g.dispose();
+    for (const g of trimParts) g.dispose();
+    archPillarGeo.dispose();
+    archLintelGeo.dispose();
+    archTrimGeo.dispose();
+    plinthBaseGeo.dispose();
+    consoleBaseGeo.dispose();
+    portalPillarGeo.dispose();
+    portalHeaderGeo.dispose();
   }
 
-  // 3. Console at the gate. The other terminals are station models at the same places.
-  const consoleBaseGeo = bag.geometry(new THREE.BoxGeometry(1.2, 1.15, 0.72));
-  const consoleScreenGeo = bag.geometry(new THREE.PlaneGeometry(0.96, 0.56));
-  const consoleBeaconGeo = bag.geometry(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
+  // Animated plinth crystals collapsed into 1 InstancedMesh
+  const plinthPrismGeo = bag.geometry(new THREE.OctahedronGeometry(0.45, 0));
+  const plinthCrystalsMesh = bag.instanced(
+    new THREE.InstancedMesh(plinthPrismGeo, archEmissiveMat, plinthPositions.length),
+  );
+  plinthCrystalsMesh.name = 'hub_gallery_plinth_crystals';
+  plinthCrystalsMesh.frustumCulled = false;
+  landmarkGroup.add(plinthCrystalsMesh);
 
+  // 3. Console screens & beacons at the gate. The other terminals are station models at the same places.
   const terminalRigs: TerminalRig[] = [];
-  for (const def of HUB_GALLERY_TERMINALS) {
-    if (HUB_STATION_ASSETS[def.stationKind]) continue;
-    const root = new THREE.Group();
-    root.name = `hub_terminal_${def.id}`;
-    const at = world(def.cell[0], def.cell[1]);
-    root.position.set(at.x, 0, at.z);
+  if (activeTerminals.length > 0) {
+    const consoleScreenGeo = bag.geometry(new THREE.PlaneGeometry(0.96, 0.56));
+    const consoleBeaconGeo = bag.geometry(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
 
-    const uPulse = uniform(1.0);
-    const uReady = uniform(1.0);
-    const accent = TERMINAL_ACCENTS[def.kind] ?? 0x36f2ff;
-    const screenMat = bag.material(
-      createTerminalScreenMaterial(accent, uTime, uPulse, uReady, `hub_terminal_screen_${def.id}`),
-    );
+    for (const def of activeTerminals) {
+      const root = new THREE.Group();
+      root.name = `hub_terminal_${def.id}`;
+      const at = world(def.cell[0], def.cell[1]);
+      root.position.set(at.x, 0, at.z);
 
-    const baseMesh = new THREE.Mesh(consoleBaseGeo, plinthMetalMat);
-    baseMesh.position.y = 0.575;
+      const uPulse = uniform(1.0);
+      const uReady = uniform(1.0);
+      const accent = TERMINAL_ACCENTS[def.kind] ?? 0x36f2ff;
+      const screenMat = bag.material(
+        createTerminalScreenMaterial(accent, uTime, uPulse, uReady, `hub_terminal_screen_${def.id}`),
+      );
 
-    const screenMesh = new THREE.Mesh(consoleScreenGeo, screenMat);
-    screenMesh.position.set(0, 1.02, 0.38);
-    screenMesh.rotation.x = -0.22;
+      const screenMesh = new THREE.Mesh(consoleScreenGeo, screenMat);
+      screenMesh.position.set(0, 1.02, 0.38);
+      screenMesh.rotation.x = -0.22;
 
-    const beaconMesh = new THREE.Mesh(consoleBeaconGeo, screenMat);
-    beaconMesh.position.set(0, 1.24, 0);
+      const beaconMesh = new THREE.Mesh(consoleBeaconGeo, screenMat);
+      beaconMesh.position.set(0, 1.24, 0);
+      beaconMesh.userData.dynamicMatrix = true;
 
-    root.add(baseMesh, screenMesh, beaconMesh);
-    group.add(root);
+      root.add(screenMesh, beaconMesh);
+      group.add(root);
 
-    terminalRigs.push({
-      id: def.id,
-      root,
-      screenMesh,
-      beaconMesh,
-      uPulse,
-      uReady,
-    });
+      terminalRigs.push({
+        id: def.id,
+        root,
+        screenMesh,
+        beaconMesh,
+        uPulse,
+        uReady,
+      });
+    }
   }
 
-  // 4. 3 Bi-Directional Portal Frames (bloom_gallery, triptych_monolith, polarized_prism)
-  const portalPillarGeo = bag.geometry(new THREE.BoxGeometry(0.45, 3.4, 0.55));
-  const portalHeaderGeo = bag.geometry(new THREE.BoxGeometry(3.2, 0.42, 0.6));
+  // 4. 3 Bi-Directional Portal Veils (bloom_gallery, triptych_monolith, polarized_prism)
   const portalApertureGeo = bag.geometry(new THREE.PlaneGeometry(2.3, 2.95));
 
   const portalRigs: PortalRig[] = [];
@@ -330,18 +392,11 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
       createPortalVeilMaterial(accent, uTime, uUnlocked, `hub_portal_veil_${anchor.id}`),
     );
 
-    const leftPillar = new THREE.Mesh(portalPillarGeo, sanctuaryStoneMat);
-    leftPillar.position.set(-1.35, 1.7, 0);
-    const rightPillar = new THREE.Mesh(portalPillarGeo, sanctuaryStoneMat);
-    rightPillar.position.set(1.35, 1.7, 0);
-    const header = new THREE.Mesh(portalHeaderGeo, plinthMetalMat);
-    header.position.set(0, 3.5, 0);
-
     const apertureMesh = new THREE.Mesh(portalApertureGeo, veilMat);
     apertureMesh.position.set(0, 1.65, 0);
     apertureMesh.renderOrder = 3;
 
-    root.add(leftPillar, rightPillar, header, apertureMesh);
+    root.add(apertureMesh);
     group.add(root);
 
     portalRigs.push({
@@ -352,6 +407,15 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     });
   }
 
+  freezeStaticSubtree(group);
+
+  // Scratch math objects for zero per-frame allocations
+  const tmpPos = new THREE.Vector3();
+  const tmpQuat = new THREE.Quaternion();
+  const tmpUp = new THREE.Vector3(0, 1, 0);
+  const tmpScale = new THREE.Vector3(1, 1, 1);
+  const tmpMatrix = new THREE.Matrix4();
+  let lastCrystalTime = Number.NaN;
   let disposed = false;
 
   const update = (state: HubGalleryState, timeSec: number): void => {
@@ -359,11 +423,17 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     const safeTime = Number.isFinite(timeSec) ? timeSec : 0;
     uTime.value = safeTime;
 
-    for (let i = 0; i < plinthCrystals.length; i++) {
-      const crystal = plinthCrystals[i];
-      if (!crystal) continue;
-      crystal.rotation.y = safeTime * 0.8 + i * 0.7;
-      crystal.position.y = 1.25 + Math.sin(safeTime * 2.2 + i) * 0.08;
+    if (safeTime !== lastCrystalTime) {
+      lastCrystalTime = safeTime;
+      for (let i = 0; i < plinthPositions.length; i++) {
+        const p = plinthPositions[i];
+        if (!p) continue;
+        tmpPos.set(p.x, 1.25 + Math.sin(safeTime * 2.2 + i) * 0.08, p.z);
+        tmpQuat.setFromAxisAngle(tmpUp, safeTime * 0.8 + i * 0.7);
+        tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+        plinthCrystalsMesh.setMatrixAt(i, tmpMatrix);
+      }
+      plinthCrystalsMesh.instanceMatrix.needsUpdate = true;
     }
 
     for (const rig of terminalRigs) {

@@ -48,7 +48,7 @@ const FINISH: Readonly<Record<Finish, number>> = { dark: 0, plate: 1, optic: 2 }
 /** Texels of one joint: three rows of its matrix, then its colour. */
 const TEXELS = 4;
 /** Initial DataTexture row capacity; grows dynamically (doubling up to `maxCapacity`) on demand. */
-const INITIAL_ROWS = 64;
+const INITIAL_ROWS = 16;
 
 /** Joins the geometries. The attribute `joint` holds: number of the joint, finish, casts a shadow. */
 function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
@@ -143,15 +143,20 @@ export class JointedBatch {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardNodeMaterial>;
   private readonly slots = new Map<string, { readonly first: number; readonly copies: number }>();
   private readonly maxCapacity: number;
+  private readonly slotCount: number;
   private readonly texWidth: number;
   private readonly width: number;
   private readonly taken: Uint8Array;
   private readonly tableNode: ReturnType<typeof uniformTexture>;
   private table: THREE.DataTexture;
   private data: Float32Array;
+  private occupied: Uint8Array;
   private rowCapacity: number;
   private tableGeneration = 1;
   private figures = 0;
+  private prevFigures = 0;
+  private openFigure = -1;
+  private dirty = false;
   private shadowCount = 0;
   private readonly casts: boolean;
   /** Light of a hit and ailments of the figure that is open, as one number of the table. */
@@ -169,11 +174,13 @@ export class JointedBatch {
       this.slots.set(j.key, { first: slots, copies: j.copies });
       slots += j.copies;
     }
+    this.slotCount = slots;
     this.taken = new Uint8Array(slots);
     this.texWidth = slots * TEXELS;
     this.width = this.texWidth * 4;
     this.rowCapacity = Math.min(this.maxCapacity, INITIAL_ROWS);
     this.data = new Float32Array(this.width * this.rowCapacity);
+    this.occupied = new Uint8Array(this.slotCount * this.rowCapacity);
     this.table = new THREE.DataTexture(
       this.data,
       this.texWidth,
@@ -209,7 +216,7 @@ export class JointedBatch {
     return this.figures;
   }
 
-  /** Allocated DataTexture row capacity (starts tight at <= 64 and grows dynamically up to max). */
+  /** Allocated DataTexture row capacity (starts tight at <= 16 and grows dynamically up to max). */
   get rows(): number {
     return this.rowCapacity;
   }
@@ -222,6 +229,8 @@ export class JointedBatch {
   begin(): void {
     this.figures = 0;
     this.shadowCount = 0;
+    this.openFigure = -1;
+    this.dirty = false;
   }
 
   private grow(minRows: number): void {
@@ -232,6 +241,8 @@ export class JointedBatch {
     if (nextRows <= this.rowCapacity) return;
     const nextData = new Float32Array(this.width * nextRows);
     nextData.set(this.data);
+    const nextOccupied = new Uint8Array(this.slotCount * nextRows);
+    nextOccupied.set(this.occupied);
     const prevTable = this.table;
     const nextTable = new THREE.DataTexture(
       nextData,
@@ -244,10 +255,32 @@ export class JointedBatch {
     this.tableGeneration++;
     for (let i = 0; i < this.tableGeneration; i++) nextTable.needsUpdate = true;
     this.data = nextData;
+    this.occupied = nextOccupied;
     this.rowCapacity = nextRows;
     this.table = nextTable;
     this.tableNode.value = nextTable;
+    this.dirty = true;
     prevTable.dispose();
+  }
+
+  /** Clears any previously occupied slots that were omitted from the currently open figure row. */
+  private finalizeOpenFigure(): void {
+    if (this.openFigure < 0) return;
+    const f = this.openFigure;
+    this.openFigure = -1;
+    const rowSlotBase = f * this.slotCount;
+    const rowDataBase = f * this.width;
+    const slotFloats = TEXELS * 4;
+    for (let s = 0; s < this.slotCount; s++) {
+      if (this.taken[s]) {
+        this.occupied[rowSlotBase + s] = 1;
+      } else if (this.occupied[rowSlotBase + s]) {
+        this.occupied[rowSlotBase + s] = 0;
+        const o = rowDataBase + s * slotFloats;
+        this.data.fill(0, o, o + slotFloats);
+        this.dirty = true;
+      }
+    }
   }
 
   /**
@@ -256,12 +289,12 @@ export class JointedBatch {
    * Returns false when there is no room for it.
    */
   open(lit = 0, ailments = 0, casts = true): boolean {
+    this.finalizeOpenFigure();
     if (this.figures >= this.maxCapacity) return false;
     if (this.figures >= this.rowCapacity) this.grow(this.figures + 1);
     if (casts) this.shadowCount = this.figures + 1;
     this.extra = lit + ailments * 2;
-    const from = this.figures++ * this.width;
-    this.data.fill(0, from, from + this.width);
+    this.openFigure = this.figures++;
     this.taken.fill(0);
     return true;
   }
@@ -273,6 +306,7 @@ export class JointedBatch {
 
   /** Places a part using a pre-resolved slot range (zero Map lookups on the hot loop). */
   placeSlot(slotFirst: number, slotCopies: number, at: THREE.Matrix4, color: THREE.Color | null): void {
+    if (this.openFigure < 0) return;
     let slot = slotFirst;
     const limit = slotFirst + slotCopies;
     while (slot < limit && this.taken[slot]) slot++;
@@ -280,14 +314,39 @@ export class JointedBatch {
     this.taken[slot] = 1;
     const d = this.data;
     const e = at.elements;
-    const o = (this.figures - 1) * this.width + slot * TEXELS * 4;
+    const o = this.openFigure * this.width + slot * TEXELS * 4;
+    let changed = false;
     for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 4; col++) d[o + row * 4 + col] = e[col * 4 + row] as number;
+      const rOff = o + row * 4;
+      for (let col = 0; col < 4; col++) {
+        const v = Math.fround(e[col * 4 + row] as number);
+        if (d[rOff + col] !== v) {
+          d[rOff + col] = v;
+          changed = true;
+        }
+      }
     }
-    d[o + 12] = color?.r ?? 1;
-    d[o + 13] = color?.g ?? 1;
-    d[o + 14] = color?.b ?? 1;
-    d[o + 15] = 1 + this.extra;
+    const r = Math.fround(color?.r ?? 1);
+    const g = Math.fround(color?.g ?? 1);
+    const b = Math.fround(color?.b ?? 1);
+    const w = Math.fround(1 + this.extra);
+    if (d[o + 12] !== r) {
+      d[o + 12] = r;
+      changed = true;
+    }
+    if (d[o + 13] !== g) {
+      d[o + 13] = g;
+      changed = true;
+    }
+    if (d[o + 14] !== b) {
+      d[o + 14] = b;
+      changed = true;
+    }
+    if (d[o + 15] !== w) {
+      d[o + 15] = w;
+      changed = true;
+    }
+    if (changed) this.dirty = true;
   }
 
   /** Places a part of the figure that was opened last. */
@@ -317,6 +376,7 @@ export class JointedBatch {
   private extraOf(key: string, figure: number): number {
     const s = this.slots.get(key);
     if (!s || figure >= this.figures) return 0;
+    if (figure === this.openFigure && !this.taken[s.first]) return 0;
     return Math.max(0, (this.data[figure * this.width + s.first * TEXELS * 4 + 15] as number) - 1);
   }
 
@@ -325,6 +385,7 @@ export class JointedBatch {
     const s = this.slots.get(key);
     const found: THREE.Matrix4[] = [];
     for (let slot = s?.first ?? 0; s && slot < s.first + s.copies; slot++) {
+      if (figure === this.openFigure && !this.taken[slot]) continue;
       const o = figure * this.width + slot * TEXELS * 4;
       if (this.data[o + 15] === 0) continue;
       const m = [...this.data.subarray(o, o + 12), 0, 0, 0, 1];
@@ -334,11 +395,29 @@ export class JointedBatch {
   }
 
   end(): void {
+    this.finalizeOpenFigure();
+    // Clear tail rows left over when fewer figures are drawn than last frame so stale joints never ghost.
+    const slotFloats = TEXELS * 4;
+    for (let f = this.figures; f < this.prevFigures; f++) {
+      const rowSlotBase = f * this.slotCount;
+      const rowDataBase = f * this.width;
+      for (let s = 0; s < this.slotCount; s++) {
+        if (this.occupied[rowSlotBase + s]) {
+          this.occupied[rowSlotBase + s] = 0;
+          const o = rowDataBase + s * slotFloats;
+          this.data.fill(0, o, o + slotFloats);
+          this.dirty = true;
+        }
+      }
+    }
+    if (this.figures !== this.prevFigures) this.dirty = true;
     this.mesh.visible = this.figures > 0;
     this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0);
     // Never 0: the loading warm-up shows the mesh and must find something to compile.
     this.mesh.geometry.instanceCount = Math.max(1, this.figures);
-    if (this.figures > 0) this.table.needsUpdate = true;
+    if (this.dirty) this.table.needsUpdate = true;
+    this.dirty = false;
+    this.prevFigures = this.figures;
   }
 
   dispose(): void {

@@ -1,8 +1,13 @@
-/** Steel frame of the rack. */
+/** Steel frame of the rack (with pad bezel merged into the same frame material). */
 
 import * as THREE from 'three/webgpu';
 import { mergeRackParts, type RackBuildKit } from './buildKit';
-import { HUB_WEAPON_COLORS, HUB_WEAPON_RACK_POSITION, HUB_WEAPON_RACK_ROTATION_Y } from './layout.data';
+import {
+  HUB_WEAPON_COLORS,
+  HUB_WEAPON_RACK_POSITION,
+  HUB_WEAPON_RACK_ROTATION_Y,
+  RIG_INSPECTION_PAD_POSITION,
+} from './layout.data';
 
 export function buildFrame({ geometries, trackMat }: RackBuildKit, group: THREE.Group) {
   const rackGroup = new THREE.Group();
@@ -60,6 +65,24 @@ export function buildFrame({ geometries, trackMat }: RackBuildKit, group: THREE.
     [0, 2.04, 0.18],
     [0.35, 0, 0],
   );
+
+  // Merge the inspection pad outer bezel (same frameMat) into the static rack frame batch (-1 draw call).
+  rackGroup.updateMatrix();
+  const invRack = new THREE.Matrix4().copy(rackGroup.matrix).invert();
+  const bezelInGroup = new THREE.Matrix4().makeTranslation(
+    RIG_INSPECTION_PAD_POSITION.x,
+    RIG_INSPECTION_PAD_POSITION.y + 0.015,
+    RIG_INSPECTION_PAD_POSITION.z,
+  );
+  const bezelGeo = new THREE.CylinderGeometry(1.18, 1.24, 0.03, 24);
+  bezelGeo.name = 'pad_bezel';
+  bezelGeo.applyMatrix4(invRack.multiply(bezelInGroup));
+  const bezelMesh = new THREE.Mesh(bezelGeo, frameMat);
+  bezelMesh.name = 'pad_bezel';
+  bezelMesh.castShadow = true;
+  bezelMesh.receiveShadow = true;
+  rackGroup.add(bezelMesh);
+
   mergeRackParts(rackGroup, geometries, true);
   return { rackGroup, frameMat };
 }

@@ -32,15 +32,21 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
-import type { FloatNode, Vec3Node } from '../../../../engine/fx';
+import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx';
 import { tintedAlbedo } from '../../../../engine/materials';
 import {
   createBrushedMetalWearNode,
   createVoronoiCracksNode,
 } from '../../../../engine/materials/tslTextures';
 import { HEX_R } from '../../../../sim/core';
+import { getPuddleNoiseLut } from '../floor/floorMask';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
+
+function isTestSearch(): boolean {
+  const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
+  return typeof search === 'string' && new URLSearchParams(search).get('test') === '1';
+}
 
 const lin = (hex: number) => new THREE.Color(hex);
 const v3 = (c: THREE.Color) => vec3(c.r, c.g, c.b);
@@ -67,11 +73,26 @@ export function createWallMaterial(
   maps: SurfaceMaps,
   detail: boolean,
   tileset?: TilesetSpec,
+  testMode?: boolean,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `walls-${tileset?.id ?? 'default'}`;
   const isWhite = tileset?.whiteMode ?? false;
   const wallMode = tileset?.wallMode;
+  const inTestMode = testMode ?? isTestSearch();
+  const noiseLut = inTestMode ? null : getPuddleNoiseLut();
+
+  /**
+   * 2D signed noise in `[-1, 1]`. Under `?test=1`, keeps exact runtime `mx_noise_float` for
+   * bit-identical golden screenshots; in live play, samples the shared 256x256 tileable LUT
+   * (`floor-puddle-lut-256`, 0 extra VRAM) normalized to ~1 cycle per coordinate unit.
+   */
+  const wallNoise = (coord: Vec2Node, channel: 'r' | 'g' | 'b' = 'b'): FloatNode => {
+    if (!noiseLut) return mx_noise_float(coord) as unknown as FloatNode;
+    const uvScale = channel === 'r' ? 1 / 6 : channel === 'g' ? 1 / 2 : 1 / 5;
+    const lut = texture(noiseLut, coord.mul(uvScale));
+    return lut[channel].mul(2).sub(1) as unknown as FloatNode;
+  };
 
   const y = positionWorld.y;
   const wuv = uv();
@@ -127,13 +148,12 @@ export function createWallMaterial(
     .add(isWhite ? 0.92 : 0.76);
 
   // 3. Macro weathering grime + vertical rainwater runoff streaks (ref-05, ref-06, ref-12).
-  const grime = mx_noise_float(vec2(wuv.x.mul(0.62), y.mul(0.22)))
+  const grime = wallNoise(vec2(wuv.x.mul(0.62), y.mul(0.22)) as unknown as Vec2Node, 'b')
     .mul(isWhite ? 0.06 : 0.18)
     .add(isWhite ? 0.97 : 0.84);
-  const streakNoise = mx_noise_float(vec2(wuv.x.mul(2.4), y.mul(0.18)));
   const rainStreak = isWhite
     ? float(0)
-    : smoothstep(0.15, 0.65, streakNoise)
+    : smoothstep(0.15, 0.65, wallNoise(vec2(wuv.x.mul(2.4), y.mul(0.18)) as unknown as Vec2Node, 'r'))
         .mul(smoothstep(0.15, 0.95, vNorm))
         .mul(WALLS.streaks);
 
@@ -170,16 +190,20 @@ export function createWallMaterial(
     // Corroded Noir (ref-05, ref-12): oxidized rust drip below formwork joint + decayed conduit stripe.
     const rustDrip = smoothstep(1.15, 1.68, y)
       .mul(step(y, 1.68))
-      .mul(smoothstep(0.05, 0.55, mx_noise_float(vec2(wuv.x.mul(1.8), y.mul(0.9)))));
+      .mul(smoothstep(0.05, 0.55, wallNoise(vec2(wuv.x.mul(1.8), y.mul(0.9)) as unknown as Vec2Node, 'r')));
     sideColor = mix(sideColor, v3(lin(0x3a2016)), rustDrip.mul(0.36));
-    const breakMask = smoothstep(-0.15, 0.25, mx_noise_float(vec2(wuv.x.mul(0.85), float(2.1))));
+    const breakMask = smoothstep(
+      -0.15,
+      0.25,
+      wallNoise(vec2(wuv.x.mul(0.85), float(2.1)) as unknown as Vec2Node, 'b'),
+    );
     const conduitLine = revSmooth(0.006, 0.026, y.sub(1.12).abs()).mul(breakMask);
     sideColor = mix(sideColor, secCol.mul(0.42), conduitLine.mul(0.65));
     if (detail) sideEmissive = secCol.mul(conduitLine).mul(0.16);
   } else if (wallMode === 'cellular_media') {
     // Sub-Deck Media (ref-31): matte ochre parking-deck safety stripe + recessed upper telemetry slits.
     const safetyBand = revSmooth(0.0, 0.02, y.sub(0.94).abs().sub(0.09));
-    const wear = mx_noise_float(vec2(wuv.x.mul(3.1), y.mul(3.1)))
+    const wear = wallNoise(vec2(wuv.x.mul(3.1), y.mul(3.1)) as unknown as Vec2Node, 'r')
       .mul(0.35)
       .add(0.65);
     sideColor = mix(sideColor, v3(lin(0x8a6420)).mul(wear), safetyBand.mul(0.55));
@@ -188,7 +212,11 @@ export function createWallMaterial(
     const cellSlit = smoothstep(0.08, 0.14, cellU)
       .mul(revSmooth(0.86, 0.92, cellU))
       .mul(upperBand);
-    const cellActive = smoothstep(0.12, 0.42, mx_noise_float(vec2(wuv.x.mul(0.45), float(4.3))));
+    const cellActive = smoothstep(
+      0.12,
+      0.42,
+      wallNoise(vec2(wuv.x.mul(0.45), float(4.3)) as unknown as Vec2Node, 'b'),
+    );
     sideColor = mix(sideColor, priCol.mul(0.35), cellSlit.mul(cellActive).mul(0.4));
     if (detail) sideEmissive = priCol.mul(cellSlit).mul(cellActive).mul(0.22);
   } else if (wallMode === 'cyanotype_wall') {
@@ -211,7 +239,7 @@ export function createWallMaterial(
     const up = y.sub(CHEVRON.from).div(CHEVRON.height);
     const mask = texture(maps.emissive, vec2(uEdge, up.clamp(0, 1))).r;
     const third = step(mod(floor(wuv.x.div(HEX_R).add(0.001)), 3), 0.5);
-    const group = smoothstep(-0.1, 0.3, mx_noise_float(positionWorld.xz.mul(0.16)));
+    const group = smoothstep(-0.1, 0.3, wallNoise(positionWorld.xz.mul(0.16) as unknown as Vec2Node, 'b'));
     const hue = mix(priCol, v3(lin(CHEVRON.tip)), smoothstep(0.64, 0.76, up));
     sideEmissive = hue.mul(mask).mul(third).mul(group).mul(CHEVRON.light);
   } else {

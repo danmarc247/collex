@@ -31,6 +31,8 @@ export interface HubWeaponRackRig {
   readonly padGroup: THREE.Group;
   readonly padPosition: HubRackPosition;
   readonly slots: Readonly<Record<WeaponClass, WeaponRackSlotRig>>;
+  readonly weaponsBodyMesh: THREE.Mesh;
+  readonly weaponsAccentMesh: THREE.Mesh;
   readonly slotBayMesh: THREE.InstancedMesh;
   readonly calibrationPipsMesh: THREE.InstancedMesh;
   readonly padBeaconMesh: THREE.InstancedMesh;

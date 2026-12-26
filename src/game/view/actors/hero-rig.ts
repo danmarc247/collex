@@ -147,6 +147,24 @@ export class HeroSkeleton {
   private stride = 1;
 
   private readonly index = new Map<string, number>();
+  private readonly chest = HERO_BONES.indexOf('chest');
+  private readonly head = HERO_BONES.indexOf('head');
+  private readonly handslotl = HERO_BONES.indexOf('handslotl');
+  private readonly handslotr = HERO_BONES.indexOf('handslotr');
+  private readonly upperarmL = HERO_BONES.indexOf('upperarml');
+  private readonly upperarmR = HERO_BONES.indexOf('upperarmr');
+  private readonly lowerarmL = HERO_BONES.indexOf('lowerarml');
+  private readonly lowerarmR = HERO_BONES.indexOf('lowerarmr');
+  private readonly handL = HERO_BONES.indexOf('handl');
+  private readonly handR = HERO_BONES.indexOf('handr');
+  private readonly upperlegL = HERO_BONES.indexOf('upperlegl');
+  private readonly upperlegR = HERO_BONES.indexOf('upperlegr');
+  private readonly lowerlegL = HERO_BONES.indexOf('lowerlegl');
+  private readonly lowerlegR = HERO_BONES.indexOf('lowerlegr');
+  private readonly footL = HERO_BONES.indexOf('footl');
+  private readonly footR = HERO_BONES.indexOf('footr');
+  private readonly toesL = HERO_BONES.indexOf('toesl');
+  private readonly toesR = HERO_BONES.indexOf('toesr');
   private readonly src: THREE.Object3D[] = [];
   private readonly srcFk: Fk;
   private readonly fk: Fk;
@@ -158,10 +176,10 @@ export class HeroSkeleton {
   private readonly kHipsY: number;
   /** Hero leg length over source leg length (hip joint to ankle along the bones). */
   private readonly legRatio: number;
-  private readonly srcRest = { ankle: 0, toe: 0, hips: 1 };
+  private readonly srcRest: { ankle: number; toe: number; hips: number };
   /** Helmet centre in the head bone's frame. */
   private readonly helmet = new THREE.Vector3();
-  private readonly rest = { ankle: 0, toe: 0 };
+  private readonly rest: { ankle: number; toe: number };
   private readonly ropes: Rope[] = [];
   private readonly hipsBindInv = new THREE.Matrix4();
   private readonly rootWorld = new THREE.Matrix4();
@@ -170,14 +188,11 @@ export class HeroSkeleton {
   /** Sole points in their bone's frame: heel under the ankle, toe tip past the toes joint. */
   private readonly heel = new THREE.Vector3();
   private readonly tip = new THREE.Vector3();
-  private readonly restSole = { heel: 0, tip: 0 };
 
   constructor(source: THREE.SkinnedMesh) {
     const srcSkel = source.skeleton;
     const byName = new Map<string, number>();
-    srcSkel.bones.forEach((b, i) => {
-      byName.set(b.name, i);
-    });
+    for (let i = 0; i < srcSkel.bones.length; i++) byName.set((srcSkel.bones[i] as THREE.Bone).name, i);
     const srcParent: number[] = [];
     const restQ: THREE.Quaternion[] = [];
     const srcRestP: THREE.Vector3[] = [];
@@ -189,8 +204,8 @@ export class HeroSkeleton {
       srcParent.push(HERO_BONES.indexOf(b.parent?.name as SourceBone));
       // Rest pose of the source in model space, from its inverse bind matrix.
       const w = (srcSkel.boneInverses[bi] as THREE.Matrix4).clone().invert();
-      const p = new THREE.Vector3();
-      const q = new THREE.Quaternion();
+      const p = new THREE.Vector3(),
+        q = new THREE.Quaternion();
       w.decompose(p, q, _s);
       restQ.push(q);
       srcRestP.push(p);
@@ -207,37 +222,34 @@ export class HeroSkeleton {
     const B = HERO_BODY;
     const restP: THREE.Vector3[] = [];
     const idx = (n: string) => HERO_BONES.indexOf(n as SourceBone);
+    const at = (a: THREE.Vector3[], i: number) => a[i] as THREE.Vector3;
     const chainChild = (child: string, len: number) => {
-      const c = idx(child);
-      const p = srcParent[c] as number;
-      const dir = (srcRestP[c] as THREE.Vector3)
-        .clone()
-        .sub(srcRestP[p] as THREE.Vector3)
-        .normalize();
-      restP[c] = (restP[p] as THREE.Vector3).clone().addScaledVector(dir, len);
+      const c = idx(child),
+        p = srcParent[c] as number;
+      const dir = at(srcRestP, c).clone().sub(at(srcRestP, p)).normalize();
+      restP[c] = at(restP, p).clone().addScaledVector(dir, len);
     };
-    restP[idx('root')] = new THREE.Vector3(0, 0, 0);
-    restP[idx('hips')] = new THREE.Vector3(0, B.hipsY, 0);
+    restP[0] = new THREE.Vector3(0, 0, 0);
+    restP[1] = new THREE.Vector3(0, B.hipsY, 0);
     chainChild('spine', B.spine);
     chainChild('chest', B.chest);
     chainChild('head', B.neck);
     for (const s of SIDES) {
       const x = s === 'l' ? 1 : -1;
-      const chest = restP[idx('chest')] as THREE.Vector3;
-      restP[idx(`upperarm${s}`)] = chest.clone().add(new THREE.Vector3(x * B.shoulder[0], B.shoulder[1], 0));
+      restP[idx(`upperarm${s}`)] = at(restP, this.chest)
+        .clone()
+        .add(new THREE.Vector3(x * B.shoulder[0], B.shoulder[1], 0));
       chainChild(`lowerarm${s}`, B.upperArm);
       chainChild(`wrist${s}`, B.foreArm);
       chainChild(`hand${s}`, B.wrist);
-      const h = idx(`hand${s}`);
-      const sl = idx(`handslot${s}`);
-      restP[sl] = (restP[h] as THREE.Vector3).clone().add(
-        (srcRestP[sl] as THREE.Vector3)
-          .clone()
-          .sub(srcRestP[h] as THREE.Vector3)
-          .multiplyScalar(B.slotScale),
-      );
-      const hips = restP[idx('hips')] as THREE.Vector3;
-      restP[idx(`upperleg${s}`)] = hips.clone().add(new THREE.Vector3(x * B.hip[0], B.hip[1], 0));
+      const h = idx(`hand${s}`),
+        sl = idx(`handslot${s}`);
+      restP[sl] = at(restP, h)
+        .clone()
+        .add(at(srcRestP, sl).clone().sub(at(srcRestP, h)).multiplyScalar(B.slotScale));
+      restP[idx(`upperleg${s}`)] = at(restP, 1)
+        .clone()
+        .add(new THREE.Vector3(x * B.hip[0], B.hip[1], 0));
       chainChild(`lowerleg${s}`, B.thigh);
       chainChild(`foot${s}`, B.shin);
       chainChild(`toes${s}`, B.toe);
@@ -251,10 +263,7 @@ export class HeroSkeleton {
         this.root.add(bone);
       } else {
         const pq = (restQ[parent] as THREE.Quaternion).clone().invert();
-        bone.position
-          .copy(wp)
-          .sub(this.bind[parent] as THREE.Vector3)
-          .applyQuaternion(pq);
+        bone.position.copy(wp).sub(at(this.bind, parent)).applyQuaternion(pq);
         bone.quaternion.copy(pq.multiply(wq));
         (this.bones[parent] as THREE.Bone).add(bone);
       }
@@ -263,25 +272,22 @@ export class HeroSkeleton {
       this.bind.push(wp.clone());
       return this.bones.length - 1;
     };
-    HERO_BONES.forEach((name, i) => {
-      addBone(name, srcParent[i] as number, restP[i] as THREE.Vector3, restQ[i] as THREE.Quaternion);
-    });
+    for (let i = 0; i < HERO_BONES.length; i++)
+      addBone(HERO_BONES[i] as string, srcParent[i] as number, at(restP, i), restQ[i] as THREE.Quaternion);
     const parents = [...srcParent];
 
     // Coat-tail chains: children of the hips, hanging from the back of the waist.
-    const hipsI = idx('hips');
-    this.hipsBindInv
-      .compose(restP[hipsI] as THREE.Vector3, restQ[hipsI] as THREE.Quaternion, _s.set(1, 1, 1))
-      .invert();
+    const hipsI = 1;
+    this.hipsBindInv.compose(at(restP, hipsI), restQ[hipsI] as THREE.Quaternion, _s.set(1, 1, 1)).invert();
     const C = HERO_COAT;
     for (const s of SIDES) {
-      const pts = coatJoints(s);
-      const first = this.bones.length;
+      const pts = coatJoints(s),
+        first = this.bones.length,
+        len: number[] = [];
       let parent = hipsI;
-      const len: number[] = [];
       for (let k = 0; k < COAT_SEGS; k++) {
-        const a = pts[k] as THREE.Vector3;
-        const b = pts[k + 1] as THREE.Vector3;
+        const a = at(pts, k),
+          b = at(pts, k + 1);
         const wq = new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize());
         restQ.push(wq);
         parents.push(parent);
@@ -299,43 +305,42 @@ export class HeroSkeleton {
       });
     }
     this.fk = { rel: this.bones.map(() => new THREE.Matrix4()), parent: parents };
-    this.slotR = this.bones[idx('handslotr')] as THREE.Bone;
-    this.slotL = this.bones[idx('handslotl')] as THREE.Bone;
-    for (const s of SIDES) {
-      this.legs.push(createLegCapsule(idx(`upperleg${s}`), idx(`lowerleg${s}`), C.thighR));
-      this.legs.push(createLegCapsule(idx(`lowerleg${s}`), idx(`foot${s}`), C.shinR));
-    }
+    this.slotR = this.bones[this.handslotr] as THREE.Bone;
+    this.slotL = this.bones[this.handslotl] as THREE.Bone;
+    this.legs.push(
+      createLegCapsule(this.upperlegL, this.lowerlegL, C.thighR),
+      createLegCapsule(this.lowerlegL, this.footL, C.shinR),
+      createLegCapsule(this.upperlegR, this.lowerlegR, C.thighR),
+      createLegCapsule(this.lowerlegR, this.footR, C.shinR),
+    );
 
     // Unit conversion and rest heights for the ground solve.
-    const srcLeg =
-      (srcRestP[idx('upperlegl')] as THREE.Vector3).y - (srcRestP[idx('footl')] as THREE.Vector3).y;
-    const leg = (restP[idx('upperlegl')] as THREE.Vector3).y - (restP[idx('footl')] as THREE.Vector3).y;
-    this.kxz = leg / srcLeg;
-    this.kHipsY = B.hipsY / (srcRestP[hipsI] as THREE.Vector3).y;
+    this.kxz =
+      (at(restP, this.upperlegL).y - at(restP, this.footL).y) /
+      (at(srcRestP, this.upperlegL).y - at(srcRestP, this.footL).y);
+    this.kHipsY = B.hipsY / at(srcRestP, hipsI).y;
     const chainLen = (P: THREE.Vector3[]) =>
-      (P[idx('upperlegl')] as THREE.Vector3).distanceTo(P[idx('lowerlegl')] as THREE.Vector3) +
-      (P[idx('lowerlegl')] as THREE.Vector3).distanceTo(P[idx('footl')] as THREE.Vector3);
+      at(P, this.upperlegL).distanceTo(at(P, this.lowerlegL)) +
+      at(P, this.lowerlegL).distanceTo(at(P, this.footL));
     this.legRatio = chainLen(restP) / chainLen(srcRestP);
-    this.srcRest.ankle = (srcRestP[idx('footl')] as THREE.Vector3).y;
-    this.srcRest.toe = (srcRestP[idx('toesl')] as THREE.Vector3).y;
-    this.srcRest.hips = (srcRestP[hipsI] as THREE.Vector3).y;
-    this.helmet
-      .set(B.helmet[0], B.helmet[1], B.helmet[2])
-      .applyQuaternion((restQ[idx('head')] as THREE.Quaternion).clone().invert());
-    this.rest.ankle = (restP[idx('footl')] as THREE.Vector3).y;
-    this.rest.toe = (restP[idx('toesl')] as THREE.Vector3).y;
-    const ankle = restP[idx('footl')] as THREE.Vector3;
-    const toes = restP[idx('toesl')] as THREE.Vector3;
+    this.srcRest = {
+      ankle: at(srcRestP, this.footL).y,
+      toe: at(srcRestP, this.toesL).y,
+      hips: at(srcRestP, hipsI).y,
+    };
+    const invQ = (i: number) => (restQ[i] as THREE.Quaternion).clone().invert();
+    this.helmet.set(B.helmet[0], B.helmet[1], B.helmet[2]).applyQuaternion(invQ(this.head));
+    const ankle = at(restP, this.footL);
+    const toes = at(restP, this.toesL);
+    this.rest = { ankle: ankle.y, toe: toes.y };
     this.heel
       .set(ankle.x, B.sole, ankle.z - B.heel)
       .sub(ankle)
-      .applyQuaternion((restQ[idx('footl')] as THREE.Quaternion).clone().invert());
+      .applyQuaternion(invQ(this.footL));
     this.tip
       .set(toes.x, B.sole, toes.z + B.toeTip)
       .sub(toes)
-      .applyQuaternion((restQ[idx('toesl')] as THREE.Quaternion).clone().invert());
-    this.restSole.heel = B.sole;
-    this.restSole.tip = B.sole;
+      .applyQuaternion(invQ(this.toesL));
 
     this.root.name = 'k04_figure';
     this.root.updateMatrixWorld(true);
@@ -399,12 +404,13 @@ export class HeroSkeleton {
 
   /** Source: lowest foot joint lift above its rest height, in model units. */
   private srcLift(): number {
-    let m = Number.POSITIVE_INFINITY;
-    for (const s of SIDES) {
-      m = Math.min(m, posOf(this.srcFk, this.i(`foot${s}`), _v).y - this.srcRest.ankle);
-      m = Math.min(m, posOf(this.srcFk, this.i(`toes${s}`), _v).y - this.srcRest.toe);
-    }
-    return m;
+    const fk = this.srcFk;
+    return Math.min(
+      posOf(fk, this.footL, _v).y - this.srcRest.ankle,
+      posOf(fk, this.toesL, _v).y - this.srcRest.toe,
+      posOf(fk, this.footR, _v).y - this.srcRest.ankle,
+      posOf(fk, this.toesR, _v).y - this.srcRest.toe,
+    );
   }
 
   /** Lowest contact of the upper body (helmet, chest) or the lower body (pelvis, knees, soles). */
@@ -419,14 +425,14 @@ export class HeroSkeleton {
       }
     };
     if (upper) {
-      take(_v.copy(this.helmet).applyMatrix4(fk.rel[this.i('head')] as THREE.Matrix4), C.helmet);
-      take(posOf(fk, this.i('chest'), _v), C.chest);
+      take(_v.copy(this.helmet).applyMatrix4(fk.rel[this.head] as THREE.Matrix4), C.helmet);
+      take(posOf(fk, this.chest, _v), C.chest);
     } else {
       take(posOf(fk, 1, _v), C.hips);
-      for (const s of SIDES) {
-        take(posOf(fk, this.i(`lowerleg${s}`), _v), C.knee);
-        take(_v.copy(this.heel).applyMatrix4(fk.rel[this.i(`foot${s}`)] as THREE.Matrix4), 0);
-        take(_v.copy(this.tip).applyMatrix4(fk.rel[this.i(`toes${s}`)] as THREE.Matrix4), 0);
+      for (let s = 0; s < 2; s++) {
+        take(posOf(fk, s === 0 ? this.lowerlegL : this.lowerlegR, _v), C.knee);
+        take(_v.copy(this.heel).applyMatrix4(fk.rel[s === 0 ? this.footL : this.footR] as THREE.Matrix4), 0);
+        take(_v.copy(this.tip).applyMatrix4(fk.rel[s === 0 ? this.toesL : this.toesR] as THREE.Matrix4), 0);
       }
     }
     return m;
@@ -434,19 +440,18 @@ export class HeroSkeleton {
 
   /** Tilts the body about the pelvis so its upper and lower contacts lie at the same height. */
   private settle(weight: number): void {
-    const up = _pa;
-    const lo = _pb;
-    const hu = this.lowest(true, up);
-    const hl = this.lowest(false, lo);
-    const d = up.sub(lo);
+    const hu = this.lowest(true, _pa);
+    const hl = this.lowest(false, _pb);
+    const d = _pa.sub(_pb);
     d.y = 0;
     const run = d.length();
     if (run < 0.2) return;
-    const angle = Math.atan2(hu - hl, run) * weight;
-    const axis = _v.copy(UP).cross(d).normalize();
-    const delta = _dq.setFromAxisAngle(axis, angle);
-    // Rotate the hips bone about the pelvis: orientation and position (relative to the pivot).
-    applyWorldDelta(this.bones[1] as THREE.Bone, this.fk, 1, delta);
+    applyWorldDelta(
+      this.bones[1] as THREE.Bone,
+      this.fk,
+      1,
+      _dq.setFromAxisAngle(_v.copy(UP).cross(d).normalize(), Math.atan2(hu - hl, run) * weight),
+    );
     fkInto(this.bones, this.fk, this.identity, 0, HERO_BONES.length);
   }
 
@@ -457,12 +462,16 @@ export class HeroSkeleton {
   private liftArms(): void {
     const fk = this.fk;
     const C = HERO_BODY.contact;
-    for (const s of SIDES) {
-      const iA = this.i(`upperarm${s}`);
+    for (let s = 0; s < 2; s++) {
+      const iA = s === 0 ? this.upperarmL : this.upperarmR;
       const sh = posOf(fk, iA, _pa);
       for (let contact = 0; contact < 2; contact++) {
         const r = contact === 0 ? C.hand : C.elbow;
-        const p = posOf(fk, this.i(contact === 0 ? `hand${s}` : `lowerarm${s}`), _pb);
+        const p = posOf(
+          fk,
+          contact === 0 ? (s === 0 ? this.handL : this.handR) : s === 0 ? this.lowerarmL : this.lowerarmR,
+          _pb,
+        );
         if (p.y >= r) continue;
         const v = p.sub(sh);
         const L = v.length();
@@ -487,39 +496,37 @@ export class HeroSkeleton {
     const fk = this.fk;
     const C = HERO_BODY.contact;
     let m = Number.POSITIVE_INFINITY;
-    for (const s of SIDES) {
-      const f = this.i(`foot${s}`);
-      const t = this.i(`toes${s}`);
+    for (let s = 0; s < 2; s++) {
+      const f = s === 0 ? this.footL : this.footR;
+      const t = s === 0 ? this.toesL : this.toesR;
       m = Math.min(m, posOf(fk, f, _v).y - this.rest.ankle);
       m = Math.min(m, posOf(fk, t, _v).y - this.rest.toe);
-      m = Math.min(m, _v.copy(this.heel).applyMatrix4(fk.rel[f] as THREE.Matrix4).y - this.restSole.heel);
-      m = Math.min(m, _v.copy(this.tip).applyMatrix4(fk.rel[t] as THREE.Matrix4).y - this.restSole.tip);
-      m = Math.min(m, posOf(fk, this.i(`lowerleg${s}`), _v).y - C.knee);
+      m = Math.min(m, _v.copy(this.heel).applyMatrix4(fk.rel[f] as THREE.Matrix4).y - HERO_BODY.sole);
+      m = Math.min(m, _v.copy(this.tip).applyMatrix4(fk.rel[t] as THREE.Matrix4).y - HERO_BODY.sole);
+      m = Math.min(m, posOf(fk, s === 0 ? this.lowerlegL : this.lowerlegR, _v).y - C.knee);
     }
     m = Math.min(m, posOf(fk, 1, _v).y - C.hips);
-    m = Math.min(m, posOf(fk, this.i('chest'), _v).y - C.chest);
-    m = Math.min(m, _v.copy(this.helmet).applyMatrix4(fk.rel[this.i('head')] as THREE.Matrix4).y - C.helmet);
+    m = Math.min(m, posOf(fk, this.chest, _v).y - C.chest);
+    m = Math.min(m, _v.copy(this.helmet).applyMatrix4(fk.rel[this.head] as THREE.Matrix4).y - C.helmet);
     return m;
   }
 
   /** Two-bone IK of the left arm onto the weapon's fore-grip (`dist` along slot axis `gripAxis`). */
   private solveGrip(gripAxis: THREE.Vector3, dist: number): void {
     const src = this.srcFk;
-    const B = HERO_BODY;
+    const [h0, h1] = HERO_BODY.gripHold;
     // How firmly the clip holds the weapon with both hands: left hand near the right slot's axis.
-    const sSlot = posOf(src, this.i('handslotr'), _v);
-    const sAxis = _v2.copy(gripAxis).applyQuaternion(quatOf(src, this.i('handslotr'), _q));
-    const sHand = posOf(src, this.i('handslotl'), _pa).sub(sSlot);
-    const along = sHand.dot(sAxis);
-    const off = sHand.addScaledVector(sAxis, -along).length();
-    const w = 1 - Math.min(1, Math.max(0, (off - B.gripHold[0]) / (B.gripHold[1] - B.gripHold[0])));
+    const sSlot = posOf(src, this.handslotr, _v);
+    const sAxis = _v2.copy(gripAxis).applyQuaternion(quatOf(src, this.handslotr, _q));
+    const sHand = posOf(src, this.handslotl, _pa).sub(sSlot);
+    const off = sHand.addScaledVector(sAxis, -sHand.dot(sAxis)).length();
+    const w = 1 - Math.min(1, Math.max(0, (off - h0) / (h1 - h0)));
     if (w <= 0.001) return;
-    // The palm (left slot) is rigid in the forearm's frame, so it is the chain's end effector.
-    const target = posOf(this.fk, this.i('handslotr'), ik.target).addScaledVector(
-      _v.copy(gripAxis).applyQuaternion(quatOf(this.fk, this.i('handslotr'), _q)),
+    const target = posOf(this.fk, this.handslotr, ik.target).addScaledVector(
+      _v.copy(gripAxis).applyQuaternion(quatOf(this.fk, this.handslotr, _q)),
       dist,
     );
-    this.twoBone(this.i('upperarml'), this.i('lowerarml'), this.i('handslotl'), target, w, _v2.set(0, -1, 0));
+    this.twoBone(this.upperarmL, this.lowerarmL, this.handslotl, target, w, _v2.set(0, -1, 0));
   }
 
   /**
@@ -586,39 +593,33 @@ export class HeroSkeleton {
     // Preserve the straight-knee pole used by the original rig. Its quaternion decomposition
     // wrote the hip translation into the same vector before rotating it.
     const kneePole = posOf(fk, 1, ik.forward).applyQuaternion(quatOf(fk, 1, _q));
-    for (const s of SIDES) {
-      const iH = this.i(`upperleg${s}`);
-      const iK = this.i(`lowerleg${s}`);
-      const iF = this.i(`foot${s}`);
+    for (let s = 0; s < 2; s++) {
+      const iH = s === 0 ? this.upperlegL : this.upperlegR;
+      const iK = s === 0 ? this.lowerlegL : this.lowerlegR;
+      const iF = s === 0 ? this.footL : this.footR;
       const off = posOf(src, iF, _pb)
         .sub(posOf(src, iH, _v))
         .multiplyScalar(this.legRatio);
       off.x *= this.stride;
       off.z *= this.stride;
-      const target = posOf(fk, iH, ik.target).add(off);
       const footQ = quatOf(fk, iF, ik.foot);
-      this.twoBone(iH, iK, iF, target, 1, kneePole);
-      // Foot keeps its world orientation from the clip.
-      quatOf(fk, iK, _q2);
-      (this.bones[iF] as THREE.Bone).quaternion.copy(_q2.invert().multiply(footQ));
+      this.twoBone(iH, iK, iF, posOf(fk, iH, ik.target).add(off), 1, kneePole);
+      (this.bones[iF] as THREE.Bone).quaternion.copy(quatOf(fk, iK, _q2).invert().multiply(footQ));
       fkInto(this.bones, fk, this.identity, iF, n);
     }
   }
 
   private updateCoat(dt: number): void {
-    const C = HERO_COAT;
     const fk = this.fk;
     this.root.updateWorldMatrix(true, false);
     this.rootWorld.copy(this.root.matrixWorld);
     this.rootWorldInv.copy(this.rootWorld).invert();
-    // Figure space to world for the hips' current frame applied to bind-space points.
     const toWorld = _m
       .multiplyMatrices(this.rootWorld, fk.rel[1] as THREE.Matrix4)
       .multiply(this.hipsBindInv);
     const step = Math.min(dt, 1 / 30);
-    const floor = this.rootWorld.elements[13] + C.floor;
+    const floor = this.rootWorld.elements[13] + HERO_COAT.floor;
     updateLegCapsules(this.legs, fk.rel, this.rootWorld);
-    // Advance both tails before fkInto reuses the matrix holding the hip transform.
     for (const rope of this.ropes) advanceCoat(rope, this.legs, toWorld, step, floor);
     for (const rope of this.ropes) {
       for (let k = 0; k < COAT_SEGS; k++) {
@@ -634,8 +635,7 @@ export class HeroSkeleton {
           .set(0, 1, 0)
           .applyQuaternion(quatOf(fk, bi, _q))
           .normalize();
-        _q2.setFromUnitVectors(has, want);
-        applyWorldDelta(this.bones[bi] as THREE.Bone, fk, bi, _q2);
+        applyWorldDelta(this.bones[bi] as THREE.Bone, fk, bi, _q2.setFromUnitVectors(has, want));
         fkInto(this.bones, fk, this.identity, bi, bi + 1);
       }
     }

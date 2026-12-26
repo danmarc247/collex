@@ -1,8 +1,8 @@
-/** Builds one person: body, accent and beacon. */
+/** Builds one person: body, accent and beacon (standalone for dialogueRoom, or transform-only for BatchedMesh view). */
 import * as THREE from 'three/webgpu';
 import type { HubCrewId } from '../../../../sim/npc/crewCast';
 import { BEACON_BASE_Y, BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE, HUB_NPC_PROFILES } from './profiles.data';
-import type { HubNpcRuntimeSlot, HubNpcSharedMaterialKey, SharedHubNpcCache } from './types';
+import type { HubNpcRuntimeSlot, SharedHubNpcCache } from './types';
 
 function makeMesh(
   name: string,
@@ -17,27 +17,20 @@ function makeMesh(
   return mesh;
 }
 
-function accentMaterialFor(
-  id: HubCrewId,
-  mats: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>,
-): THREE.MeshStandardNodeMaterial {
-  switch (id) {
-    case 'pell':
-      return mats.pellAccent;
-    case 'solis':
-      return mats.solisOptic;
-    case 'kroll':
-      return mats.krollOptic;
-    case 'sump_sweeper':
-      return mats.sweeperAccent;
-    case 'offshift_runner':
-      return mats.runnerOptic;
-    case 'crate_courier':
-      return mats.courierHazard;
-  }
+export interface CreateNpcSlotOptions {
+  /** When true, omits per-slot meshes because `view.ts` renders all slots via BatchedMesh / InstancedMesh. */
+  readonly batched?: boolean;
+  /** Shared view-owned beacon material (used in batched mode for triad metadata). */
+  readonly sharedBeaconMat?: THREE.MeshStandardNodeMaterial | null;
 }
 
-export function createNpcSlot(npcId: string, id: HubCrewId, cache: SharedHubNpcCache): HubNpcRuntimeSlot {
+export function createNpcSlot(
+  npcId: string,
+  id: HubCrewId,
+  cache: SharedHubNpcCache,
+  options?: CreateNpcSlotOptions,
+): HubNpcRuntimeSlot {
+  const batched = options?.batched ?? false;
   const profile = HUB_NPC_PROFILES[id];
   const root = new THREE.Group();
   root.name = `hub_npc_${npcId}`;
@@ -47,23 +40,21 @@ export function createNpcSlot(npcId: string, id: HubCrewId, cache: SharedHubNpcC
   bodyGroup.name = `hub_npc_body_${id}`;
   bodyGroup.scale.set(profile.bodyScale[0], profile.bodyScale[1], profile.bodyScale[2]);
 
-  const silhouetteMesh = makeMesh(
-    `${id}_silhouette`,
-    cache.geometries.silhouettes[id],
-    cache.materials.silhouette,
-    true,
-  );
-  bodyGroup.add(silhouetteMesh);
-
   const equipmentGroup = new THREE.Group();
   equipmentGroup.name = `hub_npc_equipment_${id}`;
-  const accentMesh = makeMesh(
-    `${id}_accent`,
-    cache.geometries.accents[id],
-    accentMaterialFor(id, cache.materials),
-    false,
-  );
-  equipmentGroup.add(accentMesh);
+
+  if (!batched) {
+    const silhouetteMesh = makeMesh(
+      `${id}_silhouette`,
+      cache.geometries.silhouettes[id],
+      cache.materials.silhouette,
+      true,
+    );
+    bodyGroup.add(silhouetteMesh);
+
+    const accentMesh = makeMesh(`${id}_accent`, cache.geometries.accents[id], cache.materials.accent, false);
+    equipmentGroup.add(accentMesh);
+  }
 
   bodyGroup.add(equipmentGroup);
   root.add(bodyGroup);
@@ -74,26 +65,30 @@ export function createNpcSlot(npcId: string, id: HubCrewId, cache: SharedHubNpcC
   let beaconMat: THREE.MeshStandardNodeMaterial | null = null;
 
   if (profile.category === 'triad') {
-    beaconMat = new THREE.MeshStandardNodeMaterial({
-      color: BEACON_COLOR_HEX,
-      emissive: BEACON_COLOR_HEX,
-      emissiveIntensity: BEACON_EMISSIVE_BASE,
-      roughness: 0.2,
-      metalness: 0.15,
-      side: THREE.DoubleSide,
-    });
-    beaconMat.name = `hub_npc_beacon_mat_${id}`;
-
     beaconGroup = new THREE.Group();
     beaconGroup.name = `hub_npc_beacon_${id}`;
     beaconGroup.position.set(0, BEACON_BASE_Y, 0);
     beaconGroup.visible = false;
 
-    const beaconMesh = makeMesh(`hub_npc_beacon_mesh_${id}`, cache.geometries.beacon, beaconMat, false);
-    beaconDiamond = beaconMesh;
-    beaconDot = beaconMesh;
+    if (batched) {
+      beaconMat = options?.sharedBeaconMat ?? null;
+    } else {
+      beaconMat = new THREE.MeshStandardNodeMaterial({
+        color: BEACON_COLOR_HEX,
+        emissive: BEACON_COLOR_HEX,
+        emissiveIntensity: BEACON_EMISSIVE_BASE,
+        roughness: 0.2,
+        metalness: 0.15,
+        side: THREE.DoubleSide,
+      });
+      beaconMat.name = `hub_npc_beacon_mat_${id}`;
 
-    beaconGroup.add(beaconMesh);
+      const beaconMesh = makeMesh(`hub_npc_beacon_mesh_${id}`, cache.geometries.beacon, beaconMat, false);
+      beaconDiamond = beaconMesh;
+      beaconDot = beaconMesh;
+      beaconGroup.add(beaconMesh);
+    }
+
     root.add(beaconGroup);
   }
 
@@ -114,6 +109,10 @@ export function createNpcSlot(npcId: string, id: HubCrewId, cache: SharedHubNpcC
     currentYaw: 0,
     animPhase: 0,
     beaconPhase: 0,
+    beaconIntensity: BEACON_EMISSIVE_BASE,
     lastSeenGen: -1,
+    silhouetteInstanceId: -1,
+    accentInstanceId: -1,
+    batchVisible: false,
   };
 }

@@ -24,7 +24,6 @@ export {
 } from './hubProgression/debriefs';
 export {
   type DebriefBeaconsSnapshot,
-  DebriefEntrySchema,
   DebriefTrackerSchema,
   type DebriefTrackerState,
   type OperatorDebriefBeaconSnapshot,

@@ -1,5 +1,6 @@
-/** The five weapons on the rack. */
+/** The five weapons on the rack, merged into 2 draw calls (body + accent) with per-vertex `aSlot`. */
 
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import {
   MAX_RACK_CALIBRATION,
@@ -7,29 +8,60 @@ import {
   WEAPON_CLASSES,
   type WeaponClass,
 } from '../../../../sim/items';
-import { mergeRackParts, type RackBuildKit } from './buildKit';
+import type { RackBuildKit } from './buildKit';
 import { SLOT_COUNT, SLOT_SPACING } from './layout.data';
 import { SILHOUETTE_BUILDERS } from './silhouettes/index';
-import { createSlotMaterials } from './slotMaterials';
+import { createBatchedSlotMaterials } from './slotMaterials';
 import type { WeaponRackSlotRig } from './types';
 
 interface InternalSlotState {
+  readonly index: number;
   readonly weaponClass: WeaponClass;
   readonly archetype: string;
   readonly group: THREE.Group;
-  readonly bodyMaterial: THREE.MeshStandardNodeMaterial;
-  readonly accentMaterial: THREE.MeshStandardNodeMaterial;
-  readonly uUnlock: THREE.UniformNode<'float', number>;
-  readonly uCalib: THREE.UniformNode<'float', number>;
-  readonly uPulse: THREE.UniformNode<'float', number>;
   unlocked: boolean;
   calibration: number;
 }
 
-/** Builds the silhouettes. `setSlot` changes one of them, `publicSlots` is what the rig hands out. */
-export function buildSlots({ geometries, materials }: RackBuildKit, rackGroup: THREE.Group) {
+function stampSlotAttribute(geo: THREE.BufferGeometry, slotIndex: number): void {
+  const count = geo.attributes.position?.count ?? 0;
+  const arr = new Float32Array(count).fill(slotIndex);
+  geo.setAttribute('aSlot', new THREE.BufferAttribute(arr, 1));
+}
+
+function mergeSlotBatch(
+  parts: readonly THREE.BufferGeometry[],
+  name: string,
+  material: THREE.MeshStandardNodeMaterial,
+  geometries: THREE.BufferGeometry[],
+): THREE.Mesh {
+  const merged = mergeGeometries(parts as THREE.BufferGeometry[], false);
+  if (!merged) throw new Error(`hubWeaponRack: mergeGeometries failed for ${name}`);
+  merged.name = `${name}_geo`;
+  merged.userData.parts = parts.map((p) => p.name);
+  for (const source of parts) source.dispose();
+  geometries.push(merged);
+  const mesh = new THREE.Mesh(merged, material);
+  mesh.name = name;
+  // Tiny weapon silhouettes sit inside the steel frame; keep shadow casting on the frame only.
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+/** Builds all 5 silhouettes in 2 batched meshes. `setSlot` updates state, `flush` uploads when dirty. */
+export function buildSlots({ geometries, materials, trackTexture }: RackBuildKit, rackGroup: THREE.Group) {
   const internalSlots: Record<WeaponClass, InternalSlotState> = {} as Record<WeaponClass, InternalSlotState>;
   const publicSlots: Record<WeaponClass, WeaponRackSlotRig> = {} as Record<WeaponClass, WeaponRackSlotRig>;
+
+  const { bodyMaterial, accentMaterial, slotStateTex, slotStateData, uPulse } =
+    createBatchedSlotMaterials(SLOT_COUNT);
+  materials.push(bodyMaterial, accentMaterial);
+  trackTexture(slotStateTex);
+
+  const bodyParts: THREE.BufferGeometry[] = [];
+  const accentParts: THREE.BufferGeometry[] = [];
+  const scratchRoot = new THREE.Group();
 
   for (let i = 0; i < SLOT_COUNT; i++) {
     const wc = WEAPON_CLASSES[i] as WeaponClass;
@@ -42,26 +74,31 @@ export function buildSlots({ geometries, materials }: RackBuildKit, rackGroup: T
     slotGroup.rotation.set(-0.07, 0, 0);
     slotGroup.userData.weaponClass = wc;
     slotGroup.userData.archetype = archetype;
+    scratchRoot.add(slotGroup);
+
+    SILHOUETTE_BUILDERS[wc](slotGroup, bodyMaterial, accentMaterial, []);
+    scratchRoot.updateMatrixWorld(true);
+
+    const slotPartNames: string[] = [];
+    slotGroup.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const geo = part.geometry;
+      geo.applyMatrix4(part.matrixWorld);
+      stampSlotAttribute(geo, i);
+      slotPartNames.push(geo.name);
+      if (part.material === accentMaterial) accentParts.push(geo);
+      else bodyParts.push(geo);
+    });
+
+    slotGroup.clear();
+    slotGroup.userData.parts = slotPartNames;
     rackGroup.add(slotGroup);
 
-    const slotMats = createSlotMaterials(wc);
-    materials.push(slotMats.bodyMaterial, slotMats.accentMaterial);
-    SILHOUETTE_BUILDERS[wc](slotGroup, slotMats.bodyMaterial, slotMats.accentMaterial, []);
-    mergeRackParts(slotGroup, geometries);
-    // Tiny weapon silhouettes sit inside the steel frame; keep shadow casting on the frame only.
-    for (const child of slotGroup.children) {
-      if (child instanceof THREE.Mesh) child.castShadow = false;
-    }
-
     const state: InternalSlotState = {
+      index: i,
       weaponClass: wc,
       archetype,
       group: slotGroup,
-      bodyMaterial: slotMats.bodyMaterial,
-      accentMaterial: slotMats.accentMaterial,
-      uUnlock: slotMats.uUnlock,
-      uCalib: slotMats.uCalib,
-      uPulse: slotMats.uPulse,
       unlocked: false,
       calibration: 0,
     };
@@ -70,21 +107,49 @@ export function buildSlots({ geometries, materials }: RackBuildKit, rackGroup: T
       weaponClass: wc,
       archetype,
       group: slotGroup,
-      bodyMaterial: slotMats.bodyMaterial,
-      accentMaterial: slotMats.accentMaterial,
+      bodyMaterial,
+      accentMaterial,
       isUnlocked: () => state.unlocked,
       calibrationLevel: () => state.calibration,
     };
   }
 
+  const weaponsBodyMesh = mergeSlotBatch(bodyParts, 'hub_rack_weapons_body', bodyMaterial, geometries);
+  weaponsBodyMesh.userData.slotStateTex = slotStateTex;
+  weaponsBodyMesh.userData.slotStateData = slotStateData;
+  const weaponsAccentMesh = mergeSlotBatch(
+    accentParts,
+    'hub_rack_weapons_accent',
+    accentMaterial,
+    geometries,
+  );
+  rackGroup.add(weaponsBodyMesh, weaponsAccentMesh);
+
+  let stateDirty = false;
+
   const setSlot = (wc: WeaponClass, unlocked: boolean, cal: number, pulse: number): void => {
     const slot = internalSlots[wc];
     slot.unlocked = unlocked;
     slot.calibration = cal;
-    slot.uUnlock.value = unlocked ? 1 : 0;
-    slot.uCalib.value = unlocked ? cal / MAX_RACK_CALIBRATION : 0;
-    slot.uPulse.value = pulse;
+    uPulse.value = pulse;
+
+    const unlockByte = unlocked ? 255 : 0;
+    const calibByte = unlocked ? Math.round((cal / MAX_RACK_CALIBRATION) * 255) : 0;
+    const off = slot.index * 4;
+    if (slotStateData[off] !== unlockByte || slotStateData[off + 1] !== calibByte) {
+      slotStateData[off] = unlockByte;
+      slotStateData[off + 1] = calibByte;
+      slotStateData[off + 2] = 0;
+      slotStateData[off + 3] = 255;
+      stateDirty = true;
+    }
   };
 
-  return { publicSlots, setSlot };
+  const flush = (): void => {
+    if (!stateDirty) return;
+    slotStateTex.needsUpdate = true;
+    stateDirty = false;
+  };
+
+  return { publicSlots, setSlot, flush, weaponsBodyMesh, weaponsAccentMesh };
 }

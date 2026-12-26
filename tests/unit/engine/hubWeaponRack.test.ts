@@ -34,38 +34,45 @@ describe('hubWeaponRack — 5 Sector 01 silhouettes & industrial rack geometry',
     expect(rig.rackGroup.name).toBe('hub_weapon_rack');
     expect(rig.padGroup.name).toBe('hub_rig_inspection_pad');
 
+    // All 5 weapon silhouettes batch into 2 meshes (body + accent) with per-vertex aSlot (0..4).
+    expect(rig.weaponsBodyMesh).toBeInstanceOf(THREE.Mesh);
+    expect(rig.weaponsAccentMesh).toBeInstanceOf(THREE.Mesh);
+    expect(rig.weaponsBodyMesh.castShadow).toBe(false);
+    expect(rig.weaponsAccentMesh.castShadow).toBe(false);
+    for (const batchMesh of [rig.weaponsBodyMesh, rig.weaponsAccentMesh]) {
+      expect(batchMesh.geometry).toBeInstanceOf(THREE.BufferGeometry);
+      expect(batchMesh.geometry.attributes.position?.count).toBeGreaterThan(0);
+      expect(batchMesh.geometry.attributes.aSlot?.count).toBe(batchMesh.geometry.attributes.position?.count);
+      expect(batchMesh.name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
+      expect(batchMesh.geometry.name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
+    }
+
     for (const wc of WEAPON_CLASSES) {
       const slot = rig.slots[wc];
       expect(slot.weaponClass).toBe(wc);
       expect(slot.archetype).toBe(WEAPON_CLASS_NAMES[wc]);
       expect(slot.group.name).toBe(`rack_weapon_${wc}`);
       expect(slot.group.userData.weaponClass).toBe(wc);
+      expect(slot.bodyMaterial).toBe(rig.weaponsBodyMesh.material);
+      expect(slot.accentMaterial).toBe(rig.weaponsAccentMesh.material);
       expect(slot.bodyMaterial).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
       expect(slot.accentMaterial).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
       expect(slot.bodyMaterial.colorNode).toBeTruthy();
       expect(slot.bodyMaterial.emissiveNode).toBeTruthy();
       expect(slot.accentMaterial.emissiveNode).toBeTruthy();
 
-      const meshes: THREE.Mesh[] = [];
-      slot.group.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
-      });
-      expect(meshes).toHaveLength(2);
-      expect(new Set(meshes.map((m) => m.material))).toEqual(
-        new Set([slot.bodyMaterial, slot.accentMaterial]),
-      );
-      const names = meshes.flatMap((m) => m.geometry.userData.parts as string[]);
+      const names = slot.group.userData.parts as string[];
       expect(names.length).toBeGreaterThanOrEqual(7);
       for (const name of names)
         expect(name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
-
-      for (const mesh of meshes) {
-        expect(mesh.geometry).toBeInstanceOf(THREE.BufferGeometry);
-        expect(mesh.geometry.attributes.position?.count).toBeGreaterThan(0);
-        expect(mesh.name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
-        expect(mesh.geometry.name.toLowerCase()).not.toMatch(/sword|axe|spear|blade|mace|dagger|shield/);
-      }
     }
+
+    // Pad bezel merged into steel frame batch (-1 draw call), not separate under padGroup.
+    expect(rig.padGroup.getObjectByName('pad_bezel')).toBeUndefined();
+    const steelFrameMesh = rig.rackGroup.getObjectByName(
+      'hub_weapon_rack_hub_rack_steel_frame',
+    ) as THREE.Mesh;
+    expect(steelFrameMesh.geometry.userData.parts).toContain('pad_bezel');
 
     // Instanced rack subsystems: 5 bay headers + 75 calibration pips (5 × 15) + 4 pad beacons.
     expect(rig.slotBayMesh).toBeInstanceOf(THREE.InstancedMesh);
@@ -127,6 +134,15 @@ describe('hubWeaponRack — unlock state & calibration pip projection', () => {
     expect(rig.slots.rifle.calibrationLevel()).toBe(15);
     expect(rig.slots.proptool.isUnlocked()).toBe(false);
     expect(rig.slots.proptool.calibrationLevel()).toBe(12);
+
+    // Inspect batched slot DataTexture RGBA channels (r = unlock, g = calibration * 17)
+    const slotStateData = rig.weaponsBodyMesh.userData.slotStateData as Uint8Array;
+    expect(slotStateData).toBeInstanceOf(Uint8Array);
+    expect([slotStateData[0], slotStateData[1]]).toEqual([255, 85]); // halberd: unlocked, cal 5
+    expect([slotStateData[4], slotStateData[5]]).toEqual([0, 0]); // baton: locked
+    expect([slotStateData[8], slotStateData[9]]).toEqual([255, 0]); // shotgun: unlocked, cal 0
+    expect([slotStateData[12], slotStateData[13]]).toEqual([255, 255]); // rifle: unlocked, cal 15
+    expect([slotStateData[16], slotStateData[17]]).toEqual([0, 0]); // proptool: locked
 
     // Inspect instanced bay header & 15-pip calibration attributes directly.
     const bayUnlockAttr = rig.slotBayMesh.userData.unlockAttr as THREE.InstancedBufferAttribute;
@@ -302,6 +318,7 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
       if (obj instanceof THREE.Mesh) rendered.add(obj.geometry);
     });
     const geoDisposeSpy = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
+    const texDisposeSpy = vi.spyOn(THREE.Texture.prototype, 'dispose');
 
     const playerPos = { x: rig.padPosition.x, z: rig.padPosition.z };
     for (let frame = 0; frame < 300; frame++) {
@@ -313,21 +330,24 @@ describe('hubWeaponRack — zero-allocation sync & clean dispose lifecycle', () 
     expect(rackAddSpy).not.toHaveBeenCalled();
     expect(padAddSpy).not.toHaveBeenCalled();
     expect(geoDisposeSpy).not.toHaveBeenCalled();
+    expect(texDisposeSpy).not.toHaveBeenCalled();
 
     for (const wc of WEAPON_CLASSES) {
       expect(rig.slots[wc].group.children).toEqual(slotChildrenSnapshot.get(wc));
     }
 
-    // dispose() cleans up all geometries/materials once and ignores subsequent sync/dispose calls.
+    // dispose() cleans up all geometries/materials/DataTexture once and ignores subsequent sync/dispose calls.
     rig.dispose();
     const disposedCount = geoDisposeSpy.mock.calls.length;
     expect(disposedCount).toBe(rendered.size);
     expect(new Set(geoDisposeSpy.mock.contexts)).toEqual(rendered);
+    expect(texDisposeSpy).toHaveBeenCalledTimes(1);
     expect(rig.group.children).toHaveLength(0);
 
     rig.sync(stateB, playerPos, 2.0);
     rig.dispose();
     expect(geoDisposeSpy).toHaveBeenCalledTimes(disposedCount);
+    expect(texDisposeSpy).toHaveBeenCalledTimes(1);
   });
 });
 

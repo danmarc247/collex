@@ -21,6 +21,33 @@ const PBR_STYLES = {
   courierCrate: { color: 0x363b42, roughness: 0.48, metalness: 0.54 },
 } as const satisfies Record<string, PbrPartStyle>;
 
+const ACCENT_STYLES: Readonly<Record<HubCrewId, PbrPartStyle>> = {
+  pell: { color: 0x2b1d0d, emissive: 0xffb347, emissiveIntensity: 1.35, roughness: 0.24, metalness: 0.2 },
+  solis: { color: 0x081a1c, emissive: 0x18e0d0, emissiveIntensity: 1.65, roughness: 0.14, metalness: 0.2 },
+  kroll: { color: 0x130b24, emissive: 0x7a3cff, emissiveIntensity: 1.7, roughness: 0.16, metalness: 0.18 },
+  sump_sweeper: {
+    color: 0x11252a,
+    emissive: 0x3a94a3,
+    emissiveIntensity: 0.95,
+    roughness: 0.28,
+    metalness: 0.2,
+  },
+  offshift_runner: {
+    color: 0x24180c,
+    emissive: 0xc88f46,
+    emissiveIntensity: 1.05,
+    roughness: 0.22,
+    metalness: 0.15,
+  },
+  crate_courier: {
+    color: 0xd0861c,
+    emissive: 0xd0861c,
+    emissiveIntensity: 0.45,
+    roughness: 0.38,
+    metalness: 0.32,
+  },
+};
+
 interface PrimitiveTemplates {
   readonly boot: THREE.BufferGeometry;
   readonly leg: THREE.BufferGeometry;
@@ -287,5 +314,7 @@ export function buildRolePartLists(
     }
   }
 
-  return { opaque, accent };
+  const accentStyle = ACCENT_STYLES[id];
+  const styledAccent: PartPlacement[] = accent.map((part) => ({ ...part, style: accentStyle }));
+  return { opaque, accent: styledAccent };
 }

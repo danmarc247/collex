@@ -39,7 +39,7 @@ export interface DebriefBeaconsSnapshot {
   readonly anyActive: boolean;
 }
 
-export const DebriefEntrySchema = z.object({
+const DebriefEntrySchema = z.object({
   operatorId: z.enum(HUB_OPERATOR_IDS),
   unreadTopics: z.array(z.string().min(1)),
   readTopics: z.array(z.string().min(1)),

@@ -19,11 +19,7 @@ export function isPlayerOnPad(x: number, z: number): boolean {
   return dx * dx + dz * dz <= RIG_INSPECTION_PAD_RADIUS * RIG_INSPECTION_PAD_RADIUS;
 }
 
-export function buildPad(
-  { trackGeo, trackMat }: RackBuildKit,
-  group: THREE.Group,
-  frameMat: THREE.MeshStandardNodeMaterial,
-) {
+export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Group) {
   const padGroup = new THREE.Group();
   padGroup.name = 'hub_rig_inspection_pad';
   padGroup.position.set(
@@ -32,13 +28,6 @@ export function buildPad(
     RIG_INSPECTION_PAD_POSITION.z,
   );
   group.add(padGroup);
-
-  const bezelGeo = trackGeo('pad_bezel_geo', new THREE.CylinderGeometry(1.18, 1.24, 0.03, 24));
-  const bezelMesh = new THREE.Mesh(bezelGeo, frameMat);
-  bezelMesh.name = 'pad_bezel';
-  bezelMesh.position.set(0, 0.015, 0);
-  bezelMesh.receiveShadow = true;
-  padGroup.add(bezelMesh);
 
   const plateMat = trackMat(
     'hub_pad_inner_plate',

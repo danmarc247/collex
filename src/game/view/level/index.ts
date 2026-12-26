@@ -149,7 +149,10 @@ export function createLevelView(
   const portalVortex = tier.detail
     ? createPortalVortex(level, uniforms, tileset)
     : { mesh: null, dispose() {} };
-  if (portalVortex.mesh) group.add(portalVortex.mesh);
+  if (portalVortex.mesh) {
+    freezeStatic(portalVortex.mesh);
+    group.add(portalVortex.mesh);
+  }
 
   // Weather and air.
   const weather: WeatherPart[] = [];
@@ -341,7 +344,10 @@ export function createLevelView(
       freezeStatic(landmarkAnchor.mesh);
       group.add(landmarkAnchor.mesh);
     }
-    for (const m of lightWalls?.meshes ?? []) group.add(m);
+    for (const m of lightWalls?.meshes ?? []) {
+      freezeStatic(m);
+      group.add(m);
+    }
     // The station models replace their stand-ins before anything is shown.
     await stations.ready;
     if (disposed) return;

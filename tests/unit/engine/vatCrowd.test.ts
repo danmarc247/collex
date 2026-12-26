@@ -1,6 +1,6 @@
 // Scenario: Joint pose caching for JointedBatch crowds (no KayKit VAT substitution), JointedBatch
-// dynamic row growth, bossWarmup post-warmup disposal, Afterimages dead-ghost cleanup, and
-// standalone VAT baker utilities.
+// dynamic row growth & dirty-upload skipping, bossWarmup post-warmup disposal, and Afterimages
+// dead-ghost cleanup.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
@@ -21,14 +21,7 @@ import { FigureBatches, type FigurePart } from '../../../src/game/view/actors/fi
 import { JointedBatch } from '../../../src/game/view/actors/jointedBatch';
 import type { MergedCharacter } from '../../../src/game/view/actors/rig';
 import { AFTERIMAGE } from '../../../src/game/view/actors/tuning';
-import {
-  bakeVertexAnimationTexture,
-  createJointPoseCache,
-  createVatCrowdBatch,
-  createVatCrowdMaterial,
-  resolveVatClipRange,
-  sampleVatFrame,
-} from '../../../src/game/view/actors/vatCrowd';
+import { createJointPoseCache } from '../../../src/game/view/actors/vatCrowd';
 import type { FrameInfo, ViewContext } from '../../../src/game/view/types';
 import { createSim, destroySim } from '../../../src/sim/create';
 
@@ -301,8 +294,8 @@ describe('JointPoseCache & crowdDraw LOD matrix-skip (real chassis fidelity)', (
   });
 });
 
-describe('JointedBatch tight initial row capacity and dynamic growth', () => {
-  test('starts at 64 rows, grows cleanly to 128 and 256 without losing instances, and disposes old textures', () => {
+describe('JointedBatch tight initial row capacity, dynamic growth, and dirty-upload skipping', () => {
+  test('starts at 16 rows, grows cleanly 16 -> 32 -> 64 -> 256 without losing instances, disposes old textures, and skips unchanged uploads', () => {
     const finishes = createFinishes();
     const box = new THREE.BoxGeometry(0.2, 0.2, 0.2);
     const batch = new JointedBatch(
@@ -312,28 +305,49 @@ describe('JointedBatch tight initial row capacity and dynamic growth', () => {
       256,
     );
     try {
-      expect(batch.rows).toBe(64);
-      const tex64 = batch.tableTexture;
-      expect(tex64.image.height).toBe(64);
-      const dispose64 = vi.spyOn(tex64, 'dispose');
+      expect(batch.rows).toBe(16);
+      const tex16 = batch.tableTexture;
+      expect(tex16.image.height).toBe(16);
+      const dispose16 = vi.spyOn(tex16, 'dispose');
       const m = new THREE.Matrix4();
       const c = new THREE.Color(0x33aaee);
 
-      batch.begin();
-      for (let i = 0; i < 64; i++) {
-        expect(batch.open(i === 10 ? 0.5 : 0, i === 10 ? 3 : 0, true)).toBe(true);
-        batch.place('torso', m.makeTranslation(i, 1, -i), c);
-      }
-      batch.end();
-      expect(batch.rows).toBe(64);
-      expect(dispose64).not.toHaveBeenCalled();
+      const writeRows = (n: number, scaleX = 1) => {
+        batch.begin();
+        for (let i = 0; i < n; i++) {
+          expect(batch.open(i === 10 ? 0.5 : 0, i === 10 ? 3 : 0, i < 12)).toBe(true);
+          batch.place('torso', m.makeTranslation(i * scaleX, 0.5, -i), c);
+        }
+        batch.end();
+      };
 
-      batch.begin();
-      for (let i = 0; i < 130; i++) {
-        expect(batch.open(i === 10 ? 0.5 : 0, i === 10 ? 3 : 0, i < 12)).toBe(true);
-        batch.place('torso', m.makeTranslation(i * 2, 0.5, -i), c);
-      }
-      batch.end();
+      writeRows(16);
+      expect(batch.rows).toBe(16);
+      expect(dispose16).not.toHaveBeenCalled();
+
+      // Identical frame skips GPU DataTexture upload.
+      const v16 = tex16.version;
+      writeRows(16);
+      expect(tex16.version).toBe(v16);
+
+      // Growing 16 -> 32 disposes tex16.
+      writeRows(17);
+      expect(batch.rows).toBe(32);
+      expect(dispose16).toHaveBeenCalledOnce();
+      const tex32 = batch.tableTexture;
+      expect(tex32.image.height).toBe(32);
+      const dispose32 = vi.spyOn(tex32, 'dispose');
+
+      // Growing 32 -> 64 disposes tex32.
+      writeRows(33);
+      expect(batch.rows).toBe(64);
+      expect(dispose32).toHaveBeenCalledOnce();
+      const tex64 = batch.tableTexture;
+      expect(tex64.image.height).toBe(64);
+      const dispose64 = vi.spyOn(tex64, 'dispose');
+
+      // Growing 64 -> 256 disposes tex64 and preserves all 130 figures.
+      writeRows(130, 2);
       expect(batch.count).toBe(130);
       expect(batch.rows).toBe(256);
       expect(batch.tableTexture.image.height).toBe(256);
@@ -342,6 +356,11 @@ describe('JointedBatch tight initial row capacity and dynamic growth', () => {
       expect(batch.light('torso', 10)).toBeCloseTo(0.5, 5);
       expect(batch.ailments('torso', 10)).toBe(3);
       expect(batch.matrices('torso', 129)[0]?.elements[12]).toBeCloseTo(258, 5);
+
+      const v256 = batch.tableTexture.version;
+      writeRows(130, 2);
+      expect(batch.tableTexture.version).toBe(v256);
+
       for (let i = 130; i < 256; i++) expect(batch.open()).toBe(true);
       expect(batch.open()).toBe(false);
     } finally {
@@ -451,44 +470,5 @@ describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', (
       rigMat.dispose();
       merged.geometry.dispose();
     }
-  });
-});
-
-describe('Standalone VAT baker & batch utilities (vatCrowd)', () => {
-  test('bakes Float/HalfFloat displacements, resolves clips, runs createVatCrowdBatch, and disposes cleanly', () => {
-    const { mesh, clips, upperBone, baseMat, skeleton } = makeSkinnedRigFixture();
-    const initialBonePos = upperBone.position.clone();
-    const vat = bakeVertexAnimationTexture(mesh, clips, { fps: 20 });
-    expect(vat.clipRanges.Death_A?.loop).toBe(false);
-    expect(upperBone.position.distanceTo(initialBonePos)).toBeLessThan(1e-6);
-    const data = vat.texture.image.data as Float32Array;
-    let maxDisp = 0;
-    for (let i = 0; i < data.length; i += 4)
-      maxDisp = Math.max(maxDisp, Math.hypot(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0));
-    expect(maxDisp).toBeGreaterThan(0.2);
-    expect(resolveVatClipRange(vat, 'Death_B')?.name).toBe('Death_A');
-    const run = resolveVatClipRange(vat, 'Running_A');
-    expect(run ? sampleVatFrame(run, 0.25).blend : -1).toBeGreaterThanOrEqual(0);
-
-    const halfVat = bakeVertexAnimationTexture(mesh, clips, { fps: 12, halfFloat: true, maxTextureWidth: 8 });
-    expect(halfVat.texture.type).toBe(THREE.HalfFloatType);
-    const mat = createVatCrowdMaterial(baseMat, halfVat);
-    expect(mat.positionNode).toBeTruthy();
-    const batch = createVatCrowdBatch(mesh, clips, 16, { vatData: vat });
-    expect(batch.mesh.geometry.getAttribute('skinIndex')).toBeUndefined();
-    batch.begin();
-    expect(batch.push(new THREE.Matrix4().makeTranslation(3, 0, -2), 'Running_A', 0.1)).toBe(true);
-    batch.end();
-    expect(batch.count).toBe(1);
-    batch.dispose();
-    const disposeSpy = vi.spyOn(vat.texture, 'dispose');
-    vat.dispose();
-    vat.dispose();
-    expect(disposeSpy).toHaveBeenCalledOnce();
-    halfVat.dispose();
-    mat.dispose();
-    mesh.geometry.dispose();
-    baseMat.dispose();
-    skeleton.dispose();
   });
 });

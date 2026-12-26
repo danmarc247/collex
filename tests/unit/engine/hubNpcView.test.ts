@@ -88,8 +88,6 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
       expect(slot.root.visible).toBe(false);
       expect(slot.beaconGroup).not.toBeNull();
       expect(slot.beaconGroup?.visible).toBe(false);
-      expect(slot.beaconDiamond).not.toBeNull();
-      expect(slot.beaconDot).not.toBeNull();
       expect(slot.beaconMat).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
       expect(slot.beaconMat?.emissive.getHex()).toBe(BEACON_COLOR_HEX);
     }
@@ -104,44 +102,41 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
       expect(slot.beaconMat).toBeNull();
     }
 
+    // All 7 crew figures collapse into 3 batched draw calls: 1 silhouette BatchedMesh, 1 accent BatchedMesh, 1 beacon InstancedMesh.
+    expect(view.silhouetteBatch).toBeInstanceOf(THREE.BatchedMesh);
+    expect(view.silhouetteBatch.name).toBe('hub_npc_silhouettes_batch');
+    expect(view.silhouetteBatch.castShadow).toBe(true);
+    expect(view.silhouetteBatch.material).toBe(cache.materials.silhouette);
+    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length);
+
+    expect(view.accentBatch).toBeInstanceOf(THREE.BatchedMesh);
+    expect(view.accentBatch.name).toBe('hub_npc_accents_batch');
+    expect(view.accentBatch.castShadow).toBe(false);
+    expect(view.accentBatch.material).toBe(cache.materials.accent);
+    expect(view.accentBatch.instanceCount).toBe(HUB_CREW_CAST.length);
+
+    expect(view.beaconMesh).toBeInstanceOf(THREE.InstancedMesh);
+    expect(view.beaconMesh.name).toBe('hub_npc_beacons_instanced');
+    expect(view.beaconMesh.castShadow).toBe(false);
+    expect(view.beaconMesh.geometry).toBe(cache.geometries.beacon);
+    expect(view.beaconMesh.count).toBe(0);
+    expect(view.beaconMesh.visible).toBe(false);
+
+    const allMeshes: THREE.Mesh[] = [];
+    view.group.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) allMeshes.push(obj as THREE.Mesh);
+    });
+    expect(allMeshes).toHaveLength(3);
+    expect(allMeshes.filter((m) => m.castShadow)).toHaveLength(1);
+
     for (const slot of view.slots) {
-      const eqMeshes: THREE.Mesh[] = [];
-      slot.equipmentGroup.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          eqMeshes.push(obj as THREE.Mesh);
-        }
-      });
-      expect(eqMeshes).toHaveLength(1);
-      expect(eqMeshes[0]?.name).toBe(`${slot.id}_accent`);
-      expect(eqMeshes[0]?.castShadow).toBe(false);
-
-      const allMeshes: THREE.Mesh[] = [];
-      slot.root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          allMeshes.push(obj as THREE.Mesh);
-        }
-      });
-      const expectedMeshes = slot.category === 'triad' ? 3 : 2;
-      expect(allMeshes).toHaveLength(expectedMeshes);
-
-      const shadowCasters = allMeshes.filter((m) => m.castShadow);
-      expect(shadowCasters).toHaveLength(1);
-      expect(shadowCasters[0]?.name).toBe(`${slot.id}_silhouette`);
-
-      // Total draw calls per NPC (main pass meshes + 1 shadow pass) <= 4
-      const maxDrawCalls = allMeshes.length + shadowCasters.length;
-      expect(maxDrawCalls).toBeLessThanOrEqual(4);
-
-      for (const mesh of allMeshes) {
-        expect(mesh.geometry).toBeInstanceOf(THREE.BufferGeometry);
-        expect(cache.uniqueGeometries.has(mesh.geometry)).toBe(true);
-        expect(mesh.material).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
-      }
-
       const silhouetteGeo = cache.geometries.silhouettes[slot.id];
       const accentGeo = cache.geometries.accents[slot.id];
       expect(silhouetteGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
       expect(accentGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
+      expect(accentGeo.attributes.color?.count ?? 0).toBeGreaterThan(0);
+      expect(accentGeo.attributes.pbr?.count ?? 0).toBeGreaterThan(0);
+      expect(accentGeo.attributes.emissive?.count ?? 0).toBeGreaterThan(0);
       silhouetteVertexCounts.add(silhouetteGeo.attributes.position?.count ?? 0);
 
       const profile = HUB_NPC_PROFILES[slot.id];
@@ -159,9 +154,9 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     const view2 = createHubNpcView();
     expect(getSharedHubNpcCache()).toBe(cache);
     expect(view2.getSlot('quartermaster').bodyGroup).not.toBe(view.getSlot('quartermaster').bodyGroup);
-    expect((view2.getSlot('quartermaster').equipmentGroup.children[0] as THREE.Mesh).geometry).toBe(
-      (view.getSlot('quartermaster').equipmentGroup.children[0] as THREE.Mesh).geometry,
-    );
+    expect(view2.silhouetteBatch.material).toBe(view.silhouetteBatch.material);
+    expect(view2.accentBatch.material).toBe(view.accentBatch.material);
+    expect(view2.beaconMesh.geometry).toBe(view.beaconMesh.geometry);
 
     view.dispose();
     view2.dispose();
@@ -300,18 +295,21 @@ describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
 
     view.sync(crew, activeDebriefs, 1 / 60);
     expect(view.activeBeaconCount()).toBe(2);
+    expect(view.beaconMesh.count).toBe(2);
+    expect(view.beaconMesh.visible).toBe(true);
     expect(view.getSlot('quartermaster').beaconGroup?.visible).toBe(true);
     expect(view.getSlot('optics_tech').beaconGroup?.visible).toBe(false);
     expect(view.getSlot('telemetry_archivist').beaconGroup?.visible).toBe(true);
 
     // Capture initial beacon state and step several frames to verify deterministic pulse/bob/spin
     const pellBeacon = view.getSlot('quartermaster').beaconGroup;
-    const pellBeaconMat = view.getSlot('quartermaster').beaconMat;
+    const intensityAttr = view.beaconMesh.userData.intensityAttr as THREE.InstancedBufferAttribute;
     expect(pellBeacon).not.toBeNull();
-    expect(pellBeaconMat).not.toBeNull();
+    expect(intensityAttr).toBeInstanceOf(THREE.InstancedBufferAttribute);
     const y0 = pellBeacon?.position.y ?? 0;
     const rot0 = pellBeacon?.rotation.y ?? 0;
-    const emissive0 = pellBeaconMat?.emissiveIntensity ?? 0;
+    const emissive0 = (pellBeacon?.userData.emissiveIntensity as number) ?? 0;
+    const attr0 = intensityAttr.getX(0);
 
     for (let i = 0; i < 12; i++) {
       view.sync(crew, activeDebriefs, 1 / 60);
@@ -320,12 +318,14 @@ describe('hubNpcView — diegetic pulsing overhead ! debrief beacons', () => {
     expect(pellBeacon?.position.y).not.toBeCloseTo(y0, 4);
     expect(Math.abs((pellBeacon?.position.y ?? 0) - BEACON_BASE_Y)).toBeLessThanOrEqual(0.1);
     expect(pellBeacon?.rotation.y).toBeGreaterThan(rot0);
-    expect(pellBeaconMat?.emissiveIntensity).not.toBeCloseTo(emissive0, 4);
+    expect(pellBeacon?.userData.emissiveIntensity as number).not.toBeCloseTo(emissive0, 4);
+    expect(intensityAttr.getX(0)).not.toBeCloseTo(attr0, 4);
 
     // Clear pell debrief -> only kroll remains active
     tracker = clearOperatorDebrief(tracker, 'pell', { runIndex: 1 });
     view.sync(crew, snapshotDebriefBeacons(tracker), 1 / 60);
     expect(view.activeBeaconCount()).toBe(1);
+    expect(view.beaconMesh.count).toBe(1);
     expect(view.getSlot('quartermaster').beaconGroup?.visible).toBe(false);
     expect(view.getSlot('telemetry_archivist').beaconGroup?.visible).toBe(true);
 
@@ -345,12 +345,9 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     tracker = unlockOperatorDebrief(tracker, 'solis', 'ch02b_solis_calibration', { runIndex: 1 });
     const debriefs = snapshotDebriefBeacons(tracker);
 
-    const meshSnapshot = view.slots.map((slot) => {
-      const list: THREE.Mesh[] = [];
-      slot.root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) list.push(obj as THREE.Mesh);
-      });
-      return list;
+    const meshSnapshot: THREE.Mesh[] = [];
+    view.group.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshSnapshot.push(obj as THREE.Mesh);
     });
 
     const addSpy = vi.spyOn(view.group, 'add');
@@ -374,18 +371,16 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     expect(getSharedHubNpcCache()).toBe(cacheBefore);
     expect(getSharedHubNpcCache().uniqueGeometries.size).toBe(geoCountBefore);
 
-    for (let s = 0; s < view.slots.length; s++) {
-      const currentMeshes: THREE.Mesh[] = [];
-      view.slots[s]?.root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) currentMeshes.push(obj as THREE.Mesh);
-      });
-      expect(currentMeshes).toEqual(meshSnapshot[s]);
-    }
+    const currentMeshes: THREE.Mesh[] = [];
+    view.group.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) currentMeshes.push(obj as THREE.Mesh);
+    });
+    expect(currentMeshes).toEqual(meshSnapshot);
 
     view.dispose();
   });
 
-  test('disposes view-owned beacon materials cleanly without tearing down shared cache used by sibling views', () => {
+  test('disposes view-owned batched meshes and beacon material cleanly without tearing down shared cache used by sibling views', () => {
     const parent = new THREE.Group();
     const viewA = createHubNpcView(parent);
     const viewB = createHubNpcView(parent);
@@ -404,6 +399,8 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
 
     const spyGeoDispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
     const spyMatDispose = vi.spyOn(THREE.MeshStandardNodeMaterial.prototype, 'dispose');
+    const spyBatchDispose = vi.spyOn(THREE.BatchedMesh.prototype, 'dispose');
+    const spyInstDispose = vi.spyOn(THREE.InstancedMesh.prototype, 'dispose');
 
     viewA.dispose();
     expect(parent.children).not.toContain(viewA.group);
@@ -411,16 +408,22 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     expect(viewA.visibleCount()).toBe(0);
     expect(viewA.activeBeaconCount()).toBe(0);
 
-    // Only the 3 triad-owned beacon materials on viewA should be disposed; 0 shared geometries
-    expect(spyGeoDispose).not.toHaveBeenCalled();
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length);
+    // Disposes viewA's 2 BatchedMeshes, 1 InstancedMesh, and 1 view-owned beacon material; 0 shared cache geos!
+    expect(spyBatchDispose).toHaveBeenCalledTimes(2);
+    expect(spyInstDispose).toHaveBeenCalledTimes(1);
+    expect(spyMatDispose).toHaveBeenCalledTimes(1);
+    for (const ctx of spyGeoDispose.mock.contexts) {
+      expect(cache.uniqueGeometries.has(ctx as THREE.BufferGeometry)).toBe(false);
+    }
 
     // Idempotent second dispose & safe post-dispose sync
     viewA.dispose();
     viewA.sync(crew, debriefsSnap, 1 / 60);
     expect(viewA.visibleCount()).toBe(0);
     expect(viewA.activeBeaconCount()).toBe(0);
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length);
+    expect(spyMatDispose).toHaveBeenCalledTimes(1);
+    expect(spyBatchDispose).toHaveBeenCalledTimes(2);
+    expect(spyInstDispose).toHaveBeenCalledTimes(1);
 
     // Sibling viewB remains intact
     expect(parent.children).toContain(viewB.group);
@@ -428,12 +431,15 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     expect(viewB.activeBeaconCount()).toBe(2);
 
     viewB.dispose();
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length * 2);
+    expect(spyMatDispose).toHaveBeenCalledTimes(2);
+    expect(spyBatchDispose).toHaveBeenCalledTimes(4);
+    expect(spyInstDispose).toHaveBeenCalledTimes(2);
 
     const expectedSharedGeos = cache.uniqueGeometries.size;
     const expectedSharedMats = Object.keys(cache.materials).length;
+    const geoCallsBeforeCacheDispose = spyGeoDispose.mock.calls.length;
     disposeSharedHubNpcCache();
-    expect(spyGeoDispose).toHaveBeenCalledTimes(expectedSharedGeos);
-    expect(spyMatDispose).toHaveBeenCalledTimes(HUB_NPC_ROLES.length * 2 + expectedSharedMats);
+    expect(spyGeoDispose).toHaveBeenCalledTimes(geoCallsBeforeCacheDispose + expectedSharedGeos);
+    expect(spyMatDispose).toHaveBeenCalledTimes(2 + expectedSharedMats);
   });
 });

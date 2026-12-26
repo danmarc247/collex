@@ -4,7 +4,7 @@ import type { WeaponClass, WeaponRackState } from '../../../sim/items';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import { createOperatorDebriefs } from '../../contracts/operatorDebriefs';
-import { clearedSector1Zones } from '../../contracts/telemetryWall';
+import { clearedSector1ZoneMask, clearedSector1Zones } from '../../contracts/telemetryWall';
 import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
 import type { FrameInfo, ViewContext } from '../types';
 import { crewLabels } from './crewLabels';
@@ -73,13 +73,21 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
     calibration: scratchCalibration,
   };
   const scratchPlayerPos = { x: 0, z: 0 };
+  let lastClearedMask = -1;
+  let lastClearedCount = 0;
 
   return {
     update(s: Sim, frame: FrameInfo) {
       const bridge = s as Sim & SimHubBridge;
-      const clearedZones = clearedSector1Zones(s);
-      const wingsCleared = bridge.telemetryWall?.wingsCleared ?? clearedZones.length;
-      const bossDefeated = bridge.telemetryWall?.bossDefeated ?? clearedZones.length >= SECTOR_01_WING_COUNT;
+      const clearedMask = clearedSector1ZoneMask(s);
+      if (clearedMask !== lastClearedMask) {
+        lastClearedMask = clearedMask;
+        const clearedZones = clearedSector1Zones(s);
+        lastClearedCount = clearedZones.length;
+        telemetryWall.sync(clearedZones);
+      }
+      const wingsCleared = bridge.telemetryWall?.wingsCleared ?? lastClearedCount;
+      const bossDefeated = bridge.telemetryWall?.bossDefeated ?? lastClearedCount >= SECTOR_01_WING_COUNT;
       landmarks.syncDiorama(wingsCleared, bossDefeated, ctx.reducedMotion ? 0 : frame.dt, ctx.reduceFlashing);
 
       const playerPosComp = observeWorld(s).players[0]?.position;
@@ -121,7 +129,6 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         }
         rackState = scratchRackState;
       }
-      telemetryWall.sync(clearedZones);
       weaponRack.sync(rackState, scratchPlayerPos, frame.time * 2.4);
       const rackDx = weaponRack.rackGroup.position.x - frame.focus.x;
       const rackDz = weaponRack.rackGroup.position.z - frame.focus.z;

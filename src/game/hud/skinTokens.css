@@ -65,21 +65,15 @@
   --ui-status-poison: #6ee755;
   --ui-status-shock: #38bdf8;
   --ui-status-cold: #7dd3fc;
-  --ui-status-cold-line: #2563eb;
 
   /* Spacing, radii & motion */
   --ui-space-unit: 4px;
-  --ui-space-gap: 8px;
-  --ui-space-pad: 12px;
   --ui-radius-none: 0px;
-  --ui-radius-sm: 2px;
-  --ui-radius-md: 4px;
   --ui-motion-fast: 120ms;
   --ui-motion-normal: 200ms;
   --ui-motion-slow: 320ms;
 
   /* Unified Action & 4-Skill Dock tokens */
-  --ui-dock-height: 62px;
   --ui-dock-slot-w: 48px;
   --ui-dock-skill-w: 78px;
   --ui-dock-gap: 4px;
@@ -142,7 +136,6 @@
   --ui-status-poison: #80ff72;
   --ui-status-shock: #66e0ff;
   --ui-status-cold: #b3e8ff;
-  --ui-status-cold-line: #6ea8ff;
 
   /* WCAG AAA: never auto-fade peripheral HUD under high-contrast skin */
   --ui-hud-idle-opacity: 1;
@@ -168,8 +161,6 @@
 /* Legacy .hud variable aliases so all existing HUD panels respond to skin swaps immediately */
 .hud {
   --night: var(--ui-surface-base);
-  --glass: var(--ui-surface-panel);
-  --glass-strong: var(--ui-surface-base);
   --border-neon: var(--ui-border-subtle);
   --concrete: var(--ui-surface-elevated);
   --concrete-2: var(--ui-surface-elevated);
@@ -178,7 +169,6 @@
   --magenta: var(--ui-accent-danger);
   --crimson: var(--ui-status-hp);
   --ochre: var(--ui-status-xp);
-  --uv: var(--ui-accent-violet);
   --ink: var(--ui-ink);
   --muted: var(--ui-ink-muted);
   --font-display: var(--ui-font-display);

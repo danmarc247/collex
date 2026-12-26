@@ -3,14 +3,7 @@ import type * as THREE from 'three/webgpu';
 import type { HubCrewId, HubNpcCategory } from '../../../../sim/npc/crewCast';
 import type { DebriefBeaconsSnapshot } from '../../../../sim/npc/hubProgression';
 
-export type HubNpcSharedMaterialKey =
-  | 'silhouette'
-  | 'pellAccent'
-  | 'solisOptic'
-  | 'krollOptic'
-  | 'sweeperAccent'
-  | 'runnerOptic'
-  | 'courierHazard';
+export type HubNpcSharedMaterialKey = 'silhouette' | 'accent';
 
 export interface SharedHubNpcCache {
   readonly materials: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>;
@@ -54,12 +47,19 @@ export interface HubNpcRuntimeSlot extends HubNpcSlot {
   currentYaw: number;
   animPhase: number;
   beaconPhase: number;
+  beaconIntensity: number;
   lastSeenGen: number;
+  silhouetteInstanceId: number;
+  accentInstanceId: number;
+  batchVisible: boolean;
 }
 
 export interface HubNpcView {
   readonly group: THREE.Group;
   readonly slots: readonly HubNpcSlot[];
+  readonly silhouetteBatch: THREE.BatchedMesh;
+  readonly accentBatch: THREE.BatchedMesh;
+  readonly beaconMesh: THREE.InstancedMesh;
   /** By `Npc` id. */
   getSlot(npcId: string): HubNpcSlot;
   sync(

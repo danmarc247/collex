@@ -40,17 +40,6 @@ export interface MarkerShape {
   sz: F;
 }
 
-/** Metres from a place in the marker to its outline, for each shape. */
-export function edgeDistance(s: MarkerShape): { disk: F; sector: F; line: F } {
-  const rim = float(1).sub(s.r).mul(s.sx) as F;
-  const beside = sin(clamp(s.half.sub(abs(s.theta)), 0, Math.PI / 2))
-    .mul(s.r)
-    .mul(s.sx) as F;
-  const sides = float(1).sub(abs(s.x)).mul(s.sx) as F;
-  const end = float(1).sub(s.z).mul(s.sz) as F;
-  return { disk: rim, sector: min(rim, beside) as F, line: min(sides, end) as F };
-}
-
 /** Metres from a place in the marker to its outline, evaluating only the active shape branch. */
 export function edgeDistanceFor(shape: F, s: MarkerShape): F {
   return Fn(() => {

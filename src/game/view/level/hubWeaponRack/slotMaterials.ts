@@ -1,20 +1,47 @@
-/** Body and accent material of one weapon, driven by three uniforms: unlocked, calibration, pulse. */
+/** Shared batched body and accent materials for all 5 rack weapons, driven by a 5x1 DataTexture. */
 
-import { color, float, mix, uniform } from 'three/tsl';
+import { attribute, color, float, mix, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { WeaponClass } from '../../../../sim/items';
 import { HUB_WEAPON_COLORS } from './layout.data';
 
-export function createSlotMaterials(weaponClass: WeaponClass): {
-  bodyMaterial: THREE.MeshStandardNodeMaterial;
-  accentMaterial: THREE.MeshStandardNodeMaterial;
-  uUnlock: THREE.UniformNode<'float', number>;
-  uCalib: THREE.UniformNode<'float', number>;
-  uPulse: THREE.UniformNode<'float', number>;
-} {
-  const uUnlock = uniform(0);
-  const uCalib = uniform(0);
+export interface BatchedSlotMaterials {
+  readonly bodyMaterial: THREE.MeshStandardNodeMaterial;
+  readonly accentMaterial: THREE.MeshStandardNodeMaterial;
+  readonly slotStateTex: THREE.DataTexture;
+  readonly slotStateData: Uint8Array;
+  readonly uPulse: THREE.UniformNode<'float', number>;
+}
+
+/**
+ * Creates 1 body material + 1 accent material shared across all `slotCount` weapon silhouettes.
+ * Each vertex carries an `aSlot` float index (`0..slotCount-1`) that samples texel `(aSlot + 0.5) / slotCount`
+ * from an RGBA `UnsignedByteType` `DataTexture` storing `(unlock, calib)` in channels `(r, g)`.
+ * `MAX_RACK_CALIBRATION = 15` divides `255` evenly (`255 / 15 = 17`), giving exact calibration levels
+ * with zero quantization error on both WebGPU and WebGL 2.
+ */
+export function createBatchedSlotMaterials(slotCount: number): BatchedSlotMaterials {
   const uPulse = uniform(0.5);
+  const slotStateData = new Uint8Array(slotCount * 4);
+  const slotStateTex = new THREE.DataTexture(
+    slotStateData,
+    slotCount,
+    1,
+    THREE.RGBAFormat,
+    THREE.UnsignedByteType,
+  );
+  slotStateTex.name = 'hub_rack_slot_state_tex';
+  slotStateTex.magFilter = THREE.NearestFilter;
+  slotStateTex.minFilter = THREE.NearestFilter;
+  slotStateTex.generateMipmaps = false;
+  slotStateTex.wrapS = THREE.ClampToEdgeWrapping;
+  slotStateTex.wrapT = THREE.ClampToEdgeWrapping;
+  slotStateTex.colorSpace = THREE.NoColorSpace;
+  slotStateTex.needsUpdate = true;
+
+  const slotIdx = attribute('aSlot', 'float');
+  const slotSample = texture(slotStateTex, vec2(slotIdx.add(0.5).div(slotCount), float(0.5)));
+  const slotUnlock = slotSample.r;
+  const slotCalib = slotSample.g;
 
   const cyanC = color(HUB_WEAPON_COLORS.cyan);
   const sodiumC = color(HUB_WEAPON_COLORS.sodium);
@@ -22,29 +49,29 @@ export function createSlotMaterials(weaponClass: WeaponClass): {
   const unlockedBodyC = color(HUB_WEAPON_COLORS.unlockedTitanium);
   const dimGlowC = color(HUB_WEAPON_COLORS.dimLocked);
 
-  const glowTint = mix(cyanC, sodiumC, uCalib.mul(0.55));
+  const glowTint = mix(cyanC, sodiumC, slotCalib.mul(0.55));
 
   const bodyMaterial = new THREE.MeshStandardNodeMaterial();
-  bodyMaterial.name = `hub_rack_body_${weaponClass}`;
-  bodyMaterial.colorNode = mix(lockedC, unlockedBodyC, uUnlock);
-  bodyMaterial.roughnessNode = mix(float(0.84), float(0.3), uUnlock);
-  bodyMaterial.metalnessNode = mix(float(0.42), float(0.86), uUnlock);
+  bodyMaterial.name = 'hub_rack_weapons_body_mat';
+  bodyMaterial.colorNode = mix(lockedC, unlockedBodyC, slotUnlock);
+  bodyMaterial.roughnessNode = mix(float(0.84), float(0.3), slotUnlock);
+  bodyMaterial.metalnessNode = mix(float(0.42), float(0.86), slotUnlock);
   bodyMaterial.emissiveNode = mix(
     dimGlowC.mul(0.05),
-    glowTint.mul(float(0.14).add(uCalib.mul(0.28)).add(uPulse.mul(0.12))),
-    uUnlock,
+    glowTint.mul(float(0.14).add(slotCalib.mul(0.28)).add(uPulse.mul(0.12))),
+    slotUnlock,
   );
 
   const accentMaterial = new THREE.MeshStandardNodeMaterial();
-  accentMaterial.name = `hub_rack_accent_${weaponClass}`;
-  accentMaterial.colorNode = mix(lockedC, glowTint, uUnlock);
-  accentMaterial.roughnessNode = mix(float(0.75), float(0.2), uUnlock);
-  accentMaterial.metalnessNode = mix(float(0.25), float(0.12), uUnlock);
+  accentMaterial.name = 'hub_rack_weapons_accent_mat';
+  accentMaterial.colorNode = mix(lockedC, glowTint, slotUnlock);
+  accentMaterial.roughnessNode = mix(float(0.75), float(0.2), slotUnlock);
+  accentMaterial.metalnessNode = mix(float(0.25), float(0.12), slotUnlock);
   accentMaterial.emissiveNode = mix(
     dimGlowC.mul(0.04),
-    glowTint.mul(float(0.95).add(uCalib.mul(0.95)).add(uPulse.mul(0.35))),
-    uUnlock,
+    glowTint.mul(float(0.95).add(slotCalib.mul(0.95)).add(uPulse.mul(0.35))),
+    slotUnlock,
   );
 
-  return { bodyMaterial, accentMaterial, uUnlock, uCalib, uPulse };
+  return { bodyMaterial, accentMaterial, slotStateTex, slotStateData, uPulse };
 }

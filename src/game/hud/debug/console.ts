@@ -11,6 +11,7 @@
  * changes or the view closes, so a closed debug view does no work.
  */
 
+import '../styles/inspector.css';
 import { BUILD_LABEL } from '../../../build';
 import { worldToHex } from '../../../sim/core';
 import type { Tier, WeaponClass } from '../../../sim/items';

@@ -6,6 +6,8 @@ export interface PbrPartStyle {
   readonly color: number;
   readonly roughness: number;
   readonly metalness: number;
+  readonly emissive?: number;
+  readonly emissiveIntensity?: number;
 }
 
 export interface PartPlacement {
@@ -22,6 +24,7 @@ const tmpQuat = new THREE.Quaternion();
 const tmpScale = new THREE.Vector3();
 const tmpMatrix = new THREE.Matrix4();
 const tmpColor = new THREE.Color();
+const tmpEmissive = new THREE.Color();
 
 function bakePartGeometry(part: PartPlacement): THREE.BufferGeometry {
   const geo = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
@@ -50,6 +53,22 @@ function bakePartGeometry(part: PartPlacement): THREE.BufferGeometry {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('pbr', new THREE.BufferAttribute(pbr, 2));
+
+    if (part.style.emissive !== undefined) {
+      const emissive = new Float32Array(count * 3);
+      tmpEmissive.setHex(part.style.emissive);
+      const intensity = part.style.emissiveIntensity ?? 1;
+      const er = tmpEmissive.r * intensity;
+      const eg = tmpEmissive.g * intensity;
+      const eb = tmpEmissive.b * intensity;
+      for (let i = 0; i < count; i++) {
+        const eIdx = i * 3;
+        emissive[eIdx] = er;
+        emissive[eIdx + 1] = eg;
+        emissive[eIdx + 2] = eb;
+      }
+      geo.setAttribute('emissive', new THREE.BufferAttribute(emissive, 3));
+    }
   }
 
   return geo;

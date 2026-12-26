@@ -21,10 +21,12 @@ export default defineConfig({
           groups: [
             {
               name: 'vendor-three',
-              // Keep BVH, particles, level-only textures, asset loaders and the debug Inspector in their lazy chunks.
+              // Keep lazy-only Three.js addons (SkeletonUtils, BufferGeometryUtils, Line2,
+              // loaders, libs, Inspector) out of the initial boot preload chunk.
+              tags: ['$initial'],
               test: (id: string) =>
                 /[\\/]node_modules[\\/](?:three|camera-controls)[\\/]/.test(id) &&
-                !/[\\/]examples[\\/]jsm[\\/](?:inspector|loaders|libs)[\\/]/.test(id),
+                !/[\\/]examples[\\/]jsm[\\/](?:inspector|loaders|libs|utils|lines|math)[\\/]/.test(id),
               priority: 40,
             },
             {

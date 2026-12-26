@@ -14,9 +14,34 @@
 @import "./styles/hotbar.css";
 @import "./styles/telemetry.css";
 @import "./styles/panelOverrides.css";
-@import "./styles/inspector.css";
 @import "./styles/navigation.css";
 @import "./styles/intro.css";
 @import "./styles/dock.css";
 @import "./styles/responsive.css";
 @import "./styles/utilities.css";
+
+/* Hidden debug trigger revealed via 0×3; full inspector dialog CSS loads lazily with debug/console.ts. */
+.hud .dbg-trigger {
+  position: fixed;
+  top: max(184px, 160px * var(--hud-scale));
+  @supports (top: anchor(bottom)) {
+    top: calc(anchor(--hud-balances bottom, 176px) + 8px);
+  }
+  left: 24px;
+  transform: none;
+  z-index: 40;
+  background: var(--ui-surface-base);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-danger-fill);
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.hud .dbg-trigger:hover {
+  background: var(--ui-danger-fill);
+  color: var(--ui-on-accent);
+  border-color: var(--ui-danger-fill);
+}

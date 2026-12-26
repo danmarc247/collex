@@ -35,10 +35,16 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
 
   const kit = createRackBuildKit();
   // The order below is the draw order of see-through parts at equal depth.
-  const { rackGroup, frameMat } = buildFrame(kit, group);
+  const { rackGroup } = buildFrame(kit, group);
   const status = buildStatus(kit, rackGroup);
-  const { publicSlots, setSlot } = buildSlots(kit, rackGroup);
-  const pad = buildPad(kit, group, frameMat);
+  const {
+    publicSlots,
+    setSlot,
+    flush: flushSlots,
+    weaponsBodyMesh,
+    weaponsAccentMesh,
+  } = buildSlots(kit, rackGroup);
+  const pad = buildPad(kit, group);
   const { padGroup, padBeaconMesh, padDiscMesh } = pad;
   const { slotBayMesh, calibrationPipsMesh } = status;
 
@@ -58,6 +64,8 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
     padGroup,
     padPosition: RIG_INSPECTION_PAD_POSITION,
     slots: publicSlots,
+    weaponsBodyMesh,
+    weaponsAccentMesh,
     slotBayMesh,
     calibrationPipsMesh,
     padBeaconMesh,
@@ -78,6 +86,7 @@ export function createHubWeaponRackRig(parent?: THREE.Object3D): HubWeaponRackRi
         setSlot(wc, unlocked, cal, pulse);
         status.show(i, unlocked, cal);
       }
+      flushSlots();
       status.flush();
       pad.track(playerPos);
     },

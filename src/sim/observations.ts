@@ -60,30 +60,45 @@ const EMPTY: readonly never[] = Object.freeze([]);
 const NO_EFFECTS = Object.freeze({ gallery: null, bleach: null, collapse: null, zone: null });
 const EQUIP_SLOTS = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
 const STOCK_LISTS = ['merchant', 'gaffer', 'supervisor', 'buyback'] as const;
-const ITEM_FIELDS = ['id', 'name', 'calibration', 'value', 'locked', 'junk', 'reserveAction'] as const;
+const K_STOCK = 'stimPrice gamblePrice restockPrice'.split(' ');
+const K_INV = 'stims nextId sovereignCatalysts'.split(' ');
+const K_CUR = 'scrip tape redactions'.split(' ');
+const K_ITEM = 'id name tier calibration value locked junk reserveAction'.split(' ');
+const K_AIL = 'buildup active stacks remainingSteps tickTimer immunitySteps sinceBuildupSteps'.split(' ');
+const K_PT = 'kind x z seen used near ambush friction'.split(' ');
+const K_LIVE1 = 'shieldPool maxShieldPool shieldRegenDelaySteps ferroArmor'.split(' ');
+const K_LIVE2 = 'regenCooldownSteps arcChainCooldownSteps slamArmorShredSteps'.split(' ');
 const GROUP_DEF = {
   player: [T.Player, Object.keys(T.Player.schema)],
   corpse: [T.Corpse, ['kind', 'steps']],
   projectile: [T.Projectile, ['kind', 'fromPlayer', 'damage', 'ttl', 'radius', 'crit']],
   drop: [T.Drop, ['what', 'amount', 'tier', 'age']],
   decoy: [T.Decoy, null],
+  npc: [T.Npc, Object.keys(T.Npc.schema)],
+  prop: [T.PropEntity, ['index', 'kind', 'hp']],
 } as const;
+const EF_G = ['barriers', 'flares', 'vulnerabilitySteps'] as const;
+const EF_B = ['blasts', 'hazards', 'vulnerabilitySteps', 'chill', 'frozenSteps', 'draining'] as const;
+const EF_C = ['blasts', 'fields', 'anomalyFade', 'anomalyStacks'] as const;
+const EF_ZH = ['hazards'] as const;
 const copies = new WeakMap<object, object>();
 const copyKeyCounts = new WeakMap<object, number>();
 const liveCopies = new WeakMap<S.EnemyLiveState, S.EnemyLiveState>();
 const hasOwn = Object.prototype.hasOwnProperty;
 const copyVal = (v: unknown): unknown => (v !== null && typeof v === 'object' ? copyRecord(v) : v);
-
+function eqK(a: unknown, b: unknown, ks: readonly string[]): boolean {
+  for (const k of ks) if ((a as Obj)[k] !== (b as Obj)[k]) return false;
+  return true;
+}
 /** Inventory and stock are mutable records. Reuse unchanged copies, never the originals. */
 function copyRecord<V>(source: V): V {
   if (!source || typeof source !== 'object') return source;
   const previous = copies.get(source);
   if (Array.isArray(source)) {
-    const len = source.length;
     const prev = previous as unknown[] | undefined;
-    let same = prev !== undefined && prev.length === len;
-    const out = new Array<unknown>(len);
-    for (let i = 0; i < len; i++) {
+    let same = prev !== undefined && prev.length === source.length;
+    const out = new Array<unknown>(source.length);
+    for (let i = 0; i < source.length; i++) {
       const val = copyVal(source[i]);
       if (val !== undefined) out[i] = val;
       if (same && prev && (!Object.is(val, prev[i]) || (val === undefined) !== !(i in prev))) same = false;
@@ -94,9 +109,9 @@ function copyRecord<V>(source: V): V {
   }
   const rec = source as Obj;
   const prev = previous as Obj | undefined;
+  const out: Obj = {};
   let count = 0;
   let same = prev !== undefined;
-  const out: Obj = {};
   for (const k in rec) {
     if (!hasOwn.call(rec, k) || rec[k] === undefined) continue;
     const val = copyVal(rec[k]);
@@ -113,28 +128,21 @@ function copyRecord<V>(source: V): V {
 }
 type StockRec = TraitRecord<typeof T.VendorStock>;
 const stockCache = new WeakMap<StockRec, { copy: StockRec; refs: unknown[] }>();
-const readStock = (st: StockRec | null): StockRec | null => {
+function readStock(st: StockRec | null): StockRec | null {
   if (!st) return null;
   const c = stockCache.get(st);
   const p = c?.copy;
-  const sameP =
-    p &&
-    p.stimPrice === st.stimPrice &&
-    p.gamblePrice === st.gamblePrice &&
-    p.restockPrice === st.restockPrice;
-  if (sameP && STOCK_LISTS.every((k, i) => c.refs[i] === st[k] && p[k].length === st[k].length)) return p;
+  const ok = p && eqK(p, st, K_STOCK);
+  if (ok && STOCK_LISTS.every((k, i) => c.refs[i] === st[k] && p[k].length === st[k].length)) return p;
   const copy = copyRecord(st);
   stockCache.set(st, { copy, refs: [st.merchant, st.gaffer, st.supervisor, st.buyback] });
   return copy;
-};
+}
 function sameItem(a: Item | null | undefined, b: Item | null | undefined): boolean {
   if (!a || !b) return a === b;
-  if (!ITEM_FIELDS.every((k) => a[k] === b[k]) || a.affixes.length !== b.affixes.length) return false;
-  return (
-    a.sockets?.lens?.id === b.sockets?.lens?.id &&
-    a.sockets?.cue?.id === b.sockets?.cue?.id &&
-    a.resale?.scrip === b.resale?.scrip
-  );
+  const ok =
+    eqK(a, b, K_ITEM) && a.affixes.length === b.affixes.length && a.resale?.scrip === b.resale?.scrip;
+  return ok && a.sockets?.lens?.id === b.sockets?.lens?.id && a.sockets?.cue?.id === b.sockets?.cue?.id;
 }
 const sameItems = (a?: readonly Item[], b?: readonly Item[]) =>
   !a || !b ? a === b : a.length === b.length && a.every((it, i) => sameItem(it, b[i]));
@@ -142,30 +150,39 @@ const invCache = new WeakMap<InventoryState, { copy: InventoryState; items: unkn
 function readInventory(inv: InventoryState | null, fast: boolean): InventoryState | null {
   if (!inv) return null;
   const c = invCache.get(inv);
-  if (fast && c && c.items === inv.items && c.rec === inv.recovery) {
-    const p = c.copy;
-    const pc = p.currencies;
-    const ic = inv.currencies;
-    const ok =
-      p.stims === inv.stims && p.nextId === inv.nextId && p.sovereignCatalysts === inv.sovereignCatalysts;
-    const okCur = pc.scrip === ic.scrip && pc.tape === ic.tape && pc.redactions === ic.redactions;
-    if (
-      ok &&
-      okCur &&
-      EQUIP_SLOTS.every((k) => sameItem(inv.equipped[k], p.equipped[k])) &&
-      sameItems(inv.items, p.items) &&
-      sameItems(inv.recovery, p.recovery)
-    )
-      return p;
+  const p = c?.copy;
+  if (fast && p && c.items === inv.items && c.rec === inv.recovery && eqK(p, inv, K_INV)) {
+    const ok = eqK(p.currencies, inv.currencies, K_CUR) && sameItems(inv.items, p.items);
+    if (ok && sameItems(inv.recovery, p.recovery))
+      if (EQUIP_SLOTS.every((k) => sameItem(inv.equipped[k], p.equipped[k]))) return p;
   }
   const copy = copyRecord(inv);
   if (fast || c) invCache.set(inv, { copy, items: inv.items, rec: inv.recovery });
   return copy;
 }
-const req = <V>(v: V | undefined): V => {
-  if (v === undefined) throw Error('missing trait');
-  return v;
-};
+function readAilments(a: S.AilmentState, fast: boolean): S.AilmentState {
+  const p = fast ? (copies.get(a) as S.AilmentState | undefined) : undefined;
+  const ok = p && eqK(a.burn, p.burn, K_AIL) && eqK(a.poison, p.poison, K_AIL);
+  return ok && eqK(a.shock, p.shock, K_AIL) ? p : copyRecord(a);
+}
+function sameGuards(a: S.ObservedPoint['guards'], b: S.ObservedPoint['guards']): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++)
+    if (a[i]?.id !== b[i]?.id || a[i]?.x !== b[i]?.x || a[i]?.z !== b[i]?.z) return false;
+  return true;
+}
+function readPoint(sim: Sim, cache: SimCache | null): S.ObservedPoint | null {
+  const raw = S.readPoint(sim);
+  if (!raw) {
+    if (cache) cache.pt = null;
+    return null;
+  }
+  const p = cache?.pt;
+  if (p && eqK(raw, p, K_PT) && sameGuards(raw.guards, p.guards) && sameItem(raw.item, p.item)) return p;
+  const copy = copyRecord(raw);
+  if (cache) cache.pt = copy;
+  return copy;
+}
 const sameStrings = (a?: readonly string[], b?: readonly string[]): boolean =>
   a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]));
 const freezeStrings = (cur: readonly string[], old?: readonly string[]): readonly string[] =>
@@ -173,17 +190,8 @@ const freezeStrings = (cur: readonly string[], old?: readonly string[]): readonl
 function copyLiveState(live: S.EnemyLiveState, metaAct2: readonly string[] | undefined): S.EnemyLiveState {
   const act2 = metaAct2 ?? live.act2Affixes;
   const p = liveCopies.get(live);
-  if (p && sameStrings(p.affixes, live.affixes) && sameStrings(p.act2Affixes, act2)) {
-    const ok =
-      p.shieldPool === live.shieldPool &&
-      p.maxShieldPool === live.maxShieldPool &&
-      p.shieldRegenDelaySteps === live.shieldRegenDelaySteps &&
-      p.ferroArmor === live.ferroArmor &&
-      p.regenCooldownSteps === live.regenCooldownSteps &&
-      p.arcChainCooldownSteps === live.arcChainCooldownSteps &&
-      p.slamArmorShredSteps === live.slamArmorShredSteps;
-    if (ok) return p;
-  }
+  const ok = p && eqK(p, live, K_LIVE1) && eqK(p, live, K_LIVE2);
+  if (ok && sameStrings(p.affixes, live.affixes) && sameStrings(p.act2Affixes, act2)) return p;
   const affixes = freezeStrings(live.affixes, p?.affixes);
   const act2Copy = act2 ? freezeStrings(act2, p?.act2Affixes) : undefined;
   const next = Object.freeze(act2Copy ? { ...live, affixes, act2Affixes: act2Copy } : { ...live, affixes });
@@ -197,28 +205,64 @@ function copyPick<O extends object, K extends keyof O>(o: O, keys: readonly K[])
   for (const k of keys) out[k as string] = copyVal(o[k]);
   return out as Pick<O, K>;
 }
-const EF_G = ['barriers', 'flares', 'vulnerabilitySteps'] as const;
-const EF_B = ['blasts', 'hazards', 'vulnerabilitySteps', 'chill', 'frozenSteps', 'draining'] as const;
-const EF_C = ['blasts', 'fields', 'anomalyFade', 'anomalyStacks'] as const;
-function observeEffects(sim: Sim) {
+type FxCache = { tick: number; g: unknown; b: unknown; c: unknown; z: unknown; val: Obj };
+function sameFx(r: unknown, v: unknown, ks: readonly string[]): boolean {
+  if (!r || !v) return !r;
+  const a = r as Obj;
+  const b = v as Obj;
+  const e = a.enemies as Map<unknown, unknown> | undefined;
+  if (e && e.size !== (b.enemies as unknown[]).length) return false;
+  for (const k of ks)
+    if (Array.isArray(a[k]) ? a[k].length !== (b[k] as unknown[]).length : a[k] !== b[k]) return false;
+  return true;
+}
+function observeEffects(sim: Sim, tick = 0, cache: SimCache | null = null) {
   const g = S.readSector3Behaviours(sim);
   const b = S.readSector4Behaviours(sim);
   const c = S.readSector5Behaviours(sim);
   const z = S.readLateZoneHazards(sim);
-  if (!g && !b && !c && !z) return NO_EFFECTS;
-  return {
+  if (!g && !b && !c && !z) {
+    if (cache) cache.fx = null;
+    return NO_EFFECTS;
+  }
+  const fx = cache?.fx;
+  if (fx && fx.tick === tick && fx.g === g && fx.b === b && fx.c === c && fx.z === z) {
+    const v = fx.val;
+    const ok = sameFx(g, v.gallery, EF_G) && sameFx(b, v.bleach, EF_B);
+    if (ok && sameFx(c, v.collapse, EF_C) && sameFx(z, v.zone, EF_ZH)) return v as typeof val;
+  }
+  const val = {
     gallery: g ? { enemies: abilities(g.enemies), ...copyPick(g, EF_G) } : null,
     bleach: b ? { enemies: abilities(b.enemies), ...copyPick(b, EF_B) } : null,
     collapse: c ? { enemies: abilities(c.enemies), ...copyPick(c, EF_C) } : null,
     zone: z ? copyPick(z, ['spec', 'hazards']) : null,
   };
+  if (cache) cache.fx = { tick, g, b, c, z, val };
+  return val;
 }
 type Stores = { [k: string]: Record<string, unknown[]> | undefined };
 type Slot = { row: Obj; pos: Obj; prev: Obj; fac: Obj; vel: Obj; extra: Obj; hp: Obj };
 type Pool = { out: unknown[]; slots: Slot[] };
 type Tag = 'enemy' | keyof typeof GROUP_DEF;
-const pools = new WeakMap<Sim, Pool[]>();
-const mkSlot = (): Slot => ({ row: {}, pos: {}, prev: {}, fac: {}, vel: {}, extra: {}, hp: {} });
+type Clk = { seed: number; tick: number };
+type SimCache = { p: Pool[]; clk: Clk; pt: S.ObservedPoint | null; fx: FxCache | null };
+const simCache = new WeakMap<Sim, SimCache>();
+function slotOf(gp: Pool, i: number): Slot {
+  const b = gp.slots[i] ?? { row: {}, pos: {}, prev: {}, fac: {}, vel: {}, extra: {}, hp: {} };
+  gp.slots[i] = b;
+  return b;
+}
+function getCache(sim: Sim, seed: number, tick: number): SimCache {
+  let c = simCache.get(sim);
+  if (!c) {
+    const p = Array.from({ length: 7 }, () => ({ out: [], slots: [] }));
+    c = { p, clk: { seed, tick }, pt: null, fx: null };
+    simCache.set(sim, c);
+  }
+  c.clk.seed = seed;
+  c.clk.tick = tick;
+  return c;
+}
 function stOf(w: World, s: Stores, k: string, tr: Trait): Record<string, unknown[]> {
   const st = s[k] ?? (getStore(w, tr) as unknown as Record<string, unknown[]>);
   s[k] = st;
@@ -229,11 +273,13 @@ function p2(k1: string, k2: string, st: Record<string, unknown[]>, r: number, o:
   o[k2] = st[k2]?.[r];
   return o;
 }
+function copyCols(st: Record<string, unknown[]>, r: number, keys: readonly string[], dst: Obj): Obj {
+  for (const k of keys) dst[k] = st[k]?.[r];
+  return dst;
+}
 function fillMotion(w: World, e: Entity, r: number, s: Stores, dst: Obj, b: Slot | null, hp: boolean): void {
-  const pos = p2('x', 'z', stOf(w, s, 'pos', T.Position), r, b?.pos);
-  dst.id = Number(e);
-  dst.position = pos;
-  dst.previous = e.has(T.PrevPosition) ? p2('x', 'z', stOf(w, s, 'prev', T.PrevPosition), r, b?.prev) : pos;
+  const p = dst.position;
+  dst.previous = e.has(T.PrevPosition) ? p2('x', 'z', stOf(w, s, 'prev', T.PrevPosition), r, b?.prev) : p;
   dst.facing = e.has(T.Facing) ? p2('angle', 'prev', stOf(w, s, 'fac', T.Facing), r, b?.fac) : null;
   dst.velocity = e.has(T.Velocity) ? p2('x', 'z', stOf(w, s, 'vel', T.Velocity), r, b?.vel) : null;
   if (hp) dst.health = e.has(T.Health) ? p2('hp', 'max', stOf(w, s, 'hp', T.Health), r, b?.hp) : null;
@@ -243,26 +289,25 @@ function projectGroup<R>(sim: Sim, q: readonly Entity[], s: Stores, gp: Pool | n
   const w = sim.world;
   const out = (gp ? gp.out : new Array<R>(q.length)) as R[];
   if (gp) out.length = q.length;
-  const isEnemy = tag === 'enemy';
-  const eCols = isEnemy ? ({ enemy: getStore(w, T.Enemy) } as S.EnemyColumns) : null;
-  const liveMap = isEnemy ? S.liveEnemies(w) : undefined;
-  const metaMap = isEnemy ? (sim as S.SimInternal).sector2EntityMeta : undefined;
-  const def = isEnemy ? null : GROUP_DEF[tag];
+  const eCols = tag === 'enemy' ? ({ enemy: getStore(w, T.Enemy) } as S.EnemyColumns) : null;
+  const liveMap = eCols ? S.liveEnemies(w) : undefined;
+  const metaMap = eCols ? (sim as S.SimInternal).sector2EntityMeta : undefined;
+  const def = eCols ? null : GROUP_DEF[tag as Exclude<Tag, 'enemy'>];
   const st = def ? (getStore(w, def[0]) as unknown as Record<string, unknown[]>) : null;
   const keys = def ? def[1] : null;
+  const motion = tag !== 'drop' && tag !== 'decoy' && tag !== 'prop';
   for (let i = 0; i < q.length; i++) {
     const e = q[i] as Entity;
     const r = entityIndex(Number(e));
-    let b: Slot | null = null;
-    if (gp) {
-      b = gp.slots[i] ?? mkSlot();
-      gp.slots[i] = b;
-    }
+    const b = gp ? slotOf(gp, i) : null;
     const dst = b ? b.row : {};
-    if (tag === 'drop' || tag === 'decoy') {
-      dst.id = Number(e);
-      dst.position = p2('x', 'z', stOf(w, s, 'pos', T.Position), r, b?.pos);
-    } else fillMotion(w, e, r, s, dst, b, isEnemy || tag === 'player');
+    if (tag === 'npc' && keys && st) {
+      out[i] = copyCols(st, r, keys, dst) as R;
+      continue;
+    }
+    dst.id = Number(e);
+    dst.position = p2('x', 'z', stOf(w, s, 'pos', T.Position), r, b?.pos);
+    if (motion) fillMotion(w, e, r, s, dst, b, !!eCols || tag === 'player');
     if (eCols) {
       const en = (b ? b.extra : {}) as unknown as TraitRecord<typeof T.Enemy>;
       S.readEnemyInto(eCols, r, en as never);
@@ -281,11 +326,7 @@ function projectGroup<R>(sim: Sim, q: readonly Entity[], s: Stores, gp: Pool | n
       dst.attackProgress = boss ? (S.getLiveBossState(w, e)?.activeAttackTelegraph?.progress ?? null) : null;
       dst.invulnerable = boss ? S.getBossInvulnTicks(w, e) : 0;
     } else if (keys && st) {
-      const extra = b ? b.extra : {};
-      for (let k = 0; k < keys.length; k++) {
-        const key = keys[k] as string;
-        extra[key] = st[key]?.[r];
-      }
+      const extra = copyCols(st, r, keys, b ? b.extra : {});
       if (tag === 'drop') {
         const raw = (st.item?.[r] as Item | null) ?? null;
         const hit = raw && gp ? (copies.get(raw) as Item | undefined) : undefined;
@@ -297,45 +338,21 @@ function projectGroup<R>(sim: Sim, q: readonly Entity[], s: Stores, gp: Pool | n
   }
   return out;
 }
-
 const cpList = <A extends readonly unknown[]>(a: A): A => (a.length ? copyRecord(a) : (EMPTY as never));
-const defLazy = (o: object, k: string, read: () => unknown) =>
-  Object.defineProperty(o, k, {
-    configurable: true,
-    enumerable: true,
-    get() {
-      const value = read();
-      Object.defineProperty(o, k, { value, enumerable: true, configurable: true });
-      return value;
-    },
-  });
-const readNpcs = (w: World) => {
-  const q = w.query(Q_NPC);
-  return q.length ? q.map((e) => req(e.get(T.Npc))) : EMPTY;
-};
-const readProps = (w: World, s: Stores) => {
-  const q = w.query(Q_PROP_POS);
-  if (!q.length) return EMPTY;
-  const ps = stOf(w, s, 'pos', T.Position);
-  return q.map((e) => ({
-    id: Number(e),
-    position: p2('x', 'z', ps, entityIndex(Number(e))) as { x: number; z: number },
-    prop: req(e.get(T.PropEntity)),
-  }));
+const OPT = { configurable: true, enumerable: true };
+const defLazy = (o: object, k: string, fn: () => unknown) => {
+  const get = () => (Object.defineProperty(o, k, { ...OPT, value: fn() }) as Obj)[k];
+  Object.defineProperty(o, k, { ...OPT, get });
 };
 function project(sim: Sim, lazy = false): WorldObservation {
   const w = sim.world;
-  const clock = w.get(T.Clock);
-  let pl = lazy ? (pools.get(sim) ?? null) : null;
-  if (lazy && !pl) {
-    pl = Array.from({ length: 6 }, () => ({ out: [], slots: [] }));
-    pools.set(sim, pl);
-  }
+  const { tick = 0, seed = 0 } = w.get(T.Clock) ?? {};
+  const cache = lazy ? getCache(sim, seed, tick) : null;
   const s: Stores = {};
   const obs: WorldObservation = {
-    effects: observeEffects(sim),
-    point: copyRecord(S.readPoint(sim)),
-    ailments: copyRecord(S.getAilmentState(sim)),
+    effects: observeEffects(sim, tick, cache),
+    point: readPoint(sim, cache),
+    ailments: readAilments(S.getAilmentState(sim), lazy),
     armorLossSteps: S.getPlayerArmorShredSteps(w),
     chassis: S.getActiveChassisProfile(sim),
     auras: S.readEnemyAuras(w),
@@ -343,26 +360,26 @@ function project(sim: Sim, lazy = false): WorldObservation {
     skillEffects: S.observeLastingEffects(sim),
     rings: cpList(S.getActivePhaseShiftRings(w)),
     telegraphs: cpList(S.getActiveLiveBossTelegraphs(w)),
-    tick: clock?.tick ?? 0,
-    seed: clock?.seed ?? 0,
+    tick,
+    seed,
     removed: EMPTY,
     zoneId: sim.level?.zoneId ?? null,
     tilesetId: sim.level?.tilesetId ?? null,
     run: w.get(T.Run) ?? null,
     inventory: readInventory(w.get(T.Inventory) ?? null, lazy),
     stock: readStock(w.get(T.VendorStock) ?? null),
-    npcs: lazy ? EMPTY : readNpcs(w),
-    players: projectGroup(sim, w.query(Q_PLAYER_POS), s, pl?.[1] ?? null, 'player'),
-    enemies: projectGroup(sim, w.query(Q_ENEMY_POS), s, pl?.[0] ?? null, 'enemy'),
-    corpses: projectGroup(sim, w.query(Q_CORPSE_POS), s, pl?.[2] ?? null, 'corpse'),
-    projectiles: projectGroup(sim, w.query(Q_PROJ_POS), s, pl?.[3] ?? null, 'projectile'),
-    drops: projectGroup(sim, w.query(Q_DROP_POS), s, pl?.[4] ?? null, 'drop'),
-    decoys: projectGroup(sim, w.query(Q_DECOY_POS), s, pl?.[5] ?? null, 'decoy'),
-    props: lazy ? EMPTY : readProps(w, s),
+    npcs: lazy ? EMPTY : projectGroup(sim, w.query(Q_NPC), s, null, 'npc'),
+    players: projectGroup(sim, w.query(Q_PLAYER_POS), s, cache?.p[1] ?? null, 'player'),
+    enemies: projectGroup(sim, w.query(Q_ENEMY_POS), s, cache?.p[0] ?? null, 'enemy'),
+    corpses: projectGroup(sim, w.query(Q_CORPSE_POS), s, cache?.p[2] ?? null, 'corpse'),
+    projectiles: projectGroup(sim, w.query(Q_PROJ_POS), s, cache?.p[3] ?? null, 'projectile'),
+    drops: projectGroup(sim, w.query(Q_DROP_POS), s, cache?.p[4] ?? null, 'drop'),
+    decoys: projectGroup(sim, w.query(Q_DECOY_POS), s, cache?.p[5] ?? null, 'decoy'),
+    props: lazy ? EMPTY : projectGroup(sim, w.query(Q_PROP_POS), s, null, 'prop'),
   };
   if (lazy) {
-    defLazy(obs, 'npcs', () => readNpcs(w));
-    defLazy(obs, 'props', () => readProps(w, s));
+    defLazy(obs, 'npcs', () => projectGroup(sim, w.query(Q_NPC), s, cache?.p[6] ?? null, 'npc'));
+    defLazy(obs, 'props', () => projectGroup(sim, w.query(Q_PROP_POS), s, null, 'prop'));
   }
   return obs;
 }
@@ -392,14 +409,14 @@ export function withObservationFrame<R>(sim: Sim, render: () => R): R {
 export const observeWorld = (sim: Sim): WorldObservation => frames.get(sim) ?? project(sim);
 /** Delta bookkeeping belongs to each subscriber, independent of render and simulation cadence. */
 export function createWorldObserver(sim: Sim): () => WorldObservation {
-  let previous = new Set<number>();
+  let prev = new Set<number>();
   return () => {
     const f = observeWorld(sim);
     const next = new Set<number>();
-    for (const group of [f.players, f.enemies, f.corpses, f.projectiles, f.drops, f.decoys, f.props])
-      for (const row of group) next.add(row.id);
-    const removed = Array.from(previous).filter((id) => !next.has(id));
-    previous = next;
+    for (const g of [f.players, f.enemies, f.corpses, f.projectiles, f.drops, f.decoys, f.props])
+      for (const r of g) next.add(r.id);
+    const removed = Array.from(prev).filter((id) => !next.has(id));
+    prev = next;
     return { ...f, removed };
   };
 }
@@ -418,71 +435,58 @@ const dist2 = (ax: number, az: number, bx: number, bz: number) => (ax - bx) ** 2
 export function observeCombatHot(sim: Sim, range = 14): boolean {
   if (sim.level?.theme === 'hub') return false;
   const r2 = range * range;
-  const frame = frames.get(sim);
-  if (frame) {
-    const p = frame.players[0]?.position;
+  const f = frames.get(sim);
+  if (f) {
+    const p = f.players[0]?.position;
     if (!p) return false;
-    for (const r of frame.enemies)
-      if (
-        r.enemy.awake &&
-        r.enemy.state !== 'dead' &&
-        (r.health?.hp ?? 0) > 0 &&
-        dist2(r.position.x, r.position.z, p.x, p.z) <= r2
-      )
-        return true;
+    for (const { enemy: e, health: h, position: q } of f.enemies)
+      if (e.awake && e.state !== 'dead' && (h?.hp ?? 0) > 0 && dist2(q.x, q.z, p.x, p.z) <= r2) return true;
     return false;
   }
-  const pe = sim.world.queryFirst(Q_PLAYER_POS);
-  const eq = pe ? sim.world.query(Q_ENEMY_POS) : EMPTY;
+  const w = sim.world;
+  const pe = w.queryFirst(Q_PLAYER_POS);
+  const eq = pe ? w.query(Q_ENEMY_POS) : EMPTY;
   if (!pe || !eq.length) return false;
-  const pos = getStore(sim.world, T.Position);
-  const es = getStore(sim.world, T.Enemy);
+  const { x: px, z: pz } = getStore(w, T.Position);
+  const es = getStore(w, T.Enemy);
+  const hs = getStore(w, T.Health);
   const pr = entityIndex(Number(pe));
-  let hs: ReturnType<typeof getStore<typeof T.Health>> | undefined;
-  for (let i = 0; i < eq.length; i++) {
-    const e = eq[i] as Entity;
+  for (const e of eq) {
     const r = entityIndex(Number(e));
-    if (!es.awake[r] || es.state[r] === 'dead' || !e.has(T.Health)) continue;
-    hs ??= getStore(sim.world, T.Health);
-    if ((hs.hp[r] as number) <= 0) continue;
-    if (dist2(pos.x[r] as number, pos.z[r] as number, pos.x[pr] as number, pos.z[pr] as number) <= r2)
-      return true;
+    if (!es.awake[r] || es.state[r] === 'dead' || !e.has(T.Health) || (hs.hp[r] as number) <= 0) continue;
+    if (dist2(px[r] as number, pz[r] as number, px[pr] as number, pz[pr] as number) <= r2) return true;
   }
   return false;
 }
-export const observeRun = (sim: Sim): TraitRecord<typeof T.Run> | undefined =>
-  frames.has(sim) ? (frames.get(sim)?.run ?? undefined) : sim.world.get(T.Run);
+export const observeRun = (s: Sim) =>
+  frames.has(s) ? (frames.get(s)?.run ?? undefined) : s.world.get(T.Run);
 export const observeInventory = (sim: Sim): InventoryState | undefined =>
   frames.has(sim) ? (frames.get(sim)?.inventory ?? undefined) : copyRecord(sim.world.get(T.Inventory));
-export const observeClock = (sim: Sim): TraitRecord<typeof T.Clock> | undefined => {
-  const f = frames.get(sim);
-  return f ? { seed: f.seed, tick: f.tick } : sim.world.get(T.Clock);
-};
+export const observeClock = (s: Sim) => (frames.has(s) ? simCache.get(s)?.clk : s.world.get(T.Clock));
 export const observePlayer = (sim: Sim): TraitRecord<typeof T.Player> | undefined =>
   frames.has(sim) ? frames.get(sim)?.players[0]?.player : sim.world.queryFirst(Q_PLAYER)?.get(T.Player);
-export const observeElite = (sim: Sim, id: number): boolean => {
-  const f = frames.get(sim);
-  return f
-    ? observedEnemy(f, id)?.enemy.elite === true
+export const observeElite = (sim: Sim, id: number): boolean =>
+  frames.has(sim)
+    ? observedEnemy(frames.get(sim) as WorldObservation, id)?.enemy.elite === true
     : sim.world.has(id as Entity) && (id as Entity).get(T.Enemy)?.elite === true;
-};
 /** Controllers run before presentation. Iterate just the positions needed for picking or locking. */
 export function* observeTargets(sim: Sim, kind: 'enemy' | 'gear') {
-  const frame = frames.get(sim);
-  if (frame) {
-    for (const r of kind === 'enemy' ? frame.enemies : frame.drops)
-      if (kind !== 'gear' || !('drop' in r) || r.drop.what === 'item')
+  const isGear = kind === 'gear';
+  const f = frames.get(sim);
+  if (f) {
+    for (const r of isGear ? f.drops : f.enemies)
+      if (!isGear || !('drop' in r) || r.drop.what === 'item')
         yield { id: r.id, x: r.position.x, z: r.position.z };
     return;
   }
-  const q = kind === 'enemy' ? sim.world.query(Q_ENEMY_POS) : sim.world.query(Q_DROP_POS);
+  const q = isGear ? sim.world.query(Q_DROP_POS) : sim.world.query(Q_ENEMY_POS);
   if (!q.length) return;
   const pos = getStore(sim.world, T.Position);
-  const drops = kind === 'gear' ? getStore(sim.world, T.Drop) : null;
-  for (let i = 0; i < q.length; i++) {
-    const r = entityIndex(Number(q[i]));
-    if (!drops || drops.what[r] === 'item')
-      yield { id: Number(q[i]), x: pos.x[r] as number, z: pos.z[r] as number };
+  const drops = isGear ? getStore(sim.world, T.Drop) : null;
+  for (const e of q) {
+    const id = Number(e);
+    const r = entityIndex(id);
+    if (!drops || drops.what[r] === 'item') yield { id, x: pos.x[r] as number, z: pos.z[r] as number };
   }
 }
 /** The title terminal can render before a world or a player has been created. */
@@ -490,9 +494,6 @@ export function observeTerminal(sim: Sim | null | undefined) {
   const f = sim && frames.get(sim);
   if (f) return { run: f.run, inv: f.inventory, health: f.players[0]?.health };
   const w = sim?.world;
-  return {
-    run: w?.get?.(T.Run),
-    inv: copyRecord(w?.get?.(T.Inventory)),
-    health: w?.queryFirst?.(Q_PLAYER_HEALTH)?.get?.(T.Health),
-  };
+  const health = w?.queryFirst?.(Q_PLAYER_HEALTH)?.get?.(T.Health);
+  return { run: w?.get?.(T.Run), inv: copyRecord(w?.get?.(T.Inventory)), health };
 }
