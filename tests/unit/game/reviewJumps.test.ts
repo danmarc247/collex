@@ -161,7 +161,7 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         expect((hero.get(Health)?.hp ?? 0) / h.max).toBeGreaterThan(0.3);
       }
       if ('room' in review)
-        expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject(hexToWorld(52, 119));
+        expect(sim.world.queryFirst(Player, Position)?.get(Position)).toMatchObject(hexToWorld(51, 51));
       if ('zone' in review) {
         expect(sim.level.zoneId).toBe(review.zone);
         expect(inventory(sim.world).stims, review.id).toBe(0);

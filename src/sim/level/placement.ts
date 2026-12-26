@@ -12,13 +12,8 @@ import { hexToWorld } from '../core';
 import { type SpeciesSpec, sectorEcology } from '../enemies';
 import { type Rect, rectCenter } from './builder';
 import { C_ESCORT_RADIUS, C_HEX_ROW, C_HEX_W, TILE_FLOOR, TILE_WALL } from './placement/constants';
-import {
-  fastHexDist,
-  HEX_DISKS,
-  stampCells,
-  stampedAroundAtLeast,
-  stampedAroundCount,
-} from './placement/grid';
+import { fastHexDist, stampCells, stampedAroundAtLeast, stampedAroundCount } from './placement/grid';
+import { materializeNearCells, type PackedCells, stampedAroundPacked } from './placement/packed';
 import {
   densityRange,
   densityStep,
@@ -35,58 +30,7 @@ import type { PackRole, TemplateId } from './placementTuning';
 import * as PT from './placementTuning';
 import { MAX_SPAWNS, SECTOR_PARAMS } from './tuning';
 
-export interface PackedCells {
-  readonly stamp: Int32Array;
-  readonly w: number;
-  readonly h: number;
-  readonly x: Int16Array;
-  readonly y: Int16Array;
-}
-
-export function stampedAroundPacked(
-  g: PackedCells,
-  count: number,
-  x: number,
-  y: number,
-  radius: number,
-  sid: number,
-  minCount: number,
-): boolean {
-  if (minCount <= 0) return true;
-  const table = HEX_DISKS[radius];
-  if (!table) {
-    let k = 0;
-    for (let i = 0; i < count; i++) {
-      if (fastHexDist(g.x[i] as number, g.y[i] as number, x, y) <= radius && ++k >= minCount) return true;
-    }
-    return false;
-  }
-  const offsets = table[y & 1] as Int8Array;
-  let k = 0;
-  for (let i = 0; i < offsets.length; i += 2) {
-    const nx = x + (offsets[i] as number),
-      ny = y + (offsets[i + 1] as number);
-    if (nx >= 0 && ny >= 0 && nx < g.w && ny < g.h && g.stamp[ny * g.w + nx] === sid && ++k >= minCount)
-      return true;
-  }
-  return false;
-}
-
-export function materializeNearCells(
-  g: PackedCells,
-  count: number,
-  sx: number,
-  sy: number,
-  radius: number,
-): [number, number][] {
-  const out: [number, number][] = [];
-  for (let k = 0; k < count; k++) {
-    const x = g.x[k] as number,
-      y = g.y[k] as number;
-    if (Math.abs(x - sx) <= radius && Math.abs(y - sy) <= radius) out.push([x, y]);
-  }
-  return out;
-}
+export { materializeNearCells, type PackedCells, stampedAroundPacked } from './placement/packed';
 
 // ---------------------------------------------------------------- main
 
@@ -104,12 +48,15 @@ export function placeEnemies(input: PlacementInput): void {
   const ec = rectCenter(exitRoom);
 
   const reach = input.precomputed?.reach ?? fastReach(b, sc.x, sc.y);
+  const bodyReach = fastReach(b, sc.x, sc.y, true);
   const banned = input.precomputed?.banned ?? computeBannedCells(b, startRoom, sc);
+  for (let i = 0; i < n; i++) if (bodyReach[i] === -1) banned[i] = 1;
   if (input.precomputed) {
     input.precomputed.reach = reach;
     input.precomputed.banned = banned;
   }
 
+  if (bodyReach[ec.y * w + ec.x] === -1) throw new PlacementError('No player-sized path to exit');
   const exitReach = Math.max(1, reach[ec.y * w + ec.x] ?? 1);
   const progressAt = (x: number, y: number) => Math.max(0, reach[y * w + x] as number) / exitReach;
   const exitW = hexToWorld(ec.x, ec.y);
@@ -135,7 +82,8 @@ export function placeEnemies(input: PlacementInput): void {
   const writer = createPackWriter({ b, eco, rng, step, reach, taken, halo, seedBlocked, packsIn });
   const { put, compose } = writer;
   const [lo, hi] = densityRange(theme);
-  const target = rng.int(lo, hi);
+  const rolled = rng.int(lo, hi);
+  const target = input.ecology && theme !== 'stacks' ? PT.CAMPAIGN_DENSITY.full : rolled;
 
   const ok = (x: number, y: number) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return false;
@@ -381,6 +329,12 @@ export function placeEnemies(input: PlacementInput): void {
   const guards = PT.AREA_TOP_UP[theme] ? unguarded.length : Math.min(unguarded.length, afford);
   for (let k = 0; k < guards; k++) {
     packInRoom(unguarded[Math.floor((k * unguarded.length) / guards)] as number, roomTemplate());
+  }
+
+  // Sweep the short alternate lane too. A small fallback squad fits narrow rooms.
+  for (const r of rooms) {
+    if (r.id === roles.start || r.id === roles.exit || packsIn[r.id]) continue;
+    if (!packInRoom(r.id, 'skirmish')) packInRoom(r.id, 'firing_line');
   }
 
   // 4. corridor blockers past the first stretch of the route

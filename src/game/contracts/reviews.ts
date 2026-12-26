@@ -61,8 +61,8 @@ export const reviews = [
     issue: '#10',
     scene: 'tenement',
     seed: 3,
-    room: 33,
-    check: 'Move through the middle of Tenement room 33 and check cover and clear paths.',
+    room: 3,
+    check: 'Move through the middle of Tenement room 3 and check cover and clear paths.',
   },
   {
     ...outpost,
@@ -330,7 +330,7 @@ export const reviews = [
     issue: 'Collex-y82n.2',
     look: 'corroded_noir',
     check:
-      'Fight along the first floor of Corroded Noir with the starter halberd. Judge whether the start is fair and still exciting; heavy enemies and elites first appear 80 m from the entrance.',
+      'Fight along the first floor of Corroded Noir with the starter halberd. Judge whether the start is fair and still exciting. Heavy enemies and elites stay at least 34 m from the entrance.',
   },
   {
     ...outpost,

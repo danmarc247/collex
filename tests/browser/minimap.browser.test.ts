@@ -258,6 +258,20 @@ describe('classic fog of war', () => {
 });
 
 describe('overlay and waypoint', () => {
+  test('Planning without hostile positions', () => {
+    const me = { ...at(6, 6), angle: 0 };
+    drawn(state({ me }));
+    mm.setExpanded(true);
+    const spot = at(10, 6);
+    const st = state(
+      { me, dots: [{ ...spot, kind: 'enemy' }] },
+      { packs: [{ ...spot, id: 2, n: 3 }], stragglers: [spot] },
+    );
+    drawn(st);
+    const withEnemies = mm.overlay.canvas.toDataURL();
+    drawn(state({ me }));
+    expect(mm.overlay.canvas.toDataURL() === withEnemies).toBe(true);
+  });
   test('Drag pans, small move clicks', () => {
     drawn(state());
     mm.setExpanded(true);
@@ -299,14 +313,14 @@ describe('overlay and waypoint', () => {
     expect(label()).toBe('ZOOM 3/4');
   });
 
-  test('Corner radar keeps its position and the legend shows every icon', () => {
+  test('Corner radar keeps its position and the legend shows non-hostile icons', () => {
     drawn(state());
     const before = mm.el.querySelector('canvas')?.getBoundingClientRect();
     mm.setExpanded(true);
     const after = mm.el.querySelector('canvas')?.getBoundingClientRect();
     expect(after?.x).toBe(before?.x);
     expect(after?.y).toBe(before?.y);
-    expect(host.querySelectorAll('[data-testid="minimap-legend"] li').length).toBe(10);
+    expect(host.querySelectorAll('[data-testid="minimap-legend"] li').length).toBe(7);
     expect(host.querySelector<HTMLElement>('[data-testid="minimap-legend"]')?.offsetParent).not.toBeNull();
   });
 

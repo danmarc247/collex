@@ -50,3 +50,14 @@ When the attack button goes down on an enemy, that enemy SHALL stay the target w
 #### Scenario: Click on ground
 - **WHEN** the button goes down on open ground
 - **THEN** the player walks to the cursor as before
+
+### Requirement: Right-hand mouse alternatives
+U SHALL issue the same cursor orders as left click unless already assigned. J SHALL retain the default right-click standing attack.
+
+#### Scenario: Right hand alongside movement
+- **WHEN** the player holds W and presses U or J
+- **THEN** movement remains held and the corresponding cursor or attack input is active until release
+
+#### Scenario: Custom U binding
+- **WHEN** U is assigned to another action
+- **THEN** U no longer issues cursor orders

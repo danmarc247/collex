@@ -8,6 +8,7 @@ import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../worl
 import { clearLiveBossState, stepLiveBossChoreography } from '../bossChoreography';
 import { rollKillDrops } from '../bossItems';
 import { campaignLootMult, payCampaignKill } from '../campaignXp';
+import { openClearanceGate } from '../clearanceGate';
 import { describeEnemy } from '../damageHistory';
 import { burstOnDeath, isVolatile } from '../deathBlasts';
 import { splatScale } from '../finaleHold';
@@ -132,7 +133,8 @@ export function killEnemy(
     if (sim.guards <= 0 && !rr.exitOpen && rr.scene !== 'hub' && !inActivePrologue(sim)) {
       rr.exitOpen = true;
       sim.world.set(Run, rr);
-      emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+      if (rr.scene === 'stacks') openClearanceGate(sim);
+      else emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
     }
   }
 }

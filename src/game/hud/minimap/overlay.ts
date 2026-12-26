@@ -4,7 +4,7 @@ import { hexToWorld } from '../../../sim/core';
 import { h, setAttr, setText } from '../dom';
 import type { HudState } from '../state';
 import type { MinimapFeed, Waypoint } from './data';
-import { drawPackRing, drawStraggler } from './enemyPings';
+
 import { drawFogIcon, drawGuidedHalo } from './fogIcon';
 import {
   fitScale,
@@ -60,6 +60,7 @@ export interface OverlayInput {
   pulse: number;
 }
 
+const HOSTILES = new Set(['enemy', 'elite', 'boss', 'pack']);
 const BUILTIN_CATEGORIES: ReadonlySet<string> = new Set(ICON_KINDS);
 
 export function createOverlay(deps: OverlayDeps) {
@@ -154,6 +155,7 @@ export function createOverlay(deps: OverlayDeps) {
   }
 
   for (const k of ICON_KINDS) {
+    if (HOSTILES.has(k)) continue;
     legend.append(makeLegendItem(k, ICON_LABEL[k], (g) => drawIcon(g, k, 8, 8)));
   }
 
@@ -509,7 +511,7 @@ export function createOverlay(deps: OverlayDeps) {
     }
     for (const d of s.dots) {
       const kind = dotIcon(d);
-      if (hiddenCategories.has(kind)) continue;
+      if (HOSTILES.has(d.kind) || hiddenCategories.has(kind)) continue;
       viewToPixel(view, d.x, d.z, p);
       if (inView(p.x, p.y) && (d.guided || shownUnderFog(fog, d.kind, d.x, d.z))) {
         if (d.guided) drawGuidedHalo(g, p.x, p.y, inp.pulse, tokens);
@@ -517,30 +519,6 @@ export function createOverlay(deps: OverlayDeps) {
         if (d.unread) drawPin(g, p.x, p.y, tokens);
       }
     }
-    for (const t of feed.threats) {
-      if (hiddenCategories.has(t.kind)) continue;
-      viewToPixel(view, t.x, t.z, p);
-      if (inView(p.x, p.y) && shownUnderFog(fog, t.kind, t.x, t.z)) {
-        drawIcon(g, t.kind, p.x, p.y, 1.15, iconColorFor(t.kind, tokens));
-      }
-    }
-    // Awake packs: thin crimson ring sized by pack, with a count.
-    const text = Math.max(0.75, Math.min(2, s.settings.textScale));
-    g.font = `${Math.max(12, Math.round(8 * text))}px "IBM Plex Mono", monospace`;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    if (!hiddenCategories.has('enemy')) {
-      for (const pk of feed.packs) {
-        viewToPixel(view, pk.x, pk.z, p);
-        if (!inView(p.x, p.y) || !shownUnderFog(fog, 'pack', pk.x, pk.z)) continue;
-        drawPackRing({ g, pulse: inp.pulse }, pk, p.x, p.y);
-      }
-      for (const e of feed.stragglers ?? []) {
-        viewToPixel(view, e.x, e.z, p);
-        if (inView(p.x, p.y)) drawStraggler({ g, pulse: inp.pulse }, p.x, p.y, iconColorFor('enemy', tokens));
-      }
-    }
-
     // Registered external provider markers (fog-filtered and category-filtered).
     const providerMarkers = deps.getProviderMarkers
       ? deps.getProviderMarkers(s, hiddenCategories)
@@ -550,6 +528,7 @@ export function createOverlay(deps: OverlayDeps) {
           hiddenCategories,
         );
     for (const m of providerMarkers) {
+      if (HOSTILES.has(m.category)) continue;
       viewToPixel(view, m.x, m.z, p);
       if (!inView(p.x, p.y)) continue;
       const k = m.pulse ? 1.15 + 0.15 * inp.pulse : 1.15;

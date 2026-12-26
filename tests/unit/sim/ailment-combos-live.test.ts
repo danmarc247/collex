@@ -7,7 +7,7 @@ import {
   summarizeEnemyAilments,
 } from '../../../src/sim/systems/ailmentCombos';
 import { applyCombatAilmentToEnemy, damageEnemy } from '../../../src/sim/systems/combat';
-import { Health, Run } from '../../../src/sim/world/traits';
+import { Enemy, Health, Run } from '../../../src/sim/world/traits';
 import { hpOf, makeSim, must, spawn } from './helpers';
 
 function setRunContext(
@@ -111,6 +111,7 @@ describe('live combat cross-ailment combo gating & detonation', () => {
   it('detonates cross-ailment combos at Lv 7+ even in Sector 1', () => {
     const sim = makeSim({ seed: 7, scene: 'tenement' });
     setRunContext(sim, 7, 'tenement');
+    for (const enemy of [...sim.world.query(Enemy)]) enemy.destroy();
 
     const def = COMBO_DETONATION_DEFS.overload;
     const host = spawn(sim, 'enforcer', 10, 10);

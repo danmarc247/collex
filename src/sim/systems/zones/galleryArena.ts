@@ -62,8 +62,13 @@ function openGround(level: Level, walk: Uint8Array, x: number, z: number, radius
   return true;
 }
 
+// Reuse the layout that built navigation, even after floor entry selects the active packs.
+const bloomLayouts = new WeakMap<Level, BloomGalleryLayout>();
+
 /** Bloom flora and arches that stand on open ground; blocking flora never seals a path. */
 export function buildBloomLayoutForLevel(level: Level): BloomGalleryLayout {
+  const cached = bloomLayouts.get(level);
+  if (cached) return cached;
   const layout = generateBloomGalleryLayout(level.seed, {
     width: Math.ceil((level.w + 0.5) * HEX_W),
     height: Math.ceil(level.h * HEX_ROW),
@@ -82,13 +87,15 @@ export function buildBloomLayoutForLevel(level: Level): BloomGalleryLayout {
     (n) => openGround(level, nav.walk, n.x, n.z, n.radius + 1.2) && clearOf(n.x, n.z, n.radius + 2),
   );
   const canopyArches = layout.canopyArches.filter((a) => openGround(level, nav.walk, a.x, a.z, 1.2));
-  return {
+  const result: BloomGalleryLayout = {
     ...layout,
     spawnPoint: [level.start.x, level.start.z],
     floraNodes,
     canopyArches,
     obstacleCount: floraNodes.filter((n) => n.blocksMovement).length,
   };
+  bloomLayouts.set(level, result);
+  return result;
 }
 
 export function galleryObstacles(level: Level, zoneId: GalleryZoneId): Level['obstacles'] {

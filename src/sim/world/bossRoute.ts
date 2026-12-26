@@ -3,7 +3,6 @@
  * cannot go, approach the nearest cell of the boss's own area instead of a wall.
  */
 import { HEX_DIRS, hexToWorld, openFloor } from '../core';
-import { NAV } from '../tuning';
 import { type BossRoutes, cellAt, descend, fillField, UNREACHABLE } from './nav';
 import type { NavGrid } from './sim';
 
@@ -40,16 +39,24 @@ function routeThrough(nav: NavGrid, { floor, byArea }: BossRoutes, area: number)
   route.target = nav.target;
   let goal = route.walk[nav.target] ? nav.target : -1;
   if (goal < 0) {
-    let cost = UNREACHABLE;
-    for (let i = 0; i < route.walk.length; i++) {
-      const d = nav.dist[i] ?? UNREACHABLE;
-      if (route.walk[i] && d < cost) {
-        goal = i;
-        cost = d;
+    const closest = (field: Uint16Array) => {
+      let cost = UNREACHABLE;
+      for (let i = 0; i < route.walk.length; i++) {
+        const d = field[i] ?? UNREACHABLE;
+        if (route.walk[i] && d < cost) {
+          goal = i;
+          cost = d;
+        }
       }
+    };
+    closest(nav.dist);
+    // A close arena across a wall can lie beyond the normal pursuit field.
+    if (goal < 0) {
+      fillField(nav, nav.target, route.dist, UNREACHABLE - 1);
+      closest(route.dist);
     }
   }
-  if (goal >= 0) fillField(route, goal, route.dist, NAV.maxCost);
+  if (goal >= 0) fillField(route, goal, route.dist, UNREACHABLE - 1);
   else route.dist.fill(UNREACHABLE);
   return route;
 }

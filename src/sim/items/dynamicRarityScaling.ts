@@ -158,7 +158,10 @@ function computeBaseNonCommonShare(tier: Tier, level: number): number {
   if (denom <= 0) return meta.capShare;
   const numer = Math.log(1 + (level - meta.unlockLevel) * curvature);
   const raw = meta.startShare + (meta.capShare - meta.startShare) * (numer / denom);
-  return Math.max(0, Math.min(meta.capShare, raw));
+  // Ease the Uncommon rise as Epics unlock, then catch up before Legendary gear.
+  // The maximum slope adjustment stays below the base gain per level.
+  const ease = tier === 2 ? Math.max(0, 2 - Math.abs(level - 14)) * 0.014 : 0;
+  return Math.max(0, Math.min(meta.capShare, raw - ease));
 }
 
 /**

@@ -188,7 +188,7 @@ test('Optional: a floor with an untouched offer opens its exit as usual', () => 
 test('Walk past: the point is noticed at 15 m and stays noticed', () => {
   const { sim, point } = enter('offer');
   for (const e of enemies(sim)) e.destroy();
-  stand(sim, { x: point.x + 200, z: point.z });
+  stand(sim, sim.level.start);
   step(sim, noActions());
   expect(observeWorld(sim).point?.seen).toBe(false);
   // Only the distance counts here, wherever the spot lies.

@@ -129,7 +129,7 @@ export function scatter(b: LevelBuilder, tileset: string, path: number[], rng: R
     const tiles = b.tiles;
     for (let i = 0; i < tiles.length; i++) if (tiles[i] === TILE_FLOOR) floor++;
     // On large sparse layouts fill the lower budget with non-blocking litter only.
-    if (floor >= 2500 && candidates.length < 300) {
+    if (tuning.solidShareCap > 0.12 && floor >= 2500 && candidates.length < 300) {
       const sites: number[] = [];
       for (let i = 0; i < b.tiles.length; i++) {
         const room = b.rooms[b.roomOf[i] ?? -1];
@@ -212,7 +212,7 @@ export function roomCellsMode(b: LevelBuilder, room: Rect, mode: RoomCellMode): 
 export function decorate(
   b: LevelBuilder,
   rooms: (Rect & { id: number; template: unknown; style: RoomStyle })[],
-  roles: { start: number },
+  roles: { start: number; elite?: number; exit?: number },
   props: ReturnType<typeof scatter>,
   p: SectorParams,
   theme: SectorTheme,
@@ -290,9 +290,9 @@ export function decorate(
   const wantRed = rng.int(4, 8);
   for (const room of rng.shuffle([...plain])) {
     if (reds >= wantRed) break;
-    if (room.id === roles.start) continue;
+    if (room.id === roles.start || room.id === roles.elite || room.id === roles.exit) continue;
     const cells = rng.shuffle(roomCellsMode(b, room, 'wall'));
-    for (const [x, y] of cells.slice(0, 4))
+    for (const [x, y] of cells)
       if (props.add('barrel_red', x, y, 0)) {
         reds++;
         break;

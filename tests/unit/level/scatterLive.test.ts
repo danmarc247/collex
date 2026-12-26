@@ -74,7 +74,7 @@ test.each(['tenement', 'foundry', 'stacks'] as const)(
       const reds = props.filter((p) => p.kind === 'barrel_red').length;
       expect(reds).toBeGreaterThanOrEqual(4);
       expect(reds).toBeLessThanOrEqual(8);
-      if (level.tiles.filter((t) => t === Tile.FLOOR).length >= 2500)
+      if (theme !== 'stacks' && level.tiles.filter((t) => t === Tile.FLOOR).length >= 2500)
         expect(props.length).toBeGreaterThanOrEqual(300);
       expect(props.length).toBeLessThanOrEqual(propLimit(level.tiles.filter((t) => t === Tile.FLOOR).length));
       for (const [i, p] of props.entries()) {

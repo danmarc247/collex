@@ -26,21 +26,14 @@ function floorCount(level: Level): number {
 }
 
 describe('Sector size', () => {
-  test('Tenement is larger than Build 136 (growing-sectors: 170, Foundry 180, Stacks 196)', () => {
-    const ten = buildLevel('tenement', 7, 1);
-    expect(ten.w).toBeGreaterThanOrEqual(170);
-    expect(ten.h).toBeGreaterThanOrEqual(170);
-    expect(ten.w).toBe(ten.h);
-
-    // growing-sectors replaced "every theme at least 1.25 x Build 136": sides follow progress instead
-    expect(ten.w).toBeGreaterThanOrEqual(Math.ceil(BUILD_136_SECTOR_SIZE.tenement * 1.25));
+  test('Compact sectors keep fighting space while cutting empty ground', () => {
     for (const theme of THEMES) {
       const level = buildLevel(theme, 7, 1);
-      expect(level.w, theme).toBeGreaterThan(BUILD_136_SECTOR_SIZE[theme]);
+      expect(level.w, theme).toBeLessThan(BUILD_136_SECTOR_SIZE[theme]);
       expect(level.h, theme).toBe(level.w);
     }
     expect([SECTOR_PARAMS.tenement.size, SECTOR_PARAMS.foundry.size, SECTOR_PARAMS.stacks.size]).toEqual([
-      170, 180, 196,
+      82, 84, 108,
     ]);
   });
 
@@ -70,7 +63,7 @@ describe('More places, not emptier ones', () => {
         const newLevel = generateSector(theme, seed, depth);
         const oldRooms = oldLevel.rooms.filter((r) => r.kind !== 'corridor');
         const newRooms = newLevel.rooms.filter((r) => r.kind !== 'corridor');
-        expect(newRooms.length, `${theme} seed ${seed}`).toBeGreaterThan(oldRooms.length);
+        expect(newRooms.length, `${theme} seed ${seed}`).toBeLessThan(oldRooms.length);
         const maxSide = Math.max(...newRooms.map((r) => Math.max(r.w, r.h)));
         expect(maxSide, `${theme} seed ${seed} max room side`).toBeLessThanOrEqual(MAX_LAYOUT_ROOM_SIDE);
       }

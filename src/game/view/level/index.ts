@@ -63,6 +63,7 @@ import { landmarkLines } from './stations/lightWallReport';
 import { createLightWalls, type LightWallsPart } from './stations/lightWallView';
 import { createPortalVortex } from './stations/portalVortex';
 import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
+import { trackGate } from './stations/trackGate';
 import { resolveTileset, type TilesetSpec } from './tilesets';
 import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
@@ -98,6 +99,7 @@ export function createLevelView(
   sectors: SectorLoader = createSectorLoader(),
 ): LevelView {
   const level = sim.level;
+  const syncGate = trackGate(level.exit);
   const tileset = resolveTileset(level);
   const sector = findSectorForTileset(tileset.id);
   const scope: AssetScope = sector ? (`sector-${sector.id}` as AssetScope) : 'core';
@@ -399,6 +401,7 @@ export function createLevelView(
         const e = events[i];
         if (e) handle(e);
       }
+      syncGate(stations?.mesh, portalVortex.mesh);
       paint.flush();
       const run = observeWorld(s).run;
       const calm = calmLight(ctx.reducedMotion, ctx.reduceFlashing);

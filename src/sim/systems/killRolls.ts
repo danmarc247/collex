@@ -1,8 +1,9 @@
 import type { Entity } from 'koota';
 import type { DropRoll } from '../items';
 import type { EnemyKind } from '../level';
+import { focusBossReward } from './bossItems';
 import { campaignBossZone, isPaidEnemy } from './campaignXp';
-import type { SimInternal } from './internal';
+import { inventory, run, type SimInternal } from './internal';
 import { inActivePrologue } from './prologueStep';
 import { paceRarity } from './rarityProgress';
 import { addSignatureRelic } from './signatureDrop';
@@ -22,6 +23,9 @@ export function settleKillRolls(
   else if (!inActivePrologue(sim)) {
     const bossZone = campaignBossZone(sim, e, kind);
     paceRarity(sim, rolls, enemyLevel, bossZone);
-    if (bossZone) addSignatureRelic(sim, rolls, bossZone, enemyLevel);
+    if (bossZone) {
+      focusBossReward(inventory(sim.world), rolls, sim.level.seed, run(sim.world).friction);
+      addSignatureRelic(sim, rolls, bossZone, enemyLevel);
+    }
   }
 }

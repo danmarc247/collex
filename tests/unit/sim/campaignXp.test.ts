@@ -9,7 +9,8 @@ import { authorizeSector3Outpost3, extractSector1Zone } from '../../../src/sim/s
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { grantXp, xpForLevel } from '../../../src/sim/systems/rating';
 import { noActions } from '../../../src/sim/world/actions';
-import { Enemy, Run } from '../../../src/sim/world/traits';
+import { cellAt, fillField, UNREACHABLE } from '../../../src/sim/world/nav';
+import { Enemy, Position, Run } from '../../../src/sim/world/traits';
 import { clearZone, deployZone, descend, enemiesOf, killAll, summonBoss } from '../fixtures/campaignRun';
 
 const sims: SimInternal[] = [];
@@ -54,11 +55,11 @@ describe('level table', () => {
     expect(CAMPAIGN_ZONES.at(-1)?.exitLevel).toBe(27);
   });
 
-  test('budgets are 1.15 times the XP between entry and exit level, and 11,860 for repeat runs', () => {
+  test('budgets are 1.15 times the XP between entry and exit level, and 20,500 for repeat runs', () => {
     const spans = { corroded_noir: 222, subdeck_media: 331, cyanotype_vault: 492, amber_dew: 1621 };
     for (const [id, span] of Object.entries(spans))
       expect(zoneXpBudget(id, false)).toBeCloseTo(span * 1.15, 6);
-    expect(zoneXpBudget('corroded_noir', true)).toBe(11_860);
+    expect(zoneXpBudget('corroded_noir', true)).toBe(20_500);
   });
 });
 
@@ -206,4 +207,69 @@ describe('kills outside campaign zones', () => {
       expect(xpOf(sim) - before).toBe(expected);
     },
   );
+});
+
+test('Last fight far from the original gate', () => {
+  const sim = start();
+  deployZone(sim, 'corroded_noir');
+  const p = sim.player?.get(Position);
+  if (!p) throw Error('missing player');
+  killAll(sim);
+  step(sim, noActions());
+  const gate = sim.level.stations.find((s) => s.kind === 'exit');
+  expect(gate).toMatchObject(sim.level.exit);
+  expect(Math.hypot(sim.level.exit.x - p.x, sim.level.exit.z - p.z)).toBeLessThan(6.6);
+  expect(sim.events.find((e) => e.type === 'exitOpen')).toMatchObject(sim.level.exit);
+});
+
+test('Density rises after levels 5 and 10', () => {
+  const floors = [5, 6, 10, 11].map((level) => {
+    const sim = start(level);
+    deployZone(sim, 'corroded_noir');
+    return sim.level;
+  });
+  const [early, mid, ten, high] = floors;
+  if (!early || !mid || !ten || !high) throw Error('Missing floor');
+  expect(early.spawns.length).toBeGreaterThanOrEqual(150);
+  expect(mid.spawns.length).toBeGreaterThan(early.spawns.length);
+  expect(ten.spawns).toEqual(mid.spawns);
+  expect(high.spawns.length).toBeGreaterThan(mid.spawns.length);
+  expect(high.spawns.length).toBeLessThanOrEqual(198);
+  for (const floor of [early, mid]) {
+    expect(floor.tiles).toEqual(high.tiles);
+    expect(floor.spawns).toEqual(high.spawns.slice(0, floor.spawns.length));
+    expect(new Set(floor.spawns.map((s) => s.room))).toEqual(new Set(high.spawns.map((s) => s.room)));
+    const packs = new Set(floor.spawns.map((s) => s.pack));
+    expect(high.spawns.filter((s) => packs.has(s.pack))).toEqual(floor.spawns);
+  }
+});
+
+test('Last five pursue without waiving the full clear', () => {
+  const sim = start();
+  deployZone(sim, 'corroded_noir');
+  const idle = enemiesOf(sim)
+    .filter((e) => !e.get(Enemy)?.awake)
+    .slice(-5);
+  expect(idle).toHaveLength(5);
+  killAll(
+    sim,
+    enemiesOf(sim).filter((e) => !idle.includes(e)),
+  );
+  step(sim, noActions());
+  expect(idle.every((e) => e.get(Enemy)?.awake)).toBe(true);
+  expect(sim.world.get(Run)?.exitOpen).toBe(false);
+  for (const e of idle) {
+    const p = e.get(Position);
+    if (!p) throw Error('missing survivor');
+    expect(sim.nav.dist[cellAt(sim.nav, p.x, p.z)]).toBeLessThan(65535);
+  }
+});
+
+test('First pack can be reached by a player-sized body', () => {
+  const sim = start();
+  deployZone(sim, 'corroded_noir');
+  const { nav, level } = sim;
+  const field = new Uint16Array(nav.walk.length);
+  fillField(nav, cellAt(nav, level.start.x, level.start.z), field, UNREACHABLE - 1, true);
+  expect(level.spawns.filter((p) => field[cellAt(nav, p.x, p.z)] === UNREACHABLE)).toEqual([]);
 });

@@ -6,7 +6,7 @@ test.each(['tenement', 'foundry'] as const)(
   (theme) => {
     for (let seed = 1; seed <= 50; seed++) {
       const level = buildLevel(theme, seed, 1);
-      expect(level.w).toBe(theme === 'tenement' ? 170 : 180);
+      expect(level.w).toBe(theme === 'tenement' ? 82 : 84);
       expect(level.h).toBe(level.w);
       expect(level.spawns.length, `seed ${seed}`).toBeGreaterThanOrEqual(150);
       expect(level.spawns.length, `seed ${seed}`).toBeLessThanOrEqual(200);

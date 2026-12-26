@@ -111,6 +111,7 @@ export const combatReviews = [
   {
     ...outpost,
     id: 'prism-burn',
+    seed: 2,
     issue: 'Collex-ay80',
     level: 16,
     weapon: 'rifle',

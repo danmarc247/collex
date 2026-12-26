@@ -193,7 +193,7 @@ export function createPlayerInput(deps: {
     cursor,
     /*
      * - WASD, arrows, left stick: walk at once, relative to the camera.
-     * - Left button on the ground (click or hold): walk toward the cursor.
+     * - Left button or U on the ground (click or hold): walk toward the cursor.
      * - Left button on an enemy: walk into range and attack. On a station: walk up and open it.
      * - Right button, Shift + left button, J, gamepad A or RT: stand and attack toward the aim.
      */

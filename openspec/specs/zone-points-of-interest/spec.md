@@ -7,7 +7,7 @@ Reward optional exploration in Subdeck Media and Cyanotype Vault with a guarded 
 ## Requirements
 
 ### Requirement: Placement
-Each floor of `subdeck_media` and `cyanotype_vault` SHALL hold one point of interest, a locked store or a rigged offer, in a room that is not on the shortest path from entrance to exit, at most 25 m of walking away from it. It SHALL be placed deterministically per seed and SHALL never block the way. No other Zone SHALL hold one. Its enemies SHALL come from the floor's planned number, not on top of it.
+Each floor of `subdeck_media` and `cyanotype_vault` SHALL hold one point of interest, a locked store or a rigged offer, at least four steps away from the shortest path from entrance to exit, at most 25 m of walking away from it. It SHALL be placed deterministically per seed and SHALL never block the way. No other Zone SHALL hold one. Its enemies SHALL come from the floor's planned number, not on top of it.
 
 #### Scenario: Off the path
 - **WHEN** the floors of both Zones are generated on 100 seeds

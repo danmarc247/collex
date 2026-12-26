@@ -31,7 +31,7 @@ describe('campaign pacing', () => {
     expect(levelOf(s)).toBe(3);
   });
 
-  test('Campaign in order', { timeout: 120_000 }, () => {
+  test('Campaign in order and push to the cap before the finale', { timeout: 120_000 }, () => {
     const s = start();
     const reached: string[] = [];
     for (const zone of CAMPAIGN_ZONES) {
@@ -42,17 +42,14 @@ describe('campaign pacing', () => {
       expect(Math.abs(levelOf(s) - zone.exitLevel), reached.join(', ')).toBeLessThanOrEqual(1);
     }
     expect(levelOf(s), reached.join(', ')).toBe(27);
-  });
-
-  test('Push to the cap', { timeout: 120_000 }, () => {
-    const s = start(27);
-    Object.assign(s, { finaleBossDefeated: true });
+    expect(isCampaignCleared(s)).toBe(true);
+    // Replay the earliest maps on the same character without completing the finale.
     let clears = 0;
     while (levelOf(s) < 30 && clears < 9) {
       clearZone(s, CAMPAIGN_ZONES[clears % 9]?.id ?? '');
       clears++;
     }
-    expect(clears).toBeGreaterThanOrEqual(5);
-    expect(clears).toBeLessThanOrEqual(7);
+    expect(clears).toBeGreaterThanOrEqual(3);
+    expect(clears).toBeLessThanOrEqual(4);
   });
 });

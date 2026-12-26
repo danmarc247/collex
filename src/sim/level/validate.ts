@@ -63,7 +63,7 @@ function isPoint(v: unknown): boolean {
 export function matchesLevelSchema(value: unknown): value is Level {
   if (typeof value !== 'object' || value === null) return false;
   const l = value as Record<string, unknown>;
-  if (l.v !== GENERATOR_VERSION) return false;
+  if (l.v !== 1 && l.v !== GENERATOR_VERSION) return false;
   if (typeof l.theme !== 'string' || !THEME_SET.has(l.theme)) return false;
   if (!isInt(l.seed)) return false;
   if (!isInt(l.depth) || l.depth < 0) return false;

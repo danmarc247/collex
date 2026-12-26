@@ -471,6 +471,25 @@ describe('Requirement: Default input bindings', () => {
     expect(input.held('up')).toBe(false);
   });
 
+  test('Right hand alongside movement', () => {
+    const input = make();
+    window.dispatchEvent(key('KeyW'));
+    window.dispatchEvent(key('KeyU'));
+    expect([input.held('up'), input.leftHeld, input.leftPressed]).toEqual([true, true, true]);
+    input.endFrame();
+    expect([input.leftHeld, input.leftPressed]).toEqual([true, false]);
+    window.dispatchEvent(evt('keyup', { code: 'KeyU' }));
+    window.dispatchEvent(key('KeyJ'));
+    expect([input.held('up'), input.leftHeld, input.held('attack')]).toEqual([true, false, true]);
+  });
+
+  test('Custom U binding', () => {
+    const input = make();
+    input.setBindings({ dodge: ['KeyU'] });
+    window.dispatchEvent(key('KeyU'));
+    expect([input.held('dodge'), input.leftHeld, input.leftPressed]).toEqual([true, false, false]);
+  });
+
   test('live remap moves attack from J to K without recreating input', () => {
     const input = make();
     input.setBindings({ attack: ['KeyK'] });

@@ -11,9 +11,9 @@ export const hud = {
   depth: 'DEPTH',
   hpAria: 'health',
   /** `key` gives the label of an action from the live bindings. Mouse gestures are fixed. */
-  controlsStrip: (key: (action: ActionName) => string, move: string) => [
-    'LMB move / attack',
-    `RMB or ${key('standGround')}+LMB attack`,
+  controlsStrip: (key: (action: ActionName) => string, move: string, primary: string, attack: string) => [
+    `LMB${primary ? `/${primary}` : ''} move / attack`,
+    `RMB${attack && attack !== 'LMB' && attack !== 'RMB' ? `/${attack}` : ''} or ${key('standGround')}+LMB attack`,
     `${move} move`,
     `${key('dodge')} dodge`,
     `${key('interact')} interact`,

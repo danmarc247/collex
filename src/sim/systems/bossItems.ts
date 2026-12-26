@@ -1,9 +1,11 @@
-import type { Rng } from '../core';
+import { createRng, deriveSeed, type Rng } from '../core';
 import {
   type DropContext,
   type DropRoll,
   generateItem,
   type InventoryState,
+  ITEM_SLOTS,
+  type ItemSlot,
   rollDrops,
   rollTier,
 } from '../items';
@@ -36,4 +38,44 @@ function rerollBossItems(rng: Rng, inv: InventoryState, rolls: DropRoll[], ctx: 
   if (sawItem) return;
   const item = bossItem();
   rolls.push({ what: 'item', amount: 1, tier: item.tier, item });
+}
+
+/** Change only one ordinary roll, without advancing the shared loot stream or item IDs. */
+export function focusBossReward(
+  inv: InventoryState,
+  rolls: DropRoll[],
+  seed: number,
+  friction: number,
+): void {
+  const reward = rolls.find(
+    ({ item }) => item && item.tier <= 3 && ITEM_SLOTS.some((slot) => slot === item.kind),
+  );
+  const old = reward?.item;
+  if (!reward || !old) return;
+  let kind: ItemSlot | undefined;
+  let weakest = old.level;
+  for (const slot of ITEM_SLOTS) {
+    let best = inv.equipped[slot]?.level ?? 0;
+    for (const item of inv.items) if (item.kind === slot) best = Math.max(best, item.level);
+    if (best < weakest) {
+      kind = slot;
+      weakest = best;
+      if (best === 0) break;
+    }
+  }
+  if (!kind) return;
+  const wc = inv.equipped.weapon?.weaponClass;
+  const weaponClass = kind === 'weapon' && wc && wc !== 'proptool' ? wc : undefined;
+  if (kind === old.kind && (!weaponClass || old.weaponClass === weaponClass)) return;
+  reward.item = generateItem(
+    createRng(deriveSeed(seed, `boss-slot:${old.id}`)),
+    { nextId: old.id },
+    {
+      level: old.level,
+      tier: old.tier,
+      kind,
+      friction,
+      ...(weaponClass ? { weaponClass } : {}),
+    },
+  );
 }

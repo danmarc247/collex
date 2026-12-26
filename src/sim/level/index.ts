@@ -12,6 +12,7 @@ import { validateLevel } from './validate';
 
 export { LevelBuilder, rectCenter } from './builder';
 export { calmOpening } from './calmOpening';
+export { campaignPopulation } from './campaignDensity';
 export { createSimplexNoise2D, generateSector, LevelGenError } from './generate';
 export { HUB_BLEACH, HUB_COLLAPSE, HUB_DEFS, HUB_FOUNDRY, HUB_GALLERY, hubDefForDepth } from './hubs';
 export { OUTPOST_03_GALLERY_CAST, OUTPOST_03_STATION_STANDARD } from './hubs/hub_gallery';
@@ -38,7 +39,7 @@ export * from './schema';
 export { lineOfSight } from './spawnSafety';
 export { GALLERY_ZONE_NAMES, LABYRINTH, LATE_ZONE_NAMES, PLACE_NAMES } from './tuning';
 export { matchesLevelSchema, validateLevel } from './validate';
-export { buildWetRoomFinale, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';
+export { buildWetRoomFinale, CHAMBER_RADIUS, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';
 
 const MAX_PREGENERATED_LEVELS = 3;
 const pregeneratedLevels = new Map<string, Level>();

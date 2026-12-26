@@ -31,7 +31,7 @@ function blocked(nav: NavGrid, col: number, row: number): boolean {
 }
 
 /**
- * Pushes a circle out of every blocked hexagonal cell around it across 4 passes.
+ * Pushes a circle out of every blocked hexagonal cell around it across successive passes.
  * Uses exact circle-vs-convex-hexagon geometry so entities glide smoothly along 60-degree
  * and 120-degree hex walls without ever getting stuck on corners.
  * Returns `true` when `pos` is guaranteed clear of all blocked hexes without needing recovery.
@@ -39,7 +39,9 @@ function blocked(nav: NavGrid, col: number, row: number): boolean {
 function resolvePasses(nav: NavGrid, pos: { x: number; z: number }, r: number): boolean {
   const ring2 = r > _HEX_R;
   const span = ring2 ? Math.ceil((r + _HEX_R) / _HEX_ROW) : 1;
-  for (let pass = 0; pass < 4; pass++) {
+  // Opposing faces at a narrow corner converge slowly. Four passes can leave
+  // a residual overlap and trigger a jump back to the cell centre every few ticks.
+  for (let pass = 0; pass < 12; pass++) {
     const { col, row } = worldToHex(pos.x, pos.z, tmpHex);
     const inWall = blocked(nav, col, row);
     const free = ring2 ? 0 : freeSteps(nav, col, row);

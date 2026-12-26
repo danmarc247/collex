@@ -296,11 +296,11 @@ describe('Sector parameters', () => {
   });
 
   test('Parameter rows: grid sides and spawn totals match the table', () => {
-    expect(sectorParams('tenement').size).toBe(170);
+    expect(sectorParams('tenement').size).toBe(82);
     expect(sectorParams('tenement').spawnTotal).toEqual([165, 185]);
-    expect(sectorParams('foundry').size).toBe(180);
+    expect(sectorParams('foundry').size).toBe(84);
     expect(sectorParams('foundry').spawnTotal).toEqual([180, 198]);
-    expect(sectorParams('stacks').size).toBe(196);
+    expect(sectorParams('stacks').size).toBe(108);
     expect(sectorParams('stacks').spawnTotal).toEqual([240, 300]);
   });
 
@@ -344,7 +344,7 @@ describe('Sector parameters', () => {
     for (const seed of [1, 3, 7]) {
       for (const theme of ['tenement', 'foundry', 'stacks'] as const) {
         const posts = cameraPostCount(buildLevel(theme, levelSeed(seed, theme, 0, 0), 0));
-        expect(posts).toBeGreaterThanOrEqual(2);
+        expect(posts, theme + seed).toBeGreaterThanOrEqual(2);
         expect(posts).toBeLessThanOrEqual(9);
       }
     }

@@ -3,7 +3,7 @@ import type { Sector2ZoneIdContract } from '../../content/contracts';
 import { deriveSeed } from '../../core';
 import { restock, restockContext, unlockOutpostsForSector } from '../../economy';
 import { floorGuardHp, speciesById } from '../../enemies';
-import { buildLevel, isAmbush, type Level } from '../../level';
+import { buildLevel, campaignPopulation, isAmbush, type Level } from '../../level';
 import { STIM } from '../../tuning';
 import type { SceneId } from '../../world/actions';
 import { prepareBossRoutes } from '../../world/bossRoute';
@@ -126,8 +126,8 @@ export function enterLevel(
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
   if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
   sim.level = built;
-  resetNpcs(sim, scene);
   sim.nav = buildNav(sim.level);
+  resetNpcs(sim, scene);
   invalidateFlow(sim.nav);
   sim.p.moveGoal = -1;
   sim.p.moveField = new Uint16Array(sim.level.w * sim.level.h);
@@ -203,6 +203,7 @@ export function enterLevel(
     unlockOutpostsForSector(sim.outpostServices, unlockedSector);
   }
 
+  if (transitioningZone) built.spawns = campaignPopulation(built, r.level);
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
   const placed: { entity: Entity; elite: boolean }[] = [];
   const spawnedFoundryEntries: {

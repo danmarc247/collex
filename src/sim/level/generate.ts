@@ -6,18 +6,13 @@ import { openArenas } from './arenaCover';
 import { LevelBuilder, rectCenter } from './builder';
 import { carveCorridor, carveRoom, stampTemplateProps, stampTemplateTiles } from './generate/carve';
 import {
-  addLoops,
-  type BspNode,
-  collectLeaves,
-  connect,
   type GenRoom,
   hops,
   LevelGenError,
   neighbours,
-  pickRoles,
   placeRooms,
   type Segment,
-  split,
+  sweep,
 } from './generate/layout';
 import { light } from './generate/lights';
 import { applyLayoutParams, MAP_LAYOUTS, sectorParams } from './generate/params';
@@ -62,18 +57,8 @@ export function generateSector(
   const size = p.size;
   const b = new LevelBuilder(size, size);
 
-  // 1. Partition and rooms
-  const root = split({ x: 1, y: 1, w: size - 2, h: size - 2, left: null, right: null, room: -1 }, p, rLayout);
-  const leaves: BspNode[] = [];
-  collectLeaves(root, leaves);
-  const rooms = placeRooms(leaves, theme, p, rLayout);
-
-  // 2. Room graph: BSP siblings give a spanning tree
-  const tree: [number, number][] = [];
-  connect(root, rooms, tree);
-  const roles = pickRoles(rooms, tree, theme);
-  const links = [...tree];
-  addLoops(rooms, links, roles.exit, p, rLayout);
+  const { plots, links, roles } = sweep(size, rLayout);
+  const rooms = placeRooms(plots, theme, p, rLayout);
 
   // 3. Carve rooms, corridors, templates; then walls
   const noise = createSimplexNoise2D(rDeco);
@@ -97,7 +82,20 @@ export function generateSector(
     );
   }
   for (const room of rooms) if (room.template) stampTemplateTiles(b, room);
+  const carved = b.tiles.slice();
   applyMacroTopology(b, layout, rooms, p.corridorSurface, theme !== 'tenement', noise, rLayout);
+  // Keep the varied aprons, but never let terrain flood across the walls between plots.
+  for (const plot of plots) {
+    for (let y = plot.y; y < plot.y + plot.h; y++)
+      for (let x = plot.x; x < plot.x + plot.w; x++) {
+        if (x !== plot.x && x !== plot.x + plot.w - 1 && y !== plot.y && y !== plot.y + plot.h - 1) continue;
+        const i = y * size + x;
+        if (!carved[i]) {
+          b.tiles[i] = 0;
+          b.surface[i] = 0;
+        }
+      }
+  }
   // Cellular cave interiors for some combat chambers (own RNG streams, see labyrinth.ts).
   let caves: number[] = [];
   if (labyrinthActive(theme, levelSeed)) {
@@ -173,6 +171,15 @@ export function generateSector(
   // Cover must not reroll enemies, lights or the loot stream.
   addCaveCover(b, caves, props);
   openArenas(b);
+  // Arena clearance can remove a post. Reuse an existing breakable footprint.
+  let needed = p.cameraPosts[0] - b.props.filter((prop) => prop.kind === 'camera_post').length;
+  if (needed > 0) {
+    for (const [index, prop] of b.props.entries()) {
+      if (prop.kind !== 'crate') continue;
+      b.props[index] = { ...prop, kind: 'camera_post' };
+      if (--needed === 0) break;
+    }
+  }
   if (ecologyId) placeSupportRoles(b.spawns, ecologyId, levelSeed);
   const level = b.toLevel(theme, seed, depth, start, exit);
   correctSpawnOffsets(level);

@@ -654,15 +654,17 @@ describe('ui-map-and-waypoint-system: dual-mode large tactical map overlay', () 
     expect(waypoint).not.toBeNull();
 
     // Interactive legend toggles built-in and dynamic provider categories.
-    const enemyBtn = root.findByTestId('minimap-legend-enemy');
-    expect(enemyBtn).not.toBeNull();
-    expect(enemyBtn?.getAttribute('aria-pressed')).toBe('true');
-    enemyBtn?.click();
-    expect(enemyBtn?.getAttribute('aria-pressed')).toBe('false');
-    expect(overlay.hiddenCategories().has('enemy')).toBe(true);
-    enemyBtn?.click();
-    expect(enemyBtn?.getAttribute('aria-pressed')).toBe('true');
-    expect(overlay.hiddenCategories().has('enemy')).toBe(false);
+    for (const kind of ['enemy', 'elite', 'boss'])
+      expect(root.findByTestId(`minimap-legend-${kind}`)).toBeNull();
+    const dropBtn = root.findByTestId('minimap-legend-drop');
+    expect(dropBtn).not.toBeNull();
+    expect(dropBtn?.getAttribute('aria-pressed')).toBe('true');
+    dropBtn?.click();
+    expect(dropBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(overlay.hiddenCategories().has('drop')).toBe(true);
+    dropBtn?.click();
+    expect(dropBtn?.getAttribute('aria-pressed')).toBe('true');
+    expect(overlay.hiddenCategories().has('drop')).toBe(false);
 
     // Dynamic provider legend button exists and disappears on dispose.
     expect(root.findByTestId('minimap-legend-bounty')).not.toBeNull();

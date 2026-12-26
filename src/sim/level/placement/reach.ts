@@ -1,4 +1,4 @@
-import { hexToWorld } from '../../core';
+import { freeSteps, hexToWorld, roomySteps } from '../../core';
 import { round2 } from '../../math/rounding';
 import type { LevelBuilder, Rect } from '../builder';
 import { lineOfSight, unsafeSpawn } from '../spawnSafety';
@@ -13,7 +13,7 @@ import {
 } from './constants';
 
 /** Fast BFS over walkable cells matching `LevelBuilder.reach` bit-for-bit. */
-export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
+export function fastReach(b: LevelBuilder, cx: number, cy: number, bodyClearance = false): Int32Array {
   const w = b.w;
   const h = b.h;
   const n = w * h;
@@ -23,6 +23,10 @@ export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
   const solid = b.solid;
   const s = cy * w + cx;
   if (tiles[s] !== TILE_FLOOR || solid[s] !== 0) return dist;
+  // The hero cannot pass a single 62 cm edge between two blocked neighbours.
+  const grid = bodyClearance
+    ? { w, h, walk: Uint8Array.from(tiles, (t, i) => Number(t === TILE_FLOOR && !solid[i])) }
+    : null;
   const queue = new Int32Array(n);
   let head = 0;
   let tail = 0;
@@ -34,7 +38,9 @@ export function fastReach(b: LevelBuilder, cx: number, cy: number): Int32Array {
     const y = (c - x) / w;
     const nextDist = (dist[c] as number) + 1;
     const dirs = (y & 1) === 0 ? C_HEX_DIRS_EVEN : C_HEX_DIRS_ODD;
+    const mask = grid ? roomySteps(freeSteps(grid, x, y)) : 63;
     for (let d = 0; d < 6; d++) {
+      if (!(mask & (1 << d))) continue;
       const pair = dirs[d] as readonly [number, number];
       const nx = x + pair[0];
       const ny = y + pair[1];

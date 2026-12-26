@@ -12,7 +12,7 @@ export const SCATTER = {
   bloom_gallery: { wallDensity: 0.12, islandCells: 80, looseChance: 0.1, solidShareCap: 0.12 },
   triptych_monolith: { wallDensity: 0.08, islandCells: 90, looseChance: 0.05, solidShareCap: 0.1 },
   polarized_prism: { wallDensity: 0.14, islandCells: 70, looseChance: 0.15, solidShareCap: 0.14 },
-  white_void: { wallDensity: 0.1, islandCells: 85, looseChance: 0.08, solidShareCap: 0.1 },
+  white_void: { wallDensity: 0.05, islandCells: 180, looseChance: 0.04, solidShareCap: 0.1 },
   schematic_vellum: { wallDensity: 0.14, islandCells: 75, looseChance: 0.1, solidShareCap: 0.12 },
   frost_monolith: { wallDensity: 0.14, islandCells: 70, looseChance: 0.12, solidShareCap: 0.14 },
   splintered_web: { wallDensity: 0.12, islandCells: 80, looseChance: 0.1, solidShareCap: 0.12 },

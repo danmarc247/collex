@@ -213,6 +213,7 @@ export function buildPrologueCorridorLevel(seed = PROLOGUE_DEFAULT_SEED): Level 
     { x: START_CELL.col + 0.5, z: START_CELL.row + 0.5 },
     { x: EXIT_CELL.col + 0.5, z: EXIT_CELL.row + 0.5 },
   );
+  level.v = 1;
   level.zoneId = PROLOGUE_ZONE_ID;
   return level;
 }

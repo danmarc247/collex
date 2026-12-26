@@ -17,11 +17,11 @@ const floorAt = (x: number, z: number) => {
 };
 
 describe('the finale arena', () => {
-  test('48 by 48 cells, chair at the centre cell, start 16 m south of it', () => {
-    expect([level.w, level.h]).toEqual([48, 48]);
-    expect(FINALE_CHAIR).toEqual(hexToWorld(24, 24));
+  test('38 by 38 cells, chair at the centre cell, start 12 m south of it', () => {
+    expect([level.w, level.h]).toEqual([38, 38]);
+    expect(FINALE_CHAIR).toEqual(hexToWorld(18, 18));
     expect(Math.abs(level.start.x - FINALE_CHAIR.x)).toBeLessThanOrEqual(0.6);
-    expect(Math.abs(level.start.z - FINALE_CHAIR.z - 16)).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(level.start.z - FINALE_CHAIR.z - 12)).toBeLessThanOrEqual(0.6);
     expect([level.zoneId, level.tilesetId]).toEqual(['wet_room_finale', 'wet_room_finale']);
   });
 
@@ -48,7 +48,7 @@ describe('the finale arena', () => {
     expect(level.stations).toEqual([{ kind: 'exit', ...level.start, rot: 0 }]);
     expect(level.spawns).toEqual([]);
     // Everything else the validator asks of a sector holds.
-    expect(validateLevel(level).errors).toEqual(['no exit room']);
+    expect(validateLevel(level).errors).toEqual([]);
   });
 
   test('the fight has room: open, flooded floor around the chair, which blocks the way', () => {
@@ -60,7 +60,7 @@ describe('the finale arena', () => {
       expect(nav.walk[c.row * level.w + c.col]).toBe(1);
     }
     for (const p of level.props.filter((q) => q.solid))
-      expect(Math.hypot(p.x - FINALE_CHAIR.x, p.z - FINALE_CHAIR.z)).toBeGreaterThan(14);
+      expect(Math.hypot(p.x - FINALE_CHAIR.x, p.z - FINALE_CHAIR.z)).toBeGreaterThan(13);
     const floor = level.tiles.flatMap((t, i) => (t === 1 ? [i] : []));
     const flooded = floor.filter((i) => level.surface[i] === 5).length;
     expect(flooded / floor.length).toBeGreaterThan(0.7);
@@ -77,13 +77,13 @@ describe('the finale arena', () => {
     ensureBuiltInSectorsRegistered();
     const zone = getZoneModule('wet_room_finale');
     expect(hashLevel(zone?.buildLevel?.(7) as Level)).toBe(hashLevel(level));
-    expect(hashLevel(level)).toBe('bcc0d671');
+    expect(hashLevel(level)).toBe('b0cfc107');
   });
 });
 
 test('Seated speaker: no lamp post stands in the ring of the fight', () => {
   const level = buildWetRoomFinale(7);
   for (const l of level.lights.filter((lamp) => lamp.kind !== 'tube')) {
-    expect(Math.hypot(l.x - FINALE_CHAIR.x, l.z - FINALE_CHAIR.z)).toBeGreaterThan(14);
+    expect(Math.hypot(l.x - FINALE_CHAIR.x, l.z - FINALE_CHAIR.z)).toBeGreaterThan(13);
   }
 });

@@ -98,7 +98,7 @@ An item SHALL keep the level it was generated at for ever. A dropped item SHALL 
 - **THEN** its level is 1 or 30
 
 ### Requirement: Zone XP budget
-In a campaign Zone, kills SHALL share a fixed budget: 1.15 times the XP between the planned entry and exit level of the level table. Once all 15 Zones are cleared the budget SHALL be 11,860 for every Zone. Every floor of the Zone SHALL get an equal share.
+In a campaign Zone, kills SHALL share a fixed budget: 1.15 times the XP between the planned entry and exit level of the level table. Once all 15 Zones are cleared the budget SHALL be 20,500 for every Zone. Every floor of the Zone SHALL get an equal share.
 
 #### Scenario: Zone 1 full clear
 - **WHEN** a level 1 character with 0 XP kills every enemy of `corroded_noir` on all its floors
@@ -110,7 +110,7 @@ In a campaign Zone, kills SHALL share a fixed budget: 1.15 times the XP between 
 
 #### Scenario: Push to the cap
 - **WHEN** a level 27 character fully clears Zones after all 15 are cleared
-- **THEN** level 30 is reached during the fifth, sixth or seventh clear
+- **THEN** level 30 is reached during the third or fourth clear
 
 ### Requirement: Kill shares on a floor
 On a campaign floor the base XP of a kill SHALL be the floor share times the enemy's rank weight (normal 1, elite 2.5, Zone boss 8), divided by the summed weights of all enemies placed on that floor, the Zone boss included on the last floor. Enemies summoned during a fight SHALL grant no XP.

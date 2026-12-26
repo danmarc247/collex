@@ -171,17 +171,11 @@ export interface RoomStyle {
 
 export interface SectorParams {
   size: number;
-  /** BSP: leaves are split while bigger than maxLeaf, never below minLeaf. */
-  minLeaf: number;
-  maxLeaf: number;
   minRoom: number;
   corridorWidth: readonly [number, number];
   corridorSurface: SurfaceId;
   corridorZone: Zone;
   corridorLights: readonly LightKind[];
-  /** Chance to add a loop link between nearby rooms. */
-  loopChance: number;
-  loopReach: number;
   styles: readonly RoomStyle[];
   spawnTotal: readonly [number, number];
   packSize: readonly [number, number];
@@ -283,17 +277,12 @@ const STACKS_STYLES: RoomStyle[] = [
 
 export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
   tenement: {
-    /** growing-sectors: the first sector is the smallest (1.25 x Build 136). */
-    size: 170,
-    minLeaf: 12,
-    maxLeaf: 22,
+    size: 82,
     minRoom: 7,
     corridorWidth: [2, 4],
     corridorSurface: Surface.ASPHALT,
     corridorZone: 'alley',
     corridorLights: ['sodium', 'sign', 'sodium', 'emergency'],
-    loopChance: 0.45,
-    loopReach: 24,
     styles: TENEMENT_STYLES,
     spawnTotal: [520, 600],
     packSize: [6, 12],
@@ -307,17 +296,12 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   foundry: {
-    /** growing-sectors: 190 would already reach the spawn cap (measured target 602), so 180 (about 540). */
-    size: 180,
-    minLeaf: 14,
-    maxLeaf: 26,
+    size: 84,
     minRoom: 8,
     corridorWidth: [3, 4],
     corridorSurface: Surface.GRATE,
     corridorZone: 'foundry',
     corridorLights: ['tube', 'emergency', 'sodium'],
-    loopChance: 0.38,
-    loopReach: 28,
     styles: FOUNDRY_STYLES,
     spawnTotal: [560, 600],
     packSize: [7, 14],
@@ -331,17 +315,12 @@ export const SECTOR_PARAMS: Record<SectorTheme, SectorParams> = {
     cameraPosts: [2, 5],
   },
   stacks: {
-    /** One floor, for the Debug previews of Sectors III to V. At this side its enemies reach MAX_SPAWNS. */
-    size: 196,
-    minLeaf: 12,
-    maxLeaf: 22,
+    size: 108,
     minRoom: 7,
     corridorWidth: [2, 4],
     corridorSurface: Surface.CONCRETE,
     corridorZone: 'shaft',
     corridorLights: ['emergency', 'tube', 'sign', 'crt'],
-    loopChance: 0.4,
-    loopReach: 24,
     styles: STACKS_STYLES,
     spawnTotal: [450, 560],
     packSize: [6, 12],

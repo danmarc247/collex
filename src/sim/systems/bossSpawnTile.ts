@@ -45,12 +45,13 @@ interface TileGrid {
 
 /** Null when a tile has no place on the hex grid. */
 function gridOf(tiles: readonly WalkableTileCandidate[]): TileGrid | null {
+  // Include the blocked outer border so diagonal steps cannot wrap into the next row.
   let w = 0;
   let h = 0;
   for (const { col, row } of tiles) {
     if (col === undefined || row === undefined) return null;
-    w = Math.max(w, col + 1);
-    h = Math.max(h, row + 1);
+    w = Math.max(w, col + 2);
+    h = Math.max(h, row + 2);
   }
   const walk = new Uint8Array(w * h);
   const byCell = new Map<number, WalkableTileCandidate>();

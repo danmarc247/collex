@@ -32,8 +32,8 @@ export const CAMPAIGN_XP = {
   budgetFactor: 1.15,
   /** Player level after the last of the 15 Zones. */
   finalExitLevel: 27,
-  /** Per Zone once the campaign is cleared: about six clears from level 27 to 30. */
-  repeatBudget: 11_860,
+  /** Per Zone once the campaign is cleared: three to four clears from level 27 to 30. */
+  repeatBudget: 20_500,
   /** Enemies per floor that the drop tables were made for: average of the floors before 22 Dec 2026. */
   lootNormals: { tenement: 474, foundry: 512 },
   lootElites: 14,
@@ -49,7 +49,7 @@ export const LEVEL_DAMAGE_GROWTH = 0.08;
  * Near the start of the first floor of the campaign (radius in meters) ordinary enemies stand in for
  * enforcers and elites: a new character has no gear yet and falls to a group of them within a minute.
  */
-export const CALM_OPENING = { zoneId: 'corroded_noir', floor: 1, radius: 80 } as const;
+export const CALM_OPENING = { zoneId: 'corroded_noir', floor: 1, radius: 34 } as const;
 
 export type Sector1PacingBand = 'onboarding' | 'tactical_ramp' | 'skill_check';
 
@@ -75,8 +75,8 @@ export const SECTOR1_PACING = {
     floors: 3,
     campaignFloorOffset: 0,
     pacingBand: 'onboarding',
-    enemyHpRange: [2.0, 2.2],
-    enemyDamageRange: [0.7, 0.9],
+    enemyHpRange: [2.0, 2.04],
+    enemyDamageRange: [0.56, 0.86],
     bossHpRange: [0.85, 1.0],
     bossDamageRange: [0.8, 0.95],
     lootTierOffset: 0,
@@ -85,7 +85,7 @@ export const SECTOR1_PACING = {
     floors: 4,
     campaignFloorOffset: 3,
     pacingBand: 'tactical_ramp',
-    enemyHpRange: [2.25, 2.43],
+    enemyHpRange: [2.05, 2.2],
     enemyDamageRange: [0.96, 1.14],
     bossHpRange: [1.06, 1.24],
     bossDamageRange: [1.0, 1.15],
@@ -95,7 +95,7 @@ export const SECTOR1_PACING = {
     floors: 5,
     campaignFloorOffset: 7,
     pacingBand: 'skill_check',
-    enemyHpRange: [2.48, 2.68],
+    enemyHpRange: [2.25, 2.4],
     enemyDamageRange: [1.2, 1.4],
     bossHpRange: [1.3, 1.6],
     bossDamageRange: [1.2, 1.45],

@@ -139,7 +139,9 @@ export function placeLateHazards(sim: Sim, radius: number): { x: number; z: numb
     return level.rooms.findIndex((r) => col >= r.x && col < r.x + r.w && row >= r.y && row < r.y + r.h);
   };
   const from = roomAt(level.start);
-  const to = roomAt(level.exit);
+  // Clearing can move the gate before this system runs. The route still ends in the original room.
+  const end = level.rooms.findIndex((r) => r.kind === 'exit');
+  const to = end >= 0 ? end : roomAt(level.exit);
   if (from < 0 || to < 0) return [];
   const ids = level.rooms.map((r) => r.id);
   const route = routeRooms(Math.max(...ids) + 1, level.links, ids[from] ?? 0, ids[to] ?? 0);

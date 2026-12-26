@@ -33,7 +33,10 @@ export function finaleHints(gate: OutpostGateState): string[] {
   const { missing = [], story } = gate.finale ?? {};
   const left = gate.zones.filter((z) => missing.some((m) => m === z.id)).map((z) => z.label);
   const hints: Partial<Record<FinaleGateCondition, string>> = {
-    level: `Reach level ${FINALE.gateLevel}.`,
+    level:
+      left.length === 0
+        ? `Reach level ${FINALE.gateLevel}. Replay any zone. Enemies match your level.`
+        : `Reach level ${FINALE.gateLevel}.`,
     chapter15: 'Speak with the queue at this gate. It forms once you know enough.',
     knowledge: `Learn more from talks and logs: ${Math.floor(story?.knowledge ?? 0)} of ${FINALE.gateKnowledge}.`,
   };

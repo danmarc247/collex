@@ -114,6 +114,9 @@ describe('Simulation performance optimization parity', () => {
     expect(descent).not.toBeNull();
     if (!descent) return;
 
+    // Enter the floor before measuring combat. The first tick initializes sleeping packs
+    // and navigation, which otherwise get charged to the first batch of kills.
+    step(sim, noActions());
     const initialWalkableRef = descent.activeClearance.defaultWalkableTiles;
     const initialRemaining = descent.activeClearance.remainingHostiles;
     expect(initialRemaining).toBeGreaterThan(20);

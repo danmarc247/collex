@@ -15,6 +15,8 @@ import type { SectorTheme } from '../../shared/worldVocab';
  * included. Campaign only: the Stacks (Debug previews) keep their own, higher numbers below.
  */
 export const CAMPAIGN_FLOOR_ENEMIES: readonly [number, number] = [150, 200];
+/** Entry targets, reached with whole packs. Leave room for the zone boss. */
+export const CAMPAIGN_DENSITY = { opening: 150, middle: 174, full: 198 } as const;
 
 /**
  * Spawn target range (lo, hi) on step 0 per theme. Tenement and foundry are the campaign scenes and

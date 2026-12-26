@@ -8,7 +8,7 @@ import { createLevelView } from '../../src/game/view/level';
 import { HALL } from '../../src/game/view/level/finaleHall/layout';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import { debugTravel } from '../../src/sim/debugTravel';
-import { FINALE_CHAIR } from '../../src/sim/level/wetRoomFinale';
+import { CHAMBER_RADIUS, FINALE_CHAIR } from '../../src/sim/level/wetRoomFinale';
 
 const W = 480;
 const H = 270;
@@ -78,8 +78,8 @@ function onFloor(camera: THREE.PerspectiveCamera, px: number, py: number): numbe
 
 /** Places near the wall all round, so that slabs stand behind, beside and in front of the player. */
 const RIM = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({
-  x: FINALE_CHAIR.x + 14 * Math.sin((k * Math.PI) / 4),
-  z: FINALE_CHAIR.z + 14 * Math.cos((k * Math.PI) / 4),
+  x: FINALE_CHAIR.x + (CHAMBER_RADIUS - 1) * Math.sin((k * Math.PI) / 4),
+  z: FINALE_CHAIR.z + (CHAMBER_RADIUS - 1) * Math.cos((k * Math.PI) / 4),
 }));
 
 test('daylight shows behind the slabs, and the picture of the floor stays the same', async () => {
@@ -103,7 +103,7 @@ test('daylight shows behind the slabs, and the picture of the floor stays the sa
           const d = Math.max(
             ...[0, 1, 2].map((k) => Math.abs((shown.data[i + k] ?? 0) - (bare.data[i + k] ?? 0))),
           );
-          if (onFloor(view.camera, px, py) < 18.5) {
+          if (onFloor(view.camera, px, py) < CHAMBER_RADIUS - 0.5) {
             floor++;
             if (d > 2) moved++;
           } else if (d > 60) {
@@ -179,5 +179,5 @@ test('the hall needs no detail tier, is freed with the level, and stands in no o
   const other = await open('synaptic_cortex', 'low');
   expect(other.hall).toBeUndefined();
   other.close();
-  expect(HALL.slab).toBeGreaterThan(19);
+  expect(HALL.slab).toBeGreaterThan(CHAMBER_RADIUS);
 }, 120000);

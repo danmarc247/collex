@@ -8,6 +8,7 @@ Owner fills this in. Agents read it first and ask when a field is empty.
 - Camera: top-down, at a high angle; the player can circle it around the map and zoom
 - Scope: campaign "The Legend to Come" — 5 Sectors × 3 Zones + Finale (16 combat zones; the finale `wet_room_finale` is the extra last map of Sector 5) and 5 Outpost hubs (starting at Outpost-04), with hand-set anchors and semi-procedural layouts (see `docs/design-bible.md`)
 - Campaign enemy count (owner, 21 Dec 2026): every generated floor of the 15 campaign zones holds 150 to 200 enemies in total, bosses and elites included. Packs keep their size; there are fewer of them. Campaign only: "later we will have much more enemies in ENDLESS play", so the endless Stacks keep their own, higher numbers.
+- Combat routes (27 Dec 2026) keep the tutorial and five outposts unchanged. Place packs on one continuous sweep with occasional short detours and open a nearby gate after a full clear. Increase density on entry after player levels 5 and 10. Show enemies on the minimap only. All 15 zones scale after the first full campaign clear at level 27. Reach level 30 through replays before the finale.
 - Art direction: stylized low-poly with deep normal-mapped wet textures: one character rig family, re-materialed dark with neon accents; wet, dirty, half-broken, flickering night city
 - Equipment (owner, 23 Dec 2026): show worn armor and the equipped weapon. Keep Vanguard Breacher, Arc Technician and Optic Marksman subtly distinct, even with identical gear.
 - Target devices: desktop browser

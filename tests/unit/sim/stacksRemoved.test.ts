@@ -45,7 +45,7 @@ describe('No endless floors', () => {
     const a = make('stacks', 1);
     const b = make('stacks', 9);
     expect(b.level.depth).toBe(1);
-    expect(b.level.w).toBe(196);
+    expect(b.level.w).toBe(108);
     expect(b.level.tiles).toEqual(a.level.tiles);
     expect(b.level.spawns).toEqual(a.level.spawns);
   });

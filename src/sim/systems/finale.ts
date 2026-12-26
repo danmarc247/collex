@@ -289,7 +289,8 @@ export function finaleLastWordsOpen(s: FinaleState): boolean {
 
 /** False while the player's attack does nothing. */
 export function finaleAllowsAttack(s: FinaleState): boolean {
-  if (s.phase === 'address' || s.phase === 'pivot' || s.phase === 'ending') return false;
+  if (s.phase === 'approach' || s.phase === 'address' || s.phase === 'pivot' || s.phase === 'ending')
+    return false;
   return !finaleLastWordsOpen(s);
 }
 

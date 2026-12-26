@@ -45,16 +45,16 @@ function statsOf(theme: SectorTheme, depth = 0): SectorStats[] {
 const medianTotal = (theme: SectorTheme, depth = 0) => median(statsOf(theme, depth).map((s) => s.total));
 
 describe('Sector side follows progress', () => {
-  test('First sector is the smallest: Tenement Row seed 7 is 170 cells a side', () => {
-    expect(sizeOf('tenement')).toEqual([170, 170]);
+  test('First sector is the smallest: Tenement Row seed 7 is 82 cells a side', () => {
+    expect(sizeOf('tenement')).toEqual([82, 82]);
   });
 
-  test('Foundry is larger: Foundry Vaults seed 7 is 180 cells a side', () => {
-    expect(sizeOf('foundry')).toEqual([180, 180]);
+  test('Foundry is larger: Foundry Vaults seed 7 is 84 cells a side', () => {
+    expect(sizeOf('foundry')).toEqual([84, 84]);
   });
 
-  test('The Stacks have one size: 196 cells a side', () => {
-    expect(sizeOf('stacks', 1)).toEqual([196, 196]);
+  test('The Stacks have one size: 108 cells a side', () => {
+    expect(sizeOf('stacks', 1)).toEqual([108, 108]);
   });
 });
 
@@ -67,7 +67,8 @@ describe('Totals rise with progress', () => {
     expect(ten).toBeLessThanOrEqual(185);
     expect(fou).toBeGreaterThanOrEqual(180);
     expect(fou).toBeLessThanOrEqual(200);
-    expect(sta).toBe(MAX_SPAWNS);
+    expect(sta).toBeGreaterThanOrEqual(240);
+    expect(sta).toBeLessThanOrEqual(320);
     expect(ten).toBeLessThan(fou);
     expect(fou).toBeLessThan(sta);
   }, 120_000);

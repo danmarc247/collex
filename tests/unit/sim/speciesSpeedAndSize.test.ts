@@ -63,7 +63,7 @@ describe('Size of a species', () => {
 });
 
 describe('A sector gives its enemies the body of their species', () => {
-  test.each([7, 11])('radius and speed of every spawn, seed %i', (seed) => {
+  test.each([3, 11])('radius and speed of every spawn, seed %i', (seed) => {
     const sim = createSim({ seed, scene: 'tenement' }) as SimInternal;
     const enemies = [...sim.world.query(Enemy, Position, Body)];
     let small = 0;

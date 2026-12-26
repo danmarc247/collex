@@ -193,8 +193,8 @@ describe('createHints onboarding auto-hide', () => {
     const texts = () => (hints.el as unknown as StubElement).children.map((c) => c.textContent);
     hints.update(makeHudState());
     expect(texts()).toEqual([
-      'LMB move / attack',
-      'RMB or Shift+LMB attack',
+      'LMB/U move / attack',
+      'RMB/J or Shift+LMB attack',
       'WASD move',
       'Space dodge',
       'F interact',
@@ -206,11 +206,13 @@ describe('createHints onboarding auto-hide', () => {
     ]);
     const bindings = mergeBindings({
       up: ['ArrowUp'],
+      attack: ['Mouse0', 'KeyU'],
       dodge: ['KeyV'],
       interact: ['KeyG'],
       standGround: ['ControlLeft'],
     });
     hints.update(makeHudState({ settings: { ...DEFAULT_SETTINGS, bindings } }));
+    expect(texts()[0]).toBe('LMB move / attack');
     expect(texts().slice(1, 5)).toEqual(['RMB or Ctrl+LMB attack', '↑ASD move', 'V dodge', 'G interact']);
   });
 

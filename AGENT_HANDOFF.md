@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 118, 27 December 2026 — compact combat floors
+
+Collex-l5iy, Collex-m12n, Collex-bllx and Collex-ccf0. Combat generation v2 keeps Zone 0 and hub layouts intact. Floor entry selects whole packs at levels 1, 6 and 11. Keep their order stable for paid kill records. All fifteen unique clears activate scaling before the finale. Debug REVIEW has the Corroded Noir opening and Tenement cave. U issues cursor orders unless rebound and J stands and attacks. Ordinary campaign boss rewards consider bag and equipped levels after rarity selection, before signature drops.
+
 ## Build 117, 26 December 2026 — controls after travel
 
 Collex-sk2b. Build 116 reproduced the missing buttons with cosmetic filters for `ad-slot` and `ad-row` on entry to Sector I from Outpost-04. The health and energy bars stayed visible. The action dock now uses `dock-*` classes throughout. Keep the existing test IDs and Zone 0 gating. The gate test applies the conflicting rules and checks attacks, dodge, all four skills and K. The separate keyboard hint strip is unchanged.

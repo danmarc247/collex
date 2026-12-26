@@ -1,12 +1,13 @@
 import { type Entity, getStore } from 'koota';
 import { BARKS, ENEMY } from '../../tuning';
 import { Paint } from '../../world/events';
-import { cellAt, lineOfSight } from '../../world/nav';
+import { cellAt, fillField, lineOfSight, UNREACHABLE } from '../../world/nav';
 import { Q_DECOY_POS, Q_ENEMY_FULL } from '../../world/queries';
 import { Body, Clock, Health, Player, Position } from '../../world/traits';
 import { getWorldState } from '../ailmentCombos/state';
 import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
 import { getLiveBossState } from '../bossChoreography';
+import { campaignEnemyLevel } from '../campaignXp';
 import { eventName, stepPlayerArmorShred, wakePack } from '../combat';
 import { liveEnemies } from '../combat/enemyState';
 import { stepDeathBlasts } from '../deathBlastHits';
@@ -16,6 +17,7 @@ import { isPaleSovereignCasting } from '../finaleRuntime';
 import { coolantPoolsOf } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintGrid } from '../paint';
+import { shouldRevealStragglerPings } from '../sectorClearance';
 import { holdPosts, shieldTurn, stepSupport } from '../supportRoles';
 import { type TacticRec, tacticsBegin } from '../tactics';
 import { stepAsleep } from './asleep';
@@ -103,6 +105,12 @@ export function enemyStep(sim: SimInternal): void {
 
   // Wake: player within range and in sight of any sleeping member.
   if (player && n > 0 && columns) {
+    const last = sim.levelKills > 0 && shouldRevealStragglerPings(n) && campaignEnemyLevel(sim) !== null;
+    // Keep pursuit on the walkable route even if the player left a pack several rooms behind.
+    if (last && sim.nav.target >= 0 && sim.nav.pursuitTarget !== sim.nav.target) {
+      fillField(sim.nav, sim.nav.target, sim.nav.dist, UNREACHABLE - 1);
+      sim.nav.pursuitTarget = sim.nav.target;
+    }
     const R2 = ENEMY.wakeRange * ENEMY.wakeRange;
     const { enemy, position } = columns;
     for (let i = 0; i < n; i++) {
@@ -111,7 +119,7 @@ export function enemyStep(sim: SimInternal): void {
       const x = position.x[row] as number;
       const z = position.z[row] as number;
       const d2 = (x - player.x) ** 2 + (z - player.z) ** 2;
-      if (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z))
+      if (last || (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z)))
         wakePack(sim, enemy.pack[row] as number);
     }
   }

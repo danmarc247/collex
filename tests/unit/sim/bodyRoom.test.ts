@@ -145,9 +145,9 @@ describe('body room', () => {
 
   // The two places where the campaign measurement found enforcers that never moved again.
   test.each([
-    ['synaptic_cortex', 17, { x: 131.52, z: 43.3 }],
-    ['splintered_web', 15, { x: 138.94, z: 130.67 }],
-  ])('enforcers walk past the corner in %s', (zoneId, sectorsCleared, corner) => {
+    ['synaptic_cortex', 17],
+    ['splintered_web', 15],
+  ])('enforcers walk past the corner in %s', (zoneId, sectorsCleared) => {
     const sim = makeSim({ seed: 7, scene: 'hub' });
     sim.world.set(Run, { ...must(sim.world.get(Run)), sectorsCleared });
     endZoneRun(sim, zoneId);
@@ -156,6 +156,8 @@ describe('body room', () => {
     const { nav } = sim;
     const player = must(sim.player);
     const placeOf = (c: number) => hexToWorld(c % nav.w, Math.floor(c / nav.w));
+    const room = must(sim.level.rooms[2]);
+    const corner = hexToWorld(room.x + 2, room.y + 2);
     const fromCorner = (c: number) => Math.hypot(placeOf(c).x - corner.x, placeOf(c).z - corner.z);
     // Everything that is connected to the open floor beside the corner.
     const cells = [...nav.walk.keys()].filter((c) => nav.walk[c] === 1 && fromCorner(c) < 9);

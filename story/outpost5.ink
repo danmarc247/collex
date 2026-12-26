@@ -214,8 +214,9 @@ A pale porcelain frame stands in the Wet Room—two and a half times your height
 - -> DONE
 
 === hub5_ludo_all_zones_clear ===
-Splintered Web, Astrolabe Abyss, Synaptic Cortex, and the Wraith—all clear. Took the last door off its pins so you won't wait. #speaker:ludo #sfx:clank #line:hub5_ludo_all_zones_clear_002
-Four hundred and six gates I've opened for you without knowing what waited past the sill. #speaker:ludo #line:hub5_ludo_all_zones_clear_003
+All fifteen zones clear, K. They just sent me fifteen new orders. Same streets. Tougher crews. #speaker:ludo #sfx:clank #line:hub5_ludo_all_zones_clear_002
+Pick any zone, even your first. The crew matches your level now. Run the ones you like until you hit level 30. #speaker:ludo #line:hub5_ludo_all_zones_clear_013
+Then come back here. The Pale Sovereign’s waiting in the Condenser Plenum. #speaker:ludo #line:hub5_ludo_all_zones_clear_003
 * [Ask what is behind this one #line:hub5_ludo_all_zones_clear_004]
     And this one? #speaker:k04 #line:hub5_ludo_all_zones_clear_005
     ~ learn(3)

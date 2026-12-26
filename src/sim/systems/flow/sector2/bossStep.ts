@@ -2,6 +2,7 @@ import { type Entity, getStore } from 'koota';
 import { TILESET_ECOLOGIES } from '../../../enemies';
 import { Clock, Enemy, Health, Position, Run } from '../../../world/traits';
 import { payBossClearance } from '../../bossPayout';
+import { openClearanceGate } from '../../clearanceGate';
 import { spawnEnemy } from '../../combat';
 import {
   getCachedWalkableTiles,
@@ -9,7 +10,7 @@ import {
   requireSector2Ops,
   setSector2Progress,
 } from '../../flowState';
-import { emit, must, run, type SimInternal } from '../../internal';
+import { must, run, type SimInternal } from '../../internal';
 import {
   onFinalFloorBossDefeated,
   onFloorHostileDefeated,
@@ -166,7 +167,7 @@ export function sector2Step(sim: SimInternal): void {
     rr.exitOpen = shouldExitOpen;
     sim.world.set(Run, rr);
     if (shouldExitOpen) {
-      emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+      openClearanceGate(sim);
     }
   }
 }

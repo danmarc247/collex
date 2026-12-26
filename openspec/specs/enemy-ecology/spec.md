@@ -118,17 +118,17 @@ Each species SHALL carry one visual archetype: sheared humanoid, tracked medusa,
 - **THEN** its Polyp is a tracked medusa, its Shard an ink swarm, its Strider a UV performer, its Drifter a tracked medusa, its Echo a sheared humanoid, its Abyssal Bell a tracked medusa, its Construct a voronoi construct, its elites filigree elites and its boss the boss archetype of its Sector
 
 ### Requirement: Calm opening of the campaign
-On the first floor of Corroded Noir, no enforcer and no elite SHALL stand within 80 m of the entrance.
+On the first floor of Corroded Noir, no enforcer and no elite SHALL stand within 34 m of the entrance.
 Ordinary stand-ins SHALL take their places and stay in the same packs. The rest of the floor, later floors
 and other Zones SHALL keep their enemies.
 
 #### Scenario: The first stretch
 - **WHEN** a character enters floor 1 of Corroded Noir
-- **THEN** every enemy within 80 m of the entrance is neither an enforcer nor an elite, and the number, places and packs of enemies are unchanged
+- **THEN** every enemy within 34 m of the entrance is neither an enforcer nor an elite, and the number, places and packs of enemies are unchanged
 
 #### Scenario: Beyond the first stretch
 - **WHEN** the same floor is compared with its generated layout
-- **THEN** all enemies farther than 80 m are the same, including enforcers and elites
+- **THEN** all enemies farther than 34 m are the same, including enforcers and elites
 
 ### Requirement: Speed and size of a species
 Every ordinary and elite enemy a floor is built with SHALL move at the speed of its kind or archetype times the speed multiplier of its species, and SHALL be drawn at the scale of its species relative to the player's 1.7 m. Floor guards and Zone bosses SHALL keep the body and the speed of their own tuning. An ordinary enemy that becomes an elite SHALL keep the factor of its species.

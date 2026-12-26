@@ -123,7 +123,8 @@ export function createMinimapFeed() {
       const e = events[i];
       if (!e) continue;
       if (e.type === 'level' || e.type === 'propBreak') cratesDirty = true;
-      if (e.type === 'level' || e.type === 'pickup' || e.type === 'death') changed = true;
+      if (e.type === 'level' || e.type === 'exitOpen' || e.type === 'pickup' || e.type === 'death')
+        changed = true;
       if (e.type === 'hit' && e.killed) changed = true;
     }
     return changed;
@@ -191,10 +192,8 @@ export function createMinimapFeed() {
     ): void {
       if (!scanning) return;
       if (E.elite || boss) addLiving(id, at.x, at.z, boss ? 'boss' : 'elite');
-      if (E.awake) {
-        addAwake(E.pack, at.x, at.z);
-        if (d2 <= RANGE2) addDot(at.x, at.z, E.elite ? 'elite' : 'enemy');
-      }
+      if (E.awake) addAwake(E.pack, at.x, at.z);
+      if (!E.elite && !boss && d2 <= RANGE2) addDot(at.x, at.z, 'enemy');
     },
     drop(at: Spot, d2: number): void {
       if (scanning && d2 <= RANGE2) addDot(at.x, at.z, 'drop');

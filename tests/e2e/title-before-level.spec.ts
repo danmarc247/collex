@@ -8,11 +8,11 @@ import { idb, oldSave } from './savedCharacter';
 /* Owner, 22 Dec 2026: "improve performance by deferred loading but without pop ins". Real game, no test mode. */
 
 /** Level textures requested so far, and whether each was a background download. */
-async function levelFiles(page: Page): Promise<{ path: string; kind: string }[]> {
+async function levelFiles(page: Page): Promise<{ path: string; kind: string; start: number }[]> {
   return page.evaluate(() =>
     (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
       .filter((e) => /assets\/(textures|props|characters|landmarks|bosses)\//.test(e.name))
-      .map((e) => ({ path: new URL(e.name).pathname, kind: e.initiatorType })),
+      .map((e) => ({ path: new URL(e.name).pathname, kind: e.initiatorType, start: e.startTime })),
   );
 }
 
@@ -20,7 +20,18 @@ test('the title appears without a level, and the start builds it behind the load
   page,
 }) => {
   test.setTimeout(240_000);
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(4096));
+  // Idle decoding can finish between first presentation and Playwright's next poll.
+  // Capture the boundary in the page and check request start times even for late responses.
+  await page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(4096);
+    const observer = new MutationObserver(() => {
+      const button = document.querySelector('[data-testid="roster-create-0"]');
+      if (!button?.checkVisibility({ visibilityProperty: true })) return;
+      performance.mark('roster-visible');
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true, attributes: true });
+  });
   const measure = async (phase: string) => {
     const rows = await page.evaluate(readDownloads);
     const report = summarizeDownloads(rows);
@@ -39,8 +50,8 @@ test('the title appears without a level, and the start builds it behind the load
 
   const title = await measure('title');
   expect(title, 'GAME.md: boot and title').toBeLessThan(TITLE_DOWNLOAD_BUDGET_BYTES);
-  // Only background downloads: a level view would load its textures as images.
-  expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toEqual([]);
+  const beforeTitle = await page.evaluate(() => performance.getEntriesByName('roster-visible')[0]?.startTime);
+  expect(beforeTitle).toBeGreaterThan(0);
   await expect.poll(async () => (await levelFiles(page)).length, { timeout: 60_000 }).toBeGreaterThan(0);
 
   await start.click();
@@ -51,6 +62,7 @@ test('the title appears without a level, and the start builds it behind the load
   const playable = await measure('first-playable');
   expect(playable - title, 'GAME.md: one outpost').toBeLessThan(ZONE_DOWNLOAD_BUDGET_BYTES);
   const images = (await levelFiles(page)).filter((f) => f.kind === 'img');
+  expect(images.filter((image) => image.start < (beforeTitle ?? Infinity))).toEqual([]);
   expect(images.length).toBeGreaterThan(0);
 
   // Nothing of this level arrives after it is shown: advance 1.5 s of rendered game frames

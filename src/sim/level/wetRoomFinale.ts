@@ -10,15 +10,15 @@ import { PALETTE, type PaletteName } from './tuning';
  * with the command chair in the middle. Hand-built, so the seed changes nothing. It has no
  * spawns, and its gate is the one the player came through: the finale wakes its own enemies and opens it.
  */
-const SIZE = 48;
-const CENTRE = 24;
-const CHAMBER_RADIUS = 19;
+const SIZE = 38;
+const CENTRE = 18;
+export const CHAMBER_RADIUS = 15;
 /** The dry walkway along the wall starts here. */
-const WALKWAY_RADIUS = 17.2;
+const WALKWAY_RADIUS = 13.2;
 /** The dry plate under the chair. */
 const PLATE_RADIUS = 2.4;
 const PEDESTAL_RADIUS = 0.9;
-const START_DISTANCE = 16;
+const START_DISTANCE = 12;
 const RING_RADIUS = 9;
 
 /** Where Anselm Tern sits, in world metres. */
@@ -96,11 +96,11 @@ export function buildWetRoomFinale(seed: number): Level {
   b.addProp('office_chair', CENTRE, CENTRE, 0);
   for (const chair of b.props) chair.breakable = false;
   for (const [kind, angle] of WALL_PROPS) {
-    const c = at(angle, 17.8);
+    const c = at(angle, 14);
     b.addProp(kind, c.col, c.row, Math.round(angle / 90 + 2));
   }
   for (const [kind, angle, distance, color, y, intensity, radius] of LIGHTS) {
-    const c = at(angle, distance);
+    const c = at(angle, Math.min(distance, 14));
     b.lights.push({
       kind,
       x: c.col + 0.5,
@@ -114,12 +114,22 @@ export function buildWetRoomFinale(seed: number): Level {
     });
   }
 
-  const inset = CENTRE - 12;
+  const inset = CENTRE - 10;
   b.rooms.push(
     { id: 0, x: CENTRE - 3, y: startRow - 2, w: 6, h: 4, kind: 'start', zone: 'street', anchor: true },
-    { id: 1, x: inset, y: inset, w: 24, h: 24, kind: 'boss', zone: 'street', anchor: true },
+    { id: 1, x: inset, y: inset, w: 20, h: 20, kind: 'boss', zone: 'street', anchor: true },
   );
-  b.links.push([0, 1]);
+  b.rooms.push({
+    id: 2,
+    x: CENTRE - 2,
+    y: startRow - 2,
+    w: 4,
+    h: 4,
+    kind: 'exit',
+    zone: 'street',
+    anchor: true,
+  });
+  b.links.push([0, 1], [1, 2]);
 
   const start = { x: CENTRE + 0.5, z: startRow + 0.5 };
   b.stations.push({ kind: 'exit', ...start, rot: 0 });

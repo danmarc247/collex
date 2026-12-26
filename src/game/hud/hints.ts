@@ -53,7 +53,8 @@ function detectOverlayOpen(s: HintsUpdateState, el: HTMLElement, isOpen?: () => 
 
 export function createHints(isOpen?: () => boolean): HintsPart {
   const el = h('div', { class: 'hints', 'aria-hidden': 'true', 'data-dismissed': 'false' });
-  const texts = (keys: KeyHints) => STR.hud.controlsStrip(keys.of, moveKeys(keys));
+  const texts = (keys: KeyHints) =>
+    STR.hud.controlsStrip(keys.of, moveKeys(keys), keys.free('KeyU'), keys.of('attack', 'KeyJ'));
   let shownKeys = keyHints();
   const items = texts(shownKeys).map((text) => h('span', { class: 'hint', text }));
   el.append(...items);

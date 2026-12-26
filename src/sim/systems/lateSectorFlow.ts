@@ -11,6 +11,7 @@ import type { Sim } from '../world/sim';
 import { Clock, Enemy, Health, Position, Run } from '../world/traits';
 import { registerLiveBoss } from './bossChoreography';
 import { payBossClearance } from './bossPayout';
+import { openClearanceGate } from './clearanceGate';
 import { spawnEnemy } from './combat';
 import { FINALE_ARENA } from './finaleTuning';
 import {
@@ -20,7 +21,7 @@ import {
   loadLevel,
   resolveHubDepth,
 } from './flowState';
-import { emit, must, run, type SimInternal } from './internal';
+import { must, run, type SimInternal } from './internal';
 import {
   clearLateZone,
   isLateZoneOpen,
@@ -241,7 +242,7 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
   if (r.exitOpen === open) return;
   r.exitOpen = open;
   sim.world.set(Run, r);
-  if (open) emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+  if (open) openClearanceGate(sim);
 }
 
 registerSectorStepHandler('sector4', (sim) => lateSectorStep(sim as SimInternal, 'sector4'));

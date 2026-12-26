@@ -48,15 +48,15 @@ export interface PropOverride {
 }
 
 /** Metres added to a prop's bounding radius, so nothing pops at the screen edge. */
-const CULL_MARGIN = 1;
+const CULL_MARGIN = 0.5;
 /** Extra frustum margin so off-screen props whose ~1.7m key-light shadows enter view stay drawn. */
-const SHADOW_CAST_MARGIN = 2.5;
+const SHADOW_CAST_MARGIN = 1.8;
 /**
  * Cap the unconditional focus-circle retention radius so widening the key-light shadow box
  * (36m halfSize -> 56m reach) does not pull hundreds of off-screen props behind the camera.
  * Props beyond this radius are still kept whenever they (or their shadow) intersect the frustum.
  */
-const MAX_FOCUS_SHADOW_RADIUS = 22;
+const MAX_FOCUS_SHADOW_RADIUS = 16;
 const RUBBLE_OVERLAY_CAPACITY = 256;
 
 function buildRubbleOverlayGeometry(): THREE.BufferGeometry {

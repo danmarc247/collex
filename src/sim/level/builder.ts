@@ -310,7 +310,7 @@ export class LevelBuilder {
     const exitPt = { x: tmp.x, z: tmp.z };
 
     return {
-      v: GENERATOR_VERSION,
+      v: theme === 'reference' || theme === 'hub' ? 1 : GENERATOR_VERSION,
       theme,
       seed,
       depth,

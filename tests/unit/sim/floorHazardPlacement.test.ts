@@ -131,8 +131,8 @@ test('one route serves every hazard and room order cannot change a seeded placem
   try {
     const first = buildWorldFloorHazardsState(level, 'foundry', 'foundry');
     expect(route).toHaveBeenCalledTimes(1);
-    expect(first.pressureVents[0]?.id).toBe('vent_591_0');
-    expect(first.coolantConduits.at(-1)?.id).toBe('coolant_3_3');
+    expect(first.pressureVents[0]?.id).toBe('vent_1_0');
+    expect(first.coolantConduits.at(-1)?.id).toBe('coolant_33_3');
     const reversed = { ...level, rooms: [...level.rooms].reverse() };
     expect(buildWorldFloorHazardsState(reversed, 'foundry', 'foundry')).toEqual(first);
   } finally {

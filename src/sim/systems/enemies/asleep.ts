@@ -82,6 +82,10 @@ export function stepAsleep(
 
   const entry = ensureRoamingEntry(sim, e, E, S, ex, pos, angle);
   const way = stepRoutine(entry);
+  if (entry.kind === 'room_pack' && entry.quiet) {
+    vel.x *= 0.5;
+    vel.z *= 0.5;
+  }
   const wx = way.velocity.x;
   const wz = way.velocity.z;
   if (wx === 0 && wz === 0) {

@@ -370,6 +370,7 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(button()?.getAttribute('aria-disabled')).toBe('true');
       const text = host.querySelector('[data-testid=gate-last]')?.textContent;
       expect(text).toContain('Reach level 30.');
+      expect(text).toContain('Replay any zone. Enemies match your level.');
       expect(text).toContain('72 of 90');
       button()?.click();
       expect(commands).toEqual([]);

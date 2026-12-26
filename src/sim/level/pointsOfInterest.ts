@@ -78,10 +78,16 @@ function sideRooms(level: Level, grid: Grid) {
   return level.rooms
     .filter((room) => room.kind === 'combat' || room.kind === 'anchor')
     .map((room) => ({ room, cells: grid.cells(room) }))
-    .filter(({ cells }) => !cells.some((cell) => onRoute.has(cell)))
+
     .map(({ room, cells }) => {
       const spots = cells.filter(
-        (cell) => !centres.has(cell) && steps.has(cell) && grid.free(cell) && grid.canBlock(cell),
+        (cell) =>
+          !centres.has(cell) &&
+          !onRoute.has(cell) &&
+          (steps.get(cell) ?? 0) >= 4 &&
+          Math.hypot(grid.at(cell).x - level.start.x, grid.at(cell).z - level.start.z) > POINT.sight &&
+          grid.free(cell) &&
+          grid.canBlock(cell),
       );
       // Against a wall it blocks nothing and is easy to read.
       const walled = (cell: number) => grid.ring(cell).some((n) => level.tiles[n] === Tile.WALL);

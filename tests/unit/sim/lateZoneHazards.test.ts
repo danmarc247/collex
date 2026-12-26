@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
 import { getAilmentState } from '../../../src/sim/systems/ailments';
+import { circleFree } from '../../../src/sim/systems/collide';
+import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import {
   isMarkedSquare,
@@ -103,11 +105,13 @@ describe('late zone hazards', () => {
 
     // a hazard whose centre is hidden from the start by the level itself
     const away = { ...h, x: sim.level.start.x, z: sim.level.start.z };
-    all(sim).push(away);
+    all(sim).splice(0, all(sim).length, away);
     const spot = hiddenSpot(sim, away.x, away.z);
     Object.assign(away, { x: spot.cx, z: spot.cz });
     ready(sim, away);
     put(sim, spot.x, spot.z);
+    // The safe side of the wall can contain an unrelated arc pylon.
+    getWorldFloorHazardsState(sim)?.arcPylons.splice(0);
     expect(lossInStep(sim)).toBe(0);
   });
 
@@ -242,7 +246,7 @@ function hiddenSpot(sim: SimInternal, x0: number, z0: number) {
       ] as const) {
         const x = cx + dx;
         const z = cz + dz;
-        if (walkable(sim.nav, x, z) && !lineOfSight(sim.nav, sim.level, cx, cz, x, z))
+        if (circleFree(sim.nav, x, z, 0.55) && !lineOfSight(sim.nav, sim.level, cx, cz, x, z))
           return { cx, cz, x, z };
       }
     }

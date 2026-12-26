@@ -17,9 +17,9 @@ test('seed 11 Polarized Prism floor four: the rifle moves past a clipped wall co
     step(sim, noActions());
     descend(sim);
   }
-  // Both attempts stalled at this corner. Only 22 cm of the shot crosses the wall.
-  const a = { x: 12.446517, z: 58.451094 };
-  const b = { x: 10.426159, z: 49.656573 };
+  // The shot clips a corner in both directions.
+  const a = { x: 12.349522257966093, z: 7.905 };
+  const b = { x: 17.18194401108326, z: 14.415 };
   must(sim.player).set(Position, a);
   const [target, ...others] = sim.world.query(Enemy);
   for (const e of others) e.destroy();

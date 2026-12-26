@@ -290,11 +290,11 @@ test('the default view draws the player silhouette and enemy warning pass behind
   });
 }, 45000);
 
-// Seed 7, second visit. Pairs are the closest connected start cells from the reported corners
-// with an eastward goal. bodyRoom.test.ts sweeps the surrounding routes without rendering.
+// Seed 7, second visit. Pairs span a corner near the third chamber
+// with a blocked line of sight. bodyRoom.test.ts sweeps the surrounding routes without rendering.
 test.each([
-  ['synaptic_cortex', 17, 8403, 8949],
-  ['splintered_web', 15, 25329, 25156],
+  ['synaptic_cortex', 17, 5694, 4940],
+  ['splintered_web', 15, 360, 185],
 ] as const)(
   'an Enforcer reaches the player near the reported second-run gap in %s',
   async (zone, sectorsCleared, from, goal) => {

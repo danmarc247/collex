@@ -156,6 +156,12 @@ describe('enemy bars', () => {
 });
 
 describe('minimap', () => {
+  test('Idle enemy in view', () => {
+    const map = createMinimapFeed();
+    map.begin(minimapSim(), [], 0);
+    map.enemy(1, { awake: false, elite: false, pack: 1 }, { x: 5, z: 0 }, false, 25);
+    expect(map.dots).toEqual([{ x: 5, z: 0, kind: 'enemy' }]);
+  });
   test('Minimap range includes the 26 m boundary but excludes an enemy at 30 m', () => {
     const map = createMinimapFeed();
     map.begin(minimapSim(), [], 0);

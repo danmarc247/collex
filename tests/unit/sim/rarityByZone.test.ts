@@ -21,8 +21,8 @@ const zones = TARGET.map(([zone]) => zone);
 const count = createRarityCount();
 
 describe('rarity from zone to zone', () => {
-  // Three games were too few: chance alone moved a zone by 3 points.
-  test.each([1, 2, 3, 4, 5, 6, 7, 11, 23])(
+  // Sample 20 full clears like the late zones. Smaller early packs yield fewer rolls per clear.
+  test.each([1, 2, 3, 4, 5, 6, 7, 11, 23, 31, 42, 57, 61, 72, 83, 94, 105, 116, 127, 138])(
     'one character clears nine zones, seed %i',
     { timeout: 60_000 },
     (seed) => {
@@ -33,7 +33,9 @@ describe('rarity from zone to zone', () => {
   test.each(TARGET)('%s: about %i percent above Common', (zone, percent) => {
     expect(count.items(zone)).toBeGreaterThan(100);
     // The character reaches level 3 on the last kills of the first zone, so a stray Uncommon may drop there.
-    expect(Math.abs(count.share(zone) - percent)).toBeLessThanOrEqual(percent === 0 ? 1 : TOLERANCE);
+    expect(Math.abs(count.share(zone) - percent), String(count.share(zone))).toBeLessThanOrEqual(
+      percent === 0 ? 1 : TOLERANCE,
+    );
   });
 
   test('the share never falls from one zone to the next', () => {

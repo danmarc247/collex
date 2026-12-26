@@ -102,7 +102,7 @@ test.each(TRIAL)(
       const room = roomAt(level.rooms, point.x, point.z);
       expect(room?.id, name).toBe(point.room);
       expect(['combat', 'anchor'], name).toContain(room?.kind);
-      for (const p of levelRoute(level)) expect(roomAt(level.rooms, p.x, p.z)?.id, name).not.toBe(room?.id);
+      expect(route, name).not.toContain(cellOf(level, point));
 
       // The player stands beside the point, so its nearest free neighbour counts.
       const fromRoute = walk(level, route);

@@ -80,3 +80,14 @@ test.each(earlyLocations)('early locations override accumulated knowledge in $sc
   for (const n of [8, 10, 11, 12])
     expect(ready(n, { ...vars, station: n === 11 ? 'proptable' : 'dubbing' })).toBe(false);
 });
+
+test('Ludo explains scaled replay before the final gate choices', () => {
+  const story = fresh({ scene: 'hub', depth: 4, station: 'gate' });
+  story.ChoosePathString('hub5_ludo_all_zones_clear');
+  let text = '';
+  while (story.canContinue) text += story.Continue();
+  expect(text).toMatch(/all fifteen/i);
+  expect(text).toMatch(/any zone/i);
+  expect(text).toMatch(/your level/i);
+  expect(text).toMatch(/level 30/i);
+});

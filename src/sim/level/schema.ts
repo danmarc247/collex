@@ -18,7 +18,7 @@ export { ENEMY_KINDS, FLICKERS, LIGHT_KINDS, STATION_KINDS, Surface, THEMES, ZON
  * Grid: w x h cells of 1 m. Cell (cx, cy) covers world x in [cx, cx+1), z in [cy, cy+1).
  * World +x is east, +z is south, y is up. Index = cy * w + cx.
  */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 export const Tile = { VOID: 0, FLOOR: 1, WALL: 2 } as const;
 
@@ -175,7 +175,7 @@ const boundedIntArray = (max: number, label: string) =>
   );
 
 export const LevelSchema = z.object({
-  v: z.literal(GENERATOR_VERSION),
+  v: z.literal([1, GENERATOR_VERSION]),
   theme: ThemeSchema,
   seed: z.number().int(),
   /** Which hub it is, or the floor of a Zone; 0 elsewhere. */

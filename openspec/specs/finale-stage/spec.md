@@ -25,7 +25,7 @@ The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), 
 - **THEN** no travel starts and the gate names the missing condition
 
 ### Requirement: Stage layout
-The zone SHALL be a hand-built level of 48 by 48 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 16 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 38 by 38 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 12 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. When it opens it SHALL move near the player. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built

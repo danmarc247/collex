@@ -3,6 +3,7 @@ import { TILESET_ECOLOGIES } from '../../../enemies';
 import { Clock, Enemy, Health, Position, Run } from '../../../world/traits';
 import { registerLiveBoss } from '../../bossChoreography';
 import { payBossClearance } from '../../bossPayout';
+import { openClearanceGate } from '../../clearanceGate';
 import { spawnEnemy } from '../../combat';
 import {
   getCachedWalkableTiles,
@@ -10,7 +11,7 @@ import {
   requireSector3Ops,
   setSector3Progress,
 } from '../../flowState';
-import { emit, must, run, type SimInternal } from '../../internal';
+import { must, run, type SimInternal } from '../../internal';
 import {
   onFinalFloorBossDefeated,
   onFloorHostileDefeated,
@@ -157,7 +158,7 @@ export function sector3Step(sim: SimInternal): void {
     rr.exitOpen = shouldExitOpen;
     sim.world.set(Run, rr);
     if (shouldExitOpen) {
-      emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+      openClearanceGate(sim);
     }
   }
 }

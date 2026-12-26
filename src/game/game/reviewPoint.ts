@@ -37,6 +37,7 @@ export function spotNearPoint(sim: Sim): Spot {
     } else if (far > AWAY.store) break;
     else if (
       nav.walk[cell] &&
+      Math.hypot(spot.x - point.x, spot.z - point.z) >= AWAY.offer &&
       nearest(spot, guards) >= CLEAR &&
       nearest(spot, others) > nearest(spot, guards)
     ) {

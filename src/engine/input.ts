@@ -161,8 +161,13 @@ export function createInput(
     held: (a) => activeBindings[a]?.some((c) => down.has(c)) ?? false,
     pressed: (a) => activeBindings[a]?.some((c) => fresh.has(c)) ?? false,
     pointer: { x: 0, y: 0, inside: false },
-    leftHeld: false,
-    leftPressed: false,
+    // Pointer recovery must never release the keyboard's independent cursor order.
+    get leftHeld() {
+      return down.has('Mouse0') || (!byCode.has('KeyU') && down.has('KeyU'));
+    },
+    get leftPressed() {
+      return fresh.has('Mouse0') || (!byCode.has('KeyU') && fresh.has('KeyU'));
+    },
     rightHeld: false,
     shiftHeld: false,
     pad: {
@@ -303,7 +308,6 @@ export function createInput(
     },
     endFrame() {
       fresh.clear();
-      state.leftPressed = false;
       state.wheel = 0;
       state.orbitDrag = 0;
     },
@@ -330,8 +334,7 @@ export function createInput(
   // the pointerup. The next pointer move tells which buttons are still down.
   const releaseLost = (buttons: number | undefined) => {
     if (buttons === undefined) return;
-    if (state.leftHeld && !(buttons & 1)) {
-      state.leftHeld = false;
+    if (!(buttons & 1)) {
       down.delete('Mouse0');
     }
     if (state.rightHeld && !(buttons & 2)) {
@@ -394,7 +397,7 @@ export function createInput(
     'blur',
     () => {
       down.clear();
-      state.leftHeld = false;
+      fresh.clear();
       state.rightHeld = false;
       state.shiftHeld = false;
     },
@@ -427,10 +430,7 @@ export function createInput(
     (e) => {
       if (cancelCapture) return;
       setPointer(e);
-      if (e.button === 0) {
-        state.leftHeld = true;
-        state.leftPressed = true;
-      } else if (e.button === 1) orbiting = true;
+      if (e.button === 1) orbiting = true;
       else if (e.button === 2) state.rightHeld = true;
       press(`Mouse${e.button}`);
     },
@@ -439,8 +439,7 @@ export function createInput(
   window.addEventListener(
     'pointerup',
     (e) => {
-      if (e.button === 0) state.leftHeld = false;
-      else if (e.button === 1) orbiting = false;
+      if (e.button === 1) orbiting = false;
       else if (e.button === 2) state.rightHeld = false;
       down.delete(`Mouse${e.button}`);
     },

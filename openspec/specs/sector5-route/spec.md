@@ -14,7 +14,7 @@ The gate of Outpost V (`hub_collapse`) SHALL start the Zone that the player choo
 - **THEN** the player stands in Outpost V, `splintered_web` is cleared and `astrolabe_abyss` is open
 
 ### Requirement: The last gate speaks
-Once the three Zones of Sector V are cleared, the gate of Outpost V SHALL play `hub5_ludo_all_zones_clear` once. Chapter 15 waits for it.
+Once the three Zones of Sector V are cleared, the gate of Outpost V SHALL play `hub5_ludo_all_zones_clear` once. Before offering choices, Ludo SHALL explain that all fifteen zones now scale to the player, any can be replayed and the final fight awaits at level 30. Chapter 15 waits for it.
 
 #### Scenario: Ludo at the last gate
 - **WHEN** `synaptic_cortex` was the last Zone and the player uses the gate of Outpost V

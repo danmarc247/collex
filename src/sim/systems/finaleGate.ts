@@ -1,7 +1,8 @@
 /** The gate of the arena: shut until the Pale Sovereign is down, then the way back to Outpost V. */
 import { Run } from '../world/traits';
+import { openClearanceGate } from './clearanceGate';
 import { loadLevel, resolveHubDepth } from './flowState';
-import { emit, run, type SimInternal } from './internal';
+import { run, type SimInternal } from './internal';
 
 /**
  * Keeps the gate as the finale wants it. The normal rule opens an exit when the last guard falls, which
@@ -10,7 +11,7 @@ import { emit, run, type SimInternal } from './internal';
 export function holdFinaleGate(sim: SimInternal, open: boolean, justOpened: boolean): void {
   const r = run(sim.world);
   sim.events = sim.events.filter((ev) => ev.type !== 'exitOpen');
-  if (justOpened) emit(sim, { type: 'exitOpen', x: sim.level.exit.x, z: sim.level.exit.z });
+  if (justOpened) openClearanceGate(sim);
   if (r.exitOpen === open) return;
   r.exitOpen = open;
   sim.world.set(Run, r);

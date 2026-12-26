@@ -76,22 +76,23 @@ test('seed 23 Sodium Lightbox, floor 3: crosses the pool that fills the only cor
   try {
     deploySector2Zone(sim, 'sodium_lightbox', { ignoreZoneLocks: true, floorIndex: 3 });
     const player = must(sim.player);
-    player.set(Position, { ...must(player.get(Position)), x: 32.3, z: 8.7 });
-    // Only a sleeping enemy behind the corridor is left, as in the lost attempts.
-    const last = [...sim.world.query(Enemy, Position)].filter((e) => {
-      const at = must(e.get(Position));
-      if (Math.hypot(at.x - 14.4, at.z - 9.8) < 3) return true;
-      e.destroy();
-      return false;
-    });
-    for (const e of last.slice(1)) e.destroy();
-    expect(last.length).toBeGreaterThan(0);
+    // Recreate the blocked crossing independently of the generated room coordinates.
+    const { nav } = sim;
+    nav.walk.fill(0);
+    for (let row = 19; row <= 21; row++) for (let col = 9; col <= 32; col++) nav.walk[row * nav.w + col] = 1;
+    const pool = hexToWorld(20, 20);
+    const hazards = must(sim.act2Hazards);
+    hazards.pools = [{ ...must(hazards.pools[0]), ...pool, baseRadius: 2.4 }];
+    player.set(Position, hexToWorld(30, 20));
+    const [last, ...others] = sim.world.query(Enemy, Position);
+    for (const e of others) e.destroy();
+    must(last).set(Position, hexToWorld(10, 20));
     const bot = createAutoplayBotState();
     for (let tick = 0; tick < 1200; tick++) {
       player.set(Health, { ...must(player.get(Health)), hp: must(player.get(Health)).max });
-      must(last[0]).set(Enemy, { awake: false });
+      must(last).set(Enemy, { awake: false });
       step(sim, stepAutoplayBot(sim, bot));
-      if (must(player.get(Position)).x < 13) return;
+      if (must(player.get(Position)).x < pool.x - 3) return;
     }
     const { x, z } = must(player.get(Position));
     expect.fail(`the player is still at ${x.toFixed(1)}, ${z.toFixed(1)}: ${bot.target?.label}`);
