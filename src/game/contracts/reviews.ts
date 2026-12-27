@@ -349,7 +349,7 @@ export const reviews = [
     scene: 'tenement',
     level: 12,
     check:
-      'Twelve items of all tiers lie around you. Open Pause → Settings → Loot filter, try the presets and an own rule, then compare names, borders (dashed, solid, double by tier), light beams and sounds. Decide whether Artifacts, paradox items and the first item of a type stay always visible.',
+      'Twelve items of all tiers lie around you. Hover or focus a full gear label to check the gains and losses before picking it up. Open Pause → Settings → Loot filter, try the presets and a custom rule, then compare names, borders (dashed, solid, double by tier), light beams and sounds. Decide whether Artifacts, paradox items and the first item of a type stay always visible.',
   },
   {
     ...outpost,

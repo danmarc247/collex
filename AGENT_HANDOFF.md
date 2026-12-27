@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 120, 27 December 2026 — ground gear comparison
+
+Collex-iehc. Debug → REVIEW → loot-filter. Ground gear previews use combat sheet values before conditional effects. Keep full, compact and hidden filter actions separate. Reused buttons must clear stale comparisons and preserve the pickup ID.
+
 ## Build 119, 27 December 2026 — long chases
 
 Collex-23wm and Collex-tulf. The 60-step navigation field stays bounded. Awake campaign enemies share an extended field when needed. The last five also supply the radar trail, including a way to fixed turrets. Seed 7, level 10 Optic Marksman, Ferrofluid Forge now clears floor 3 after previously stalling for three minutes. The reward ledger only copies at save boundaries.

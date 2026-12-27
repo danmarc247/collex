@@ -173,6 +173,8 @@ export interface EnemyBar {
 }
 
 export interface LootLabel extends LootLabelEntry {
+  cue?: string;
+  detail?: string;
   compact?: boolean;
   worldX?: number;
   worldZ?: number;

@@ -6,6 +6,7 @@ import type { CameraRig } from '../camera';
 import type { LootLabel } from '../contracts/hudState';
 import { compactLabel } from '../lootFilter';
 import type { LootDecisions } from '../lootPresentation';
+import { createGearPreview, type GearPreview } from './gearPreview';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';
@@ -18,6 +19,8 @@ export function createLootLabels(
   minimap: Pick<MinimapSource, 'drop'>,
   loot?: LootDecisions,
 ) {
+  const preview = createGearPreview();
+  const priorities = new Uint8Array(HUD_SYNC.maxLootLabels);
   const pool: LootLabel[] = [];
   const labels: LootLabel[] = [];
 
@@ -29,11 +32,22 @@ export function createLootLabels(
     tier: number,
     compact: boolean,
     at: { x: number; z: number },
+    comparison?: GearPreview,
   ) => {
-    let l = pool[labels.length];
+    const priority = tier >= 4 ? tier : (comparison?.priority ?? 0);
+    let index = labels.length;
+    if (index >= priorities.length) {
+      // Stable ties keep the pickup target under the cursor as the player moves.
+      index = priorities.length - 1;
+      for (let i = index - 1; i >= 0; i--)
+        if ((priorities[i] as number) < (priorities[index] as number)) index = i;
+      if (priority <= (priorities[index] as number)) return;
+    }
+    priorities[index] = priority;
+    let l = pool[index];
     if (!l) {
       l = { id, x, y, name, tier, worldX: at.x, worldZ: at.z };
-      pool[labels.length] = l;
+      pool[index] = l;
     } else {
       l.id = id;
       l.x = x;
@@ -44,7 +58,9 @@ export function createLootLabels(
       l.worldZ = at.z;
     }
     l.compact = compact;
-    labels.push(l);
+    l.cue = comparison?.cue;
+    l.detail = comparison?.detail;
+    labels[index] = l;
   };
 
   return {
@@ -58,6 +74,7 @@ export function createLootLabels(
       player: { x: number; z: number },
       vp: Viewport,
       scripReach: number,
+      compare = false,
     ): void {
       labels.length = 0;
       this.nearbyScrip = 0;
@@ -70,12 +87,12 @@ export function createLootLabels(
         const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
         minimap.drop(p, d2);
         if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= reach2) this.nearbyScrip += d.amount;
-        if (d.item && d2 <= LABEL_RANGE2 && labels.length < HUD_SYNC.maxLootLabels) {
+        if (d.item && d2 <= LABEL_RANGE2) {
           const label = loot?.get(e)?.label;
           if (label === 'hidden') continue;
           const compact = label === 'compact';
           const s = project(rig, p.x, 0.9, p.z, vp);
-          if (s.ok)
+          if (s.ok && (!compare || (s.x >= 0 && s.y >= 0 && s.x <= vp.w && s.y <= vp.h)))
             add(
               e as number,
               s.x,
@@ -84,6 +101,7 @@ export function createLootLabels(
               d.item.tier,
               compact,
               p,
+              compare && !compact ? preview(world, d.item) : undefined,
             );
         }
       }

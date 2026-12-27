@@ -9,6 +9,10 @@ const SOLID_PIPS: readonly string[] = ['', '●', '●●', '●●●', '●●
 
 interface LootNodeRefs {
   hint: HTMLElement;
+  cue: HTMLElement;
+  detail: HTMLElement;
+  cueText?: string;
+  detailText?: string;
   pips: HTMLElement;
   name: HTMLElement;
   id: number;
@@ -60,6 +64,16 @@ function paintLootLabel(node: HTMLElement, r: LootNodeRefs, l: LootLabel) {
       r.labelName = fullName;
     }
   }
+  if (r.cueText !== l.cue) {
+    r.cueText = l.cue;
+    r.cue.textContent = l.cue ?? '';
+  }
+  if (r.detailText !== l.detail) {
+    r.detailText = l.detail;
+    r.detail.textContent = l.detail ?? '';
+    if (l.detail) node.setAttribute('aria-description', l.detail);
+    else node.removeAttribute('aria-description');
+  }
   r.compact = compact;
   const rx = Math.round(l.x);
   const ry = Math.round(l.y);
@@ -82,17 +96,23 @@ export function createLootButtons(onPickup?: (id: number, x?: number, z?: number
       const pips = h('span', { class: 'loot-pips' });
       const name = h('span', { class: 'loot-name' });
       const hint = h('span', { class: 'loot-hint' });
+      const cue = h('span', { class: 'loot-cue' });
+      const detail = h('span', { class: 'loot-delta', 'aria-hidden': 'true' });
       const node = h(
         'button',
         { type: 'button', class: 'loot', 'data-testid': 'loot-label' },
         pips,
         name,
+        cue,
         hint,
+        detail,
       );
       const ref: LootNodeRefs = {
         pips,
         name,
+        cue,
         hint,
+        detail,
         id: -1,
         tier: -1,
         compact: null,

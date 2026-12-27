@@ -45,11 +45,13 @@
 }
 
 /* Keep the same selectable buttons and pickup targets when a pile covers the fight. */
+.hud[data-overlay="none"]
+  .loot-labels:not(.finale-rewards, [hidden]):has(.loot[aria-description]:not([hidden])),
 .hud[data-overlay="none"]:has(.barks[data-fight="true"])
   .loot-labels:not(.finale-rewards, [hidden]):has(.loot:not([hidden])) {
   inset: 62px auto auto 8px;
-  width: clamp(120px, calc(50vw - 182px), 250px);
-  max-height: calc(50dvh - 42px);
+  width: clamp(134px, 50vw - 182px, 310px);
+  max-height: max(100px, 50dvh - 68px);
   overflow: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
@@ -64,11 +66,32 @@
     width: 100%;
     will-change: auto;
   }
+  .loot-cue {
+    margin-left: auto;
+  }
+  @media (max-width: 900px) {
+    .loot {
+      flex-wrap: wrap;
+      gap: 2px 4px;
+      padding-inline: 4px;
+    }
+    .loot-name {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .loot-cue {
+      flex-basis: 100%;
+      text-align: left;
+    }
+    .loot-hint {
+      display: none;
+    }
+  }
   .loot-name {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .loot:is(:focus-visible, :hover) .loot-name {
+  .loot:is(:focus, :hover) .loot-name {
     white-space: normal;
     overflow-wrap: anywhere;
   }

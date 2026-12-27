@@ -1,6 +1,6 @@
 # Collex
 
-**Build 119** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 120** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -19,6 +19,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 - **Five Weapon Classes & Six Gear Tiers:**
   - **Weapons:** *Acoustic Sonic Pole-Cannons* (wide cleave + persistent energy arcs), *Arc-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Rail Rifles* (precision damage ramping while holding still), and *Industrial Multi-Tools* (converted heavy hardware).
   - **Armor & Modules:** Headgear (optics/visors), Chest (carapace/rig), Gloves (grips), Boots (treads), and ID Lanyards.
+  - **Ground loot** shows EMPTY for an unfilled slot or a projected gain. Hover or focus a full label for changes to DPS, HP and armor. These estimates exclude conditional effects. Click to pick up the item. Comparable drops stay in a scrollable list after combat. Compact and hidden labels follow your loot filter.
   - **Progression:** Six escalating item tiers—from Standard Issue and Field-Modified hardware up to Contraband, Prototype Relics, socketable three-slot **Apex Frames** (**Optic Modules** + **Core Modules**), and unstable **Paradox Anomaly** items.
 - **Outpost-04 (Hub) & Economy:**
   - Between deployments, return to **Outpost-04** (with 5 distinct Sector Hub variants).
@@ -235,6 +236,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 120 | 27 Dec 2026 | **Compare gear on the ground.** Full labels show empty slots or a stat gain. Hover or focus to see DPS, health and armor tradeoffs. High tiers and useful drops have priority in crowded fights. |
 | 119 | 27 Dec 2026 | **No more stalled chases around long walls.** Awake enemies can follow longer paths. With five or fewer left, a short dashed line on the corner radar leads through explored rooms to the nearest reachable enemy. A manual pin takes priority. Burst kills now append to one reward record per floor. |
 | 118 | 27 Dec 2026 | **Shorter combat routes.** Follow a continuous sweep through compact rooms. The final five enemies hunt you down and a gate opens near the last fight. One ordinary boss drop favors missing or outdated gear, counting both your bag and equipped items. Pack density rises on the next floor after levels 5 and 10. Hex corners no longer snap the player backward. Use U and J for left and right click. The radar shows nearby enemies and the tactical map keeps them hidden. Clear all 15 zones to reach level 27, replay any scaled zone to level 30 and return to Ludo at Outpost V for the finale. |
 | 117 | 26 Dec 2026 | **Action bar after travel.** Renamed the combat controls so browser ad filters no longer hide attacks, dodge, skill slots 1–4 and K while leaving health and energy visible. |

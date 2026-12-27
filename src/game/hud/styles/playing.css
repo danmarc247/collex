@@ -309,3 +309,30 @@
   color: var(--cyan);
   opacity: 0.85;
 }
+
+.loot-cue {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.loot-cue:empty,
+.loot-delta {
+  display: none;
+}
+.loot:is(:hover, :focus) {
+  z-index: 1;
+}
+.loot:is(:hover, :focus) .loot-delta:not(:empty) {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  border-top: 1px solid currentColor;
+  padding-top: 3px;
+  flex-basis: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.loot:has(.loot-delta:not(:empty)):is(:hover, :focus) {
+  flex-wrap: wrap;
+  max-width: min(320px, 85vw);
+}
