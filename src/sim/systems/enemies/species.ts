@@ -30,6 +30,9 @@ export function setSpecies(sim: SimInternal, e: Entity, id: string | undefined):
 /** Size factor of an enemy on top of the size of its kind. 1 for an enemy without a species. */
 export const speciesSize = (world: World, e: Entity): number => records.get(world)?.get(e)?.body.size ?? 1;
 
+/** Per-world species record map for hoisted hot-loop membership checks. */
+export const speciesRecords = (world: World) => records.get(world);
+
 /** Melee reaches as far as the body is large. Shots and throws keep their range. */
 function scaled(S: EnemyStats, { size, speed }: SpeciesBody): EnemyStats {
   const near = S.keepMax > 0 ? 1 : size;

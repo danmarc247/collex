@@ -14,7 +14,7 @@ import { holdAttack, supportState } from './state';
 
 export { readSupport, type SupportView } from './read';
 export { shieldStops, shieldTurn } from './shield';
-export { holdPosts, isFixed, setSupportRole, supportStats } from './state';
+export { holdPosts, isFixed, setSupportRole, supportMap, supportStats } from './state';
 
 /** Where a support enemy wants to go; it does nothing else in this step. */
 export interface SupportWish {

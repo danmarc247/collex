@@ -76,6 +76,18 @@ export function sector3Step(sim: SimInternal): void {
 
   const stepEvents: SectorFloorDescentEvent[] = [];
   if (newlyDefeatedIds) {
+    if (!syncPositions && descent.activeClearance.remainingHostiles - newlyDefeatedIds.length <= 5) {
+      posStore ??= getStore(sim.world, Position);
+      for (let i = 0; i < hostiles.length; i++) {
+        const h = hostiles[i];
+        if (!h?.alive) continue;
+        const entity = h.id as Entity;
+        if (!sim.world.has(entity) || !entity.has(Position)) continue;
+        const row = (entity as number) & 0xfffff;
+        h.x = posStore.x[row] as number;
+        h.z = posStore.z[row] as number;
+      }
+    }
     const playerPos = { x: pPos.x, z: pPos.z };
     for (let i = 0; i < newlyDefeatedIds.length; i++) {
       const tiles =

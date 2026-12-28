@@ -19,7 +19,7 @@ import { coolantPoolsOf } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintGrid } from '../paint';
 import { shouldRevealStragglerPings } from '../sectorClearance';
-import { holdPosts, shieldTurn, stepSupport } from '../supportRoles';
+import { holdPosts, shieldTurn, stepSupport, supportMap } from '../supportRoles';
 import { type TacticRec, tacticsBegin } from '../tactics';
 import { stepAsleep } from './asleep';
 import { applyBossEffects } from './bossEffects';
@@ -30,7 +30,7 @@ import { type Ground, moveBody, paintAtCell, standsStill } from './moveBody';
 import { stepRoomPacks } from './roaming';
 import { separate, separationFor } from './separation';
 import type { EnemyRec } from './shared';
-import { enemyStatsOf } from './species';
+import { enemyStatsOf, speciesRecords } from './species';
 import { strikeStep } from './strike';
 import { beginWindup, phaseSteps } from './windup';
 
@@ -159,6 +159,8 @@ export function enemyStep(sim: SimInternal): void {
     const enemyExtra = sim.enemyExtra;
     const s2MetaMap = sim.sector2EntityMeta;
     const liveMap = liveEnemies(world);
+    const supportRoles = supportMap(world);
+    const speciesMap = speciesRecords(world);
     const ailmentEnemies = getWorldState(sim).enemies;
     const hasAilments = ailmentEnemies.size > 0;
     let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
@@ -186,7 +188,7 @@ export function enemyStep(sim: SimInternal): void {
       const s2Meta = s2MetaMap?.[e as number];
       const bossArch = E.kind === 'understudy' ? getLiveBossState(world, e)?.bossArchetype : undefined;
       const S =
-        !rawLive && !s2Meta && E.kind !== 'understudy'
+        !rawLive && !s2Meta && E.kind !== 'understudy' && !supportRoles?.has(e) && !speciesMap?.has(e)
           ? ENEMY_STATS[E.kind]
           : bossArch === 'pale_sovereign'
             ? resolveEffectiveEnemyStats(E, rawLive, 'pale_sovereign')

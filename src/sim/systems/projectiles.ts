@@ -231,6 +231,8 @@ export function projectileStep(sim: SimInternal): void {
           const tz = position.z[tRow] as number;
           if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, tx, tz)) continue;
           if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
+            // shieldStops can call wakePack, promoting nearby peers and changing their Body.radius.
+            stale = true;
             dead = true;
             break;
           }
@@ -242,9 +244,10 @@ export function projectileStep(sim: SimInternal): void {
           }
           const len = Math.hypot(vel.x, vel.z) || 1;
           const evStart = sim.events.length;
+          enemyStore ??= getStore(world, Enemy);
+          const wasAwake = Boolean(enemyStore.awake[tRow]);
           let hitDmg = damage;
           if (kind === 'round') {
-            enemyStore ??= getStore(world, Enemy);
             hitDmg *= roundScale(sim, enemyStore, tRow);
           }
           damageEnemy(sim, t, hitDmg, {
@@ -257,24 +260,44 @@ export function projectileStep(sim: SimInternal): void {
             leech: true,
           });
           let shotHitCrit: boolean | null = null;
-          let worldChanged = false;
-          for (let ei = evStart; ei < sim.events.length; ei++) {
+          let worldChanged = !wasAwake;
+          const afterDamageEnd = sim.events.length;
+          for (let ei = evStart; ei < afterDamageEnd; ei++) {
             const ev = sim.events[ei];
             if (!ev) continue;
             if (ev.type === 'hit' && ev.target === (t as number) && shotHitCrit === null) {
               shotHitCrit = ev.crit;
-            } else if (ev.type === 'death' || ev.type === 'explosion') {
+            } else if (
+              ev.type === 'death' ||
+              ev.type === 'explosion' ||
+              ev.type === 'static' ||
+              (ev.type === 'hit' && ev.target !== (t as number))
+            ) {
               worldChanged = true;
             }
           }
           if (shotHitCrit !== null) {
             relicShotHit(sim, t, kind, { x: tx, z: tz }, shotHitCrit);
+            for (let ei = afterDamageEnd; ei < sim.events.length; ei++) {
+              const ev = sim.events[ei];
+              if (!ev) continue;
+              if (
+                ev.type === 'death' ||
+                ev.type === 'explosion' ||
+                ev.type === 'static' ||
+                (ev.type === 'hit' && ev.target !== (t as number))
+              ) {
+                worldChanged = true;
+                break;
+              }
+            }
           }
           if (
             worldChanged ||
             sim.p.effects.has('opposite_poles') ||
             sim.p.effects.has('plotted_course') ||
             sim.p.effects.has('load_bearing_line') ||
+            sim.p.effects.has('static_debt') ||
             !enemies.syncSingle(at, t)
           ) {
             stale = true;

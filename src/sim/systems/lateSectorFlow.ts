@@ -220,6 +220,18 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
     }
   }
   if (fallenIds) {
+    if (!syncPositions && descent.activeClearance.remainingHostiles - fallenIds.length <= 5) {
+      posStore ??= getStore(sim.world, Position);
+      for (let i = 0; i < hostiles.length; i++) {
+        const h = hostiles[i];
+        if (!h?.alive) continue;
+        const e = h.id as Entity;
+        if (!sim.world.has(e) || !e.has(Position)) continue;
+        const row = (e as number) & 0xfffff;
+        h.x = posStore.x[row] as number;
+        h.z = posStore.z[row] as number;
+      }
+    }
     const player = playerPos(sim);
     for (let i = 0; i < fallenIds.length; i++) {
       const tiles =

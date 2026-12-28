@@ -165,6 +165,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
 
   const staticBatches = [blocks, grates, posts, channels];
   const dynamicBatches = [lamps, fills, jets, caps, beams, arcs];
+  const colorBatches = [lamps, caps];
   let cachedState: ReturnType<typeof getWorldFloorHazardsState> | undefined;
   let cachedVentMask = -1;
   let cachedPylonMask = -1;
@@ -179,7 +180,8 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
       let pylonMask = 0;
       if (state) {
         const vents = state.pressureVents;
-        for (let i = 0; i < vents.length; i++) {
+        const ventCount = Math.min(vents.length, 31);
+        for (let i = 0; i < ventCount; i++) {
           const v = vents[i];
           if (!v?.enabled) continue;
           const half = v.range / 2;
@@ -188,7 +190,8 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           ventMask |= 1 << i;
         }
         const pylons = state.arcPylons;
-        for (let i = 0; i < pylons.length; i++) {
+        const pylonCount = Math.min(pylons.length, 31);
+        for (let i = 0; i < pylonCount; i++) {
           const p = pylons[i];
           if (!p?.enabled) continue;
           const dx = p.bx - p.ax;
@@ -208,7 +211,8 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
       }
       if (state) {
         const vents = state.pressureVents;
-        for (let i = 0; i < vents.length; i++) {
+        const ventCount = Math.min(vents.length, 31);
+        for (let i = 0; i < ventCount; i++) {
           if ((ventMask & (1 << i)) === 0) continue;
           const v = vents[i] as PressureVent;
           turn.setFromAxisAngle(up, Math.atan2(-v.dirZ, v.dirX));
@@ -229,7 +233,8 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           }
         }
         const pylons = state.arcPylons;
-        for (let i = 0; i < pylons.length; i++) {
+        const pylonCount = Math.min(pylons.length, 31);
+        for (let i = 0; i < pylonCount; i++) {
           if ((pylonMask & (1 << i)) === 0) continue;
           const p = pylons[i] as ArcPylon;
           const dx = p.bx - p.ax;
@@ -258,7 +263,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           }
         }
       }
-      for (const b of [lamps, caps]) {
+      for (const b of colorBatches) {
         if (b.instanceColor && b.count > 0) {
           b.instanceColor.clearUpdateRanges();
           b.instanceColor.addUpdateRange(0, b.count * 3);

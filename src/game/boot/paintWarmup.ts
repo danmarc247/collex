@@ -30,7 +30,7 @@ export function warmHudPaint(parent: HTMLElement, signal: AbortSignal): () => vo
   // Warm Skia's brightness filter and dashed/double loot-label border paint programs before the first kill.
   const streakProbe = document.createElement('span');
   streakProbe.style.cssText =
-    'position:absolute;left:0;top:0;width:6px;height:6px;opacity:0.004;border:1px dashed #fff;filter:brightness(1)';
+    'position:absolute;left:0;top:0;width:6px;height:6px;opacity:0.004;border:1px dashed #fff;filter:brightness(1.01)';
   const rareLootProbe = document.createElement('span');
   rareLootProbe.style.cssText =
     'position:absolute;left:8px;top:0;width:8px;height:6px;opacity:0.004;border:3px double #fff';

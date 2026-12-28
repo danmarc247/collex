@@ -1,6 +1,6 @@
 /**
- * Keeps the charts and their drawing library (d3) out of the start download. They load right after the
- * HUD is built, so they are there before a player opens the screen; until then their places are empty.
+ * Keeps the charts and their drawing library (d3) out of the start download. They load on demand when
+ * the player opens the character/inventory screen; until then their places are empty.
  */
 import type { ItemSlot } from '../../../sim/items';
 import type { CharacterModel } from '../character/model';

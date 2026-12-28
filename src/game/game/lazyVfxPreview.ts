@@ -20,10 +20,10 @@ export function bindLazyVfxPreview(
   const onFirst = (ev: Event) => {
     if (disposed || loading || ac.signal.aborted) return;
     loading = true;
-    ac.abort();
     void import('./vfxPreview')
       .then(({ bindVfxPreview }) => {
         if (disposed) return;
+        ac.abort();
         offInner = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, particles);
         window.dispatchEvent(ev);
       })

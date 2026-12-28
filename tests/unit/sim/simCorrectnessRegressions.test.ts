@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
-import { ACT2_AFFIX_DEFS, ACT2_ENEMY_ROSTER } from '../../../src/sim/enemies';
+import { ACT2_AFFIX_DEFS, ACT2_ENEMY_ROSTER, sectorEcology, TURRET_STATS } from '../../../src/sim/enemies';
 import {
   createReplayRecorder,
   parseReplay,
@@ -21,6 +21,8 @@ import { getEnemyLiveState, setEnemyLiveState, wakePack } from '../../../src/sim
 import { captureDamage } from '../../../src/sim/systems/damageHistory';
 import { initializeLiveEnemies, syncSector2LiveMeta } from '../../../src/sim/systems/enemies/initialize';
 import { separate, separationFor } from '../../../src/sim/systems/enemies/separation';
+import { setSpecies } from '../../../src/sim/systems/enemies/species';
+import { enemyStep } from '../../../src/sim/systems/enemies/step';
 import { enterFinale, finaleActions, finaleRuntime, finaleSay } from '../../../src/sim/systems/finaleRuntime';
 import { getWorldFloorHazardsState } from '../../../src/sim/systems/floorHazardState';
 import {
@@ -40,6 +42,7 @@ import { stepFloorHazards } from '../../../src/sim/systems/worldFloorHazards';
 import { ENEMY } from '../../../src/sim/tuning';
 import { type Actions, noActions } from '../../../src/sim/world/actions';
 import {
+  Body,
   Enemy,
   Health,
   Player,
@@ -732,5 +735,102 @@ describe('10. syncSector2LiveMeta initializes numeric 0 shieldPool and ferroArmo
     const resynced = syncSector2LiveMeta(sim, shielded, damaged);
     expect(resynced.maxShieldPool).toBe(expectedShield);
     expect(resynced.shieldPool).toBe(0);
+  });
+});
+
+describe('11. Hot-path optimization regression guards', () => {
+  test('enemyStep honors setSpecies speed scaling and turret supportStats without liveEnemies entries', () => {
+    const sim = refSim(7);
+    const pPos = must(player(sim).get(Position));
+
+    // Reference scene at Lv 1 intentionally leaves liveEnemies unset for non-bosses.
+    const eco = sectorEcology('tenement', 7, 1);
+    const fastSpecies = [...eco.swarm, ...eco.core, ...eco.heavy].find((s) => s.speedMult > 1.08);
+    expect(fastSpecies).toBeDefined();
+    const kind = fastSpecies?.baseKind ?? 'standin';
+
+    const plain = spawn(sim, kind, pPos.x + 8, pPos.z - 2, { awake: true, pack: 91 });
+    const fast = spawn(sim, kind, pPos.x + 8, pPos.z + 2, { awake: true, pack: 92 });
+    setSpecies(sim, fast, fastSpecies?.id);
+
+    const turret = spawn(sim, 'standin', pPos.x + 6, pPos.z, { awake: true, pack: 93 });
+    setSupportRole(sim, turret, 'turret');
+
+    const startPlainX = must(plain.get(Position)).x;
+    const startFastX = must(fast.get(Position)).x;
+    const startTurretPos = { ...must(turret.get(Position)) };
+
+    for (let i = 0; i < 20; i++) enemyStep(sim);
+
+    const plainMoved = startPlainX - must(plain.get(Position)).x;
+    const fastMoved = startFastX - must(fast.get(Position)).x;
+    expect(plainMoved).toBeGreaterThan(0);
+    expect(fastMoved).toBeGreaterThan(plainMoved * 1.05);
+
+    // Turret uses TURRET_STATS (speed 0) and holds its post even without liveEnemies state.
+    expect(TURRET_STATS.speed).toBe(0);
+    expect(must(turret.get(Position)).x).toBeCloseTo(startTurretPos.x, 3);
+    expect(must(turret.get(Position)).z).toBeCloseTo(startTurretPos.z, 3);
+  });
+
+  test('projectileStep refreshes EnemyIndex after hitting a sleeping enemy that wakes & promotes its pack', () => {
+    const sim = refSim(7);
+    sim.world.set(Run, { ...runState(sim), level: 5, friction: 10_000 });
+    const pPos = must(player(sim).get(Position));
+
+    // Two sleeping enemies in pack 95; first shot hits `first` -> wakePack promotes `peer` (enlarging Body.radius).
+    const first = spawn(sim, 'standin', pPos.x + 3, pPos.z, { awake: false, pack: 95 });
+    const peer = spawn(sim, 'standin', pPos.x + 6, pPos.z, { awake: false, pack: 95 });
+    const baseRadius = must(peer.get(Body)).radius;
+
+    // Shot 1 hits `first` (wakes pack -> promotes `peer` to elite with radius * ENEMY.eliteRadius).
+    const p1 = sim.world.spawn(
+      Projectile({ kind: 'round', fromPlayer: true, damage: 1, ttl: 20, radius: 0.25, crit: false }),
+      Position({ x: pPos.x + 2.8, z: pPos.z }),
+      PrevPosition({ x: pPos.x + 2.8, z: pPos.z }),
+      Velocity({ x: 20, z: 0 }),
+    );
+    sim.projExtra.set(p1, {
+      pierce: 0,
+      hits: [],
+      knockback: 0,
+      stagger: 0,
+      sx: pPos.x + 2.8,
+      sz: pPos.z,
+      tx: pPos.x + 3,
+      tz: pPos.z,
+      total: 20,
+      source: player(sim) as number,
+    });
+
+    // Shot 2 grazes `peer` at a lateral offset that ONLY intersects peer's promoted elite radius, not its base radius.
+    const grazeZ = pPos.z + baseRadius + 0.25 + baseRadius * (ENEMY.eliteRadius - 1) * 0.5;
+    const p2 = sim.world.spawn(
+      Projectile({ kind: 'round', fromPlayer: true, damage: 5, ttl: 20, radius: 0.25, crit: false }),
+      Position({ x: pPos.x + 5.9, z: grazeZ }),
+      PrevPosition({ x: pPos.x + 5.9, z: grazeZ }),
+      Velocity({ x: 20, z: 0 }),
+    );
+    sim.projExtra.set(p2, {
+      pierce: 0,
+      hits: [],
+      knockback: 0,
+      stagger: 0,
+      sx: pPos.x + 5.9,
+      sz: grazeZ,
+      tx: pPos.x + 6,
+      tz: grazeZ,
+      total: 20,
+      source: player(sim) as number,
+    });
+
+    const peerHpBefore = hpOf(peer);
+    projectileStep(sim);
+
+    expect(must(first.get(Enemy)).awake).toBe(true);
+    expect(must(peer.get(Enemy)).elite).toBe(true);
+    expect(must(peer.get(Health)).max).toBeGreaterThan(peerHpBefore);
+    expect(hpOf(peer)).toBeLessThan(must(peer.get(Health)).max);
+    expect(sim.events.some((ev) => ev.type === 'hit' && ev.target === (peer as number))).toBe(true);
   });
 });
