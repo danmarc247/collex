@@ -20,6 +20,8 @@ export interface SimOptions {
   /** Scene to start in. Default 'hub'. */
   scene?: SceneId;
   depth?: number;
+  /** Optional campaign zone, prologue, or finale id to deploy directly into on creation. */
+  zoneId?: string;
   /** Restores owned things and run counters from a save. */
   save?: SaveData;
 }

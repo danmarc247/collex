@@ -2,11 +2,28 @@
 import { type Entity, getStore } from 'koota';
 import { Q_ENEMY_POS_BODY } from '../../world/queries';
 import { Body, Enemy, Player, Position } from '../../world/traits';
-import { moveCircle } from '../collide';
+import { moveEnemy } from '../collide';
 import { emit, must, type SimInternal } from '../internal';
 import type { SkillEvent, SkillLoadoutState } from '../skills';
-import { relicRuntime, tickOf } from './runtime';
+import { isFixed } from '../supportRoles/state';
+import { type RelicRuntime, relicRuntime, tickOf } from './runtime';
 import { RELIC_RULES } from './tuning';
+
+interface CastRecord {
+  targets: Set<number>;
+  paid: boolean;
+}
+
+const castsByRuntime = new WeakMap<RelicRuntime, Map<number, CastRecord>>();
+
+function castsOf(rt: RelicRuntime): Map<number, CastRecord> {
+  let casts = castsByRuntime.get(rt);
+  if (!casts) {
+    casts = new Map();
+    castsByRuntime.set(rt, casts);
+  }
+  return casts;
+}
 
 /** Pulls normal enemies toward the player when a skill starts after standing still. */
 function deadChannel(sim: SimInternal): void {
@@ -28,7 +45,7 @@ function deadChannel(sim: SimInternal): void {
   for (let i = 0; i < list.length; i++) {
     const e = list[i] as Entity;
     const row = (e as number) & 0xfffff;
-    if (enemyStore.elite[row] || enemyStore.kind[row] === 'understudy') continue;
+    if (enemyStore.elite[row] || enemyStore.kind[row] === 'understudy' || isFixed(sim.world, e)) continue;
     const px = posStore.x[row] as number;
     const pz = posStore.z[row] as number;
     const dx = pos.x - px;
@@ -42,7 +59,7 @@ function deadChannel(sim: SimInternal): void {
     if (pull <= 0) continue;
     pScratch.x = px;
     pScratch.z = pz;
-    moveCircle(sim.nav, pScratch, (dx / d) * pull, (dz / d) * pull, radius);
+    moveEnemy(sim.nav, pScratch, (dx / d) * pull, (dz / d) * pull, radius);
     posStore.x[row] = pScratch.x;
     posStore.z[row] = pScratch.z;
   }
@@ -54,26 +71,38 @@ export function skillRelicStep(sim: SimInternal, loadout: SkillLoadoutState): vo
   const hasFeedback = sim.p.effects.has('feedback_loop');
   if (!hasDeadChannel && !hasFeedback) return;
   const rt = relicRuntime(sim);
+  const casts = hasFeedback ? castsOf(rt) : null;
   // step() adds the skill events to the same list under the wider type.
   const events = sim.events as unknown as readonly SkillEvent[];
   const evCount = events.length;
+  let readySlots: Set<number> | null = null;
   for (let i = 0; i < evCount; i++) {
     const ev = events[i];
     if (!ev) continue;
     if (ev.type === 'skillCast') {
-      rt.cast = { slot: ev.slot, targets: new Set(), paid: false };
+      if (casts) casts.set(ev.slot, { targets: new Set(), paid: false });
       if (hasDeadChannel) deadChannel(sim);
-    } else if (ev.type === 'skillHit' && rt.cast?.slot === ev.slot) {
-      rt.cast.targets.add(ev.target);
+    } else if (ev.type === 'skillHit' && casts) {
+      const cast = casts.get(ev.slot);
+      if (cast && !cast.paid) {
+        cast.targets.add(ev.target);
+        if (cast.targets.size >= RELIC_RULES.feedback.targets) {
+          readySlots ??= new Set();
+          readySlots.add(ev.slot);
+        }
+      }
     }
   }
-  const cast = rt.cast;
-  if (!hasFeedback || !cast || cast.paid || cast.targets.size < RELIC_RULES.feedback.targets) return;
-  cast.paid = true;
-  const slot = loadout.slots[cast.slot];
-  if (!slot || slot.rechargeSteps <= 0) return;
-  slot.rechargeSteps = Math.ceil(slot.rechargeSteps * RELIC_RULES.feedback.keep);
-  if (slot.cooldownSteps > 0) slot.cooldownSteps = slot.rechargeSteps;
-  const pos = must(must(sim.player).get(Position));
-  emit(sim, { type: 'relic', effect: 'feedback_loop', x: pos.x, z: pos.z, radius: 1.2 });
+  if (!hasFeedback || !casts || !readySlots) return;
+  for (const slotIndex of readySlots) {
+    const cast = casts.get(slotIndex);
+    if (!cast || cast.paid || cast.targets.size < RELIC_RULES.feedback.targets) continue;
+    cast.paid = true;
+    const slot = loadout.slots[slotIndex];
+    if (!slot || slot.rechargeSteps <= 0) continue;
+    slot.rechargeSteps = Math.ceil(slot.rechargeSteps * RELIC_RULES.feedback.keep);
+    if (slot.cooldownSteps > 0) slot.cooldownSteps = slot.rechargeSteps;
+    const pos = must(must(sim.player).get(Position));
+    emit(sim, { type: 'relic', effect: 'feedback_loop', x: pos.x, z: pos.z, radius: 1.2 });
+  }
 }

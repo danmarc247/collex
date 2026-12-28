@@ -13,8 +13,9 @@ import {
   type Sector1ZoneBossId,
 } from '../bossChoreography';
 import { type EnemyExtra, emit, must, run, type SimInternal } from '../internal';
+import { supportState } from '../supportRoles/state';
 import { emitAudioEvent, eventName } from './combatModifiers';
-import { getEnemyBaseHpMult, getEnemyLiveState, getWorldBaseHpMultMap } from './enemyState';
+import { getEnemyLiveState, getWorldBaseHpMultMap, setEnemyLiveState } from './enemyState';
 
 export interface EnemiesInitState {
   dirty: boolean;
@@ -183,14 +184,23 @@ export function wakePack(sim: SimInternal, pack: number, chainDepth = 0): void {
     }
     if (E.kind === 'runner' || E.kind === 'drone') hasScout = true;
     if (fragile) E.fragile = true;
-    if (!E.elite && friction > 0 && sim.rng.spawn.chance(elitePromotionChance(friction))) {
+    if (
+      !E.elite &&
+      E.kind !== 'understudy' &&
+      !supportState(sim.world, e) &&
+      friction > 0 &&
+      sim.rng.spawn.chance(elitePromotionChance(friction))
+    ) {
       E.elite = true;
       const h = must(e.get(Health));
-      const live = getEnemyLiveState(sim.world, e);
-      const mult = (live?.baseHpMult ?? getEnemyBaseHpMult(sim.world, e)) * (live?.affixHpMult ?? 1);
-      const max = Math.max(1, Math.round(enemyMaxHp(E.kind, E.level, true) * mult));
-      e.set(Health, { hp: Math.round((h.hp / h.max) * max), max });
+      const max = Math.max(1, Math.round(h.max * ENEMY.eliteHp));
+      const hp = h.hp > 0 ? Math.max(1, Math.round((h.hp / Math.max(1, h.max)) * max)) : 0;
+      e.set(Health, { hp, max });
       e.set(Body, { radius: must(e.get(Body)).radius * ENEMY.eliteRadius });
+      const live = getEnemyLiveState(sim.world, e);
+      if (live) {
+        setEnemyLiveState(sim.world, e, { ...live, role: 'elite', category: 'rare' });
+      }
     }
     e.set(Enemy, E);
     if (!e.has(Position)) throw Error('missing Position');

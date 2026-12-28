@@ -8,15 +8,24 @@ import type { Sector3ProgressContract } from './content/sector3Contracts';
 import type { SceneId } from './world/actions';
 import { disposeSimPhases } from './world/phases';
 import './sectors/registerBuiltInSectors';
-import { ensureDefaultSectorsRegistered, getSectorOps } from './content/registry';
+import {
+  ensureDefaultSectorsRegistered,
+  getSectorModule,
+  getSectorOps,
+  getZoneModule,
+} from './content/registry';
 import { createRng, deriveSeed } from './core';
 import { type OutpostServicesState, restock, restockContext } from './economy';
 import { starterInventory } from './items';
-import { buildLevel } from './level';
+import { buildLevel, PROLOGUE_ZONE_ID } from './level';
 import { type ExtendedSaveData, restoreSavePostEnter, restoreSavePreEnter } from './save';
 import {
   createProvingBay,
+  deployPrologueZone0,
+  deployRegisteredZone,
+  enterFinale,
   enterLevel,
+  FINALE_ARENA,
   hubSector,
   legacyOutpost,
   levelSeed,
@@ -63,14 +72,40 @@ function startDepth(scene: SceneId, depth: number | undefined, run: { outpost: n
   return 0;
 }
 
+function isDirectZoneDeploy(zoneId: string | undefined): zoneId is string {
+  if (!zoneId) return false;
+  if (zoneId === PROLOGUE_ZONE_ID || zoneId === FINALE_ARENA.zoneId) return true;
+  const zone = getZoneModule(zoneId);
+  return Boolean(zone && !zone.isPrologue && !zone.isBossArena);
+}
+
+function deployInitialZone(sim: SimInternal, zoneId: string, depth: number | undefined, seed: number): void {
+  if (zoneId === PROLOGUE_ZONE_ID) {
+    deployPrologueZone0(sim, seed);
+    return;
+  }
+  if (zoneId === FINALE_ARENA.zoneId) {
+    enterFinale(sim, { freeRoam: false, chapterTold: false, sovereignRisen: false });
+    return;
+  }
+  const floorIndex = depth !== undefined && Number.isFinite(depth) && depth >= 1 ? Math.floor(depth) : 1;
+  const zone = getZoneModule(zoneId);
+  if (zone && (zone.sectorId === 'sector4' || zone.sectorId === 'sector5')) {
+    getSectorModule(zone.sectorId)?.travel?.checkpoint(sim, { zoneId, floor: floorIndex });
+  }
+  deployRegisteredZone(sim, zoneId, { ignoreZoneLocks: true, floorIndex });
+}
+
 /**
  * Builds a simulation: world traits, the level of the start scene, the player at its start, enemies
  * (asleep) and breakable props. A save restores inventory and run counters. Default scene 'hub'.
  * Call destroySim when done: koota allows only 16 worlds at a time.
  */
 export function createSim(opts: SimOptions): Sim {
+  ensureDefaultSectorsRegistered();
   const seed = opts.seed | 0;
-  const scene = opts.scene ?? 'hub';
+  const deployZoneId = isDirectZoneDeploy(opts.zoneId) ? opts.zoneId : undefined;
+  const scene = deployZoneId ? 'hub' : (opts.scene ?? 'hub');
   const world = createWorld();
   world.add(Clock({ seed, tick: 0 }), Run({ scene, depth: 0 }), Inventory, VendorStock, PaintGrid);
   const loot = createRng(deriveSeed(seed, 'loot'));
@@ -86,12 +121,11 @@ export function createSim(opts: SimOptions): Sim {
     started.xpNext = xpForLevel(started.level);
   }
   // After the save is applied: the hub's sector follows the restored progress.
-  const depth = startDepth(scene, opts.depth, started);
+  const depth = startDepth(scene, deployZoneId ? 0 : opts.depth, started);
   started.depth = depth;
   world.set(Run, started);
   const sectorsCleared = must(world.get(Run)).sectorsCleared;
   const level = buildLevel(scene, levelSeed(seed, scene, depth, sectorsCleared), depth);
-  ensureDefaultSectorsRegistered();
   const s2Ops = getSectorOps<Sector2ProgressionOps>('sector2');
   const initialAct2Hazards = s2Ops?.createAct2HazardState({
     zoneId: scene === 'foundry' ? 'sodium_lightbox' : 'hub_foundry',
@@ -154,6 +188,10 @@ export function createSim(opts: SimOptions): Sim {
   }
   if (scene === 'hub' && pre.canonical?.prologue && !pre.prologue.prologueCompleted) resumePrologue(sim);
   restoreSavePostEnter(sim, pre.canonical);
+  if (deployZoneId) {
+    deployInitialZone(sim, deployZoneId, opts.depth, seed);
+    sim.events.length = 0;
+  }
   sim.traveled = false;
   return sim;
 }

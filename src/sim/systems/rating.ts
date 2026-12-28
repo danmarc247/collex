@@ -58,9 +58,14 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     r.xpNext = xpForLevel(r.level);
     if (sim.player) {
       const newMax = maxHpFor(r.level, sim.p.stats.retention ?? 0);
-      sim.player.set(Health, { hp: newMax, max: newMax });
-      const pl = must(sim.player.get(Player));
-      sim.player.set(Player, { ...pl, energy: pl.energyMax });
+      const h = sim.player.get(Health);
+      const pl = sim.player.get(Player);
+      if (r.flow !== 'dead' && pl?.state !== 'dead' && (h?.hp ?? 0) > 0) {
+        sim.player.set(Health, { hp: newMax, max: newMax });
+        if (pl) sim.player.set(Player, { ...pl, energy: pl.energyMax });
+      } else if (h) {
+        sim.player.set(Health, { hp: Math.max(0, Math.min(h.hp, newMax)), max: newMax });
+      }
     }
   }
   if (r.level >= XP.maxLevel) {

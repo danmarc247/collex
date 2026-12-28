@@ -287,6 +287,7 @@ export function ailmentStep(sim: Sim): void {
 
   const state = getAilmentState(sim);
   const paintMods = playerAilmentPaintModifiers(sim);
+  let trainingDeathIntercepted = false;
 
   for (const id of AILMENT_IDS) {
     const def = AILMENT_DEFS[id];
@@ -317,7 +318,18 @@ export function ailmentStep(sim: Sim): void {
       const energyDrain = def.energyDrainPerTick * slot.stacks;
 
       if (damage > 0) {
-        let nextHp = Math.max(s.god ? 1 : 0, h.hp - damage);
+        let remaining = damage;
+        let absorbedByShield = 0;
+        // Absorb status DoTs through active Capacitor Shield (Emergency Capacitor / Kinetic Siphon),
+        // leaving passive cover/stillness Over-Shield out so standing still cannot nullify overheat burn.
+        if (passiveState.capacitorShield > 0 && remaining > 0) {
+          const capAbsorb = Math.min(passiveState.capacitorShield, remaining);
+          passiveState.capacitorShield = Math.max(0, round4(passiveState.capacitorShield - capAbsorb));
+          remaining = Math.max(0, round4(remaining - capAbsorb));
+          absorbedByShield = round4(absorbedByShield + capAbsorb);
+        }
+
+        let nextHp = Math.max(s.god || trainingDeathIntercepted ? 1 : 0, h.hp - remaining);
         const capDef = PASSIVE_DEFS.emergency_capacitor;
         if (
           nextHp <= 0 &&
@@ -341,19 +353,27 @@ export function ailmentStep(sim: Sim): void {
           });
         }
 
-        if (nextHp <= 0 && interceptTrainingDeath(s)) return;
-        const hpLost = Math.max(0, h.hp - nextHp);
-        h.hp = nextHp;
-        pe.set(Health, { hp: nextHp, max: h.max });
-        const by = causedBy.get(s.world)?.[id];
-        recordDamage(
-          s,
-          { kind: 'ailment', source: { id }, ...(by ? { by } : {}) },
-          damage,
-          nextHp <= 0,
-          0,
-          hpLost,
-        );
+        if (nextHp <= 0 && interceptTrainingDeath(s)) {
+          trainingDeathIntercepted = true;
+          const restored = pe.get(Health);
+          if (restored) {
+            h.hp = restored.hp;
+            h.max = restored.max;
+          }
+        } else {
+          const hpLost = Math.max(0, h.hp - nextHp);
+          h.hp = nextHp;
+          pe.set(Health, { hp: nextHp, max: h.max });
+          const by = causedBy.get(s.world)?.[id];
+          recordDamage(
+            s,
+            { kind: 'ailment', source: { id }, ...(by ? { by } : {}) },
+            remaining,
+            nextHp <= 0,
+            absorbedByShield,
+            hpLost,
+          );
+        }
       }
       if (energyDrain > 0) {
         P.energy = Math.max(0, P.energy - energyDrain);

@@ -113,14 +113,19 @@ export function syncSector2LiveMeta(sim: SimInternal, e: Entity, live: EnemyLive
     ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.kind === 'ferrofluid_lunge'
       ? ACT2_ENEMY_ROSTER.ferrofluid_hound.mechanic.ferroArmorMax
       : 0;
+  const needsShieldInit = (live.maxShieldPool ?? 0) === 0 && maxShieldPool > 0;
+  const nextMaxShieldPool = needsShieldInit ? maxShieldPool : (live.maxShieldPool ?? maxShieldPool);
+  const nextShieldPool = needsShieldInit ? maxShieldPool : (live.shieldPool ?? maxShieldPool);
+  const nextFerroArmor =
+    (live.ferroArmor ?? 0) === 0 && ferroArmor > 0 ? ferroArmor : (live.ferroArmor ?? ferroArmor);
   const next: EnemyLiveState = {
     ...live,
     archetypeId: s2Meta.archetypeId,
     act2Affixes,
-    shieldPool: live.shieldPool ?? maxShieldPool,
-    maxShieldPool: live.maxShieldPool ?? maxShieldPool,
+    shieldPool: nextShieldPool,
+    maxShieldPool: nextMaxShieldPool,
     shieldRegenDelaySteps: live.shieldRegenDelaySteps ?? 0,
-    ferroArmor: live.ferroArmor ?? ferroArmor,
+    ferroArmor: nextFerroArmor,
     regenCooldownSteps: live.regenCooldownSteps ?? 0,
     arcChainCooldownSteps: live.arcChainCooldownSteps ?? 0,
   };

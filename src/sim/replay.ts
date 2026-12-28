@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { STATION_KINDS, THEMES, type Theme } from '../shared/worldVocab';
+import { activeSector } from './content/registry';
 import { type Actions, type Command, noActions } from './world/actions';
 import type { Sim, SimOptions } from './world/sim';
 import { Clock, Run } from './world/traits';
@@ -163,12 +164,20 @@ function cloneActions(actions: Actions): Actions {
 export function replayHeaderFromSim(sim: Sim): ReplayHeader {
   const clock = sim.world?.get(Clock);
   const run = sim.world?.get(Run);
+  const depth = run?.depth ?? sim.level.depth ?? 0;
   const header: ReplayHeader = {
     seed: clock?.seed ?? sim.level.seed ?? 0,
     scene: run?.scene ?? sim.level.theme,
-    depth: run?.depth ?? sim.level.depth ?? 0,
+    depth,
   };
-  if (sim.level.zoneId) header.zoneId = sim.level.zoneId;
+  if (sim.level.zoneId === 'zone0_prologue' || sim.level.zoneId === 'wet_room_finale') {
+    header.zoneId = sim.level.zoneId;
+  } else if (activeSector(sim)) {
+    const zoneId = sim.level.zoneId ?? sim.level.tilesetId;
+    if (zoneId) header.zoneId = zoneId;
+  } else if (sim.level.zoneId && depth > 0) {
+    header.zoneId = sim.level.zoneId;
+  }
   return header;
 }
 
@@ -249,6 +258,7 @@ export function runReplay<TSim extends Sim = Sim>(
     seed: record.seed,
     scene: record.scene,
     depth: record.depth,
+    ...(record.zoneId !== undefined ? { zoneId: record.zoneId } : {}),
   });
   let current: Actions = noActions();
   let frameIdx = 0;
@@ -263,7 +273,7 @@ export function runReplay<TSim extends Sim = Sim>(
     } else {
       current.commands = [];
     }
-    stepFn(sim, current);
+    stepFn(sim, cloneActions(current));
     onStep?.(s, sim);
   }
   const finalTick = sim.world?.get(Clock)?.tick ?? record.totalSteps;

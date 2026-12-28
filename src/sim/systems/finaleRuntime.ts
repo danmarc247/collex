@@ -178,7 +178,7 @@ const attacks = (a: Actions): boolean => a.attack || a.skill1 || a.skill2 || a.s
 export function finaleActions(sim: Sim, actions: Actions): Actions {
   const rt = finaleRuntime(sim);
   if (!rt) return actions;
-  const allowed = finaleAllowsAttack(rt.finale);
+  const allowed = rt.scene !== 'open' && finaleAllowsAttack(rt.finale);
   rt.attacked = allowed && attacks(actions);
   if (allowed || !attacks(actions)) return actions;
   return { ...actions, attack: false, skill1: false, skill2: false, skill3: false, skill4: false };

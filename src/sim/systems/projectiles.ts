@@ -94,6 +94,12 @@ export function projectileStep(sim: SimInternal): void {
     if (removed || stale) world.query(Q_DECOY);
     removed = false;
   };
+  const resolveEnemySource = (ex: { source: number } | undefined): Entity | null => {
+    if (!ex) return null;
+    commitRemovals();
+    const from = ex.source as Entity;
+    return world.has(from) && from.has(Enemy) ? from : null;
+  };
 
   for (let si = 0; si < shots.length; si++) {
     const e = shots[si] as Entity;
@@ -133,7 +139,8 @@ export function projectileStep(sim: SimInternal): void {
           lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz) &&
           !harnessBlocks(sim, pos.x, pos.z)
         ) {
-          hurtPlayer(sim, damage, pos.x, pos.z, 0.4, null, {
+          const src = resolveEnemySource(ex);
+          hurtPlayer(sim, damage, pos.x, pos.z, 0.4, src, {
             attackerLevel: ex?.level,
             gapLevel: ex?.gapLevel,
             cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
@@ -304,12 +311,7 @@ export function projectileStep(sim: SimInternal): void {
           lineOfSight(sim.nav, sim.level, pos.x, pos.z, playerX, playerZ)
         ) {
           // Iframes let a zap pass through.
-          let src: Entity | null = null;
-          if (ex && sim.p.effects.has('missed_mark')) {
-            commitRemovals();
-            const from = ex.source as Entity;
-            if (world.has(from) && from.has(Enemy)) src = from;
-          }
+          const src = resolveEnemySource(ex);
           if (
             harnessBlocks(sim, pos.x, pos.z) ||
             hurtPlayer(sim, damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {

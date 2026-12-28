@@ -56,7 +56,7 @@ export function separate(
     scratch.head.fill(-1);
     scratch.touchedCount = 0;
   } else if (n === 0) {
-    scratch.head.fill(-1, 0, cells);
+    scratch.head.fill(-1);
     scratch.touchedCount = 0;
     return;
   } else if (scratch.touchedCount > 0) {

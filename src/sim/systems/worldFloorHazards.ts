@@ -1,6 +1,7 @@
 /** What the floor hazards do to the player, the enemies and the props of the running level. */
 import { type Entity, getStore } from 'koota';
 import { entityIndex } from '../core';
+import { round4 } from '../math/rounding';
 import type { Sim } from '../world/sim';
 import { Body, Enemy, Health, Player, Position } from '../world/traits';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
@@ -124,6 +125,9 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
     }
   }
 
+  let prevBurn = struck === null && playerUnit ? playerUnit.burnBuildup : 0;
+  let prevShock = struck === null && playerUnit ? playerUnit.shockBuildup : 0;
+
   const stepEvents = stepTrapsAndDestructibles(state);
   if (struck === null && stepEvents.length === 0) return;
   let events: typeof stepEvents;
@@ -192,12 +196,13 @@ export function stepFloorHazards(sim: Sim, _dt?: number, tilesetIdOverride?: str
       }
     } else if (ev.type === 'ailmentBuildup' && ev.unitId === 'player') {
       if (ev.ailment === 'burn' || ev.ailment === 'shock') {
+        const prev = ev.ailment === 'burn' ? prevBurn : prevShock;
+        const delta = round4((ev.triggered ? HAZARD_TUNING.ailments.threshold : 0) + ev.buildup - prev);
+        if (ev.ailment === 'burn') prevBurn = ev.buildup;
+        else prevShock = ev.buildup;
         const skipFoundryBurn = ev.ailment === 'burn' && act2BurnActive;
-        if (!skipFoundryBurn) {
-          const delta = ev.triggered ? HAZARD_TUNING.ailments.threshold + ev.buildup : ev.buildup;
-          if (delta > 0) {
-            applyAilmentBuildup(s, ev.ailment, delta, ev.sourceId);
-          }
+        if (!skipFoundryBurn && delta > 0) {
+          applyAilmentBuildup(s, ev.ailment, delta, ev.sourceId);
         }
         if (ev.ailment === 'burn') {
           playerUnit.burnBuildup = 0;
