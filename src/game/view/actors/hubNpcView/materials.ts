@@ -1,5 +1,5 @@
 /** The materials all persons share. */
-import { attribute, color, instancedDynamicBufferAttribute } from 'three/tsl';
+import { attribute, color, instancedBufferAttribute } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE } from './profiles.data';
@@ -50,7 +50,7 @@ export function createInstancedBeaconMaterial(
     side: THREE.DoubleSide,
   });
   mat.name = 'hub_npc_beacon_mat';
-  const intensityNode = instancedDynamicBufferAttribute<'float'>(intensityAttr, 'float');
+  const intensityNode = instancedBufferAttribute<'float'>(intensityAttr, 'float');
   mat.emissiveNode = color(BEACON_COLOR_HEX).mul(intensityNode);
   return mat;
 }

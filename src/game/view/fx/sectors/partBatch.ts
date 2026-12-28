@@ -96,19 +96,17 @@ export class PartBatch<P extends string> {
     // Keep the vertex data static. Only rebuild the index when a shape enters or leaves the batch.
     const indices = vertices > 65535 ? new Uint32Array(vertices) : new Uint16Array(vertices);
     for (let i = 0; i < vertices; i++) indices[i] = i;
-    this.indices = new THREE.BufferAttribute(indices, 1).setUsage(THREE.DynamicDrawUsage);
+    this.indices = new THREE.BufferAttribute(indices, 1);
     merged.setIndex(this.indices);
     this.capacity = capacity;
     this.iColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.iPart = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    for (const a of [this.iColor, this.iPart]) a.setUsage(THREE.DynamicDrawUsage);
     merged.setAttribute('iColor', this.iColor);
     merged.setAttribute('iPart', this.iPart);
     this.mesh = new THREE.InstancedMesh(merged, material, capacity);
     this.parts = [...this.ids.keys()];
     this.uploads = [this.mesh.instanceMatrix, this.iColor, this.iPart];
     this.mesh.name = name;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = renderOrder;
     this.mesh.count = 0;

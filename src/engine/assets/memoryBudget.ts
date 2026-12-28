@@ -55,6 +55,8 @@ export interface AssetResidencyTracker {
   setScope(key: string, scope: AssetScope): boolean;
   setTier(tier: TierName): void;
   has(key: string): boolean;
+  /** Unregisters a key whose caller already owns disposal, without leaving a 0-byte entry. */
+  remove(key: string): boolean;
   evictScope(scope: AssetScope, options?: { forceCore?: boolean }): EvictionResult;
   evictInactiveScopes(activeScope: AssetScope): EvictionResult;
   /** The player goes to a place. Another floor of the same place keeps the count. */
@@ -185,6 +187,10 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
 
     has(key: string): boolean {
       return entries.has(key);
+    },
+
+    remove(key: string): boolean {
+      return entries.delete(key);
     },
 
     evictScope(scope: AssetScope, options?: { forceCore?: boolean }): EvictionResult {

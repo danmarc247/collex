@@ -153,6 +153,10 @@ export function hexGrid(worldXZ: Vec2Node, scale = 0.72, grooveWidth = 0.055): H
   const edge = smoothstep(float(0.5 - grooveWidth), float(0.495), d) as FloatNode;
   const hash = fract(sin(dot(floor(id.mul(2).add(0.5)), vec2(127.1, 311.7))).mul(43758.5453)) as FloatNode;
   // Rare subtle marker near hex centre/corner on select tiles.
-  const vertex = smoothstep(0.08, 0.02, min(abs(gv.x), abs(gv.y)).add(abs(d.sub(0.42)))) as FloatNode;
+  const vertex = smoothstep(
+    0.02,
+    0.08,
+    min(abs(gv.x), abs(gv.y)).add(abs(d.sub(0.42))),
+  ).oneMinus() as FloatNode;
   return { edge, hash, vertex };
 }

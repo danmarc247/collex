@@ -43,10 +43,12 @@ export function createSplashes(
   const mat = createAdditiveMaterial('splashes');
   mat.positionNode = vec3(px.add(corner.x.mul(size)), 0.035, pz.add(corner.y.sub(0.5).mul(size)));
   const d = length(vec2(corner.x, corner.y.sub(0.5)).mul(2));
-  const ring = smoothstep(0.12, 0.0, d.sub(ph).abs()).mul(ph.oneMinus().pow(2));
-  const dot = smoothstep(0.25, 0.0, d).mul(smoothstep(0.25, 0.0, ph));
+  const ring = smoothstep(0.0, 0.12, d.sub(ph).abs()).oneMinus().mul(ph.oneMinus().pow(2));
+  const dot = smoothstep(0.0, 0.25, d)
+    .oneMinus()
+    .mul(smoothstep(0.0, 0.25, ph).oneMinus());
   const m = sampleFloorMask(mask, level, vec2(px, pz));
-  const near = smoothstep(R, R * 0.5, length(vec2(px, pz).sub(vec2(u.focus.x, u.focus.z))));
+  const near = smoothstep(R * 0.5, R, length(vec2(px, pz).sub(vec2(u.focus.x, u.focus.z)))).oneMinus();
   const col = new THREE.Color(WEATHER.rainColor);
   mat.colorNode = vec3(col.r, col.g, col.b)
     .mul(ring.add(dot.mul(0.8)))

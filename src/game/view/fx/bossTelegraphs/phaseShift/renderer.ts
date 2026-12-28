@@ -106,6 +106,7 @@ export function createPhaseShiftShockwaveRenderer(
       opacity: 0.85,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     });
 
     const fillMat = new THREE.MeshBasicNodeMaterial({
@@ -114,6 +115,7 @@ export function createPhaseShiftShockwaveRenderer(
       opacity: 0.24,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     });
 
     const rimMesh = new THREE.Mesh(rimGeo, rimMat);

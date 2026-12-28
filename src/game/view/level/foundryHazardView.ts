@@ -9,7 +9,7 @@
  * Batched into <= 9 `InstancedMesh`es with frustum culling and partial `addUpdateRange` uploads
  * (zero per-frame allocations) and clean disposal.
  */
-import { float, instancedDynamicBufferAttribute, length, positionGeometry, step, vec2 } from 'three/tsl';
+import { float, instancedBufferAttribute, length, positionGeometry, step, vec2 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import {
@@ -83,29 +83,24 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   const amberMat = createAmberDewOverlayMaterial({ transparent: true, name: 'hazard_pool_amber' });
 
   // Telegraph rings + fills share one InstancedMesh via per-instance (r, g, b, alpha) and inner radius.
-  const teleSpecAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2 * 4), 4).setUsage(
-    THREE.DynamicDrawUsage,
-  );
-  const teleInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1).setUsage(
-    THREE.DynamicDrawUsage,
-  );
-  const teleSpec = instancedDynamicBufferAttribute(teleSpecAttr, 'vec4') as unknown as Node<'vec4'>;
-  const teleInner = instancedDynamicBufferAttribute(teleInnerAttr, 'float') as unknown as Node<'float'>;
+  const teleSpecAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2 * 4), 4);
+  const teleInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1);
+  const teleSpec = instancedBufferAttribute(teleSpecAttr, 'vec4') as unknown as Node<'vec4'>;
+  const teleInner = instancedBufferAttribute(teleInnerAttr, 'float') as unknown as Node<'float'>;
   const discR = length(vec2(positionGeometry.x, positionGeometry.z));
   const ventTelegraphMat = new THREE.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   ventTelegraphMat.name = 'foundry_vent_telegraph_mat';
   ventTelegraphMat.colorNode = teleSpec.xyz;
   ventTelegraphMat.opacityNode = teleSpec.w.mul(step(teleInner, discR));
 
   // Erupting rings + fills share one InstancedMesh via per-instance inner radius (0.86 ring vs 0 fill).
-  const eruptInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1).setUsage(
-    THREE.DynamicDrawUsage,
-  );
-  const eruptInner = instancedDynamicBufferAttribute(eruptInnerAttr, 'float') as unknown as Node<'float'>;
+  const eruptInnerAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_VENTS * 2), 1);
+  const eruptInner = instancedBufferAttribute(eruptInnerAttr, 'float') as unknown as Node<'float'>;
   const ventEruptDiscMat = new THREE.MeshBasicNodeMaterial({
     color: 0xff2442,
     transparent: true,
@@ -113,6 +108,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   ventEruptDiscMat.name = 'foundry_vent_erupt_disc_mat';
   ventEruptDiscMat.opacityNode = float(0.85).mul(step(eruptInner, discR));
@@ -124,6 +120,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   ventEruptMat.name = 'foundry_vent_erupt_mat';
 
@@ -148,6 +145,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   shieldRingMat.name = 'foundry_landmark_shield_ring_mat';
 
@@ -167,7 +165,6 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
     mesh.castShadow = false;
     mesh.receiveShadow = receiveShadow;
     mesh.renderOrder = order;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
     return mesh;
   };
@@ -362,6 +359,9 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       if (disposed) return;
       disposed = true;
       group.removeFromParent();
+      teleSpecAttr.dispose();
+      teleInnerAttr.dispose();
+      eruptInnerAttr.dispose();
       for (const b of batches) b.dispose();
       poolGeo.dispose();
       ventDiscGeo.dispose();

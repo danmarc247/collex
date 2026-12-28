@@ -1,14 +1,6 @@
 /** Bay headers and calibration pips: what is unlocked and how far, one instanced draw call each. */
 
-import {
-  color,
-  float,
-  instancedBufferAttribute,
-  instancedDynamicBufferAttribute,
-  mix,
-  smoothstep,
-  uniform,
-} from 'three/tsl';
+import { color, float, instancedBufferAttribute, mix, smoothstep, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { MAX_RACK_CALIBRATION } from '../../../../sim/items';
 import type { RackBuildKit } from './buildKit';
@@ -20,12 +12,12 @@ import {
   TOTAL_PIPS,
 } from './layout.data';
 
-export function buildStatus({ trackGeo, trackMat }: RackBuildKit, rackGroup: THREE.Group) {
+export function buildStatus({ track, trackGeo, trackMat }: RackBuildKit, rackGroup: THREE.Group) {
   const uRackPulse = uniform(0.5);
 
   const bayUnlockArray = new Float32Array(SLOT_COUNT);
-  const bayUnlockAttr = new THREE.InstancedBufferAttribute(bayUnlockArray, 1);
-  const bayUnlockNode = instancedDynamicBufferAttribute<'float'>(bayUnlockAttr, 'float');
+  const bayUnlockAttr = track(new THREE.InstancedBufferAttribute(bayUnlockArray, 1));
+  const bayUnlockNode = instancedBufferAttribute<'float'>(bayUnlockAttr, 'float');
 
   const bayMat = trackMat('hub_rack_bay_headers', new THREE.MeshStandardNodeMaterial());
   bayMat.colorNode = mix(
@@ -69,9 +61,9 @@ export function buildStatus({ trackGeo, trackMat }: RackBuildKit, rackGroup: THR
       pipHeatArray[s * CALIBRATION_PIPS_PER_SLOT + p] = p / (CALIBRATION_PIPS_PER_SLOT - 1);
     }
   }
-  const pipStateAttr = new THREE.InstancedBufferAttribute(pipStateArray, 1);
-  const pipHeatAttr = new THREE.InstancedBufferAttribute(pipHeatArray, 1);
-  const pipStateNode = instancedDynamicBufferAttribute<'float'>(pipStateAttr, 'float');
+  const pipStateAttr = track(new THREE.InstancedBufferAttribute(pipStateArray, 1));
+  const pipHeatAttr = track(new THREE.InstancedBufferAttribute(pipHeatArray, 1));
+  const pipStateNode = instancedBufferAttribute<'float'>(pipStateAttr, 'float');
   const pipHeatNode = instancedBufferAttribute<'float'>(pipHeatAttr, 'float');
 
   const pipActiveColor = mix(

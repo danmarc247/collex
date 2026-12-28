@@ -39,13 +39,21 @@ export interface EnemyPose {
 const DRONE_HOVER = 1.65;
 
 const pose: EnemyPose = { x: 0, z: 0, yaw: 0, radius: 0.4, height: 1.7, middle: 0.9, elite: false };
+const playerPos = { x: 0, z: 0 };
 
-export function playerPosition(sim: Sim, alpha: number): { x: number; z: number } | null {
+/** Where the player is drawn, or null when absent. The default result object is reused. */
+export function playerPosition(
+  sim: Sim,
+  alpha: number,
+  out: { x: number; z: number } = playerPos,
+): { x: number; z: number } | null {
   const p = observeWorld(sim).players[0];
   const now = p?.position;
   if (!now) return null;
   const prev = p?.previous ?? now;
-  return { x: prev.x + (now.x - prev.x) * alpha, z: prev.z + (now.z - prev.z) * alpha };
+  out.x = prev.x + (now.x - prev.x) * alpha;
+  out.z = prev.z + (now.z - prev.z) * alpha;
+  return out;
 }
 
 /** Where an enemy is drawn, or null when it is dead or too far away. The result is reused. */

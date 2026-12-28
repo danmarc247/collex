@@ -350,6 +350,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
 
       silhouetteBatch.dispose();
       accentBatch.dispose();
+      beaconIntensityAttr.dispose();
       beaconMesh.dispose();
       beaconMat.dispose();
 

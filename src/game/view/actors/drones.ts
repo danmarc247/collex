@@ -7,7 +7,7 @@ import {
   dot,
   float,
   floor,
-  instancedDynamicBufferAttribute,
+  instancedBufferAttribute,
   length,
   max,
   mix,
@@ -169,7 +169,7 @@ export class Drones {
   ) {
     const geo = droneGeometry();
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    const param = instancedDynamicBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
+    const param = instancedBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
     const coreGlow = param.x as unknown as F;
     const ailments = floor(param.y.div(8)) as F;
     const phaseSeed = param.y.sub(ailments.mul(8)) as F;
@@ -286,7 +286,6 @@ export class Drones {
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
     this.mesh.renderOrder = 16;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
 
   /** Writes all live and freshly dead drones. Returns how many are drawn. */
@@ -438,6 +437,7 @@ export class Drones {
   }
 
   dispose(): void {
+    this.inst.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.dispose();

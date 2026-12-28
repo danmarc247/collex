@@ -14,7 +14,7 @@ import {
   Fn,
   float,
   If,
-  instancedDynamicBufferAttribute,
+  instancedBufferAttribute,
   length,
   mx_noise_float,
   pow,
@@ -57,8 +57,8 @@ export class SpriteBatch {
     mat.depthWrite = false;
     bothSidesAtOnce(mat);
     if (additive) mat.blending = THREE.AdditiveBlending;
-    const col = instancedDynamicBufferAttribute(this.colorAttr, 'vec4') as unknown as Node<'vec4'>;
-    const par = instancedDynamicBufferAttribute(this.paramAttr, 'vec4') as unknown as Node<'vec4'>;
+    const col = instancedBufferAttribute(this.colorAttr, 'vec4') as unknown as Node<'vec4'>;
+    const par = instancedBufferAttribute(this.paramAttr, 'vec4') as unknown as Node<'vec4'>;
     const shape = par.x as unknown as F;
     const seed = par.y as unknown as F;
     const hot = par.z as unknown as F;
@@ -123,7 +123,6 @@ export class SpriteBatch {
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     this.mesh.renderOrder = additive ? 20 : 15;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.m = this.mesh.instanceMatrix.array as Float32Array;
   }
 
@@ -274,6 +273,8 @@ export class SpriteBatch {
   }
 
   dispose(): void {
+    this.colorAttr.dispose();
+    this.paramAttr.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.dispose();

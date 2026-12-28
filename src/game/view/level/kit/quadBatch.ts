@@ -37,7 +37,6 @@ export class QuadBatch {
     this.geometry.setIndex(new THREE.BufferAttribute(idx, 1));
     for (const d of defs) {
       const a = new THREE.BufferAttribute(new Float32Array(count * 4 * d.size), d.size);
-      if (d.dynamic) a.setUsage(THREE.DynamicDrawUsage);
       this.geometry.setAttribute(d.name, a);
       this.attrs.set(d.name, a);
     }

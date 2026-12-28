@@ -54,7 +54,9 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
   const frost = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: FROST });
   const rim = uv().sub(0.5).length().mul(2);
   const grain = mx_noise_float(vec3(positionWorld.x.mul(2.4), positionWorld.z.mul(2.4), flow.mul(0.25)));
-  frost.opacityNode = smoothstep(1, 0.55, rim.add(grain.mul(0.28))).mul(grain.mul(0.18).add(0.42));
+  frost.opacityNode = smoothstep(0.55, 1, rim.add(grain.mul(0.28)))
+    .oneMinus()
+    .mul(grain.mul(0.18).add(0.42));
   // Reach of a blast: a steady rim, and a thin disc that reaches it when the fuse ends.
   const warn = (opacity: number) =>
     new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, color: 0xff3c14, opacity });
@@ -74,6 +76,7 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     color: FROST,
   });
   const curl = mx_noise_float(vec3(uv().x.mul(14), uv().y.mul(1.6).sub(flow.mul(0.5)), flow.mul(0.4)));
@@ -85,7 +88,6 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
     m.count = 0;
 
     m.renderOrder = order;
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(m);
     return Object.assign(m, { previousCount: 0, dirty: false });
   };

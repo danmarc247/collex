@@ -15,7 +15,7 @@ import {
   clamp,
   dot,
   float,
-  instancedDynamicBufferAttribute,
+  instancedBufferAttribute,
   normalView,
   positionGeometry,
   positionViewDirection,
@@ -126,7 +126,6 @@ export class Drops {
       mesh.visible = false;
       mesh.frustumCulled = false;
       mesh.castShadow = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.group.add(mesh);
       this.kinds.set(k, { mesh, tint, count: 0 });
     }
@@ -135,8 +134,8 @@ export class Drops {
     geo.translate(0, 0.5, 0);
     this.beamColor = new THREE.InstancedBufferAttribute(new Float32Array(beamCapacity * 4), 4);
     this.beamParam = new THREE.InstancedBufferAttribute(new Float32Array(beamCapacity * 4), 4);
-    const col = instancedDynamicBufferAttribute(this.beamColor, 'vec4') as unknown as Node<'vec4'>;
-    const par = instancedDynamicBufferAttribute(this.beamParam, 'vec4') as unknown as Node<'vec4'>;
+    const col = instancedBufferAttribute(this.beamColor, 'vec4') as unknown as Node<'vec4'>;
+    const par = instancedBufferAttribute(this.beamParam, 'vec4') as unknown as Node<'vec4'>;
     const h = positionGeometry.y as unknown as F;
     const core = par.x as unknown as F;
     const seed = par.y as unknown as F;
@@ -158,6 +157,7 @@ export class Drops {
     mat.depthWrite = false;
     mat.blending = THREE.AdditiveBlending;
     mat.side = THREE.DoubleSide;
+    mat.forceSinglePass = true;
     mat.colorNode = col.xyz.mul(a);
     mat.opacityNode = a.min(1);
     this.beams = new THREE.InstancedMesh(geo, mat, beamCapacity);
@@ -166,7 +166,6 @@ export class Drops {
     this.beams.visible = false;
     this.beams.frustumCulled = false;
     this.beams.renderOrder = 25;
-    this.beams.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.group.add(this.beams);
   }
 
@@ -354,10 +353,13 @@ export class Drops {
 
   dispose(): void {
     for (const k of this.kinds.values()) {
+      k.tint.dispose();
       k.mesh.geometry.dispose();
       (k.mesh.material as THREE.Material).dispose();
       k.mesh.dispose();
     }
+    this.beamColor.dispose();
+    this.beamParam.dispose();
     this.beams.geometry.dispose();
     (this.beams.material as THREE.Material).dispose();
     this.beams.dispose();

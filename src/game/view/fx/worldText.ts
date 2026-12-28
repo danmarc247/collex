@@ -111,12 +111,8 @@ export class WorldTextLayer {
     };
     this.pixels.colorSpace = THREE.SRGBColorSpace;
     this.pixels.minFilter = this.pixels.magFilter = THREE.LinearFilter;
-    this.centers = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 3), 3).setUsage(
-      THREE.DynamicDrawUsage,
-    );
-    this.sizes = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 4), 4).setUsage(
-      THREE.DynamicDrawUsage,
-    );
+    this.centers = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 3), 3);
+    this.sizes = new THREE.InstancedBufferAttribute(new Float32Array(maxSlots * 4), 4);
     const material = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false });
     const info = attribute('labelInfo', 'vec4');
     material.positionNode = attribute('labelCenter', 'vec3');

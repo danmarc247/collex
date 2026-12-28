@@ -48,7 +48,7 @@ export function createMotes(level: Level, count: number, u: LevelUniforms): AirP
   const centre = vec3(a.x.add(ox), y, a.z.add(oz));
   const mat = createAdditiveMaterial('dust-motes');
   mat.positionNode = sphericalBillboard(centre, vec2(cornerAttr().x, cornerAttr().y.sub(0.5)), float(0.05));
-  const near = smoothstep(a.w.mul(1.2), float(0), length(vec2(ox, oz)));
+  const near = smoothstep(float(0), a.w.mul(1.2), length(vec2(ox, oz))).oneMinus();
   const glint = sin(t.mul(2.3).add(s.x.mul(40)))
     .mul(0.5)
     .add(0.5)

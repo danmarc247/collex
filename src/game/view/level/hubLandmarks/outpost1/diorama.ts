@@ -56,7 +56,7 @@ export function buildDiorama(
   const scanline = sin(holoUv.y.mul(44.0).sub(uGlowTime.mul(4.8)))
     .mul(0.5)
     .add(0.5);
-  const edgeFade = smoothstep(0.0, 0.18, holoUv.y).mul(smoothstep(1.0, 0.82, holoUv.y));
+  const edgeFade = smoothstep(0.0, 0.18, holoUv.y).mul(smoothstep(0.82, 1.0, holoUv.y).oneMinus());
   const holoThreat = vec3(0.82, 0.07, 0.25);
   const holoCleared = vec3(0.09, 0.88, 0.82);
   const holoTint = mix(holoThreat, holoCleared, uBossDefeated);
@@ -68,6 +68,7 @@ export function buildDiorama(
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     }),
   );
   holoMat.name = 'hub_diorama_hologram_mat';
@@ -84,9 +85,7 @@ export function buildDiorama(
     new Float32Array(SECTOR_01_WING_COUNT).fill(0.18),
     1,
   );
-  wingActiveAttr.setUsage(THREE.DynamicDrawUsage);
   const wingColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(SECTOR_01_WING_COUNT * 3), 3);
-  wingColorAttr.setUsage(THREE.DynamicDrawUsage);
   wingNodeGeo.setAttribute('aNodeActive', wingActiveAttr);
   wingNodeGeo.setAttribute('aNodeColor', wingColorAttr);
 

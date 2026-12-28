@@ -61,9 +61,9 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
   const r = length(p);
   const ang = atan(p.y, p.x);
 
-  const outerRing = smoothstep(0.06, 0.015, r.sub(0.86).abs());
-  const midRing = smoothstep(0.045, 0.012, r.sub(0.6).abs());
-  const innerCore = smoothstep(0.38, 0.04, r).mul(0.45);
+  const outerRing = smoothstep(0.015, 0.06, r.sub(0.86).abs()).oneMinus();
+  const midRing = smoothstep(0.012, 0.045, r.sub(0.6).abs()).oneMinus();
+  const innerCore = smoothstep(0.04, 0.38, r).oneMinus().mul(0.45);
   const tickMask = smoothstep(
     0.35,
     0.55,
@@ -74,7 +74,7 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
         .add(uPadPulse.mul(0.25)),
     ),
   );
-  const tickRing = smoothstep(0.05, 0.015, r.sub(0.73).abs()).mul(tickMask);
+  const tickRing = smoothstep(0.015, 0.05, r.sub(0.73).abs()).oneMinus().mul(tickMask);
 
   const padIdleVec = vec3(0.094, 0.878, 0.816); // #18e0d0 industrial cyan
   const padActiveVec = vec3(1.0, 0.702, 0.278); // #ffb347 sodium gold
@@ -82,7 +82,7 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
 
   const pulseGain = float(0.75).add(uPadPulse.mul(0.25)).add(uPadProximity.mul(0.65)).add(uPadOn.mul(0.45));
   const discAlpha = outerRing.mul(0.95).add(midRing.mul(0.75)).add(tickRing.mul(0.65)).add(innerCore);
-  const radialFade = smoothstep(1.02, 0.88, r);
+  const radialFade = smoothstep(0.88, 1.02, r).oneMinus();
   const finalAlpha = discAlpha
     .mul(radialFade)
     .mul(float(0.55).add(uPadProximity.mul(0.45)))

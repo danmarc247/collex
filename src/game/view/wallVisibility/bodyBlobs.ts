@@ -23,7 +23,6 @@ export class BodyBlobs {
     }
     this.mesh = new THREE.InstancedMesh(shape, material, BLOBS);
     this.mesh.name = 'enemies_behind_wall';
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = DRAW_ORDER.behind;
     this.begin();

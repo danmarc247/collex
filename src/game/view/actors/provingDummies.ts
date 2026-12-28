@@ -331,6 +331,7 @@ function createDummySlot(index: number, cache: SharedProvingDummyCache): Proving
     opacity: 0.82,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   telegraphMat.name = `proving_dummy_slot_${index}_telegraph`;
 

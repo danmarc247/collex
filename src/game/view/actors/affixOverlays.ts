@@ -62,6 +62,7 @@ export function createAffixOverlays(
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   act2PhaseMat.name = 'act2_phase_shell_mat';
   const act2PhaseBatch = new THREE.InstancedMesh(act2PhaseGeo, act2PhaseMat, ACT2_OVERLAY_CAP);

@@ -82,7 +82,9 @@ export function createContactLight(
     // Bright where the light is thick, nothing at the outline: no visible edge.
     const thick = smoothstep(0.08, 1, abs(normalView.dot(positionViewDirection)));
     const up = uv().y;
-    const fall = smoothstep(1, 0.25, up).mul(smoothstep(0, 0.1, up).mul(0.35).add(0.65));
+    const fall = smoothstep(0.25, 1, up)
+      .oneMinus()
+      .mul(smoothstep(0, 0.1, up).mul(0.35).add(0.65));
     const around = atan(positionLocal.z, positionLocal.x);
     const shafts = sin(around.mul(9).add(uTime.mul(0.21)))
       .mul(sin(around.mul(5).sub(uTime.mul(0.13))))
@@ -108,8 +110,10 @@ export function createContactLight(
       .sub(0.5)
       .mul(C.pool * 2);
     const r = length(p);
-    const band = (at: FloatNode, width: number) => smoothstep(width, 0, abs(r.sub(at)));
-    const wash = smoothstep(C.foot * 1.25, 0, r).mul(0.34);
+    const band = (at: FloatNode, width: number) => smoothstep(0, width, abs(r.sub(at))).oneMinus();
+    const wash = smoothstep(0, C.foot * 1.25, r)
+      .oneMinus()
+      .mul(0.34);
     const ring = band(float(C.foot), 0.035).mul(1.5);
     // Four short arcs turn slowly outside the ring.
     const turn = fract(
@@ -117,7 +121,7 @@ export function createContactLight(
         .div(Math.PI / 2)
         .add(uTime.mul(0.06)),
     );
-    const arcs = band(float(C.foot + 0.2), 0.045).mul(smoothstep(0.17, 0.13, abs(turn.sub(0.5))));
+    const arcs = band(float(C.foot + 0.2), 0.045).mul(smoothstep(0.13, 0.17, abs(turn.sub(0.5))).oneMinus());
     // One calm wave every 2.6 s says "here".
     const wave = fract(uTime.div(2.6));
     const ripple = band(wave.mul(0.75).add(C.foot), 0.06).mul(float(1).sub(wave).pow(2)).mul(0.7);
@@ -144,7 +148,7 @@ export function createContactLight(
       vec2(cornerAttr().x, cornerAttr().y.sub(0.5)),
       float(0.045),
     );
-    const ends = smoothstep(0, 0.08, h).mul(smoothstep(0.75, 0.4, h));
+    const ends = smoothstep(0, 0.08, h).mul(smoothstep(0.4, 0.75, h).oneMinus());
     dustMat.colorNode = core
       .mul(softDisc(vec2(cornerAttr().x.add(0.5), cornerAttr().y), 2))
       .mul(ends)

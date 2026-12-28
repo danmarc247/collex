@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { ObservedEnemy } from '../../../sim/observations';
 import { mergeBossOutline } from '../wallVisibility/bossOutline';
 import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
@@ -17,8 +18,23 @@ export class BossWatch {
   private shiftAt = -1;
   private protection: number = BOSS_MOTION.shiftSteps;
   private invuln = 0;
+  private readonly castBuf: { progress: number; struck: number; over?: number } = {
+    progress: 0,
+    struck: -1,
+  };
+  private readonly signs: BossSigns = {
+    state: 'idle',
+    steps: 0,
+    speed: 0,
+    attack: 0,
+    windup: 0,
+    shifted: -1,
+    protection: BOSS_MOTION.shiftSteps,
+    cast: null,
+    dead: -1,
+  };
 
-  /** Once per frame; `now` is the simulation time in steps. */
+  /** Once per frame; `now` is the simulation time in steps. Returned object is reused across frames. */
   read(boss: ObservedEnemy, own: OwnState, now: number): BossSigns {
     const invuln = boss.invulnerable;
     if (invuln > this.invuln) {
@@ -26,17 +42,17 @@ export class BossWatch {
       this.protection = invuln;
     }
     this.invuln = invuln;
-    return {
-      state: own.state,
-      steps: own.steps,
-      speed: own.speed,
-      attack: own.attack,
-      windup: own.windup,
-      shifted: this.shiftAt < 0 ? -1 : now - this.shiftAt,
-      protection: this.protection,
-      cast: this.cast(boss.attackProgress ?? undefined, now),
-      dead: -1,
-    };
+    const s = this.signs;
+    s.state = own.state;
+    s.steps = own.steps;
+    s.speed = own.speed;
+    s.attack = own.attack;
+    s.windup = own.windup;
+    s.shifted = this.shiftAt < 0 ? -1 : now - this.shiftAt;
+    s.protection = this.protection;
+    s.cast = this.cast(boss.attackProgress ?? undefined, now);
+    s.dead = -1;
+    return s;
   }
 
   private cast(progress: number | undefined, now: number): BossSigns['cast'] {
@@ -44,12 +60,20 @@ export class BossWatch {
       this.overAt = -1;
       if (progress < 1) this.struckAt = -1;
       else if (this.struckAt < 0) this.struckAt = now;
-      return { progress, struck: this.struckAt < 0 ? -1 : now - this.struckAt };
+      this.castBuf.progress = progress;
+      this.castBuf.struck = this.struckAt < 0 ? -1 : now - this.struckAt;
+      this.castBuf.over = undefined;
+      return this.castBuf;
     }
     if (this.struckAt < 0) return null;
     if (this.overAt < 0) this.overAt = now;
     const over = now - this.overAt;
-    if (over <= BOSS_MOTION.castRecoverSteps) return { progress: 1, struck: now - this.struckAt, over };
+    if (over <= BOSS_MOTION.castRecoverSteps) {
+      this.castBuf.progress = 1;
+      this.castBuf.struck = now - this.struckAt;
+      this.castBuf.over = over;
+      return this.castBuf;
+    }
     this.struckAt = -1;
     this.overAt = -1;
     return null;
@@ -162,7 +186,7 @@ export function createBossFigure(
       outline?.dispose();
       rig.afterUpdate = null;
       motion.dispose();
-      group.removeFromParent();
+      dropDrawn(group);
     },
   };
 }

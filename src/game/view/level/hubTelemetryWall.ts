@@ -1,5 +1,5 @@
 /** The telemetry wall of Outpost I: a steel board with one instanced plaque & seal per Sector 01 Zone. */
-import { color, float, instancedDynamicBufferAttribute, mix } from 'three/tsl';
+import { color, float, instancedBufferAttribute, mix } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createDisposalBag } from '../../../engine/disposalBag';
 import { freezeStaticSubtree } from '../../../engine/freezeStatic';
@@ -40,8 +40,8 @@ export function createHubTelemetryWall(parent: THREE.Object3D): HubTelemetryWall
   steel.name = 'hub_telemetry_frame_mat';
 
   const litArray = new Float32Array(ZONE_COUNT);
-  const litAttr = new THREE.InstancedBufferAttribute(litArray, 1);
-  const litNode = instancedDynamicBufferAttribute<'float'>(litAttr, 'float');
+  const litAttr = bag.track(new THREE.InstancedBufferAttribute(litArray, 1));
+  const litNode = instancedBufferAttribute<'float'>(litAttr, 'float');
 
   const plaqueMat = bag.material(new THREE.MeshStandardNodeMaterial({ color: 0xffffff }));
   plaqueMat.name = 'hub_telemetry_plaque_mat';

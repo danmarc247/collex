@@ -61,8 +61,10 @@ export function createPortalVortex(level: Level, u: LevelUniforms, tileset: Tile
     .mul(0.35)
     .add(0.65);
 
-  const discMask = smoothstep(1.0, 0.78, r).mul(smoothstep(0.06, 0.18, r));
-  const coreGlow = smoothstep(0.32, 0.0, r).mul(0.85);
+  const discMask = smoothstep(0.78, 1.0, r)
+    .oneMinus()
+    .mul(smoothstep(0.06, 0.18, r));
+  const coreGlow = smoothstep(0.0, 0.32, r).oneMinus().mul(0.85);
   const tint = mix(
     primV,
     secV,

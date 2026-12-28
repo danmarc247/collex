@@ -15,6 +15,8 @@ import { Sector4Effects } from './sector4';
 import { Sector5Effects } from './sector5';
 import { ZoneHazardEffects } from './zoneHazards';
 
+type MutableSectorFrame = { -readonly [K in keyof SectorFrame]: SectorFrame[K] };
+
 export class SectorFx {
   readonly group = new THREE.Group();
   readonly sector3: Sector3Effects;
@@ -25,10 +27,21 @@ export class SectorFx {
   private readonly metal = createHardwareMaterial();
   private readonly glass = createEnergyMaterial();
   private readonly marks: Marks;
+  private readonly playerAt = { x: 0, z: 0 };
+  private readonly frame: MutableSectorFrame;
 
   constructor(private readonly decals: DecalBatch) {
     this.group.name = 'sector_effects';
     this.marks = new Marks(decals);
+    this.frame = {
+      sim: null as unknown as Sim,
+      tick: 0,
+      time: 0,
+      alpha: 0,
+      calm: false,
+      marks: this.marks,
+      player: null,
+    };
     this.sector3 = new Sector3Effects(this.metal, this.glass);
     this.sector4 = new Sector4Effects(this.metal, this.glass);
     this.sector5 = new Sector5Effects(this.metal, this.glass);
@@ -38,16 +51,15 @@ export class SectorFx {
 
   /** Between `begin` and `end` of the decal batch, before the attack markers: later marks lie on top. */
   update(sim: Sim, alpha: number, time: number): void {
-    const frame: SectorFrame = {
-      sim,
-      alpha,
-      time,
-      tick: observeWorld(sim).tick,
-      calm: this.calm,
-      marks: this.marks,
-      player: playerPosition(sim, alpha),
-    };
-    const whiteFloor = observeWorld(sim).effects.bleach !== null;
+    const obs = observeWorld(sim);
+    const frame = this.frame;
+    frame.sim = sim;
+    frame.alpha = alpha;
+    frame.time = time;
+    frame.tick = obs.tick;
+    frame.calm = this.calm;
+    frame.player = playerPosition(sim, alpha, this.playerAt);
+    const whiteFloor = obs.effects.bleach !== null;
     this.decals.lightFloor.value = whiteFloor ? 1 : 0;
     this.hazards.update(frame);
     this.sector3.update(frame);

@@ -14,6 +14,7 @@
  * and read-only ECS projection.
  */
 import * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { WeaponClass } from '../../../sim/items';
 
 export type WeaponMaterialKey =
@@ -615,13 +616,9 @@ export function createWeaponMountRig(parent?: THREE.Object3D): WeaponMountRig {
       if (disposed) return;
       disposed = true;
       activeWeapon = null;
-      slots.halberd.visible = false;
-      slots.baton.visible = false;
-      slots.shotgun.visible = false;
-      slots.rifle.visible = false;
-      slots.proptool.visible = false;
+      for (const s of Object.values(slots)) s.visible = false;
+      dropDrawn(group);
       group.clear();
-      group.removeFromParent();
       releaseSharedWeaponCache();
     },
   };

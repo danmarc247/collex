@@ -24,7 +24,7 @@ import {
   floor,
   fract,
   If,
-  instancedDynamicBufferAttribute,
+  instancedBufferAttribute,
   length,
   max,
   min,
@@ -128,9 +128,9 @@ export class DecalBatch {
     this.cAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.aAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.bAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    const col = instancedDynamicBufferAttribute(this.cAttr, 'vec4') as unknown as Node<'vec4'>;
-    const A = instancedDynamicBufferAttribute(this.aAttr, 'vec4') as unknown as Node<'vec4'>;
-    const B = instancedDynamicBufferAttribute(this.bAttr, 'vec4') as unknown as Node<'vec4'>;
+    const col = instancedBufferAttribute(this.cAttr, 'vec4') as unknown as Node<'vec4'>;
+    const A = instancedBufferAttribute(this.aAttr, 'vec4') as unknown as Node<'vec4'>;
+    const B = instancedBufferAttribute(this.bAttr, 'vec4') as unknown as Node<'vec4'>;
     const shape = A.x as unknown as F;
     const fill = A.y as unknown as F;
     const arc = A.z as unknown as F;
@@ -309,7 +309,6 @@ export class DecalBatch {
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     this.mesh.renderOrder = additive ? 12 : 10;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.m = this.mesh.instanceMatrix.array as Float32Array;
   }
 
@@ -387,6 +386,9 @@ export class DecalBatch {
   }
 
   dispose(): void {
+    this.cAttr.dispose();
+    this.aAttr.dispose();
+    this.bAttr.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
     this.mesh.dispose();

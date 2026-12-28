@@ -59,6 +59,7 @@ export function buildConduits(
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     }),
   );
   markerMat.name = 'hub_zone_markers_mat';

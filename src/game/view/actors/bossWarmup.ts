@@ -1,4 +1,5 @@
 import type * as THREE from 'three/webgpu';
+import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { Sim } from '../../../sim/world/sim';
 import { resolveTileset } from '../level/tilesets';
 import {
@@ -26,7 +27,7 @@ export function releaseBossWarmup(group: THREE.Group, onlyIfWarmed = true): bool
   if (!copy) return false;
   if (onlyIfWarmed && copy.userData[BOSS_WARMUP_DONE] !== true) return false;
   activeWarmups.delete(group);
-  copy.removeFromParent();
+  dropDrawn(copy);
   return true;
 }
 
@@ -51,7 +52,7 @@ export function createBossWarmup(
     copy = null;
     if (current) {
       if (activeWarmups.get(group) === current) activeWarmups.delete(group);
-      current.removeFromParent();
+      dropDrawn(current);
     }
   }
 

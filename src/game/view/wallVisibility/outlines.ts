@@ -74,6 +74,7 @@ export class WallOutlines {
   } as const;
   private readonly enemies: BodyBlobs;
   private copies = new WeakMap<THREE.Mesh, THREE.Mesh>();
+  private readonly allCopies = new Set<THREE.Mesh>();
   private readonly frameCopies = new Set<THREE.Mesh>();
   private readonly marker: THREE.InstancedMesh;
   private readonly bossLines: BossLinesBehind;
@@ -152,7 +153,8 @@ export class WallOutlines {
     this.onWhite.value = this.white;
     this.enemies.mesh.material = this.tints.enemy[this.white] as THREE.Material;
     // Figures of the last level are gone; their copies must not keep them alive.
-    for (const m of this.frameCopies) dropDrawn(m);
+    for (const m of this.allCopies) dropDrawn(m);
+    this.allCopies.clear();
     this.frameCopies.clear();
     this.copies = new WeakMap();
   }
@@ -178,11 +180,12 @@ export class WallOutlines {
         s.bindMode = skinned.bindMode;
         s.bind(skinned.skeleton, skinned.bindMatrix);
         m = s;
-      } else m = new THREE.Mesh(source.geometry, mat);
+      } else m = new THREE.Mesh(geometry, mat);
       m.name = 'behind-wall';
       m.frustumCulled = false;
       m.renderOrder = DRAW_ORDER.behind;
       this.copies.set(source, m);
+      this.allCopies.add(m);
       source.add(m);
     } else if (m.material !== mat) {
       m.material = mat;
@@ -210,7 +213,8 @@ export class WallOutlines {
   }
 
   dispose(): void {
-    for (const m of this.frameCopies) dropDrawn(m);
+    for (const m of this.allCopies) dropDrawn(m);
+    this.allCopies.clear();
     this.frameCopies.clear();
     this.copies = new WeakMap();
     this.enemies.dispose();

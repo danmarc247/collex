@@ -32,6 +32,7 @@ import * as THREE from 'three/webgpu';
 
 const MAX_PARTICLE_LIFE = 0.9;
 const DEFAULT_BURST_COUNT = 24;
+const MAX_QUEUED_BURSTS = 16;
 
 export interface WebGpuComputeParticles {
   readonly mesh: THREE.InstancedMesh;
@@ -103,7 +104,7 @@ export function createWebGpuComputeParticles(
       velLife.assign(vec4(cos(angle).mul(speed), vy, sin(angle).mul(speed), life));
     }).Else(() => {
       const life = velLife.w;
-      If(life.greaterThan(0.001), () => {
+      If(uDt.greaterThan(0.0).and(life.greaterThan(0.001)), () => {
         const nextAge = posAge.w.add(uDt);
         If(nextAge.greaterThanEqual(life), () => {
           velLife.w.assign(0.0);
@@ -150,9 +151,16 @@ export function createWebGpuComputeParticles(
   mesh.renderOrder = 21;
   mesh.visible = false;
 
+  const qX = new Float32Array(MAX_QUEUED_BURSTS);
+  const qY = new Float32Array(MAX_QUEUED_BURSTS);
+  const qZ = new Float32Array(MAX_QUEUED_BURSTS);
+  const qStart = new Int32Array(MAX_QUEUED_BURSTS);
+  const qCount = new Int32Array(MAX_QUEUED_BURSTS);
+  const qSeed = new Int32Array(MAX_QUEUED_BURSTS);
+  let qHead = 0;
+  let qLen = 0;
   let cursor = 0;
   let activeTimer = 0;
-  let pendingBurstCount = 0;
   let burstSeed = 0;
   let disposed = false;
 
@@ -161,17 +169,26 @@ export function createWebGpuComputeParticles(
     computeNode,
     capacity: safeCapacity,
     get active(): boolean {
-      return !disposed && (activeTimer > 0 || pendingBurstCount > 0);
+      return !disposed && (activeTimer > 0 || qLen > 0);
     },
     burst(x: number, y: number, z: number, count = DEFAULT_BURST_COUNT): void {
       if (disposed || count <= 0) return;
       const n = Math.min(safeCapacity, Math.max(1, Math.floor(count)));
-      uBurstOrigin.value.set(x, y, z);
-      uBurstStart.value = cursor;
-      uBurstCount.value = n;
-      pendingBurstCount = n;
       burstSeed = (burstSeed + 1) % 65536;
-      uBurstSeed.value = burstSeed;
+      let slot: number;
+      if (qLen < MAX_QUEUED_BURSTS) {
+        slot = (qHead + qLen) % MAX_QUEUED_BURSTS;
+        qLen++;
+      } else {
+        slot = qHead;
+        qHead = (qHead + 1) % MAX_QUEUED_BURSTS;
+      }
+      qX[slot] = x;
+      qY[slot] = y;
+      qZ[slot] = z;
+      qStart[slot] = cursor;
+      qCount[slot] = n;
+      qSeed[slot] = burstSeed;
       cursor = (cursor + n) % safeCapacity;
       activeTimer = MAX_PARTICLE_LIFE;
       mesh.visible = true;
@@ -179,21 +196,36 @@ export function createWebGpuComputeParticles(
     update(dt: number, reducedMotion = false): void {
       if (disposed) return;
       if (reducedMotion) {
-        pendingBurstCount = 0;
+        qHead = 0;
+        qLen = 0;
         uBurstCount.value = 0;
         mesh.visible = false;
         return;
       }
-      if (activeTimer <= 0 && pendingBurstCount === 0) {
+      if (activeTimer <= 0 && qLen === 0) {
         mesh.visible = false;
         return;
       }
       const clampedDt = Math.max(0, Math.min(dt, 0.1));
-      uDt.value = clampedDt;
       mesh.visible = true;
-      renderer.compute(computeNode);
-      pendingBurstCount = 0;
-      uBurstCount.value = 0;
+      if (qLen === 0) {
+        uDt.value = clampedDt;
+        uBurstCount.value = 0;
+        renderer.compute(computeNode);
+      } else {
+        for (let i = 0; i < qLen; i++) {
+          const slot = (qHead + i) % MAX_QUEUED_BURSTS;
+          uDt.value = i === 0 ? clampedDt : 0;
+          uBurstOrigin.value.set(qX[slot] ?? 0, qY[slot] ?? 0, qZ[slot] ?? 0);
+          uBurstStart.value = qStart[slot] ?? 0;
+          uBurstCount.value = qCount[slot] ?? 0;
+          uBurstSeed.value = qSeed[slot] ?? 0;
+          renderer.compute(computeNode);
+        }
+        qHead = 0;
+        qLen = 0;
+        uBurstCount.value = 0;
+      }
       activeTimer = Math.max(0, activeTimer - clampedDt);
       if (activeTimer <= 0) mesh.visible = false;
     },
@@ -201,10 +233,14 @@ export function createWebGpuComputeParticles(
       if (disposed) return;
       disposed = true;
       activeTimer = 0;
-      pendingBurstCount = 0;
+      qHead = 0;
+      qLen = 0;
       uBurstCount.value = 0;
       mesh.visible = false;
       mesh.removeFromParent();
+      computeNode.dispose();
+      posAgeAttr.dispose();
+      velLifeAttr.dispose();
       geo.dispose();
       mat.dispose();
       mesh.dispose();

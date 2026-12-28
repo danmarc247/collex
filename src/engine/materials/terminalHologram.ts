@@ -122,6 +122,7 @@ export function createTerminalHologramMaterial(options: TerminalHologramOptions)
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     roughness: 0.28,
     metalness: 0.14,
     blending: whiteMode ? THREE.NormalBlending : THREE.AdditiveBlending,

@@ -78,10 +78,8 @@ export class FigureBatches {
   add(spec: FigureBatchSpec): void {
     const mesh = new THREE.InstancedMesh(spec.geometry, spec.material, spec.capacity);
     mesh.name = `figures_${spec.key}`;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     if (spec.tinted) {
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(spec.capacity * 3), 3);
-      mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
     // Instances are culled one by one by the caller.
     mesh.frustumCulled = false;

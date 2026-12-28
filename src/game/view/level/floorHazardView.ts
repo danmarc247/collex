@@ -75,6 +75,7 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
 
@@ -107,7 +108,6 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
     m.count = 0;
     m.frustumCulled = false;
     m.renderOrder = order;
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(m);
     return m;
   };

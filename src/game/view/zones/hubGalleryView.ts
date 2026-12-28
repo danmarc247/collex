@@ -134,6 +134,7 @@ function createPortalVeilMaterial(
     roughness: 0.15,
     metalness: 0.25,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   mat.name = name;
 
@@ -142,7 +143,7 @@ function createPortalVeilMaterial(
   const ripple = sin(radial.mul(10.0).sub(uTime.mul(3.6)))
     .mul(0.22)
     .add(0.78);
-  const edgeFade = smoothstep(1.05, 0.35, radial);
+  const edgeFade = smoothstep(0.35, 1.05, radial).oneMinus();
 
   const ndotv = clamp(abs(dot(normalView, positionViewDirection)), 0, 1);
   const fresnel = pow(max(float(0.0001), float(1).sub(ndotv)), 2.2);

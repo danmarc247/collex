@@ -46,6 +46,7 @@ export class EnemyKits {
   private readonly finishes = createFinishes();
   private readonly drones = new Map<number, Clock>();
   private table: ZoneKits | null = null;
+  private tableIds = new Set<string>();
   private wanted = 0;
   private houndClips: THREE.AnimationClip[] | null = null;
   private readonly node = new THREE.Object3D();
@@ -67,6 +68,7 @@ export class EnemyKits {
     const ids = new Set(Object.values(table ?? {}));
     const look = lookOf(tileset);
     this.table = table;
+    this.tableIds = ids;
     this.drones.clear();
     applyLook(this.finishes, look);
     for (const [id, kit] of this.kits) {
@@ -100,7 +102,7 @@ export class EnemyKits {
     if (!table || kind === 'understudy') return null;
     // Sector II names each enemy itself: a large Proxy Frame there is a brute, a small one a smelter.
     const named = sim.sector2EntityMeta?.[ent]?.archetypeId;
-    const id = named && Object.values(table).includes(named) ? named : table[kind];
+    const id = named && this.tableIds.has(named) ? named : table[kind];
     return id && this.kits.has(id) ? id : null;
   }
 

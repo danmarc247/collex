@@ -184,7 +184,7 @@ export function createGlowDecals(
       .mul(float(1).sub(u.waterStill));
     const ax = corner.x.mul(2).add(wob).abs();
     const shapeAcross = float(1).sub(ax).max(0).pow(2.2);
-    const shapeAlong = smoothstep(0.0, 0.18, corner.y).mul(smoothstep(1.0, 0.25, corner.y));
+    const shapeAlong = smoothstep(0.0, 0.18, corner.y).mul(smoothstep(0.25, 1.0, corner.y).oneMinus());
     mat.colorNode = tint.mul(lvl).mul(shapeAcross).mul(shapeAlong).mul(wetAt()).mul(GLOW.streakGain);
     streakMesh = quadMesh(sb, mat, 'glow-streaks');
     meshes.push(streakMesh);

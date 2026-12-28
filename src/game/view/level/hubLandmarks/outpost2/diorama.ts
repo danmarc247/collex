@@ -64,9 +64,7 @@ export function buildFoundryDiorama({
     new Float32Array(SECTOR_02_ZONE_COUNT).fill(0.24),
     1,
   );
-  zoneActiveAttr.setUsage(THREE.DynamicDrawUsage);
   const zoneColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(SECTOR_02_ZONE_COUNT * 3), 3);
-  zoneColorAttr.setUsage(THREE.DynamicDrawUsage);
   zoneNodeGeo.setAttribute('aZoneActive', zoneActiveAttr);
   zoneNodeGeo.setAttribute('aZoneColor', zoneColorAttr);
 

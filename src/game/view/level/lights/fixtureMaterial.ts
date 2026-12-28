@@ -78,8 +78,8 @@ export function createBarrelFireMaterial(u: LevelUniforms): THREE.MeshStandardNo
   const n = mx_noise_float(vec3(p.x.mul(5), p.y.mul(3.2).sub(u.time.mul(3.4)), p.z.mul(5)))
     .mul(0.5)
     .add(0.5);
-  const h = smoothstep(1.62, 0.82, p.y);
-  const edge = smoothstep(0.27, 0.04, uv().x.abs());
+  const h = smoothstep(0.82, 1.62, p.y).oneMinus();
+  const edge = smoothstep(0.04, 0.27, uv().x.abs()).oneMinus();
   const flame = n.mul(h).mul(edge).mul(1.6);
   mat.maskNode = bool(isFlame.lessThan(0.5)).or(flame.greaterThan(0.35));
   mat.maskShadowNode = bool(isFlame.lessThan(0.5));

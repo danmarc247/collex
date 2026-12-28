@@ -221,7 +221,6 @@ export function createFixtures(
     const geo = hubVariant ? buildHubFixtureGeometry(kind, hubVariant) : buildFixtureGeometry(kind);
     const tint = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
     const lvl = new THREE.InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1);
-    lvl.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aTint', tint);
     geo.setAttribute('aLevel', lvl);
     const meshMat = kind === 'barrel_fire' ? activeBarrelFireMat : material;

@@ -26,6 +26,7 @@ export function buildWeather(
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     }),
   );
   rainMat.name = 'hub_skylight_rain_mat';
@@ -70,6 +71,7 @@ export function buildWeather(
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     }),
   );
   steamMat.name = 'hub_steam_vents_mat';

@@ -270,16 +270,7 @@ export function disposeBossModelCache(): void {
   bossCache.clear();
   for (const [id, entry] of entries) {
     entry.scope = undefined;
-    const key = bossKey(id);
-    if (residencyTracker.has(key)) {
-      residencyTracker.register({
-        key,
-        kind: 'character',
-        scope: 'sector-1',
-        estimatedBytes: 0,
-        dispose() {},
-      });
-    }
+    residencyTracker.remove(bossKey(id));
     void entry.promise.then((tpl) => tpl?.dispose());
   }
 }

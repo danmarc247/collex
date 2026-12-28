@@ -61,8 +61,8 @@ export function createRain(count: number, u: LevelUniforms, seed: number): Weath
     float(WEATHER.rainLength),
   );
   const dist = length(vec2(x, z).sub(vec2(u.focus.x, u.focus.z)));
-  const fadeR = smoothstep(float(WEATHER.rainRadius), float(WEATHER.rainRadius * 0.55), dist);
-  const fadeY = smoothstep(0.0, 0.6, y).mul(smoothstep(float(H), float(H * 0.7), y));
+  const fadeR = smoothstep(float(WEATHER.rainRadius * 0.55), float(WEATHER.rainRadius), dist).oneMinus();
+  const fadeY = smoothstep(0.0, 0.6, y).mul(smoothstep(float(H * 0.7), float(H), y).oneMinus());
   const tail = corner.y.oneMinus().mul(0.8).add(0.2);
   const edge = float(1).sub(corner.x.mul(2).abs());
   const c = new THREE.Color(WEATHER.rainColor);

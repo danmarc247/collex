@@ -118,6 +118,20 @@ export function mapSkillActions(
 const CHORD = (1 << 4) | (1 << 6);
 /** A shoulder held longer than this was meant for a chord, not as a press of its own. */
 const TAP_MS = 350;
+const EMPTY_AXES: readonly number[] = [];
+
+function deadzoneScale(x: number, y: number, dead: number): number {
+  const m = Math.hypot(x, y);
+  if (m < dead) return 0;
+  return Math.min(1, (m - dead) / (1 - dead)) / m;
+}
+
+function anyButtonInMask(buttons: readonly number[], mask: number): boolean {
+  for (let i = 0; i < buttons.length; i++) {
+    if (mask & (1 << (buttons[i] as number))) return true;
+  }
+  return false;
+}
 
 export function createInput(
   target: HTMLElement,
@@ -196,13 +210,13 @@ export function createInput(
       // A held confirm must not attack when its click closes the menu.
       suppressedPad = held;
       lastHeld = 0;
-      if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, []);
+      if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, EMPTY_AXES);
       // What was already down during play, such as the press that opened this panel, moves no focus.
       carried &= held;
       return menuPad(now, held & ~carried, edges, gp.axes);
     },
     pollGamepad() {
-      menuPad(0, 0, 0, []);
+      menuPad(0, 0, 0, EMPTY_AXES);
       const p = state.pad;
       p.dodgePressed = false;
       p.interactPressed = false;
@@ -220,7 +234,16 @@ export function createInput(
       p.attack = false;
       p.camTurn = 0;
       const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
-      const gp = pads ? Array.from(pads).find((g) => g?.connected) : null;
+      let gp: Gamepad | null = null;
+      if (pads) {
+        for (let i = 0; i < pads.length; i++) {
+          const g = pads[i];
+          if (g?.connected) {
+            gp = g;
+            break;
+          }
+        }
+      }
       if (!gp) {
         p.active = false;
         prevPad = 0;
@@ -230,22 +253,27 @@ export function createInput(
         return;
       }
       p.active = true;
-      const dz = (x: number, y: number, dead: number): [number, number] => {
-        const m = Math.hypot(x, y);
-        if (m < dead) return [0, 0];
-        const s = Math.min(1, (m - dead) / (1 - dead)) / m;
-        return [x * s, y * s];
-      };
-      const [lx, ly] = dz(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.18);
-      const [rx, ry] = dz(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.22);
+      const rawLx = gp.axes[0] ?? 0;
+      const rawLy = gp.axes[1] ?? 0;
+      const ls = deadzoneScale(rawLx, rawLy, 0.18);
+      const lx = rawLx * ls;
+      const ly = rawLy * ls;
+      const rawRx = gp.axes[2] ?? 0;
+      const rawRy = gp.axes[3] ?? 0;
+      const rs = deadzoneScale(rawRx, rawRy, 0.22);
+      const rx = rawRx * rs;
+      const ry = rawRy * rs;
       p.moveX = lx;
-      p.moveY = -ly; // Stick up (-1) = screen forward (+1).
+      p.moveY = ly === 0 ? 0 : -ly; // Stick up (-1) = screen forward (+1).
       p.aimX = rx;
-      p.aimY = -ry;
-      const btn = (i: number) => (gp.buttons[i]?.pressed ?? false) || (gp.buttons[i]?.value ?? 0) > 0.35;
+      p.aimY = ry === 0 ? 0 : -ry;
       const layout = gp.mapping === 'standard' ? padBindings : DEFAULT_PAD_BINDINGS;
+      const buttons = gp.buttons;
       let held = 0;
-      for (let i = 0; i < 16; i++) if (btn(i)) held |= 1 << i;
+      for (let i = 0; i < 16; i++) {
+        const b = buttons[i];
+        if (b && (b.pressed || b.value > 0.35)) held |= 1 << i;
+      }
       carried = held;
       suppressedPad &= held;
       if (cancelCapture) suppressedPad |= held;
@@ -264,18 +292,20 @@ export function createInput(
       p.skillPressed[3] = chordHeld && !!(edges & 1);
       // A shoulder + face chord belongs exclusively to the four skill actions.
       const consumed = chordHeld && held & 15 ? 15 | CHORD : 0;
-      const pressed = (i: number) => !!(((edges & ~CHORD & ~consumed) | tapped) & (1 << i));
-      const downNow = (i: number) => !!(held & ~consumed & (1 << i));
-      p.attack = layout.attack.some(downNow);
-      p.dodgePressed = layout.dodge.some(pressed);
-      p.interactPressed = layout.interact.some(pressed);
-      p.stimPressed = layout.stim.some(pressed);
-      p.inventoryPressed = layout.inventory.some(pressed);
-      p.skillsPressed = layout.skills.some(pressed);
-      p.mapPressed = layout.map.some(pressed);
-      p.atlasPressed = layout.atlas.some(pressed);
-      p.pausePressed = pressed(9);
-      p.camTurn = Number(layout.camRight.some(downNow)) - Number(layout.camLeft.some(downNow));
+      const pressedMask = (edges & ~CHORD & ~consumed) | tapped;
+      const downMask = held & ~consumed;
+      p.attack = anyButtonInMask(layout.attack, downMask);
+      p.dodgePressed = anyButtonInMask(layout.dodge, pressedMask);
+      p.interactPressed = anyButtonInMask(layout.interact, pressedMask);
+      p.stimPressed = anyButtonInMask(layout.stim, pressedMask);
+      p.inventoryPressed = anyButtonInMask(layout.inventory, pressedMask);
+      p.skillsPressed = anyButtonInMask(layout.skills, pressedMask);
+      p.mapPressed = anyButtonInMask(layout.map, pressedMask);
+      p.atlasPressed = anyButtonInMask(layout.atlas, pressedMask);
+      p.pausePressed = !!(pressedMask & (1 << 9));
+      p.camTurn =
+        Number(anyButtonInMask(layout.camRight, downMask)) -
+        Number(anyButtonInMask(layout.camLeft, downMask));
       if (
         Math.abs(lx) > 0.05 ||
         Math.abs(ly) > 0.05 ||

@@ -3,7 +3,7 @@
  *
  * Strictly read-only view sync over pure simulation states:
  *  - `polarized_prism`: mirror-floor reflective PBR material (`roughness: 0.05`, `metalness: 0.95`),
- *    TSL crystal refraction prism nodes (`MeshPhysicalNodeMaterial` WebGL 2 fallback safe),
+ *    TSL crystal refraction prism nodes (`MeshStandardNodeMaterial` WebGL 2 fallback safe),
  *    and instanced laser beam render meshes driven by `LaserBeamSegment[]`.
  *  - `triptych_monolith`: 3 alignment monolith pillars + synchronized light-wall gate barrier.
  *  - `bloom_gallery` (optional): bio-luminescent canopy arches & refractive optic flora.
@@ -17,7 +17,7 @@ import {
   color,
   dot,
   float,
-  instancedDynamicBufferAttribute,
+  instancedBufferAttribute,
   max,
   mix,
   normalView,
@@ -136,7 +136,7 @@ export interface GalleryOpticView {
   readonly bloomGroup: THREE.Group;
   readonly mirrorFloorMesh: THREE.Mesh;
   readonly mirrorFloorMaterial: THREE.MeshStandardNodeMaterial;
-  readonly crystalMaterial: THREE.MeshPhysicalNodeMaterial;
+  readonly crystalMaterial: THREE.MeshStandardNodeMaterial;
   readonly laserBeamMesh: THREE.InstancedMesh;
   readonly lightWallGateMesh: THREE.Mesh;
   getActiveBeamCount(): number;
@@ -182,12 +182,11 @@ export function createMirrorFloorMaterial(
 export function createCrystalRefractionMaterial(
   uTime: THREE.UniformNode<'float', number>,
   options: CrystalRefractionMaterialOptions = {},
-): THREE.MeshPhysicalNodeMaterial {
-  const mat = new THREE.MeshPhysicalNodeMaterial({
+): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({
     color: options.baseHex ?? 0x26325a,
     roughness: 0.08,
     metalness: 0.15,
-    ior: options.ior ?? 1.66,
     transparent: true,
     opacity: 0.86,
   });
@@ -217,8 +216,8 @@ function createMonolithCoreMaterial(
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.2, metalness: 0.35 });
   mat.name = 'triptych_monolith_core_mat';
-  const alignedNode = instancedDynamicBufferAttribute<'float'>(alignedAttr, 'float');
-  const pulseNode = instancedDynamicBufferAttribute<'float'>(pulseAttr, 'float');
+  const alignedNode = instancedBufferAttribute<'float'>(alignedAttr, 'float');
+  const pulseNode = instancedBufferAttribute<'float'>(pulseAttr, 'float');
   const wave = sin(uv().y.mul(12.0).sub(uTime.mul(4.0)))
     .mul(0.2)
     .add(0.8);
@@ -242,6 +241,7 @@ function createLightWallBarrierMaterial(
     roughness: 0.14,
     metalness: 0.2,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
   });
   mat.name = 'triptych_light_wall_barrier_mat';
   const scan = sin(uv().y.mul(28.0).add(uTime.mul(6.0)))
@@ -351,8 +351,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
 
   const mAlignedArr = new Float32Array(mCount);
   const mPulseArr = new Float32Array(mCount).fill(0.25);
-  const mAlignedAttr = new THREE.InstancedBufferAttribute(mAlignedArr, 1);
-  const mPulseAttr = new THREE.InstancedBufferAttribute(mPulseArr, 1);
+  const mAlignedAttr = bag.track(new THREE.InstancedBufferAttribute(mAlignedArr, 1));
+  const mPulseAttr = bag.track(new THREE.InstancedBufferAttribute(mPulseArr, 1));
   const mCoreMat = bag.material(createMonolithCoreMaterial(uTime, mAlignedAttr, mPulseAttr));
   const mCoresMesh = pool(triptychGroup, 'triptych_monolith_cores', mCoreGeo, mCoreMat, mCount);
   mCoresMesh.userData.alignedAttr = mAlignedAttr;

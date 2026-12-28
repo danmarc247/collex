@@ -267,7 +267,6 @@ export function createProps(
     mesh.name = `prop-${kind}`;
     mesh.castShadow = kind !== 'rubble';
     mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const home = new Float32Array(list.length * 16);
     list.forEach((propIndex, slot) => {
       const p = level.props[propIndex];
@@ -306,7 +305,6 @@ export function createProps(
   rubbleOverlay.frustumCulled = false;
   rubbleOverlay.count = 0;
   rubbleOverlay.visible = false;
-  rubbleOverlay.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   meshes.push(rubbleOverlay);
   for (const mesh of meshes) freezeStaticSubtree(mesh);
   let rubbleWriteCursor = 0;

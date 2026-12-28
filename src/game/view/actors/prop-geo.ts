@@ -6,7 +6,7 @@
  *
  * Extra float attribute `flag` marks vertices for shader tricks (drone rotor spin, drone eye).
  */
-import { attribute, float, instancedDynamicBufferAttribute, mix, step } from 'three/tsl';
+import { attribute, float, instancedBufferAttribute, mix, step } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 
@@ -116,7 +116,7 @@ export function createPropMaterial(tint?: THREE.InstancedBufferAttribute): THREE
   const c = tint
     ? (mix(
         vc,
-        vc.mul(instancedDynamicBufferAttribute(tint, 'vec3') as unknown as Node<'vec3'>),
+        vc.mul(instancedBufferAttribute(tint, 'vec3') as unknown as Node<'vec3'>),
         step(0.5, flag),
       ) as unknown as Node<'vec3'>)
     : vc;

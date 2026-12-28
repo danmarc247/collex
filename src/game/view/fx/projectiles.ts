@@ -54,7 +54,6 @@ export class Projectiles {
     this.canisters.name = 'fx_canisters';
     this.canisters.count = 0;
     this.canisters.frustumCulled = false;
-    this.canisters.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < MAX_TRACERS; i++)
       this.tracers.push({ id: -1, sx: 0, sz: 0, hx: 0, hz: 0, seen: -1, alive: false });
   }

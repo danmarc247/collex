@@ -40,7 +40,6 @@ export function buildLightboxes(
   const tubeGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.07, 0.34));
   const tubeColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(lightboxCount * 3), 3);
   const tubeFlickerAttr = new THREE.InstancedBufferAttribute(new Float32Array(lightboxCount).fill(1), 1);
-  tubeFlickerAttr.setUsage(THREE.DynamicDrawUsage);
   tubeGeo.setAttribute('aTubeColor', tubeColorAttr);
   tubeGeo.setAttribute('aFlicker', tubeFlickerAttr);
 

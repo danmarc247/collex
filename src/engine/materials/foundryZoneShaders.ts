@@ -87,7 +87,7 @@ export function createSodiumMoltenMaterial(options: FoundryShaderOptions = {}): 
   const rimPulse = sin(uTime.mul(3.8).sub(radial.mul(6.0)))
     .mul(0.12)
     .add(0.88);
-  const poolFalloff = transparent ? smoothstep(1.0, 0.62, radial) : float(1);
+  const poolFalloff = transparent ? smoothstep(0.62, 1.0, radial).oneMinus() : float(1);
 
   const crustColor = vec3(0.12, 0.07, 0.04);
   const sodiumOrange = vec3(1.0, 0.44, 0.08);
@@ -173,7 +173,7 @@ export function createFerrofluidWaveMaterial(options: FoundryShaderOptions = {})
 
   const baseColor = mix(darkIron, copperSheen, crest.mul(0.55).add(fresnel.mul(0.25)));
   const crestGlow = mix(copperSheen, surgeCyan, clamp(surge.mul(0.85).add(0.15), 0, 1));
-  const poolFalloff = transparent ? smoothstep(1.0, 0.6, radial) : float(1);
+  const poolFalloff = transparent ? smoothstep(0.6, 1.0, radial).oneMinus() : float(1);
 
   const emissiveRaw = crestGlow
     .mul(crest.mul(float(0.35).add(surge.mul(1.15))).add(fresnel.mul(0.35).mul(surge)))
@@ -245,7 +245,7 @@ export function createAmberDewOverlayMaterial(options: FoundryShaderOptions = {}
   const honeyGold = vec3(0.84, 0.54, 0.14);
   const dewHighlight = vec3(1.0, 0.78, 0.34);
 
-  const poolFalloff = transparent ? smoothstep(1.0, 0.58, radial) : float(1);
+  const poolFalloff = transparent ? smoothstep(0.58, 1.0, radial).oneMinus() : float(1);
   const baseColor = mix(espressoBase, honeyGold, dropletMask.mul(0.78).add(fresnel.mul(0.22)));
   const pulse = sin(uTime.mul(2.4).add(radial.mul(3.5)))
     .mul(0.14)
