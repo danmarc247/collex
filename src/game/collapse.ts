@@ -52,6 +52,7 @@ export interface CollapseController {
   /** Fixed steps after the last line of a finale refusal, before the real-time Collapse. */
   refusalStep?: number;
   start(): void;
+  setPaused(paused: boolean): void;
   update(
     dt: number,
     camera: THREE.PerspectiveCamera,
@@ -111,6 +112,7 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
   let phase: CollapsePhase = 'idle';
   let elapsed = 0;
   let roundingError = 0;
+  let paused = false;
   let audio: CollapseAudio | null = null;
   const snapEnd = COLLAPSE.duration + COLLAPSE.snapDuration;
   const holdEnd = snapEnd + COLLAPSE.holdDuration;
@@ -144,7 +146,24 @@ export function createCollapseController(options?: CollapseOptions): CollapseCon
       elapsed = 0;
       roundingError = 0;
       audio = startCollapseAudio();
+      if (audio && paused) {
+        try {
+          void audio.ctx.suspend?.()?.catch?.(() => {});
+        } catch {
+          // Ignore stub or already-closed audio context.
+        }
+      }
       options?.onEnter?.();
+    },
+    setPaused(nextPaused) {
+      paused = nextPaused;
+      if (!audio || audio.muted) return;
+      try {
+        if (nextPaused) void audio.ctx.suspend?.()?.catch?.(() => {});
+        else void audio.ctx.resume?.()?.catch?.(() => {});
+      } catch {
+        // Ignore stub or already-closed audio context.
+      }
     },
     update(dt, camera, controls, focus) {
       if (phase === 'idle') return;

@@ -30,12 +30,14 @@ export function createAutoplay(deps: {
 }): Autoplay {
   const { sim, flow } = deps;
   let enabled = false;
+  let disposed = false;
   let mod: AutoplayMod | null = null;
   let loading = false;
   let bot: AutoplayBotState | null = null;
   let lastSignature = '';
 
   const report = (force = false): void => {
+    if (disposed) return;
     const detail: AutoplayTelemetrySnapshot = {
       enabled,
       mode: bot?.mode ?? 'EXPLORE',
@@ -53,6 +55,7 @@ export function createAutoplay(deps: {
   };
 
   const setEnabled = (next: boolean): void => {
+    if (disposed) return;
     if (next && flow.state === 'title') return;
     if (enabled !== next) {
       enabled = next;
@@ -63,8 +66,9 @@ export function createAutoplay(deps: {
           loading = true;
           void import('../../sim/autoplayBot')
             .then((loaded) => {
-              mod = loaded;
               loading = false;
+              if (disposed) return;
+              mod = loaded;
               if (enabled) {
                 bot = loaded.createAutoplayBotState();
                 report(true);
@@ -92,9 +96,13 @@ export function createAutoplay(deps: {
     get enabled() {
       return enabled;
     },
-    nextActions: () => (mod && bot ? mod.stepAutoplayBot(sim, bot) : noActions()),
+    nextActions: () => (!disposed && mod && bot ? mod.stepAutoplayBot(sim, bot) : noActions()),
     report,
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      enabled = false;
+      bot = null;
       listeners.abort();
     },
   };

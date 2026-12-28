@@ -20,6 +20,7 @@ import type { Ui } from './ui';
 
 export interface ConversationPart extends Part {
   isOpen(): boolean;
+  isMustAnswer(): boolean;
   close(): void;
 }
 
@@ -395,6 +396,7 @@ export function createConversation(
       }
     },
     isOpen: () => isOpen,
+    isMustAnswer: () => isOpen && mustAnswer,
     close: closeConversation,
     dispose() {
       if (isOpen || activeMood !== null) {

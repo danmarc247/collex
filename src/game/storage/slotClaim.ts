@@ -11,6 +11,8 @@ export interface SlotLocks {
 export interface SlotClaim {
   /** Another tab plays this character. */
   blocked(): boolean;
+  /** Releases any held Web Lock, cancels the grace timer, and silences late callbacks. */
+  dispose(): void;
 }
 
 /** A page that is being reloaded still holds its lock for a moment. */
@@ -26,21 +28,27 @@ export function claimSlot(
   locks: SlotLocks | undefined = browserLocks(),
 ): SlotClaim {
   let blocked = false;
-  if (!locks) return { blocked: () => false };
+  let disposed = false;
+  let releaseLock: (() => void) | undefined;
+  if (!locks) return { blocked: () => false, dispose() {} };
   const timer = setTimeout(() => {
+    if (disposed) return;
     blocked = true;
     onChange(true);
   }, CLAIM_GRACE_MS);
   const free = () => {
     clearTimeout(timer);
-    if (!blocked) return;
+    if (disposed || !blocked) return;
     blocked = false;
     onChange(false);
   };
   const held = async () => {
     free();
-    // Never settles: the browser takes the lock back when the page goes.
-    await new Promise<never>(() => {});
+    if (disposed) return;
+    // Held until dispose() is called or the browser closes the page.
+    await new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
   };
   // A browser that refuses locks must not keep the player from saving.
   try {
@@ -48,5 +56,15 @@ export function claimSlot(
   } catch {
     free();
   }
-  return { blocked: () => blocked };
+  return {
+    blocked: () => blocked,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearTimeout(timer);
+      blocked = false;
+      releaseLock?.();
+      releaseLock = undefined;
+    },
+  };
 }

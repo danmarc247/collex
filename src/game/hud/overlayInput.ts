@@ -70,6 +70,11 @@ export function captureOverlayInput(signal: AbortSignal) {
     rerender,
   }: InputTargets): Pick<Hud, 'menuAction' | 'capturesInput' | 'panelOpen'> {
     const { minimap, conversation, actionDock } = playLayer;
+    const isMustAnswer = (): boolean => {
+      if (conversation.isMustAnswer?.()) return true;
+      const s = store.getState();
+      return s.flow === 'playing' && s.conversation?.mustAnswer === true && s.conversation.choices.length > 0;
+    };
     const minimapRadarCanvas =
       typeof minimap.el.querySelector === 'function'
         ? minimap.el.querySelector<HTMLElement>('[data-testid="hud-minimap"]')
@@ -84,6 +89,10 @@ export function captureOverlayInput(signal: AbortSignal) {
     minimap.el.addEventListener(
       'click',
       () => {
+        if (isMustAnswer()) {
+          if (minimap.isExpanded()) minimap.setExpanded(false);
+          return;
+        }
         if (minimap.isExpanded()) {
           if (store.getState().flow !== 'playing') {
             minimap.setExpanded(false);
@@ -117,6 +126,10 @@ export function captureOverlayInput(signal: AbortSignal) {
     debugAtlas.triggerBtn.addEventListener(
       'click',
       () => {
+        if (isMustAnswer()) {
+          if (debugAtlas.isOpen()) debugAtlas.setOpen(false);
+          return;
+        }
         if (debugAtlas.isOpen()) {
           if (!overlay.isOpen('debug')) {
             overlay.send({ type: 'TOGGLE_DEBUG', open: true, returnFocusEl: activeTriggerEl() });
@@ -166,7 +179,7 @@ export function captureOverlayInput(signal: AbortSignal) {
       { signal },
     );
     handleDocClick = (e: Event) => {
-      if (e.defaultPrevented || !overlay.isOpen()) return;
+      if (e.defaultPrevented || !overlay.isOpen() || isMustAnswer()) return;
       const activeEl = activeOverlayElement(overlay.state);
       if (activeEl && isInsideNode(activeEl, e.target)) return;
       if (
@@ -184,6 +197,7 @@ export function captureOverlayInput(signal: AbortSignal) {
     handleKeyDown = (e: KeyboardEvent) => {
       if ((store.getState().collapsePhase ?? 'idle') !== 'idle') return;
       if (settings.isCapturingKeybind()) return;
+      const lockedByConversation = isMustAnswer();
       // Outside form fields, tapping 0 three times rapidly reveals the hidden Debug button;
       // once revealed, pressing 0 (or F9) toggles Debug open/closed.
       const onTitle = store.getState().flow === 'title';
@@ -191,6 +205,11 @@ export function captureOverlayInput(signal: AbortSignal) {
         (e.key === DEBUG_TRIGGER_KEY || e.code === 'Digit0') && !e.ctrlKey && !e.altKey && !e.metaKey;
       if (debugKeysOn && !isFormFieldTarget(e.target)) {
         if (isDebugZero) {
+          if (lockedByConversation) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
           if (!isDebugButtonRevealed()) {
             if (!e.repeat && rapidDebug.tap(performance.now())) {
               revealDebugButton();
@@ -208,6 +227,11 @@ export function captureOverlayInput(signal: AbortSignal) {
           }
         }
         if (e.key === 'F9' && isDebugButtonRevealed()) {
+          if (lockedByConversation) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
           overlay.send({ type: 'TOGGLE_DEBUG', returnFocusEl: activeTriggerEl() });
           rerender();
           e.preventDefault();
@@ -224,6 +248,13 @@ export function captureOverlayInput(signal: AbortSignal) {
         const panel = hudPanelOfKey(e, store.getState().settings.bindings);
         // Ctrl+K and the like belong to the browser, unless the modifier itself is the bound key.
         const chord = !/^(?:Control|Alt|Meta)/.test(e.code) && (e.ctrlKey || e.metaKey || e.altKey);
+        if (lockedByConversation && panel) {
+          if (!chord) {
+            e.preventDefault();
+            e.stopImmediatePropagation?.();
+          }
+          return;
+        }
         if (panel === 'guide') {
           if (chord) {
             e.stopImmediatePropagation?.();
@@ -264,6 +295,11 @@ export function captureOverlayInput(signal: AbortSignal) {
         }
       }
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (lockedByConversation) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (!goBack(e.repeat)) return;
       e.preventDefault();
       e.stopPropagation();

@@ -460,6 +460,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       zonePreload.dispose();
       for (const d of [placeDownloads, quarksFx]) d?.dispose();
       if (started) persist();
+      saving.dispose();
       viewport.dispose();
       offPreview();
       autoplay.dispose();

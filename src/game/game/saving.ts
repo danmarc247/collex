@@ -16,6 +16,8 @@ export interface Saving {
   persist(): Promise<void>;
   /** Time played since the last call; saves now and then. */
   played(seconds: number): void;
+  /** Releases any held slot lock/timer and hides the tab-conflict notice. */
+  dispose(): void;
 }
 
 /** Maximum extra seconds a periodic autosave can wait for active combat to clear. */
@@ -39,6 +41,7 @@ export function createSaving(deps: {
   const { sim, session, flow, modules, tabConflict = createTabNotice() } = deps;
   let claim: SlotClaim | undefined;
   let conflict = false;
+  let disposed = false;
   let sinceSave = 0;
   let combatCheckCooldown = 0;
   let failures = 0;
@@ -53,21 +56,25 @@ export function createSaving(deps: {
   /** Holds the character for this tab from the moment it is played. */
   function claimCharacter(): void {
     const slot = session.saveTarget();
-    if (claim || !deps.useSaves || typeof slot !== 'number') return;
+    if (disposed || claim || !deps.useSaves || typeof slot !== 'number') return;
     // Once the other tab is gone, a save finds out whether this one is still current.
-    claim = claimSlot(slot, (blocked) => (blocked ? showConflict(true) : void persist()));
+    claim = claimSlot(slot, (blocked) => {
+      if (disposed) return;
+      if (blocked) showConflict(true);
+      else void persist();
+    });
   }
 
   async function persist(): Promise<void> {
     sinceSave = 0;
     combatCheckCooldown = 0;
-    if (!deps.useSaves || claim?.blocked()) return;
+    if (disposed || !deps.useSaves || claim?.blocked()) return;
     const seen = deps.seenBeatIds();
     const data = () => localSession(sim).save(seen.size > 0 ? { seenBeatIds: [...seen] } : undefined);
     // Start the write synchronously for pagehide. Report overlapping results in request order.
     const write = persistCharacter(session, data, modules.narrator).catch(() => false);
     reported = Promise.all([reported, write]).then(([, ok]) => {
-      if (ok === undefined) return;
+      if (disposed || ok === undefined) return;
       showConflict(ok === 'conflict');
       if (ok === 'conflict') return;
       const warned = failures >= 2;
@@ -80,6 +87,7 @@ export function createSaving(deps: {
 
   return {
     begin() {
+      if (disposed) return false;
       if (deps.testMode) return true;
       const plan = session.plan();
       if (plan === 'empty') return false;
@@ -94,6 +102,7 @@ export function createSaving(deps: {
     },
     persist,
     played(seconds) {
+      if (disposed) return;
       sinceSave += seconds;
       if (sinceSave <= GAME.autosave) return;
       if (sinceSave <= GAME.autosave + AUTOSAVE_COMBAT_DEFER_CAP) {
@@ -107,6 +116,13 @@ export function createSaving(deps: {
         }
       }
       void persist();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      claim?.dispose();
+      claim = undefined;
+      showConflict(false);
     },
   };
 }

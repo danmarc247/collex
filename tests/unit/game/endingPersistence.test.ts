@@ -194,3 +194,97 @@ test("Audit echo: while the Collapse runs, the narrator's collapse lines are sho
   tell('audit');
   expect(bark).toHaveBeenCalledWith('gaffer', 'Hold this for me.');
 });
+
+test('Collapse echo lines are spaced across running phase only (max 6) and never fire in hold/prompt', () => {
+  let ending = '';
+  const bark = vi.fn();
+  const collapseLineSpy = vi.fn(() => [{ speaker: 'k04', line: 'Turn off the rain.' }]);
+  const collapse = createCollapseController();
+  const frame = createStoryFrame({
+    testMode: true,
+    persist: vi.fn(),
+    sim: {},
+    modules: {
+      narrator: {
+        ending: () => ending,
+        update: () => [],
+        conversation: () => null,
+        collapse: collapseLineSpy,
+      },
+    },
+    collapse,
+    rig: { camera: { position: { set() {} }, updateProjectionMatrix() {}, lookAt() {} } },
+    pipeline: { controls: {} },
+    hudSync: { bark },
+  } as unknown as Parameters<typeof createStoryFrame>[0]);
+
+  const stepFrame = (dt = 1 / 60) => frame([], { x: 0, z: 0 }, dt);
+  stepFrame();
+  ending = 'audit';
+  stepFrame(); // reached
+  stepFrame(); // starts collapse -> 1st running frame emits line #1
+
+  expect(collapse.phase).toBe('running');
+  expect(collapseLineSpy).toHaveBeenCalledTimes(1);
+
+  // Next 6 seconds at 60 FPS (360 frames): must NOT spam narrator.collapse()
+  for (let i = 0; i < 360; i++) stepFrame();
+  expect(collapseLineSpy).toHaveBeenCalledTimes(1);
+
+  // Run through the rest of the 48s running phase + 0.55s snap + 11s hold + 5s prompt (~3,600 frames)
+  const phasesSeen = new Set<string>();
+  const callsDuringHoldOrPrompt: number[] = [];
+  for (let i = 0; i < 3600; i++) {
+    const before = collapseLineSpy.mock.calls.length;
+    stepFrame();
+    phasesSeen.add(collapse.phase);
+    if (collapse.phase !== 'running' && collapseLineSpy.mock.calls.length > before) {
+      callsDuringHoldOrPrompt.push(i);
+    }
+  }
+  expect(phasesSeen.has('hold')).toBe(true);
+  expect(phasesSeen.has('prompt')).toBe(true);
+  expect(callsDuringHoldOrPrompt).toEqual([]);
+  expect(collapseLineSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+  expect(collapseLineSpy.mock.calls.length).toBeLessThanOrEqual(6);
+  expect(bark.mock.calls.length).toBe(collapseLineSpy.mock.calls.length);
+  collapse.dispose();
+});
+
+test('Collapse echo schedule resets when collapse phase returns to idle', () => {
+  const collapseLineSpy = vi.fn(() => [{ speaker: 'k04', line: 'Close the book.' }]);
+  const bark = vi.fn();
+  const collapse = {
+    phase: 'running' as 'idle' | 'running' | 'hold' | 'prompt',
+    start: vi.fn(),
+    update: vi.fn(),
+  };
+  const frame = createStoryFrame({
+    testMode: true,
+    persist: vi.fn(),
+    sim: {},
+    modules: {
+      narrator: {
+        ending: () => 'audit',
+        update: () => [],
+        conversation: () => null,
+        collapse: collapseLineSpy,
+      },
+    },
+    collapse,
+    rig: {},
+    pipeline: {},
+    hudSync: { bark },
+  } as unknown as Parameters<typeof createStoryFrame>[0]);
+
+  // Emit all 6 echoes across 48s.
+  for (let i = 0; i < 60; i++) frame([], { x: 0, z: 0 }, 1);
+  expect(collapseLineSpy).toHaveBeenCalledTimes(6);
+
+  // Return to idle -> schedule resets; re-entering running emits again.
+  collapse.phase = 'idle';
+  frame([], { x: 0, z: 0 }, 1 / 60);
+  collapse.phase = 'running';
+  frame([], { x: 0, z: 0 }, 1 / 60);
+  expect(collapseLineSpy).toHaveBeenCalledTimes(7);
+});

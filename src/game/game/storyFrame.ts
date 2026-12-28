@@ -13,6 +13,9 @@ import { createCollapseTrigger, rememberRefusal } from './endingWatch';
 import type { GameModules } from './modules';
 import type { Point } from './targets';
 
+const COLLAPSE_ECHO_MAX = 6;
+const COLLAPSE_ECHO_INTERVAL_S = 7;
+
 export function createStoryFrame(deps: {
   sim: Sim;
   testMode: boolean;
@@ -29,6 +32,9 @@ export function createStoryFrame(deps: {
 }): (events: readonly SimEvent[], hero: Point, dt: number) => void {
   const { sim, modules, collapse, rig, pipeline, hudSync } = deps;
   let closedAt: number | undefined;
+  let collapseEchoCount = 0;
+  let collapseEchoElapsed = 0;
+  let nextCollapseEchoAt = 0;
   const collapseTrigger = createCollapseTrigger();
   const say = (
     lines: readonly { speaker: string; line: string; sfx?: string; mood?: string }[] | undefined,
@@ -77,8 +83,24 @@ export function createStoryFrame(deps: {
         }
       } else collapse.refusalStep = elapsed;
     }
-    if (collapse.phase === 'idle') return;
+    if (collapse.phase === 'idle') {
+      collapseEchoCount = 0;
+      collapseEchoElapsed = 0;
+      nextCollapseEchoAt = 0;
+      return;
+    }
     collapse.update(collapseDt, rig.camera, pipeline.controls, hero);
-    say(modules.narrator?.collapse?.());
+    if (collapse.phase === 'running') {
+      if (
+        collapseEchoCount < COLLAPSE_ECHO_MAX &&
+        collapseEchoElapsed >= nextCollapseEchoAt &&
+        modules.narrator?.collapse
+      ) {
+        say(modules.narrator.collapse());
+        collapseEchoCount++;
+        nextCollapseEchoAt = collapseEchoElapsed + COLLAPSE_ECHO_INTERVAL_S;
+      }
+      collapseEchoElapsed += Math.max(0, collapseDt);
+    }
   };
 }

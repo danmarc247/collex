@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { VFX_REGISTRY } from '../../../src/engine/vfxRegistry';
+import { bindLazyVfxPreview } from '../../../src/game/game/lazyVfxPreview';
 import { bindVfxPreview, VFX_PLAYERS } from '../../../src/game/game/vfxPreview';
 import type { ViewContext } from '../../../src/game/view/types';
 
@@ -111,4 +112,36 @@ test('glows last until switched off; a dodge leaves ghosts for less than half a 
   t.close();
   t.press('dodge_afterimage_burst');
   expect(t.view.dodgeStep(131)).toBeNull();
+});
+
+test('bindLazyVfxPreview disposed while dynamic import is in flight registers no orphan listener and dispatches nothing', async () => {
+  const ctx: Pick<ViewContext, 'effectPreview'> = {};
+  const play = vi.fn();
+  const climax = vi.fn();
+  const handle = vi.fn();
+  const burst = vi.fn();
+  const dispose = bindLazyVfxPreview(
+    ctx as ViewContext,
+    { play } as never,
+    { triggerClimax: climax },
+    { x: 1, z: 2 },
+    { handle },
+    { burst },
+  );
+
+  // Trigger lazy load and immediately dispose before dynamic import('./vfxPreview') settles.
+  page.dispatchEvent(
+    new CustomEvent('collex:vfx-preview', { detail: { id: 'quarks_hit_burst', active: true } }),
+  );
+  dispose();
+
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(ctx.effectPreview).toBeUndefined();
+  expect(burst).not.toHaveBeenCalled();
+
+  // Subsequent events must not hit any orphaned inner listener.
+  page.dispatchEvent(
+    new CustomEvent('collex:vfx-preview', { detail: { id: 'quarks_hit_burst', active: true } }),
+  );
+  expect(burst).not.toHaveBeenCalled();
 });

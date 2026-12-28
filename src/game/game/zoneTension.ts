@@ -141,6 +141,8 @@ export function createZoneTension(deps: {
     triggerClimax,
     levelChanged() {
       audioInitialized = false;
+      prevBand = 'recon';
+      prevBossPhase = 1;
       lastFog = null;
       climaxTimer = 0;
     },

@@ -8,16 +8,18 @@ import { saveOnLeave } from '../storage';
 export function watchPage(deps: {
   flow: Flow;
   audio: AudioEngine | null;
-  collapse: Pick<CollapseController, 'phase'>;
+  collapse: Pick<CollapseController, 'phase'> & Partial<Pick<CollapseController, 'setPaused'>>;
   testMode: boolean;
   persist(): unknown;
 }): () => void {
   const { flow, audio, collapse, persist } = deps;
   const onVisibility = () => {
-    if (document.visibilityState === 'hidden') {
+    const hidden = document.visibilityState === 'hidden';
+    if (hidden) {
       persist();
       if (flow.state === 'playing' && !deps.testMode) flow.send({ type: 'PAUSE' });
     }
+    collapse.setPaused?.(hidden);
     // The context sleeps while the tab is hidden or during the Collapse, until its prompt.
     if (collapse.phase === 'idle' || collapse.phase === 'prompt') {
       audio?.setPaused(shouldPauseGameAudio(document.visibilityState, collapse.phase));

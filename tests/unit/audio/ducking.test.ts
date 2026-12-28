@@ -126,3 +126,47 @@ test('Disposed during unlock: the hub soundscape stays locked', async () => {
   await expect(unlocking).resolves.toBe(false);
   expect(ctrl.unlocked).toBe(false);
 });
+
+test('AudioEngineCore.unlock() deduplicates concurrent resume() calls and suspends back if paused mid-unlock', async () => {
+  let resolveResume!: () => void;
+  const context = {
+    state: 'suspended',
+    suspend: vi.fn(async () => {
+      context.state = 'suspended';
+    }),
+    resume: vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveResume = () => {
+            context.state = 'running';
+            resolve();
+          };
+        }),
+    ),
+  };
+  const engine = Object.assign(Object.create(AudioEngineCore.prototype), {
+    context,
+    disposed: false,
+    paused: false,
+    _unlocked: false,
+    unlocking: null,
+    errors: 0,
+  }) as AudioEngineCore;
+
+  // Concurrent unlock() calls while first resume() is in flight must call context.resume() only once.
+  const p1 = engine.unlock();
+  const p2 = engine.unlock();
+  expect(context.resume).toHaveBeenCalledTimes(1);
+
+  // Tab hidden / collapse starts while resume() is in flight.
+  engine.setPaused(true);
+  expect(context.suspend).toHaveBeenCalledTimes(1);
+
+  // Now the earlier resume() finishes and flips context.state to 'running' despite paused === true.
+  resolveResume();
+  await Promise.all([p1, p2]);
+
+  // Engine must suspend the context back so background audio does not keep playing while paused.
+  expect(context.suspend).toHaveBeenCalledTimes(2);
+  expect(context.state).toBe('suspended');
+});

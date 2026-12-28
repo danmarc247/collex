@@ -984,4 +984,105 @@ describe('HUD unified 7-overlay routing (src/game/hud/index.ts)', () => {
     expect((m.docListeners.get('click') ?? []).length).toBe(0);
     expect(m.backdrop.listenerCount('click')).toBe(0);
   });
+
+  test('mandatory mustAnswer conversation blocks all overlay hotkeys, backdrop clicks, and panel toggles to preserve mutual exclusion', () => {
+    resetDebugButtonReveal();
+    const m = mountHud('?debug=1');
+    try {
+      revealDebugButton();
+      m.store.setState({
+        flow: 'playing',
+        conversation: {
+          lines: [{ speaker: 'interlocutor', line: 'Answer the question.' }],
+          choices: [
+            { index: 0, text: 'Refuse.' },
+            { index: 1, text: 'Comply.' },
+          ],
+          mustAnswer: true,
+        },
+      });
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('conversation');
+      expect(visibleOverlays(m.host)).toEqual(['conversation']);
+
+      // Hotkeys: I, C, K, M, N, H (guide default), G, Tab (when bound to a panel), 0, F9, Escape
+      for (const [key, code] of [
+        ['i', 'KeyI'],
+        ['c', 'KeyC'],
+        ['k', 'KeyK'],
+        ['m', 'KeyM'],
+        ['n', 'KeyN'],
+        ['h', 'KeyH'],
+        ['g', 'KeyG'],
+        ['0', 'Digit0'],
+        ['F9', 'F9'],
+        ['Escape', 'Escape'],
+      ] as const) {
+        const evt = new Event('keydown', { cancelable: true }) as KeyboardEvent & {
+          key: string;
+          code: string;
+        };
+        Object.defineProperty(evt, 'key', { value: key });
+        Object.defineProperty(evt, 'code', { value: code });
+        m.win.dispatchEvent(evt);
+        expect(m.hudRoot.getAttribute('data-overlay'), `after key ${key}`).toBe('conversation');
+        expect(visibleOverlays(m.host), `visible overlays after key ${key}`).toEqual(['conversation']);
+        expect(m.flows, `flows after key ${key}`).toEqual([]);
+      }
+
+      // Even if Tab is custom-bound to inventory or map, Tab cannot open another overlay during mustAnswer
+      const prevSettings = m.store.getState().settings;
+      m.store.setState({
+        settings: {
+          ...prevSettings,
+          bindings: { ...prevSettings.bindings, map: ['Tab'] },
+        },
+      });
+      const tabEvt = new Event('keydown', { cancelable: true }) as KeyboardEvent & {
+        key: string;
+        code: string;
+      };
+      Object.defineProperty(tabEvt, 'key', { value: 'Tab' });
+      Object.defineProperty(tabEvt, 'code', { value: 'Tab' });
+      m.win.dispatchEvent(tabEvt);
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('conversation');
+      expect(visibleOverlays(m.host)).toEqual(['conversation']);
+
+      // Backdrop click & outside click do not dismiss or desync overlay state
+      m.backdrop.click();
+      m.body.click();
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('conversation');
+      expect(visibleOverlays(m.host)).toEqual(['conversation']);
+
+      // Programmatic toggles (togglePlayPanel, setOutpostPanel, openDebug) are blocked
+      m.hud.toggleInventory(true);
+      m.hud.toggleSkillLoadout(true);
+      m.hud.toggleTacticalMap(true);
+      m.hud.toggleWorldAtlas(true);
+      m.hud.toggleStash(true);
+      m.hud.toggleBounties(true);
+      m.hud.toggleTelemetryWall(true);
+      m.hud.toggleCalibrationBench(true);
+      m.hud.openDebug();
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('conversation');
+      expect(visibleOverlays(m.host)).toEqual(['conversation']);
+      expect(m.hud.getActiveOutpostPanel()).toBeNull();
+
+      // Hotbar buttons and minimap/debug triggers are also blocked
+      m.host.querySelector('[data-testid="hotbar-skills-btn"]')?.click();
+      m.host.querySelector('[data-testid="hotbar-guide-btn"]')?.click();
+      m.host.querySelector('[data-testid="hud-minimap"]')?.click();
+      m.host.querySelector('[data-testid="debug-trigger"]')?.click();
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('conversation');
+      expect(visibleOverlays(m.host)).toEqual(['conversation']);
+
+      // Once answered (conversation cleared), overlays open normally again
+      m.store.setState({ conversation: null });
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('none');
+      m.hud.toggleInventory(true);
+      expect(m.hudRoot.getAttribute('data-overlay')).toBe('inventory');
+    } finally {
+      m.hud.dispose();
+      resetDebugButtonReveal();
+    }
+  });
 });

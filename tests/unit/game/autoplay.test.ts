@@ -53,4 +53,26 @@ describe('autoplay switch', () => {
     expect(autoplay.enabled).toBe(false);
     expect(states).toHaveLength(4);
   });
+
+  test('disposing while dynamic autoplayBot import is in flight dispatches no late state events and leaves bot inactive', async () => {
+    const flow = createFlow(true);
+    const releaseControls = vi.fn();
+    const autoplay = createAutoplay({ sim, flow, releaseControls });
+    const countBefore = states.length;
+
+    // Toggle on (starts dynamic import) and immediately dispose before the import resolves.
+    toggle(true);
+    const countRightAfterToggle = states.length;
+    expect(countRightAfterToggle).toBe(countBefore + 1);
+    autoplay.dispose();
+    expect(autoplay.enabled).toBe(false);
+
+    // Wait for dynamic import continuation to settle.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(states).toHaveLength(countRightAfterToggle);
+    expect(autoplay.enabled).toBe(false);
+    // Calling report(true) after dispose also emits nothing.
+    autoplay.report(true);
+    expect(states).toHaveLength(countRightAfterToggle);
+  });
 });

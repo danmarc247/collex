@@ -167,7 +167,8 @@ class StubElement {
   }
 
   focus(): void {
-    // no-op for stub
+    const doc = (globalThis as { document?: { activeElement?: unknown } }).document;
+    if (doc) doc.activeElement = this;
   }
 
   closest(selector: string): StubElement | null {
@@ -530,6 +531,93 @@ describe('Skill Loadout Configurator — provider registry, standalone panel, an
       for (const pxMatch of val.matchAll(/(?<![a-zA-Z0-9_-])(\d+(?:\.\d+)?)px\b/g)) {
         expect(Number(pxMatch[1])).toBeGreaterThanOrEqual(12);
       }
+    }
+  });
+
+  test('60 Hz identical updates do not destroy or recreate tab/card/inspector DOM nodes, and legitimate rebuilds preserve focus', () => {
+    const { root, restore } = installStubDocument();
+    const onAssignSkill = vi.fn();
+    const onSwapSlots = vi.fn();
+    const onClose = vi.fn();
+    let panel: SkillLoadoutPanel | null = null;
+
+    try {
+      panel = createSkillLoadoutPanel({
+        root: root as unknown as HTMLElement,
+        onAssignSkill,
+        onSwapSlots,
+        onClose,
+      });
+
+      const makeOpenState = (overrides: Partial<SkillLoadoutPanelState> = {}): SkillLoadoutPanelState => ({
+        open: true,
+        slots: [{ skillId: 'pneumatic_breach' }, null, null, null],
+        activeSlot: -1,
+        energy: 100,
+        characterLevel: 6,
+        chassisProfileId: 'vanguard_breacher',
+        equipped: {},
+        weaponClassName: 'BATON',
+        ...overrides,
+      });
+
+      panel.update(makeOpenState());
+      const panelRoot = panel.el as unknown as StubElement;
+      const tabBefore = panelRoot.findByTestId('skill-category-tab-chassis');
+      const cardBefore = panelRoot.findByTestId('skill-card-rebar_sweep');
+      const metricsBefore = panelRoot.findByTestId('skill-inspector-metrics')?.children[0];
+      expect(tabBefore).not.toBeNull();
+      expect(cardBefore).not.toBeNull();
+      expect(metricsBefore).toBeDefined();
+
+      // Focus the skill card and pump 60 frames with changing unrelated fields (energy) & fresh object literals.
+      cardBefore?.focus();
+      expect((globalThis as { document?: { activeElement?: unknown } }).document?.activeElement).toBe(
+        cardBefore,
+      );
+
+      for (let frame = 0; frame < 60; frame++) {
+        panel.update(makeOpenState({ energy: 50 + (frame % 50) }));
+      }
+
+      // Exact DOM node identity and focus MUST be preserved across identical 60 Hz updates.
+      expect(panelRoot.findByTestId('skill-category-tab-chassis')).toBe(tabBefore);
+      expect(panelRoot.findByTestId('skill-card-rebar_sweep')).toBe(cardBefore);
+      expect(panelRoot.findByTestId('skill-inspector-metrics')?.children[0]).toBe(metricsBefore);
+      expect((globalThis as { document?: { activeElement?: unknown } }).document?.activeElement).toBe(
+        cardBefore,
+      );
+
+      // Legitimate change (slot assignment / level change) DOES rebuild and preserves focus on the focused card.
+      panel.update(
+        makeOpenState({
+          slots: [{ skillId: 'pneumatic_breach' }, { skillId: 'rebar_sweep' }, null, null],
+          characterLevel: 7,
+        }),
+      );
+      const cardAfter = panelRoot.findByTestId('skill-card-rebar_sweep');
+      expect(cardAfter).not.toBeNull();
+      expect(panelRoot.findByTestId('skill-loadout-profile-badge')?.textContent).toContain('LV 7');
+      expect((globalThis as { document?: { activeElement?: unknown } }).document?.activeElement).toBe(
+        cardAfter,
+      );
+
+      // Focus on a category tab is also preserved across legitimate rebuilds.
+      const itemTabBefore = panelRoot.findByTestId('skill-category-tab-item_granted');
+      itemTabBefore?.focus();
+      panel.update(
+        makeOpenState({
+          slots: [{ skillId: 'pneumatic_breach' }, { skillId: 'rebar_sweep' }, null, null],
+          characterLevel: 8,
+        }),
+      );
+      const itemTabAfter = panelRoot.findByTestId('skill-category-tab-item_granted');
+      expect((globalThis as { document?: { activeElement?: unknown } }).document?.activeElement).toBe(
+        itemTabAfter,
+      );
+    } finally {
+      panel?.dispose();
+      restore();
     }
   });
 });

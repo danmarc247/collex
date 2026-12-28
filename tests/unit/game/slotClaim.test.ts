@@ -156,3 +156,112 @@ test.each([
   expect(db.writes).toBeGreaterThan(0);
   expect(tabConflict).not.toHaveBeenCalled();
 });
+
+describe('claimSlot and Saving dispose lifecycle', () => {
+  /** Realistic Web Locks queue: releases lock to next waiter when the holder's callback promise settles. */
+  function settlingLockManager() {
+    const queues = new Map<string, (() => void)[]>();
+    const active = new Set<string>();
+    const pump = (name: string) => {
+      if (active.has(name)) return;
+      const next = queues.get(name)?.shift();
+      if (!next) return;
+      active.add(name);
+      next();
+    };
+    return {
+      isHeld: (name: string) => active.has(name),
+      request(name: string, use: () => Promise<unknown>) {
+        return new Promise<unknown>((resolve, reject) => {
+          const line = queues.get(name) ?? [];
+          queues.set(name, line);
+          line.push(() => {
+            Promise.resolve(use()).then(
+              (val) => {
+                active.delete(name);
+                pump(name);
+                resolve(val);
+              },
+              (err) => {
+                active.delete(name);
+                pump(name);
+                reject(err);
+              },
+            );
+          });
+          pump(name);
+        });
+      },
+    } satisfies SlotLocks & { isHeld(name: string): boolean };
+  }
+
+  const flush = async () => {
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+  };
+
+  test('claim.dispose() releases held Web Lock immediately, clears grace timer, and silences late callbacks', async () => {
+    const locks = settlingLockManager();
+    const change1 = vi.fn();
+    const claim1 = claimSlot(0, change1, locks);
+    expect(locks.isHeld('collex:slot:0')).toBe(true);
+
+    // Second tab queues behind first, then disposes BEFORE grace timer fires -> timer is cleared & never notifies.
+    const change2 = vi.fn();
+    const claim2 = claimSlot(0, change2, locks);
+    claim2.dispose();
+    vi.advanceTimersByTime(CLAIM_GRACE_MS * 2);
+    expect(change2).not.toHaveBeenCalled();
+    expect(claim2.blocked()).toBe(false);
+
+    // Third tab queues behind first and waits past grace -> gets blocked(true), then first disposes!
+    const change3 = vi.fn();
+    const claim3 = claimSlot(0, change3, locks);
+    vi.advanceTimersByTime(CLAIM_GRACE_MS);
+    expect(change3).toHaveBeenCalledWith(true);
+    expect(claim3.blocked()).toBe(true);
+
+    // Disposing claim1 MUST resolve its held Web Lock promise so claim2 skips immediately and claim3 acquires!
+    claim1.dispose();
+    await flush();
+
+    expect(change2).not.toHaveBeenCalled();
+    expect(change3).toHaveBeenLastCalledWith(false);
+    expect(claim3.blocked()).toBe(false);
+
+    claim3.dispose();
+    await flush();
+    expect(locks.isHeld('collex:slot:0')).toBe(false);
+  });
+
+  test('saving.dispose() releases claim lock, cancels timer, and clears tabConflict(false)', async () => {
+    const locks = settlingLockManager();
+    vi.stubGlobal('navigator', { locks });
+
+    const holder = claimSlot(0, vi.fn(), locks);
+    const tabConflict = vi.fn();
+    const saving = createSaving({
+      sim,
+      session,
+      flow: createFlow(false),
+      modules: { narrator: null },
+      testMode: false,
+      useSaves: true,
+      seenBeatIds: () => new Set(),
+      saveWarning: vi.fn(),
+      tabConflict,
+    });
+    expect(saving.begin()).toBe(true);
+    vi.advanceTimersByTime(CLAIM_GRACE_MS);
+    expect(tabConflict).toHaveBeenLastCalledWith(true);
+
+    saving.dispose();
+    expect(tabConflict).toHaveBeenLastCalledWith(false);
+
+    // Releasing the first holder after saving.dispose() must NOT trigger late callbacks or hold the lock.
+    tabConflict.mockClear();
+    holder.dispose();
+    await flush();
+    expect(locks.isHeld('collex:slot:0')).toBe(false);
+    expect(tabConflict).not.toHaveBeenCalled();
+  });
+});

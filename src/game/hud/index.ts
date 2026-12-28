@@ -95,6 +95,13 @@ export function createHud(
   });
   const { decayFx, playing, overlayZone, slotRegistry, minimap, conversation, collapseOverlay, fps } =
     playLayer;
+  const mustAnswer = (): boolean => {
+    const s = store.getState();
+    return (
+      conversation.isMustAnswer() ||
+      (s.flow === 'playing' && s.conversation?.mustAnswer === true && s.conversation.choices.length > 0)
+    );
+  };
   let flow = store.getState().flow;
   let prevSettings: HudState['settings'] | null = null;
   let prevBarks: HudState['barks'] | null = null;
@@ -155,6 +162,7 @@ export function createHud(
     dockGuideBtn: playLayer.actionDock.guideBtn,
     onUnreadChange: (count) => pause.setGuideUnread(count),
     rerender: () => render(store.getState()),
+    canOpen: () => !mustAnswer(),
   });
   openGuideFromPause = () => guide.open();
   el.append(
@@ -187,30 +195,19 @@ export function createHud(
     menus.sync(store.getState().flow, state);
   };
 
-  function activeOverlayElement(state: OverlayState): HTMLElement | null {
-    switch (state) {
-      case 'inventory':
-        return inventory.dialog.el;
-      case 'skillLoadout':
-        return skillLoadoutPanel.dialogEl;
-      case 'station':
-        return stationPanel.dialog.el;
-      case 'localMap':
-        return minimap.overlay.el;
-      case 'worldMap':
-        return worldMap.dialog.el;
-      case 'settings':
-        return settings.dialog.el;
-      case 'guide':
-        return guide.getDialogEl();
-      case 'conversation':
-        return conversation.el;
-      case 'debug':
-        return debugAtlas.dialog.el;
-      default:
-        return isOutpostPanel(state) ? outpost.outpostPanelByKind(state).el : null;
-    }
-  }
+  const overlayElements: Partial<Record<OverlayState, () => HTMLElement | null>> = {
+    inventory: () => inventory.dialog.el,
+    skillLoadout: () => skillLoadoutPanel.dialogEl,
+    station: () => stationPanel.dialog.el,
+    localMap: () => minimap.overlay.el,
+    worldMap: () => worldMap.dialog.el,
+    settings: () => settings.dialog.el,
+    guide: () => guide.getDialogEl(),
+    conversation: () => conversation.el,
+    debug: () => debugAtlas.dialog.el,
+  };
+  const activeOverlayElement = (state: OverlayState): HTMLElement | null =>
+    overlayElements[state]?.() ?? (isOutpostPanel(state) ? outpost.outpostPanelByKind(state).el : null);
 
   let prevOverlay: OverlayState = overlay.state;
   let lastReturnFocus: HTMLElement | null = null;
@@ -280,14 +277,17 @@ export function createHud(
   const toggleWithFocus = (
     type: 'TOGGLE_INVENTORY' | 'TOGGLE_SKILL_LOADOUT' | 'TOGGLE_SETTINGS',
     open: boolean,
-  ) => overlay.send({ type, open, returnFocusEl: open ? activeTriggerEl() : undefined });
+  ) => {
+    if (mustAnswer()) return;
+    overlay.send({ type, open, returnFocusEl: open ? activeTriggerEl() : undefined });
+  };
   const setInventory = (open: boolean) => toggleWithFocus('TOGGLE_INVENTORY', open);
   const setSkillLoadout = (open: boolean) => toggleWithFocus('TOGGLE_SKILL_LOADOUT', open);
   const setSettings = (open: boolean) => toggleWithFocus('TOGGLE_SETTINGS', open);
 
   /** Opens or closes a panel of play, from a button or a binding. */
   function togglePlayPanel(kind: HudPanel, open?: boolean): void {
-    if (store.getState().flow !== 'playing') return;
+    if (store.getState().flow !== 'playing' || mustAnswer()) return;
     const next = open ?? !overlay.isOpen(kind);
     const returnFocusEl = next ? activeTriggerEl() : undefined;
     overlay.send({ type: 'TOGGLE', overlay: kind, open: next, returnFocusEl });
@@ -295,6 +295,7 @@ export function createHud(
   }
 
   function setOutpostPanel(kind: OutpostPanelKind, open?: boolean): void {
+    if (mustAnswer()) return;
     const s = store.getState();
     const next = open ?? !overlay.isOpen(kind);
     if (next === overlay.isOpen(kind) || (next && s.flow !== 'playing')) return;
@@ -309,7 +310,7 @@ export function createHud(
   }
 
   dismissActiveOverlay = (reason) => {
-    if (!overlay.isOpen()) return;
+    if (!overlay.isOpen() || mustAnswer()) return;
     const wasConversation = overlay.isOpen('conversation');
     if (!wasConversation) ui.sound('close');
     overlay.send({ type: reason === 'escape' ? 'ESCAPE' : 'BACKDROP_CLICK' });
@@ -348,25 +349,17 @@ export function createHud(
     showSaveWarning(s.saveWarning);
     if (s.flow !== flow) {
       // Overlays do not outlive the flow they belong to.
-      if (s.flow !== 'playing') {
-        overlay.send({ type: 'FLOW_LEFT_PLAY' });
-      }
-      if ((s.flow === 'playing' || s.flow === 'dead') && overlay.isOpen('settings')) {
+      if (s.flow !== 'playing') overlay.send({ type: 'FLOW_LEFT_PLAY' });
+      if ((s.flow === 'playing' || s.flow === 'dead') && overlay.isOpen('settings'))
         overlay.send({ type: 'TOGGLE_SETTINGS', open: false });
-      }
       flow = s.flow;
     }
 
     const wantsStation = s.flow === 'playing' && isStationPanelKind(s.openStation);
-    if (wantsStation && (!prevWantsStation || s.openStation !== prevStoreStation)) {
-      if (!overlay.isOpen('station')) {
+    if (wantsStation && !mustAnswer() && (!prevWantsStation || s.openStation !== prevStoreStation)) {
+      if (!overlay.isOpen('station'))
         overlay.send({ type: 'TOGGLE_STATION', open: true, returnFocusEl: activeTriggerEl() });
-      }
-    } else if (!wantsStation && prevWantsStation) {
-      if (overlay.isOpen('station')) {
-        closeStation();
-      }
-    }
+    } else if (!wantsStation && prevWantsStation && overlay.isOpen('station')) closeStation();
     prevWantsStation = wantsStation;
     prevStoreStation = s.openStation;
 
@@ -413,6 +406,7 @@ export function createHud(
   }
 
   function openAtlas(): void {
+    if (mustAnswer()) return;
     overlay.send({ type: 'OPEN', overlay: 'worldMap', returnFocusEl: activeTriggerEl() });
     rerender();
   }
@@ -473,6 +467,7 @@ export function createHud(
       return settings.registerTab(tab);
     },
     openDebug() {
+      if (mustAnswer()) return;
       overlay.send({ type: 'TOGGLE_DEBUG', open: true });
     },
     toggleInventory: (open) => togglePlayPanel('inventory', open),

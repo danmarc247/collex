@@ -23,10 +23,34 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
   let activeGain: GainNode | null = null;
   let volume = 0.7;
   let localRequest = 0;
+  let disposed = false;
   let trackLabel = 'none (drop .mp3 into public/music/)';
+  const pendingStops = new Set<{ timer: ReturnType<typeof setTimeout>; stopNow: () => void }>();
+
+  function stopNodesNow(src: AudioBufferSourceNode, gain: GainNode): void {
+    try {
+      src.stop();
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      // already stopped
+    }
+  }
+
+  function scheduleStop(src: AudioBufferSourceNode, gain: GainNode, delayMs: number): void {
+    const entry = {
+      timer: 0 as unknown as ReturnType<typeof setTimeout>,
+      stopNow: () => stopNodesNow(src, gain),
+    };
+    entry.timer = setTimeout(() => {
+      pendingStops.delete(entry);
+      entry.stopNow();
+    }, delayMs);
+    pendingStops.add(entry);
+  }
 
   function ensureContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
+    if (disposed || typeof window === 'undefined') return null;
     if (!ctx) {
       if (!window.AudioContext) return null;
       ctx = new window.AudioContext();
@@ -42,7 +66,7 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
 
   function crossfadeTo(buf: AudioBuffer, label: string): void {
     const c = ensureContext();
-    if (!c || !masterGain) return;
+    if (disposed || !c || !masterGain) return;
     const now = c.currentTime;
 
     if (activeSource && activeGain) {
@@ -51,18 +75,7 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       oldGain.gain.cancelScheduledValues(now);
       oldGain.gain.setValueAtTime(oldGain.gain.value, now);
       oldGain.gain.linearRampToValueAtTime(0.0001, now + FADE_SEC);
-      setTimeout(
-        () => {
-          try {
-            oldSrc.stop();
-            oldSrc.disconnect();
-            oldGain.disconnect();
-          } catch {
-            // already stopped
-          }
-        },
-        (FADE_SEC + 0.1) * 1000,
-      );
+      scheduleStop(oldSrc, oldGain, (FADE_SEC + 0.1) * 1000);
     }
 
     const src = c.createBufferSource();
@@ -86,12 +99,14 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       const c = ensureContext();
       if (!c) throw new Error('Web Audio unavailable');
       const arr = await file.arrayBuffer();
+      if (disposed || request !== localRequest) return trackLabel;
       const buf = await c.decodeAudioData(arr);
-      if (request !== localRequest) return trackLabel;
+      if (disposed || request !== localRequest) return trackLabel;
       crossfadeTo(buf, `${file.name} (local loop)`);
       return trackLabel;
     },
     setVolume(vol) {
+      if (disposed || !Number.isFinite(vol)) return;
       volume = Math.max(0, Math.min(1, vol));
       if (masterGain && ctx) {
         masterGain.gain.setTargetAtTime(volume, ctx.currentTime, 0.08);
@@ -109,19 +124,26 @@ export function createMusicPlayer(existingCtx?: AudioContext): MusicPlayer {
       g.gain.cancelScheduledValues(now);
       g.gain.setValueAtTime(g.gain.value, now);
       g.gain.linearRampToValueAtTime(0.0001, now + 0.35);
-      setTimeout(() => {
-        try {
-          s.stop();
-          s.disconnect();
-          g.disconnect();
-        } catch {
-          // ignore
-        }
-      }, 420);
+      scheduleStop(s, g, 420);
     },
     currentTrack: () => trackLabel,
     dispose() {
-      this.stop();
+      if (disposed) return;
+      disposed = true;
+      localRequest++;
+      for (const entry of pendingStops) {
+        clearTimeout(entry.timer);
+        entry.stopNow();
+      }
+      pendingStops.clear();
+      if (activeSource && activeGain) {
+        const s = activeSource;
+        const g = activeGain;
+        activeSource = null;
+        activeGain = null;
+        stopNodesNow(s, g);
+      }
+      trackLabel = 'stopped';
       masterGain?.disconnect();
       if (!existingCtx && ctx) void ctx.close().catch(() => {});
       ctx = null;

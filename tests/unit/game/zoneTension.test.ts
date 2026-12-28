@@ -5,6 +5,7 @@ import { createFlashLimiter } from '../../../src/game/flashLimiter';
 import { createZoneTension } from '../../../src/game/game/zoneTension';
 import { createSim, destroySim } from '../../../src/sim/create';
 import type { Sim } from '../../../src/sim/world/sim';
+import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
 
 const HERO = { x: 3, z: 4 };
 
@@ -149,5 +150,55 @@ describe('zone tension under the calm settings', () => {
     const off = climax({ ...calm, shakeScale: 0, flashScale: 0 });
     expect(off.shaken).toHaveLength(0);
     expect(off.screenFlash.starts).toBe(0);
+  });
+
+  test('levelChanged() resets prevBand and prevBossPhase so a new level boss triggers climax VFX', () => {
+    const combatSim = createSim({ seed: 11, scene: 'tenement' });
+    const dip = vi.fn();
+    const addShake = vi.fn();
+    const burst = vi.fn();
+    const screenFlash = createFlashLimiter();
+    const tension = createZoneTension({
+      sim: combatSim,
+      scene: new THREE.Scene(),
+      controls: { setClimaxExposureDip: dip } as unknown as PostControls,
+      rig: { addShake },
+      screenFlash,
+      particles: { burst },
+      musicDriver: null,
+      settings: () => ({ reducedMotion: false, reduceFlashing: false, shakeScale: 1, flashScale: 1 }),
+      collapsing: () => false,
+    });
+    try {
+      const r = combatSim.world.get(Run);
+      if (r) combatSim.world.set(Run, { ...r, scene: 'tenement' });
+
+      // Boss in phase 2 (low HP) drives prevBand='boss_climax' and prevBossPhase >= 2.
+      const boss1 = combatSim.world.spawn(
+        Enemy({ kind: 'understudy', awake: true, pack: 9999 }),
+        Health({ hp: 40, max: 100 }),
+        Position({ x: 5, z: 5 }),
+      );
+      tension.update(HERO, 0.016);
+      expect(tension.state.band).toBe('boss_climax');
+      expect(tension.telemetry().bossPhase).toBeGreaterThanOrEqual(2);
+      expect(tension.telemetry().climaxVfxTriggerCount).toBe(1);
+
+      // Travel to a new level where a fresh phase-1 boss is immediately active.
+      boss1.destroy();
+      tension.levelChanged();
+      combatSim.world.spawn(
+        Enemy({ kind: 'understudy', awake: true, pack: 9999 }),
+        Health({ hp: 100, max: 100 }),
+        Position({ x: 8, z: 8 }),
+      );
+      tension.update(HERO, 0.016);
+      expect(tension.state.band).toBe('boss_climax');
+      expect(tension.telemetry().bossPhase).toBe(1);
+      expect(tension.telemetry().climaxVfxTriggerCount).toBe(2);
+    } finally {
+      tension.dispose();
+      destroySim(combatSim);
+    }
   });
 });

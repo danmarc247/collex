@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import type { AudioEngine } from '../../../src/engine/audio/api';
 import type { MusicLoopDriver } from '../../../src/engine/audio/musicHook';
-import { applyVolumes, createAudioMix } from '../../../src/game/game/audioMix';
+import { applyVolumes, bindUiAudio, createAudioMix } from '../../../src/game/game/audioMix';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import { Enemy, Health, Position, Run } from '../../../src/sim/world/traits';
@@ -134,6 +134,51 @@ describe('sound mix', () => {
       });
     } finally {
       destroySim(fSim);
+    }
+  });
+});
+
+describe('bindUiAudio listener retention until unlocked', () => {
+  test('does not abort unlock listeners when unlock() resolves with audio.unlocked still false', async () => {
+    const win = new EventTarget();
+    vi.stubGlobal('window', win);
+    let unlocked = false;
+    let attempt = 0;
+    const unlock = vi.fn(async () => {
+      attempt++;
+      if (attempt >= 2) unlocked = true;
+    });
+    const audio = {
+      get unlocked() {
+        return unlocked;
+      },
+      context: { state: 'suspended' },
+      unlock,
+    } as unknown as AudioEngine;
+
+    const unbind = bindUiAudio(audio, false);
+    try {
+      // First gesture fails to unlock (e.g. blocked autoplay or paused) -> listener must remain active!
+      win.dispatchEvent(new Event('pointerdown'));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(unlock).toHaveBeenCalledTimes(1);
+      expect(unlocked).toBe(false);
+
+      // Second gesture succeeds -> unlocks audio and aborts listeners!
+      win.dispatchEvent(new Event('keydown'));
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(unlock).toHaveBeenCalledTimes(2);
+      expect(unlocked).toBe(true);
+
+      // Third gesture after unlock -> listeners aborted, unlock not called again.
+      win.dispatchEvent(new Event('pointerdown'));
+      await Promise.resolve();
+      expect(unlock).toHaveBeenCalledTimes(2);
+    } finally {
+      unbind();
+      vi.unstubAllGlobals();
     }
   });
 });

@@ -365,19 +365,24 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     const part = createConversation(createUi(makeIntents()), makeIntents());
     const root = part.el as unknown as StubElement;
     const lines = [{ speaker: 'interlocutor', line: 'Well?' }];
+    expect(part.isMustAnswer()).toBe(false);
     part.update(
       makeState({ conversation: { lines, choices: [{ index: 0, text: 'Raise it.' }], mustAnswer: true } }),
     );
+    expect(part.isMustAnswer()).toBe(true);
     expect(root.querySelector('[data-testid=story-close]')?.hidden).toBe(true);
     dispatchKey(win, 'Escape');
     dispatchClick(doc, body);
     part.close();
     expect(root.hidden).toBe(false);
+    expect(part.isMustAnswer()).toBe(true);
 
     part.update(makeState({ conversation: { lines, choices: [], mustAnswer: true } }));
+    expect(part.isMustAnswer()).toBe(false);
     expect(root.querySelector('[data-testid=story-close]')?.hidden).toBe(false);
     dispatchKey(win, 'Escape');
     expect(root.hidden).toBe(true);
+    expect(part.isMustAnswer()).toBe(false);
     part.dispose?.();
   });
 

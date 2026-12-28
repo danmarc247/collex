@@ -112,4 +112,41 @@ describe('Collex-ae9: collapse audio pause & visibility guard', () => {
     collapse.dispose();
     vi.unstubAllGlobals();
   });
+
+  it('setPaused(true/false) suspends and resumes the standalone Collapse AudioContext', () => {
+    const suspend = vi.fn(() => Promise.resolve());
+    const resume = vi.fn(() => Promise.resolve());
+    const close = vi.fn(() => Promise.resolve());
+    const node = () => {
+      const param = { value: 0, setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {} };
+      return { gain: { ...param }, frequency: { ...param }, connect() {}, start() {}, stop() {} };
+    };
+    vi.stubGlobal('window', {
+      AudioContext: class {
+        currentTime = 0;
+        createOscillator = node;
+        createBiquadFilter = node;
+        createGain = node;
+        suspend = suspend;
+        resume = resume;
+        close = close;
+      },
+    });
+    const collapse = createCollapseController();
+    collapse.start();
+    collapse.setPaused(true);
+    expect(suspend).toHaveBeenCalledTimes(1);
+    collapse.setPaused(false);
+    expect(resume).toHaveBeenCalledTimes(1);
+    collapse.dispose();
+
+    // Starting while already paused also suspends immediately.
+    suspend.mockClear();
+    const prePaused = createCollapseController();
+    prePaused.setPaused(true);
+    prePaused.start();
+    expect(suspend).toHaveBeenCalledTimes(1);
+    prePaused.dispose();
+    vi.unstubAllGlobals();
+  });
 });

@@ -8,16 +8,17 @@ import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
   DEFAULT_CHASSIS_PROFILE_ID,
-  type EquippedItemsMap,
-  type LoadoutCatalysts,
-  SKILL_DEFS,
-  type SkillEligibilityResult,
-  type SkillId,
   type SkillSlotIndex,
 } from '../../sim/systems';
 import './skillLoadoutPanel.css';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
-import type { SkillBarSlotSource, SkillBarViewModel } from './skillBarModel';
+import {
+  createLoadoutDirtyGuard,
+  isHudState,
+  normalizePanelState,
+  resolveSlotDisplayName,
+  type SkillLoadoutPanelState,
+} from './skillLoadoutSignature';
 import { createFixedTiles, loadoutKeys } from './skillLoadoutTiles';
 import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';
 import {
@@ -43,20 +44,7 @@ export interface SkillLoadoutPanelOptions {
   readonly onUiSound?: (name: SkillLoadoutUiSound) => void;
 }
 
-export interface SkillLoadoutPanelState {
-  readonly open: boolean;
-  readonly slots: readonly (SkillBarSlotSource | null | undefined)[];
-  readonly activeSlot?: number;
-  readonly energy?: number;
-  readonly characterLevel?: number;
-  readonly chassisProfileId?: ChassisProfileId;
-  readonly equipped?: EquippedItemsMap;
-  readonly sovereignCatalysts?: LoadoutCatalysts;
-  readonly weaponClassName?: string;
-  readonly secondaryLabel?: string;
-  readonly dashLabel?: string;
-  readonly eligibilityBySkillId?: Readonly<Record<string, SkillEligibilityResult>>;
-}
+export type { SkillLoadoutPanelState } from './skillLoadoutSignature';
 
 export interface SkillLoadoutPanel {
   readonly el: HTMLElement;
@@ -68,46 +56,9 @@ export interface SkillLoadoutPanel {
   dispose(): void;
 }
 
-function isHudState(input: SkillLoadoutPanelState | HudState): input is HudState {
-  return 'flow' in input && 'scene' in input && 'currencies' in input;
-}
-
-function normalizePanelState(
-  input: SkillLoadoutPanelState | HudState,
-  openOverride?: boolean,
-): SkillLoadoutPanelState {
-  if (!isHudState(input)) {
-    return openOverride === undefined ? input : { ...input, open: openOverride };
-  }
-  const skills: SkillBarViewModel | null | undefined = input.skills;
-  const weaponClass = input.character?.weaponClass ?? input.equipped?.weapon?.weaponClass ?? 'Primary';
-  return {
-    open: openOverride ?? false,
-    slots: skills?.slots ?? [],
-    activeSlot: skills?.activeSlot ?? -1,
-    energy: input.energy,
-    characterLevel: input.character?.level ?? 1,
-    chassisProfileId: skills?.chassisProfileId,
-    eligibilityBySkillId: skills?.eligibilityBySkillId,
-    equipped: input.equipped as unknown as EquippedItemsMap,
-    sovereignCatalysts: input.character?.sovereignCatalysts,
-    weaponClassName: weaponClass.toUpperCase(),
-    secondaryLabel: 'HEAVY / ALT',
-    dashLabel: 'DODGE',
-  };
-}
-
-function resolveSlotDisplayName(skillId: string | null): string {
-  if (!skillId) return 'EMPTY';
-  if (Object.hasOwn(SKILL_DEFS, skillId)) {
-    return SKILL_DEFS[skillId as SkillId].name;
-  }
-  return skillId;
-}
-
 /**
  * Creates the standalone skinnable Skill Loadout Configurator modal panel.
- * Short-circuits with zero DOM writes when closed.
+ * Short-circuits with zero DOM writes when closed or when loadout inputs are unchanged.
  */
 export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): SkillLoadoutPanel {
   const { root, onAssignSkill, onSwapSlots, onClose, onUiSound } = options;
@@ -121,6 +72,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   let lastCategories: readonly ResolvedSkillCategory[] = [];
   let lastCtx: SkillProviderContext | null = null;
   let lastBoundSlots: [string | null, string | null, string | null, string | null] = [null, null, null, null];
+  const dirtyGuard = createLoadoutDirtyGuard();
 
   // Header
   const titleEl = h('h2', { class: 'slc-title', text: 'Skill Loadout Configurator' });
@@ -448,6 +400,13 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   }
 
   function renderCategoryTabsAndGrid(): void {
+    const activeEl = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    const focusedCategoryId =
+      activeEl && tabsEl.contains(activeEl) ? activeEl.getAttribute('data-category-id') : null;
+    const focusedSkillId =
+      activeEl && gridEl.contains(activeEl) ? activeEl.getAttribute('data-skill-id') : null;
+    let focusTarget: HTMLElement | null = null;
+
     clear(tabsEl);
     clear(gridEl);
 
@@ -473,11 +432,15 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         onUiSound?.('tab');
         renderCategoryTabsAndGrid();
       });
+      if (focusedCategoryId !== null && cat.id === focusedCategoryId) focusTarget = tabBtn;
       tabsEl.append(tabBtn);
     }
 
     const activeCat = lastCategories.find((c) => c.id === activeCategoryId) ?? lastCategories[0];
-    if (!activeCat) return;
+    if (!activeCat) {
+      focusTarget?.focus({ preventScroll: true });
+      return;
+    }
 
     for (const skill of activeCat.skills) {
       const boundIdx = lastBoundSlots.indexOf(skill.skillId);
@@ -543,8 +506,11 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         onAssignSkill(selectedSlot, skill.skillId);
       });
 
+      if (focusedSkillId !== null && skill.skillId === focusedSkillId) focusTarget = card;
       gridEl.append(card);
     }
+
+    focusTarget?.focus({ preventScroll: true });
   }
 
   // Event wiring
@@ -679,6 +645,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     if (!nextOpen && open) {
       open = false;
       swapSourceSlot = null;
+      dirtyGuard.reset();
       setHidden(el, true);
       setAttr(el, 'data-open', 'false');
       return;
@@ -693,6 +660,9 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       setHidden(el, false);
       setAttr(el, 'data-open', 'true');
     }
+
+    const dirty = dirtyGuard.check(state);
+    if (!wasClosed && !dirty) return;
 
     const profileId: ChassisProfileId = state.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID;
     const profileDef = CHASSIS_PROFILES[profileId] ?? CHASSIS_PROFILES[DEFAULT_CHASSIS_PROFILE_ID];

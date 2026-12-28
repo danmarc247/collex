@@ -232,11 +232,16 @@ export function bindUiAudio(audio: AudioEngine | null, testMode: boolean) {
   const listeners = new AbortController();
   if (audio && !testMode) {
     const unlock = () => {
-      if (!audio.unlocked)
-        void audio
-          .unlock()
-          .then(() => listeners.abort())
-          .catch(() => {});
+      if (audio.unlocked) {
+        listeners.abort();
+        return;
+      }
+      void audio
+        .unlock()
+        .then(() => {
+          if (audio.unlocked) listeners.abort();
+        })
+        .catch(() => {});
     };
     for (const event of ['pointerdown', 'keydown', 'touchend'])
       window.addEventListener(event, unlock, { capture: true, signal: listeners.signal });

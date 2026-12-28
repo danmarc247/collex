@@ -107,3 +107,49 @@ test('a context that refuses to close raises no unhandled rejection', async () =
   expect(caught).toHaveBeenCalled();
   refused.catch(() => {});
 });
+
+test('setVolume ignores NaN/Infinity without throwing or writing non-finite AudioParam targets', async () => {
+  const { ctx, gains } = createMockAudioContext();
+  vi.stubGlobal('window', { AudioContext: vi.fn(() => ctx) });
+  const player = createMusicPlayer(ctx);
+  await player.loadLocalFile({ name: 'a.mp3', arrayBuffer: async () => new ArrayBuffer(8) } as File);
+  const masterGain = gains[0];
+  expect(masterGain).toBeDefined();
+  masterGain?.gain.setTargetAtTime.mockClear();
+
+  expect(() => player.setVolume(Number.NaN)).not.toThrow();
+  expect(() => player.setVolume(Number.POSITIVE_INFINITY)).not.toThrow();
+  expect(() => player.setVolume(Number.NEGATIVE_INFINITY)).not.toThrow();
+  expect(masterGain?.gain.setTargetAtTime).not.toHaveBeenCalled();
+
+  player.setVolume(0.5);
+  expect(masterGain?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.5, 10, 0.08);
+  player.dispose();
+});
+
+test('dispose clears pending fade/stop timers, stops activeSource immediately, and blocks post-dispose AudioContext creation', async () => {
+  vi.useFakeTimers();
+  const { ctx, sources } = createMockAudioContext();
+  const audioCtxCtor = vi.fn(function MockAudioContext() {
+    return ctx;
+  });
+  vi.stubGlobal('window', { AudioContext: audioCtxCtor });
+
+  const file = (name: string) => ({ name, arrayBuffer: async () => new ArrayBuffer(8) }) as File;
+  const player = createMusicPlayer();
+  await player.loadLocalFile(file('first.mp3'));
+  await player.loadLocalFile(file('second.mp3'));
+  expect(audioCtxCtor).toHaveBeenCalledTimes(1);
+  // Crossfade scheduled a timer for first.mp3; second.mp3 is currently active.
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+  player.dispose();
+  // Active source and fading source stopped IMMEDIATELY, and all pending timers cleared!
+  expect(sources[0]?.stop).toHaveBeenCalledTimes(1);
+  expect(sources[1]?.stop).toHaveBeenCalledTimes(1);
+  expect(vi.getTimerCount()).toBe(0);
+
+  // Post-dispose loadLocalFile must NOT allocate a new AudioContext!
+  await expect(player.loadLocalFile(file('after.mp3'))).rejects.toThrow();
+  expect(audioCtxCtor).toHaveBeenCalledTimes(1);
+});

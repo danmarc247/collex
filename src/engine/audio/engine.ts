@@ -106,11 +106,18 @@ export class AudioEngineCore implements AudioEngine {
 
   async unlock(): Promise<void> {
     if (this.disposed || this._unlocked) return;
+    if (this.unlocking) return this.unlocking;
     if (this.paused && isRealtime(this.context) && this.context.state !== 'running') return;
     const awake = isRealtime(this.context) ? resumeSafely(this.context) : Promise.resolve(true);
-    this.unlocking ??= awake.then((ok) => {
-      if (ok && !this.disposed) this._unlocked = true;
+    this.unlocking = awake.then((ok) => {
       this.unlocking = null;
+      if (!ok || this.disposed) return;
+      this._unlocked = true;
+      if (this.paused && isRealtime(this.context) && this.context.state === 'running') {
+        return this.context.suspend().catch(() => {
+          this.errors++;
+        });
+      }
     });
     return this.unlocking;
   }

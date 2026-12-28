@@ -16,20 +16,26 @@ export function bindLazyVfxPreview(
   const ac = new AbortController();
   let offInner: (() => void) | null = null;
   let loading = false;
+  let disposed = false;
   const onFirst = (ev: Event) => {
-    if (loading || ac.signal.aborted) return;
+    if (disposed || loading || ac.signal.aborted) return;
     loading = true;
     ac.abort();
     void import('./vfxPreview')
       .then(({ bindVfxPreview }) => {
+        if (disposed) return;
         offInner = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, particles);
         window.dispatchEvent(ev);
       })
-      .catch(() => {});
+      .catch(() => {
+        loading = false;
+      });
   };
   window.addEventListener('collex:vfx-preview', onFirst, { signal: ac.signal });
   return () => {
+    disposed = true;
     ac.abort();
     offInner?.();
+    offInner = null;
   };
 }

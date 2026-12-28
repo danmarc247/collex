@@ -185,6 +185,7 @@ export interface GuideControllerOptions {
   readonly dockGuideBtn: HTMLElement;
   readonly onUnreadChange: (unreadCount: number) => void;
   readonly rerender: () => void;
+  readonly canOpen?: () => boolean;
   readonly testMode?: boolean;
   readonly storage?: RosterStorageLike | null;
 }
@@ -269,24 +270,29 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   function ensurePanel(): Promise<GuidePanel> {
     if (panel) return Promise.resolve(panel);
     if (!panelLoading) {
-      panelLoading = import('./panel').then((mod) => {
-        const created = mod.createGuidePanel({
-          onClose: () => {
-            options.ui.sound('close');
-            options.overlay.send({ type: 'TOGGLE_GUIDE', open: false });
-            options.rerender();
-          },
-          onMarkSeen: markSeen,
-          onUiSound: (name) => options.ui.sound(name),
-        });
-        if (disposed) {
-          created.dispose();
+      panelLoading = import('./panel')
+        .then((mod) => {
+          const created = mod.createGuidePanel({
+            onClose: () => {
+              options.ui.sound('close');
+              options.overlay.send({ type: 'TOGGLE_GUIDE', open: false });
+              options.rerender();
+            },
+            onMarkSeen: markSeen,
+            onUiSound: (name) => options.ui.sound(name),
+          });
+          if (disposed) {
+            created.dispose();
+            return created;
+          }
+          panel = created;
+          options.hostEl.append(created.el);
           return created;
-        }
-        panel = created;
-        options.hostEl.append(created.el);
-        return created;
-      });
+        })
+        .catch((err) => {
+          panelLoading = null;
+          throw err;
+        });
     }
     return panelLoading;
   }
@@ -306,15 +312,25 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
       panel.open(panelState(), target);
       return;
     }
-    void ensurePanel().then((loaded) => {
-      if (disposed || !wantOpen) return;
-      const target = pendingArticleId;
-      pendingArticleId = undefined;
-      loaded.open(panelState(), target);
-    });
+    void ensurePanel()
+      .then((loaded) => {
+        if (disposed || !wantOpen) return;
+        const target = pendingArticleId;
+        pendingArticleId = undefined;
+        loaded.open(panelState(), target);
+      })
+      .catch(() => {
+        if (disposed || !wantOpen) return;
+        wantOpen = false;
+        if (options.overlay.isOpen('guide')) {
+          options.overlay.send({ type: 'TOGGLE_GUIDE', open: false });
+          options.rerender();
+        }
+      });
   }
 
   function open(articleId?: GuideArticleId): void {
+    if (options.canOpen && !options.canOpen()) return;
     if (articleId) pendingArticleId = articleId;
     if (options.overlay.isOpen('guide')) {
       setOpen(true, articleId);
@@ -332,6 +348,7 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   options.dockGuideBtn.addEventListener(
     'click',
     () => {
+      if (options.canOpen && !options.canOpen()) return;
       if (options.overlay.isOpen('guide')) {
         options.ui.sound('close');
         options.overlay.send({ type: 'TOGGLE_GUIDE', open: false });
