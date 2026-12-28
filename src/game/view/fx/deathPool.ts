@@ -1,3 +1,5 @@
+import { instancedBufferAttribute } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../../../engine/bus';
 import type { EnemyKind } from '../../../sim/level';
@@ -80,13 +82,55 @@ interface DeathSlot {
   dissolveFired: boolean;
   lootEjected: boolean;
   readonly frame: DeathChoreographyFrame;
-  readonly coreMat: THREE.MeshBasicNodeMaterial;
-  readonly ringMat: THREE.MeshBasicNodeMaterial;
-  readonly coreMesh: THREE.Mesh;
-  readonly ringMesh: THREE.Mesh;
 }
 
-/** Owns the pooled boss and rare meshes. The frame's batches and lights remain owned by Fx. */
+const _pos = new THREE.Vector3();
+const _rot = new THREE.Euler();
+const _quat = new THREE.Quaternion();
+const _scl = new THREE.Vector3();
+const _mtx = new THREE.Matrix4();
+const _col = new THREE.Color();
+const _identityQuat = new THREE.Quaternion();
+
+function flushInstancedBatch(
+  mesh: THREE.InstancedMesh,
+  colorAttr: THREE.InstancedBufferAttribute,
+  count: number,
+): void {
+  mesh.count = count;
+  mesh.visible = count > 0;
+  if (count <= 0) return;
+  mesh.instanceMatrix.clearUpdateRanges();
+  mesh.instanceMatrix.addUpdateRange(0, count * 16);
+  mesh.instanceMatrix.needsUpdate = true;
+  colorAttr.clearUpdateRanges();
+  colorAttr.addUpdateRange(0, count * 4);
+  colorAttr.needsUpdate = true;
+}
+
+function makeDeathBatch(
+  name: string,
+  geo: THREE.BufferGeometry,
+  colorAttr: THREE.InstancedBufferAttribute,
+): { mat: THREE.MeshBasicNodeMaterial; mesh: THREE.InstancedMesh } {
+  const mat = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  mat.name = name;
+  const rgba = instancedBufferAttribute(colorAttr, 'vec4') as unknown as Node<'vec4'>;
+  mat.colorNode = rgba.xyz;
+  mat.opacityNode = rgba.w;
+  const mesh = new THREE.InstancedMesh(geo, mat, MAX_DEATH_SLOTS);
+  mesh.name = `${name}s`;
+  mesh.count = 0;
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  return { mat, mesh };
+}
+
+/** Owns the instanced boss and rare choreography batches (2 draw calls total, 2 warmup materials). */
 export class DeathPool {
   reducedMotion = false;
   bossArchetype: BossDeathArchetype = 'ochre_sovereign';
@@ -94,6 +138,12 @@ export class DeathPool {
   readonly group = new THREE.Group();
   private readonly deathCoreGeo: THREE.BufferGeometry;
   private readonly deathRingGeo: THREE.BufferGeometry;
+  private readonly coreColorAttr: THREE.InstancedBufferAttribute;
+  private readonly ringColorAttr: THREE.InstancedBufferAttribute;
+  private readonly coreMat: THREE.MeshBasicNodeMaterial;
+  private readonly ringMat: THREE.MeshBasicNodeMaterial;
+  private readonly coreMesh: THREE.InstancedMesh;
+  private readonly ringMesh: THREE.InstancedMesh;
   private readonly deathSlots: DeathSlot[] = [];
   private readonly deathDecal = decalSpec();
   private readonly deathBurstPayload = { x: 0, y: 0, z: 0, color: 0xffffff, count: 0 };
@@ -107,32 +157,17 @@ export class DeathPool {
     this.deathCoreGeo = new THREE.IcosahedronGeometry(0.45, 1);
     this.deathRingGeo = new THREE.TorusGeometry(0.85, 0.045, 6, 24);
     this.deathRingGeo.rotateX(-Math.PI / 2);
+
+    this.coreColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DEATH_SLOTS * 4), 4);
+    this.ringColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DEATH_SLOTS * 4), 4);
+    const cores = makeDeathBatch('fx_death_core', this.deathCoreGeo, this.coreColorAttr);
+    const rings = makeDeathBatch('fx_death_ring', this.deathRingGeo, this.ringColorAttr);
+    this.coreMat = cores.mat;
+    this.coreMesh = cores.mesh;
+    this.ringMat = rings.mat;
+    this.ringMesh = rings.mesh;
+    this.group.add(this.coreMesh, this.ringMesh);
     for (let i = 0; i < MAX_DEATH_SLOTS; i++) {
-      const coreMat = new THREE.MeshBasicNodeMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      coreMat.name = `fx_death_core_${i}`;
-      const ringMat = new THREE.MeshBasicNodeMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      ringMat.name = `fx_death_ring_${i}`;
-      const coreMesh = new THREE.Mesh(this.deathCoreGeo, coreMat);
-      coreMesh.name = `fx_death_core_${i}`;
-      coreMesh.visible = false;
-      coreMesh.frustumCulled = false;
-      const ringMesh = new THREE.Mesh(this.deathRingGeo, ringMat);
-      ringMesh.name = `fx_death_ring_${i}`;
-      ringMesh.visible = false;
-      ringMesh.frustumCulled = false;
-      this.group.add(coreMesh, ringMesh);
       this.deathSlots.push({
         active: false,
         seq: 0,
@@ -150,10 +185,6 @@ export class DeathPool {
         dissolveFired: false,
         lootEjected: false,
         frame: createDeathChoreographyFrame(),
-        coreMat,
-        ringMat,
-        coreMesh,
-        ringMesh,
       });
     }
   }
@@ -211,8 +242,6 @@ export class DeathPool {
     slot.collapseFired = false;
     slot.dissolveFired = false;
     slot.lootEjected = false;
-    slot.coreMesh.visible = false;
-    slot.ringMesh.visible = false;
 
     if (slot.rarity === 'boss') {
       evaluateBossDeathChoreography(slot.bossArchetype, 0, this.reducedMotion, slot.frame);
@@ -266,6 +295,10 @@ export class DeathPool {
     const safeDt = Number.isFinite(dt) && dt > 0 ? dt : 0;
 
     const d = this.deathDecal;
+    let coreCount = 0;
+    let ringCount = 0;
+    const coreColors = this.coreColorAttr.array as Float32Array;
+    const ringColors = this.ringColorAttr.array as Float32Array;
 
     for (let i = 0; i < this.deathSlots.length; i++) {
       const slot = this.deathSlots[i];
@@ -287,88 +320,51 @@ export class DeathPool {
         this.deathCallbacks?.onShake?.(isBoss ? 0.25 : 0.12);
       }
 
-      if (
-        !slot.overloadFired &&
-        (frame.phase === 'overload' ||
-          frame.phase === 'collapse' ||
-          frame.phase === 'dissolve' ||
-          frame.phase === 'done')
-      ) {
+      const rank =
+        frame.phase === 'lock'
+          ? 0
+          : frame.phase === 'overload'
+            ? 1
+            : frame.phase === 'collapse'
+              ? 2
+              : frame.phase === 'dissolve'
+                ? 3
+                : 4;
+      const hex = frame.emissiveHex;
+      if (!slot.overloadFired && rank >= 1) {
         slot.overloadFired = true;
-        batches.particles.burst(
-          'sparks',
-          slot.x,
-          1.15,
-          slot.z,
-          0,
-          frame.emissiveHex,
-          (isBoss ? 1.2 : 0.7) * m,
-        );
-        this.emitDeathBurst(slot.x, 1.15, slot.z, frame.emissiveHex, Math.round((isBoss ? 22 : 12) * m));
+        batches.particles.burst('sparks', slot.x, 1.15, slot.z, 0, hex, (isBoss ? 1.2 : 0.7) * m);
+        this.emitDeathBurst(slot.x, 1.15, slot.z, hex, Math.round((isBoss ? 22 : 12) * m));
         if (!this.reducedMotion) {
           batches.lights.flash('static', slot.x, slot.z, time, 1.4);
           this.deathCallbacks?.onShake?.(isBoss ? 0.35 : 0.18);
         }
       }
-
-      if (
-        !slot.collapseFired &&
-        (frame.phase === 'collapse' || frame.phase === 'dissolve' || frame.phase === 'done')
-      ) {
+      if (!slot.collapseFired && rank >= 2) {
         slot.collapseFired = true;
         batches.trails.shock(isBoss ? 'explosion' : 'elite', slot.x, slot.z, isBoss ? 2.4 : 1.35, time);
-        batches.particles.burst(
-          'paintKill',
-          slot.x,
-          1.0,
-          slot.z,
-          0,
-          frame.emissiveHex,
-          (isBoss ? 1.6 : 0.9) * m,
-        );
-        batches.particles.burst(
-          'sparks',
-          slot.x,
-          1.1,
-          slot.z,
-          0,
-          frame.emissiveHex,
-          (isBoss ? 1.5 : 0.85) * m,
-        );
-        if (isBoss) {
-          batches.particles.burst('smoke', slot.x, 0.8, slot.z, 0, -1, 1.2 * m);
-        }
-        this.emitDeathBurst(slot.x, 1.0, slot.z, frame.emissiveHex, Math.round((isBoss ? 32 : 16) * m));
+        batches.particles.burst('paintKill', slot.x, 1.0, slot.z, 0, hex, (isBoss ? 1.6 : 0.9) * m);
+        batches.particles.burst('sparks', slot.x, 1.1, slot.z, 0, hex, (isBoss ? 1.5 : 0.85) * m);
+        if (isBoss) batches.particles.burst('smoke', slot.x, 0.8, slot.z, 0, -1, 1.2 * m);
+        this.emitDeathBurst(slot.x, 1.0, slot.z, hex, Math.round((isBoss ? 32 : 16) * m));
         if (!this.reducedMotion) {
           batches.lights.flash(isBoss ? 'explosion' : 'static', slot.x, slot.z, time, 1.4);
           this.deathCallbacks?.onShake?.(isBoss ? 0.85 : 0.42);
         }
       }
-
-      if (!slot.lootEjected && (frame.lootEjectNow || frame.phase === 'dissolve' || frame.phase === 'done')) {
+      if (!slot.lootEjected && (frame.lootEjectNow || rank >= 3)) {
         slot.lootEjected = true;
-        batches.particles.burst(
-          'glint',
-          slot.x,
-          0.75,
-          slot.z,
-          0,
-          frame.emissiveHex,
-          (isBoss ? 1.8 : 1.0) * m,
-        );
+        batches.particles.burst('glint', slot.x, 0.75, slot.z, 0, hex, (isBoss ? 1.8 : 1.0) * m);
         this.deathCallbacks?.onLootEject?.(slot.x, slot.z, slot.rarity);
       }
-
-      if (!slot.dissolveFired && (frame.phase === 'dissolve' || frame.phase === 'done')) {
+      if (!slot.dissolveFired && rank >= 3) {
         slot.dissolveFired = true;
-        batches.particles.burst('foam', slot.x, 0.35, slot.z, 0, frame.emissiveHex, (isBoss ? 1.4 : 0.8) * m);
+        batches.particles.burst('foam', slot.x, 0.35, slot.z, 0, hex, (isBoss ? 1.4 : 0.8) * m);
       }
 
       slot.lastPhase = frame.phase;
 
       if (frame.phase === 'done') {
-        slot.coreMesh.visible = false;
-        slot.ringMesh.visible = false;
         slot.active = false;
         const completedEntity = slot.entity;
         const completedRarity = slot.rarity;
@@ -379,30 +375,35 @@ export class DeathPool {
 
       const bodyScale = isBoss ? 1.65 : 0.95;
       const coreAlpha = Math.min(0.92, frame.emissiveStrength * frame.ditherReveal);
-      if (coreAlpha > 0.01) {
-        slot.coreMesh.visible = true;
-        slot.coreMesh.position.set(slot.x + frame.jitterX, 1.05 * frame.scaleY, slot.z + frame.jitterZ);
-        slot.coreMesh.scale.set(bodyScale * frame.scaleX, bodyScale * frame.scaleY, bodyScale * frame.scaleZ);
-        slot.coreMesh.rotation.set(
-          frame.tiltRad * 0.5,
-          slot.elapsedS * (this.reducedMotion ? 0.5 : 2.8),
-          frame.tiltRad,
-        );
-        slot.coreMat.color.setHex(frame.emissiveHex);
-        slot.coreMat.opacity = coreAlpha;
-      } else {
-        slot.coreMesh.visible = false;
+      if (coreAlpha > 0.01 && coreCount < MAX_DEATH_SLOTS) {
+        _pos.set(slot.x + frame.jitterX, 1.05 * frame.scaleY, slot.z + frame.jitterZ);
+        _rot.set(frame.tiltRad * 0.5, slot.elapsedS * (this.reducedMotion ? 0.5 : 2.8), frame.tiltRad);
+        _quat.setFromEuler(_rot);
+        _scl.set(bodyScale * frame.scaleX, bodyScale * frame.scaleY, bodyScale * frame.scaleZ);
+        _mtx.compose(_pos, _quat, _scl);
+        this.coreMesh.setMatrixAt(coreCount, _mtx);
+        _col.setHex(frame.emissiveHex);
+        const o = coreCount * 4;
+        coreColors[o] = _col.r;
+        coreColors[o + 1] = _col.g;
+        coreColors[o + 2] = _col.b;
+        coreColors[o + 3] = coreAlpha;
+        coreCount++;
       }
 
       const ringAlpha = Math.min(0.9, frame.emissiveStrength * 0.85);
-      if (frame.shockwaveRadius > 0.05 && ringAlpha > 0.01) {
-        slot.ringMesh.visible = true;
-        slot.ringMesh.position.set(slot.x, 0.14, slot.z);
-        slot.ringMesh.scale.setScalar(frame.shockwaveRadius);
-        slot.ringMat.color.setHex(frame.emissiveHex);
-        slot.ringMat.opacity = ringAlpha;
-      } else {
-        slot.ringMesh.visible = false;
+      if (frame.shockwaveRadius > 0.05 && ringAlpha > 0.01 && ringCount < MAX_DEATH_SLOTS) {
+        _pos.set(slot.x, 0.14, slot.z);
+        _scl.setScalar(frame.shockwaveRadius);
+        _mtx.compose(_pos, _identityQuat, _scl);
+        this.ringMesh.setMatrixAt(ringCount, _mtx);
+        _col.setHex(frame.emissiveHex);
+        const o = ringCount * 4;
+        ringColors[o] = _col.r;
+        ringColors[o + 1] = _col.g;
+        ringColors[o + 2] = _col.b;
+        ringColors[o + 3] = ringAlpha;
+        ringCount++;
       }
 
       if (frame.stainRadius > 0.05) {
@@ -410,19 +411,15 @@ export class DeathPool {
         d.y = 0.025;
         d.z = slot.z;
         d.angle = 0;
-        d.sx = frame.stainRadius;
-        d.sz = frame.stainRadius;
+        d.sx = d.sz = frame.stainRadius;
         d.shape = DECAL.disk;
         d.color.setHex(frame.emissiveHex).multiplyScalar(0.35);
         d.alpha = Math.min(0.65, 0.25 + 0.4 * frame.progress);
         d.fill = 1;
         d.arc = Math.PI * 2;
-        d.flash = 0;
-        d.sides = 0;
+        d.flash = d.sides = d.seed = d.stripes = 0;
         d.inner = 0.1;
-        d.seed = 0;
         d.gain = 1;
-        d.stripes = 0;
         batches.decalsAlpha.push(d);
       }
 
@@ -431,22 +428,21 @@ export class DeathPool {
         d.y = 0.05;
         d.z = slot.z;
         d.angle = 0;
-        d.sx = frame.shockwaveRadius;
-        d.sz = frame.shockwaveRadius;
+        d.sx = d.sz = frame.shockwaveRadius;
         d.shape = DECAL.ring;
         d.color.setHex(frame.emissiveHex);
         d.alpha = Math.min(0.95, frame.emissiveStrength);
         d.fill = 0.88;
         d.arc = Math.PI * 2;
-        d.flash = 0;
-        d.sides = 0;
+        d.flash = d.sides = d.seed = d.stripes = 0;
         d.inner = 0.08;
-        d.seed = 0;
         d.gain = 2.6;
-        d.stripes = 0;
         batches.decalsAdd.push(d);
       }
     }
+
+    flushInstancedBatch(this.coreMesh, this.coreColorAttr, coreCount);
+    flushInstancedBatch(this.ringMesh, this.ringColorAttr, ringCount);
   }
 
   clear() {
@@ -460,20 +456,22 @@ export class DeathPool {
       s.collapseFired = false;
       s.dissolveFired = false;
       s.lootEjected = false;
-      s.coreMesh.visible = false;
-      s.ringMesh.visible = false;
     }
+    this.coreMesh.count = 0;
+    this.coreMesh.visible = false;
+    this.ringMesh.count = 0;
+    this.ringMesh.visible = false;
   }
   dispose() {
-    for (let i = 0; i < this.deathSlots.length; i++) {
-      const s = this.deathSlots[i];
-      if (!s) continue;
-      s.coreMesh.removeFromParent();
-      s.ringMesh.removeFromParent();
-      s.coreMat.dispose();
-      s.ringMat.dispose();
-    }
     this.deathSlots.length = 0;
+    this.coreMesh.removeFromParent();
+    this.ringMesh.removeFromParent();
+    this.coreMesh.dispose();
+    this.ringMesh.dispose();
+    this.coreColorAttr.dispose();
+    this.ringColorAttr.dispose();
+    this.coreMat.dispose();
+    this.ringMat.dispose();
     this.deathCoreGeo.dispose();
     this.deathRingGeo.dispose();
     this.group.removeFromParent();

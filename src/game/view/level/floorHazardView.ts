@@ -163,23 +163,61 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
     for (let i = 0; i < n; i++) put(b, x + dirX * each * i, 0, z + dirZ * each * i, each / SEGMENT, 1, wide);
   };
 
+  const staticBatches = [blocks, grates, posts, channels];
+  const dynamicBatches = [lamps, fills, jets, caps, beams, arcs];
+  let cachedState: ReturnType<typeof getWorldFloorHazardsState> | undefined;
+  let cachedVentMask = -1;
+  let cachedPylonMask = -1;
+
   return {
     group,
     update(sim, frame, reducedMotion, visible) {
       flow.value = reducedMotion ? 0 : frame.time;
-      for (const b of batches) b.count = 0;
+      for (const b of dynamicBatches) b.count = 0;
       const state = getWorldFloorHazardsState(sim);
+      let ventMask = 0;
+      let pylonMask = 0;
       if (state) {
-        for (const v of state.pressureVents) {
-          if (!v.enabled) continue;
+        const vents = state.pressureVents;
+        for (let i = 0; i < vents.length; i++) {
+          const v = vents[i];
+          if (!v?.enabled) continue;
           const half = v.range / 2;
           if (visible && !visible(v.x + v.dirX * half, v.z + v.dirZ * half, half + v.halfWidth + JET_HEIGHT))
             continue;
+          ventMask |= 1 << i;
+        }
+        const pylons = state.arcPylons;
+        for (let i = 0; i < pylons.length; i++) {
+          const p = pylons[i];
+          if (!p?.enabled) continue;
+          const dx = p.bx - p.ax;
+          const dz = p.bz - p.az;
+          const length = Math.hypot(dx, dz);
+          if (visible && !visible(p.ax + dx / 2, p.az + dz / 2, length / 2 + 1)) continue;
+          pylonMask |= 1 << i;
+        }
+      }
+      const staticDirty =
+        state !== cachedState || ventMask !== cachedVentMask || pylonMask !== cachedPylonMask;
+      if (staticDirty) {
+        cachedState = state;
+        cachedVentMask = ventMask;
+        cachedPylonMask = pylonMask;
+        for (const b of staticBatches) b.count = 0;
+      }
+      if (state) {
+        const vents = state.pressureVents;
+        for (let i = 0; i < vents.length; i++) {
+          if ((ventMask & (1 << i)) === 0) continue;
+          const v = vents[i] as PressureVent;
           turn.setFromAxisAngle(up, Math.atan2(-v.dirZ, v.dirX));
           const width = v.halfWidth * 2;
-          const wide = width / JET_WIDTH;
-          put(blocks, v.x, 0, v.z, 1, 1, wide);
-          run(grates, v.x, v.z, v.dirX, v.dirZ, v.range, wide);
+          if (staticDirty) {
+            const wide = width / JET_WIDTH;
+            put(blocks, v.x, 0, v.z, 1, 1, wide);
+            run(grates, v.x, v.z, v.dirX, v.dirZ, v.range, wide);
+          }
           const warn = ventWarning(v);
           put(lamps, v.x - v.dirX * 0.2, 0.33, v.z - v.dirZ * 0.2, 1, 1, 1);
           lamps.setColorAt(lamps.count - 1, warn > 0 ? danger : amber);
@@ -190,26 +228,26 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
             put(jets, v.x, JET_HEIGHT * 0.45, v.z, v.range, JET_HEIGHT * shake, width * shake);
           }
         }
-        for (const p of state.arcPylons) {
-          if (!p.enabled) continue;
+        const pylons = state.arcPylons;
+        for (let i = 0; i < pylons.length; i++) {
+          if ((pylonMask & (1 << i)) === 0) continue;
+          const p = pylons[i] as ArcPylon;
           const dx = p.bx - p.ax;
           const dz = p.bz - p.az;
           const length = Math.hypot(dx, dz);
-          if (visible && !visible(p.ax + dx / 2, p.az + dz / 2, length / 2 + 1)) continue;
           const yaw = Math.atan2(-dz, dx);
           turn.setFromAxisAngle(up, yaw);
-          run(channels, p.ax, p.az, dx / length, dz / length, length, 1);
+          if (staticDirty) run(channels, p.ax, p.az, dx / length, dz / length, length, 1);
           const charge = wireCharge(p);
           const flicker = reducedMotion ? 1 : 1 + 0.25 * Math.sin(frame.time * 15 + p.ax);
           // Each half grows from its emitter; armed, the two halves meet.
           const reach = EMITTER_REACH / length;
           const half = (length / 2 - EMITTER_REACH) * charge;
-          for (const end of [0, 1]) {
-            const inward = (share: number) => (end === 0 ? share : 1 - share);
-            const tip = inward(reach);
-            const mid = inward(reach + half / 2 / length);
+          for (let end = 0; end < 2; end++) {
+            const tip = end === 0 ? reach : 1 - reach;
+            const mid = end === 0 ? reach + half / 2 / length : 1 - (reach + half / 2 / length);
             turn.setFromAxisAngle(up, yaw + end * Math.PI);
-            put(posts, p.ax + dx * end, 0, p.az + dz * end, 1, 1, 1);
+            if (staticDirty) put(posts, p.ax + dx * end, 0, p.az + dz * end, 1, 1, 1);
             put(caps, p.ax + dx * tip, WIRE_HEIGHT, p.az + dz * tip, 1, 1, 1);
             caps.setColorAt(caps.count - 1, p.armed ? live : tint.lerpColors(off, danger, charge));
             if (half <= 0) continue;
@@ -227,7 +265,17 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
           b.instanceColor.needsUpdate = true;
         }
       }
-      for (const b of batches) {
+      if (staticDirty) {
+        for (const b of staticBatches) {
+          b.visible = b.count > 0;
+          if (b.count > 0) {
+            b.instanceMatrix.clearUpdateRanges();
+            b.instanceMatrix.addUpdateRange(0, b.count * 16);
+            b.instanceMatrix.needsUpdate = true;
+          }
+        }
+      }
+      for (const b of dynamicBatches) {
         b.visible = b.count > 0;
         if (b.count > 0) {
           b.instanceMatrix.clearUpdateRanges();
