@@ -392,6 +392,7 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
     });
   }
 
+  let shownOnce = false;
   return {
     async show(destinationLabel: string, initialStatus?: string, reduceFlashing = false): Promise<void> {
       if (disposed) return;
@@ -417,12 +418,17 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
       }
       applyProgressVisuals(DEFAULT_INITIAL_PERCENT, initialStatus ?? DEFAULT_INITIAL_STATUS);
 
+      const firstShow = !shownOnce;
+      shownOnce = true;
+      const canAnimate = typeof root.animate === 'function';
       // Cover the outgoing map before rebuilding the scene underneath it.
-      if (!isReducedMotion(root) && root.animate) {
+      // On the first show (from the black void title screen), skip the 160 ms fade-in animation so
+      // zone geometry and asset fetches start immediately.
+      if (!firstShow && !isReducedMotion(root) && canAnimate) {
         const fade = root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-in-out' });
         await fade.finished.catch(() => {});
       } else {
-        await waitFrames(2);
+        await waitFrames(firstShow && canAnimate ? 1 : 2);
       }
     },
 

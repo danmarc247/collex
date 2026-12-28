@@ -166,24 +166,24 @@ export function createPlaceDownloads(
       warmCombatOnce();
     };
 
-    if (!inSector1) return [warmPregenLevels, warmCoreRigsAndSurfaces, warmEnv, warmCombat];
+    if (!inSector1) return [warmEnv, warmPregenLevels, warmCoreRigsAndSurfaces, warmCombat];
     return hasProgress
       ? [
+          warmEnv,
           warmPregenLevels,
           warmCoreRigsAndSurfaces,
           warmOutpost04SurfacesAndProps,
           warmOutpost04Stations,
           warmZone0,
-          warmEnv,
           warmCombat,
         ]
       : [
-          warmPregenLevels,
+          warmEnv,
           warmCoreRigsAndSurfaces,
           warmZone0,
+          warmPregenLevels,
           warmOutpost04SurfacesAndProps,
           warmOutpost04Stations,
-          warmEnv,
           warmCombat,
         ];
   };

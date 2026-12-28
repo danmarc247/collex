@@ -325,4 +325,32 @@ describe('createZonePreloadOverlay', () => {
 
     overlay.dispose();
   });
+
+  test('first show skips fade-in animation over black title void while subsequent travels fade in', async () => {
+    vi.useFakeTimers();
+    const { doc, getRafCount } = installDomStub();
+    const animate = vi.fn(() => ({ finished: Promise.resolve() }));
+    const overlay = createZonePreloadOverlay(true);
+
+    // Attach animate mock onto created elements via createElement spy.
+    const origCreate = doc.createElement;
+    doc.createElement = (tag: string) => {
+      const el = origCreate(tag) as StubElement & { animate?: typeof animate };
+      el.animate = animate;
+      return el;
+    };
+
+    const first = overlay.show('ZONE 0 // PROLOGUE CORRIDOR');
+    await vi.runAllTimersAsync();
+    await first;
+    expect(animate).not.toHaveBeenCalled();
+    expect(getRafCount()).toBe(1);
+
+    const second = overlay.show('OUTPOST-04 // PROJECTION SANCTUARY');
+    await vi.runAllTimersAsync();
+    await second;
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    overlay.dispose();
+  });
 });

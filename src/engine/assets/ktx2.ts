@@ -26,7 +26,9 @@ export async function initKtx2Support(renderer: THREE.WebGPURenderer): Promise<b
     loader = new KTX2LoaderCtor();
     const baseUrl = import.meta.env?.BASE_URL ?? '/';
     loader.setTranscoderPath(`${baseUrl}basis/`);
-    loader.setWorkerLimit(2);
+    const cores =
+      typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 2;
+    loader.setWorkerLimit(Math.min(4, Math.max(2, cores)));
     loader.detectSupport(renderer);
     const isWebGL = Boolean((renderer.backend as { isWebGLBackend?: boolean })?.isWebGLBackend);
     ktx2Loader = loader;

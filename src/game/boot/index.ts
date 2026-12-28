@@ -78,7 +78,13 @@ async function disposeRenderer(renderer: typeof activeRenderer): Promise<void> {
 
 async function boot(): Promise<void> {
   ensureBuiltInSectorsRegistered();
-  const firstVisitCalibration = !testMode && !review && !quality && !(await hasStoredSettings());
+  // Overlap stored-settings check with loader/engine startup instead of blocking boot on serial IDB I/O.
+  const firstVisitCalibrationP =
+    !testMode && !review && !quality
+      ? hasStoredSettings()
+          .then((has) => !has)
+          .catch(() => false)
+      : Promise.resolve(false);
   if (review) {
     removeBanner = (await import('../overlays/reviewBanner')).showReviewBanner(review);
   }
@@ -102,6 +108,9 @@ async function boot(): Promise<void> {
     import('../../engine/assets/loader')
       .then((assets) => assets.preloadCoreAssets())
       .catch((reason) => console.warn('asset preload unavailable', reason));
+  } else {
+    // Pre-fetch the Title/Roster chunk alongside renderer startup to avoid a serial waterfall hop.
+    void import('../hud/menus/title').catch(() => {});
   }
   if (testMode || review) disableSaveCopies();
   let recovery: Recovery | undefined;
@@ -156,7 +165,9 @@ async function boot(): Promise<void> {
     });
   };
 
-  const calibratedTier = firstVisitCalibration ? runGpuAutoCalibration(renderer, backend) : undefined;
+  const calibratedTier = (await firstVisitCalibrationP)
+    ? runGpuAutoCalibration(renderer, backend)
+    : undefined;
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
   const [[loadedSettings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');

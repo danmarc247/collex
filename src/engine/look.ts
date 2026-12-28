@@ -154,6 +154,7 @@ interface MaybeRTT {
 }
 
 const warmedEffectRenderers = new WeakSet<THREE.WebGPURenderer>();
+const settledBloomRenderers = new WeakSet<THREE.WebGPURenderer>();
 
 export function createPipeline(
   renderer: THREE.WebGPURenderer,
@@ -300,7 +301,7 @@ export function createPipeline(
       const sodiumBurn = vec3(1.0, 0.7, 0.28)
         .mul(float(1).sub(phaseB))
         .add(vec3(1.0, 0.14, 0.26).mul(phaseB));
-      const slit = smoothstep(0.08, 0.0, abs(centered.y)).mul(phaseB);
+      const slit = smoothstep(0.0, 0.08, abs(centered.y)).oneMinus().mul(phaseB);
       const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(CORRIDOR.x)))
         .mul(0.5)
         .add(0.5)
@@ -337,8 +338,9 @@ export function createPipeline(
       const snapH = float(0.012)
         .mul(float(1).sub(smoothstep(0.0, 0.9, uCollapseSnap)))
         .max(0.0018);
-      const lineMask = smoothstep(snapW, snapW.mul(0.35), abs(centered.x))
-        .mul(smoothstep(snapH, snapH.mul(0.35), abs(centered.y)))
+      const lineMask = smoothstep(snapW.mul(0.35), snapW, abs(centered.x))
+        .oneMinus()
+        .mul(smoothstep(snapH.mul(0.35), snapH, abs(centered.y)).oneMinus())
         .mul(float(1).sub(smoothstep(0.88, 0.96, uCollapseSnap)));
       const snapColor = vec3(0.1, 0.95, 0.9).mul(lineMask.mul(3.5));
       color.assign(mix(color, snapColor, smoothstep(0.0, 0.02, uCollapseSnap)));
@@ -410,16 +412,22 @@ export function createPipeline(
       renderer.domElement.style.opacity = '0';
       hidden = true;
       try {
-        await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
-          renderer,
-        );
-        if (disposed) {
-          reveal();
-          return;
+        const isWebGL = Boolean((renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend);
+        // On WebGPU, `compileAsync` uses CompileScheduler (yielding a full rAF every 8 ms), stretching
+        // warmup by ~500 ms behind the opaque loading curtain. Rendering `restPipeline` directly compiles
+        // every revealed scenePass material in one pass without per-material rAF sleeps.
+        if (isWebGL) {
+          await (
+            scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }
+          ).compileAsync(renderer);
+          if (disposed) {
+            reveal();
+            return;
+          }
         }
-        // Post passes & shadow maps compile on draw (1 frame per render context; WebGPU settles bloom in 2 rounds).
+        // Post passes & shadow maps compile on draw (1 frame per render context; WebGPU settles bloom once).
         // Warm `effectPipeline` once per renderer (retained by ShaderKeeper); transitions only warm `restPipeline`.
-        const settle = quality.bloom && !(renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend;
+        const settle = quality.bloom && !isWebGL && !settledBloomRenderers.has(renderer);
         const warmEffect = !warmedEffectRenderers.has(renderer);
         const round = warmEffect ? [restPipeline, effectPipeline] : [restPipeline];
         for (const p of settle ? [...round, ...round] : round) {
@@ -431,6 +439,7 @@ export function createPipeline(
           p.render();
         }
         if (warmEffect) warmedEffectRenderers.add(renderer);
+        if (settle) settledBloomRenderers.add(renderer);
         shaders.keep();
         warmed = true;
       } catch (reason) {
@@ -473,6 +482,7 @@ export function createPipeline(
       disposed = true;
       warmed = false;
       warmedEffectRenderers.delete(renderer);
+      settledBloomRenderers.delete(renderer);
       renderer.toneMappingExposure = LOOK.exposure;
       reveal();
       for (const item of disposables) item.dispose();

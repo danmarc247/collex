@@ -30,7 +30,6 @@ export function createLazyCharts(ticker: Ticker, places: { viz: HTMLElement; wat
       loading = false;
     }
   }
-  void load();
 
   return {
     /** Tries again when the first download failed. */
