@@ -6,6 +6,7 @@ import { ensureBuiltInSectorsRegistered } from '../../sim/sectors/registerBuiltI
 import { activeReview as review } from '../contracts/reviews';
 import { getActiveSlot, loadRoster } from '../contracts/rosterStorage';
 import { bindPreloadRenderer, createGame, type Game, hasStartRequest, reloadAndStart } from '../game';
+import { preloadTitleMenu } from '../hud';
 import { type IntroLoader, startIntroLoader } from '../overlays/introLoader';
 import {
   adoptLegacySave,
@@ -110,7 +111,7 @@ async function boot(): Promise<void> {
       .catch((reason) => console.warn('asset preload unavailable', reason));
   } else {
     // Pre-fetch the Title/Roster chunk alongside renderer startup to avoid a serial waterfall hop.
-    void import('../hud/menus/title').catch(() => {});
+    void preloadTitleMenu();
   }
   if (testMode || review) disableSaveCopies();
   let recovery: Recovery | undefined;

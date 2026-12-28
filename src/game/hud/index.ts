@@ -489,3 +489,8 @@ export function createHud(
     getActiveOutpostPanel: () => (isOutpostPanel(overlay.state) ? overlay.state : null),
   };
 }
+
+/** Pre-fetches the deferred title/roster module during cold boot without bypassing the HUD barrel. */
+export function preloadTitleMenu(): Promise<unknown> {
+  return import('./menus/title').catch(() => {});
+}
