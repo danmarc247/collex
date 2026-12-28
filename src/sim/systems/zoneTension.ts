@@ -11,6 +11,7 @@ import type { BossPhase, TensionBand } from '../../shared/worldVocab';
 import { entityIndex } from '../core';
 import { openingHostiles } from '../level';
 import { round3 } from '../math/rounding';
+import { Q_ENEMY_HEALTH } from '../world/queries';
 import type { Sim } from '../world/sim';
 import { Enemy, Health, Run } from '../world/traits';
 import { getBossPhase } from './bossChoreography';
@@ -325,7 +326,7 @@ export function sampleLiveZoneTension(
   let awakeEnemies = 0;
   let bossPhase: BossPhase | null = null;
 
-  const enemies = sim.world.query(Enemy, Health);
+  const enemies = sim.world.query(Q_ENEMY_HEALTH);
   if (enemies.length > 0) {
     const enemyStore = getStore(sim.world, Enemy);
     const healthStore = getStore(sim.world, Health);

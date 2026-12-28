@@ -82,8 +82,9 @@ export function projectileStep(sim: SimInternal): void {
   const pos = { x: 0, z: 0 };
   const vel = { x: 0, z: 0 };
   let propsReady = false;
+  let enemiesReady = false;
   /** The enemy index is out of date: something was hit since it was filled. */
-  let stale = true;
+  let stale = false;
   /**
    * An entity went away since the last query. koota takes removed entities out of its lists at the next
    * query, all at once, and the order it leaves behind depends on that moment. So there is one query for
@@ -216,8 +217,9 @@ export function projectileStep(sim: SimInternal): void {
           dead = true;
           break;
         }
-        if (stale) {
+        if (!enemiesReady || stale) {
           enemies.fill(sim);
+          enemiesReady = true;
           stale = false;
           removed = false;
         } else commitRemovals();
@@ -228,7 +230,6 @@ export function projectileStep(sim: SimInternal): void {
           const tx = position.x[tRow] as number;
           const tz = position.z[tRow] as number;
           if (!lineOfSight(sim.nav, sim.level, pos.x, pos.z, tx, tz)) continue;
-          stale = true;
           if (shieldStops(sim, t, vel, ex?.stagger ?? 0)) {
             dead = true;
             break;
@@ -256,15 +257,27 @@ export function projectileStep(sim: SimInternal): void {
             leech: true,
           });
           let shotHitCrit: boolean | null = null;
+          let worldChanged = false;
           for (let ei = evStart; ei < sim.events.length; ei++) {
             const ev = sim.events[ei];
-            if (ev && ev.type === 'hit' && ev.target === (t as number)) {
+            if (!ev) continue;
+            if (ev.type === 'hit' && ev.target === (t as number) && shotHitCrit === null) {
               shotHitCrit = ev.crit;
-              break;
+            } else if (ev.type === 'death' || ev.type === 'explosion') {
+              worldChanged = true;
             }
           }
           if (shotHitCrit !== null) {
             relicShotHit(sim, t, kind, { x: tx, z: tz }, shotHitCrit);
+          }
+          if (
+            worldChanged ||
+            sim.p.effects.has('opposite_poles') ||
+            sim.p.effects.has('plotted_course') ||
+            sim.p.effects.has('load_bearing_line') ||
+            !enemies.syncSingle(at, t)
+          ) {
+            stale = true;
           }
           if (ex) {
             ex.hits.push(t);
@@ -311,15 +324,22 @@ export function projectileStep(sim: SimInternal): void {
           lineOfSight(sim.nav, sim.level, pos.x, pos.z, playerX, playerZ)
         ) {
           // Iframes let a zap pass through.
-          const src = resolveEnemySource(ex);
           if (
             harnessBlocks(sim, pos.x, pos.z) ||
-            hurtPlayer(sim, damage, pos.x - vel.x, pos.z - vel.z, ex?.knockback ?? 0, src, {
-              isProjectile: true,
-              attackerLevel: ex?.level,
-              gapLevel: ex?.gapLevel,
-              cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
-            })
+            hurtPlayer(
+              sim,
+              damage,
+              pos.x - vel.x,
+              pos.z - vel.z,
+              ex?.knockback ?? 0,
+              resolveEnemySource(ex),
+              {
+                isProjectile: true,
+                attackerLevel: ex?.level,
+                gapLevel: ex?.gapLevel,
+                cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
+              },
+            )
           )
             dead = true;
         }

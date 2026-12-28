@@ -51,6 +51,7 @@ export function sector2Step(sim: SimInternal): void {
 
   const prevBossState = descent.activeClearance.bossState;
   const hostiles = descent.activeClearance.hostiles;
+  const syncPositions = descent.activeClearance.remainingHostiles <= 15;
   let newlyDefeatedIds: (number | string)[] | null = null;
   let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
   let posStore: ReturnType<typeof getStore<typeof Position>> | null = null;
@@ -70,7 +71,7 @@ export function sector2Step(sim: SimInternal): void {
       else newlyDefeatedIds.push(h.id);
       continue;
     }
-    if (entity.has(Position)) {
+    if (syncPositions && entity.has(Position)) {
       posStore ??= getStore(sim.world, Position);
       h.x = posStore.x[row] as number;
       h.z = posStore.z[row] as number;

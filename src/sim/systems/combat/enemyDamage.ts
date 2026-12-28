@@ -8,7 +8,6 @@ import {
   isAct2PhaseWindowActive,
 } from '../../enemies';
 import { ENEMY_STATS, RATING } from '../../tuning';
-import { Q_ENEMY_POS } from '../../world/queries';
 import { Body, Clock, Enemy, Health, Player, Position } from '../../world/traits';
 import {
   applyEnemyImpact,
@@ -48,36 +47,8 @@ import {
 } from './combatModifiers';
 import { killEnemy } from './death';
 import { getEnemyLiveState } from './enemyState';
+import { type RadiusHit, withEnemiesInRadius } from './radiusQuery';
 import { wakePack } from './spawn';
-
-function enemiesInRadius(
-  sim: SimInternal,
-  exclude: Entity,
-  cx: number,
-  cz: number,
-  radius: number,
-  minDistSq = 0,
-): Array<{ entity: Entity; d2: number; dx: number; dz: number }> {
-  const list = sim.world.query(Q_ENEMY_POS);
-  const hits: Array<{ entity: Entity; d2: number; dx: number; dz: number }> = [];
-  if (list.length === 0) return hits;
-  const r2 = radius * radius;
-  const posStore = getStore(sim.world, Position);
-  for (let i = 0; i < list.length; i++) {
-    const other = list[i] as Entity;
-    if (other === exclude) continue;
-    const row = entityIndex(other as number);
-    const dx = (posStore.x[row] as number) - cx;
-    if (Math.abs(dx) > radius) continue;
-    const dz = (posStore.z[row] as number) - cz;
-    if (Math.abs(dz) > radius) continue;
-    const d2 = dx * dx + dz * dz;
-    if (d2 <= r2 && (minDistSq === 0 || d2 > minDistSq)) {
-      hits.push({ entity: other, d2, dx, dz });
-    }
-  }
-  return hits;
-}
 
 /** Applies player damage to an enemy. Returns the damage dealt (0 when the target is gone). */
 export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts): number {
@@ -273,24 +244,38 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       numericMechanic(mechanics, 'arcChainTargets') + numericMechanic(mechanics, 'extraArcChainTargets');
     const arcChainDamagePct = numericMechanic(mechanics, 'arcChainDamagePct');
     if (totalChainTargets > 0 && arcChainDamagePct > 0) {
-      const candidates = enemiesInRadius(sim, e, pos.x, pos.z, ARC_CHAIN_RADIUS_METERS);
-      candidates.sort((a, b) => a.d2 - b.d2 || (a.entity as number) - (b.entity as number));
       const chainDmg = Math.max(1, Math.round(dealtDamage * (arcChainDamagePct / 100) * 10) / 10);
       const chainStagger = Math.round(o.stagger * 0.35 * ailmentPotencyMult);
-      for (let i = 0; i < Math.min(totalChainTargets, candidates.length); i++) {
-        const target = candidates[i];
-        if (!target || !sim.world.has(target.entity)) continue;
-        const d = Math.sqrt(target.d2) || 1;
-        damageEnemy(sim, target.entity, chainDmg, {
-          crit: false,
-          secondary: true,
-          dirX: target.dx / d,
-          dirZ: target.dz / d,
-          knockback: 0.15,
-          stagger: chainStagger,
-          leech: false,
-        });
-      }
+      withEnemiesInRadius(sim, e, pos.x, pos.z, ARC_CHAIN_RADIUS_METERS, 0, (hits, count) => {
+        // Insertion-sort prefix [0, count) without resizing or slicing the pooled backing array.
+        for (let i = 1; i < count; i++) {
+          const cur = hits[i] as RadiusHit;
+          let j = i - 1;
+          while (j >= 0) {
+            const prev = hits[j] as RadiusHit;
+            if (prev.d2 < cur.d2 || (prev.d2 === cur.d2 && (prev.entity as number) <= (cur.entity as number)))
+              break;
+            hits[j + 1] = prev;
+            j--;
+          }
+          hits[j + 1] = cur;
+        }
+        const limit = Math.min(totalChainTargets, count);
+        for (let i = 0; i < limit; i++) {
+          const target = hits[i] as RadiusHit;
+          if (!sim.world.has(target.entity)) continue;
+          const d = Math.sqrt(target.d2) || 1;
+          damageEnemy(sim, target.entity, chainDmg, {
+            crit: false,
+            secondary: true,
+            dirX: target.dx / d,
+            dirZ: target.dz / d,
+            knockback: 0.15,
+            stagger: chainStagger,
+            leech: false,
+          });
+        }
+      });
     }
 
     if (mechanics.harmonicDetonationOnFullStacks === true) {
@@ -300,19 +285,22 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
         const burstR = ARC_HARMONIC_RADIUS_METERS;
         const burstDmg = Math.max(4, Math.round(dealtDamage * 0.75 * ailmentPotencyMult));
         emit(sim, { type: 'static', x: pos.x, z: pos.z, radius: burstR });
-        for (const target of enemiesInRadius(sim, e, pos.x, pos.z, burstR)) {
-          if (!sim.world.has(target.entity)) continue;
-          const d = Math.sqrt(target.d2) || 1;
-          damageEnemy(sim, target.entity, burstDmg, {
-            crit: false,
-            secondary: true,
-            dirX: target.dx / d,
-            dirZ: target.dz / d,
-            knockback: 0.5,
-            stagger: Math.round(45 * ailmentPotencyMult),
-            leech: false,
-          });
-        }
+        withEnemiesInRadius(sim, e, pos.x, pos.z, burstR, 0, (hits, count) => {
+          for (let i = 0; i < count; i++) {
+            const target = hits[i] as RadiusHit;
+            if (!sim.world.has(target.entity)) continue;
+            const d = Math.sqrt(target.d2) || 1;
+            damageEnemy(sim, target.entity, burstDmg, {
+              crit: false,
+              secondary: true,
+              dirX: target.dx / d,
+              dirZ: target.dz / d,
+              knockback: 0.5,
+              stagger: Math.round(45 * ailmentPotencyMult),
+              leech: false,
+            });
+          }
+        });
       }
     }
   }
@@ -332,20 +320,23 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
       const blastR = E.elite ? 3.2 : 2.5;
       const splashDmg = Math.max(4, Math.round(dealtDamage * (E.elite ? 0.45 : 0.32)));
       emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: blastR });
-      for (const target of enemiesInRadius(sim, e, pos.x, pos.z, blastR, 0.001)) {
-        if (!sim.world.has(target.entity)) continue;
-        const d = Math.sqrt(target.d2);
-        damageEnemy(sim, target.entity, splashDmg, {
-          crit: false,
-          forceCrit: true, // marks splash so it never infinite-recurses
-          secondary: true,
-          dirX: target.dx / d,
-          dirZ: target.dz / d,
-          knockback: 0.65,
-          stagger: 35,
-          leech: false,
-        });
-      }
+      withEnemiesInRadius(sim, e, pos.x, pos.z, blastR, 0.001, (hits, count) => {
+        for (let i = 0; i < count; i++) {
+          const target = hits[i] as RadiusHit;
+          if (!sim.world.has(target.entity)) continue;
+          const d = Math.sqrt(target.d2);
+          damageEnemy(sim, target.entity, splashDmg, {
+            crit: false,
+            forceCrit: true, // marks splash so it never infinite-recurses
+            secondary: true,
+            dirX: target.dx / d,
+            dirZ: target.dz / d,
+            knockback: 0.65,
+            stagger: 35,
+            leech: false,
+          });
+        }
+      });
     }
     return dealtDamage;
   }
@@ -421,19 +412,22 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
         const shockMult = numericMechanic(mechanics, 'shockwaveDamageMult') || 1.45;
         const shockDmg = Math.max(4, Math.round(dealtDamage * shockMult));
         emit(sim, { type: 'explosion', x: pos.x, z: pos.z, radius: shockR });
-        for (const target of enemiesInRadius(sim, e, pos.x, pos.z, shockR)) {
-          if (!sim.world.has(target.entity)) continue;
-          const d = Math.sqrt(target.d2) || 1;
-          damageEnemy(sim, target.entity, shockDmg, {
-            crit: false,
-            secondary: true,
-            dirX: target.dx / d,
-            dirZ: target.dz / d,
-            knockback: 0.9,
-            stagger: 25,
-            leech: false,
-          });
-        }
+        withEnemiesInRadius(sim, e, pos.x, pos.z, shockR, 0, (hits, count) => {
+          for (let i = 0; i < count; i++) {
+            const target = hits[i] as RadiusHit;
+            if (!sim.world.has(target.entity)) continue;
+            const d = Math.sqrt(target.d2) || 1;
+            damageEnemy(sim, target.entity, shockDmg, {
+              crit: false,
+              secondary: true,
+              dirX: target.dx / d,
+              dirZ: target.dz / d,
+              knockback: 0.9,
+              stagger: 25,
+              leech: false,
+            });
+          }
+        });
       }
     }
   }

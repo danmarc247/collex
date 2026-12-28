@@ -4,6 +4,7 @@ import { computeLevelDeltaCombatModifiers } from '../../enemies';
 import { type DropContext, NO_LOOT_MULT } from '../../items';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
 import { Paint } from '../../world/events';
+import { Q_CORPSE_POS } from '../../world/queries';
 import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../world/traits';
 import { clearLiveBossState, stepLiveBossChoreography } from '../bossChoreography';
 import { rollKillDrops } from '../bossItems';
@@ -76,7 +77,7 @@ export function killEnemy(
   const r = run(sim.world);
   const inv = inventory(sim.world);
   const isBoss = E.kind === 'understudy';
-  const live = getEnemyLiveState(sim.world, e);
+  const live = liveAtDeath;
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
   const summoned = Boolean(extra?.called || extra?.bossAdd);
   if (loot === 'normal' && !summoned) {
@@ -142,7 +143,7 @@ export function killEnemy(
 /** Corpses dissolve into staging foam after their timer. */
 export function corpseStep(sim: SimInternal): void {
   stepLiveBossChoreography(sim);
-  const corpses = sim.world.query(Corpse, Position);
+  const corpses = sim.world.query(Q_CORPSE_POS);
   if (corpses.length === 0) return;
   const corpse = getStore(sim.world, Corpse);
   const pos = getStore(sim.world, Position);

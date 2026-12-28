@@ -26,15 +26,12 @@ export function killCompliance(streak: number): number {
   return linear(1, 1 / RATING.streakDiv, streak);
 }
 
-/** Grants character XP, kept with its fraction, and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
-export function grantXp(sim: SimInternal, amount: number): boolean {
+function applyXpToRun(sim: SimInternal, r: ReturnType<typeof run>, amount: number): boolean {
   if (!Number.isFinite(amount) || amount <= 0) return false;
-  const r = run(sim.world);
   if (r.level >= XP.maxLevel) {
     r.level = XP.maxLevel;
     r.xp = Math.max(0, r.xp);
     r.xpNext = xpForLevel(XP.maxLevel);
-    sim.world.set(Run, r);
     return false;
   }
   r.xp = Math.max(0, r.xp) + amount;
@@ -73,19 +70,37 @@ export function grantXp(sim: SimInternal, amount: number): boolean {
     r.xp = 0;
     r.xpNext = xpForLevel(XP.maxLevel);
   }
-  sim.world.set(Run, r);
   if (unlocks) emit(sim, { type: 'levelUp', from, to: r.level, unlocks });
   return r.level > from;
+}
+
+/** Grants character XP, kept with its fraction, and triggers level-ups (scaling base HP & damage; items stay fixed at drop level). */
+export function grantXp(sim: SimInternal, amount: number): boolean {
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+  const r = run(sim.world);
+  const leveled = applyXpToRun(sim, r, amount);
+  sim.world.set(Run, r);
+  return leveled;
+}
+
+function applyComplianceToRun(
+  sim: SimInternal,
+  r: ReturnType<typeof run>,
+  delta: number,
+  reason: string,
+): void {
+  if (!Number.isFinite(delta)) return;
+  const before = Math.floor(r.compliance);
+  r.compliance = clamp(r.compliance + delta, 0, 100);
+  const after = Math.floor(r.compliance);
+  if (after !== before) emit(sim, { type: 'compliance', delta: after - before, reason });
 }
 
 export function addCompliance(sim: SimInternal, delta: number, reason: string): void {
   if (!Number.isFinite(delta)) return;
   const r = run(sim.world);
-  const before = Math.floor(r.compliance);
-  r.compliance = clamp(r.compliance + delta, 0, 100);
-  const after = Math.floor(r.compliance);
+  applyComplianceToRun(sim, r, delta, reason);
   sim.world.set(Run, r);
-  if (after !== before) emit(sim, { type: 'compliance', delta: after - before, reason });
 }
 
 export function addFriction(sim: SimInternal, delta: number, reason: string): void {
@@ -110,13 +125,14 @@ export function onKill(
   r.kills++;
   r.streak = tick - sim.lastKillTick <= RATING.streakWindow && r.streak > 0 ? r.streak + 1 : 1;
   r.streakSteps = RATING.streakWindow;
-  sim.world.set(Run, r);
-  grantXp(sim, xpAmount !== undefined ? Math.max(0, xpAmount) : killXp(enemyLevel, elite, boss));
+  const xp = xpAmount !== undefined ? Math.max(0, xpAmount) : killXp(enemyLevel, elite, boss);
+  applyXpToRun(sim, r, xp);
   sim.lastKillTick = tick;
   sim.noKillSteps = 0;
   sim.levelKills++;
   const mult = sim.p.effects.has('monochrome_bleach') ? RATING.bleachMult : 1;
-  addCompliance(sim, killCompliance(r.streak) * mult, r.streak > 1 ? 'streak' : 'kill');
+  applyComplianceToRun(sim, r, killCompliance(r.streak) * mult, r.streak > 1 ? 'streak' : 'kill');
+  sim.world.set(Run, r);
   sim.killTicks.push(tick);
   if (sim.killTicks.length > RATING.budgetCutKills) sim.killTicks.shift();
   if (

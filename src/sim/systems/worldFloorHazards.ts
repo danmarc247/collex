@@ -2,8 +2,9 @@
 import { type Entity, getStore } from 'koota';
 import { entityIndex } from '../core';
 import { round4 } from '../math/rounding';
+import { Q_ENEMY_POS } from '../world/queries';
 import type { Sim } from '../world/sim';
-import { Body, Enemy, Health, Player, Position } from '../world/traits';
+import { Body, Health, Player, Position } from '../world/traits';
 import { evaluateSlagVentExposure } from './act2FoundryHazards';
 import { ailmentIncomingDamageMult, applyAilmentBuildup } from './ailments';
 import { moveCircle } from './collide';
@@ -49,7 +50,7 @@ function findHazardSourceOrigin(
 function blast(sim: SimInternal, at: { x: number; z: number; radius: number; damage: number }): void {
   const { x, z, radius, damage } = at;
   emit(sim, { type: 'explosion', x, z, radius, contained: true });
-  const list = sim.world.query(Enemy, Position);
+  const list = sim.world.query(Q_ENEMY_POS);
   if (list.length > 0) {
     const posStore = getStore(sim.world, Position);
     const hits: Array<{ entity: Entity; dx: number; dz: number; d: number }> = [];

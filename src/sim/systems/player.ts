@@ -6,11 +6,11 @@ import { DODGE, PAINT_RULES, PLAYER, RATING, RIFLE_STILL, SHEARING, WEAPONS } fr
 import type { Actions } from '../world/actions';
 import { Paint } from '../world/events';
 import { cellAt, lineOfSight } from '../world/nav';
+import { Q_DECOY, Q_ENEMY_POS_BODY } from '../world/queries';
 import {
   Body,
   Clock,
   Decoy,
-  Enemy,
   Facing,
   Health,
   Player,
@@ -172,7 +172,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   const shearing = sim.p.effects.has('chromatic_shearing');
   const charge = staticPerHit(sim, P.weaponClass);
   let hits = 0;
-  sim.world.query(Enemy, Position, Body).useStores(([, positions, bodies], enemies) => {
+  sim.world.query(Q_ENEMY_POS_BODY).useStores(([, positions, bodies], enemies) => {
     for (const e of enemies) {
       // Splash from a previous kill can strip Body from a later entry.
       if (!e.has(Body)) continue;
@@ -208,10 +208,13 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
         for (let j = 1; j < SHEARING.hits; j++)
           sim.pendingHits.push({ target: e, at: tick + j * SHEARING.gap, amount, crit: false, angle });
       }
-      Object.assign(P, must(pe.get(Player)), { staticDebt: P.staticDebt + charge });
-      pe.set(Player, P);
+      if (charge !== 0) {
+        Object.assign(P, must(pe.get(Player)), { staticDebt: P.staticDebt + charge });
+        pe.set(Player, P);
+      }
     }
   });
+  if (hits > 0 && charge === 0) Object.assign(P, must(pe.get(Player)));
   damagePropsInArc(sim, pos.x, pos.z, angle, arc, range, base);
   if (sim.provingBay) {
     for (const target of sim.provingBay.targets) {
@@ -485,7 +488,7 @@ export function stimStep(sim: SimInternal): void {
 
 /** Decoys tick down and vanish: one dropped at tick T exists through T + decoySteps. Runs before playerStep. */
 export function decoyStep(sim: SimInternal): void {
-  for (const e of sim.world.query(Decoy)) {
+  for (const e of sim.world.query(Q_DECOY)) {
     const d = must(e.get(Decoy));
     d.steps--;
     if (d.steps < 0) {

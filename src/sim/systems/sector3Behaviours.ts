@@ -285,6 +285,7 @@ function raiseBarrier(
 }
 
 function stepBarriers(sim: SimInternal, s: Sector3Behaviours): void {
+  if (s.barriers.length === 0) return;
   const kept: Sector3Barrier[] = [];
   for (const b of s.barriers) {
     if (--b.remainingSteps > 0) {

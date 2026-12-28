@@ -1,7 +1,8 @@
 import type { Entity } from 'koota';
 import { type Act2EnemyKind, isPointInBossAttack } from '../../enemies';
 import type { EnemyKind } from '../../level';
-import { Enemy, Position } from '../../world/traits';
+import { Q_ENEMY } from '../../world/queries';
+import { Position } from '../../world/traits';
 import { applyAilmentBuildup } from '../ailments';
 import type { Target } from '../attackTurns';
 import { drainPendingBossAddSpawns, drainPendingBossAttackEffects } from '../bossChoreography';
@@ -27,7 +28,7 @@ export function applyBossEffects(
       sodium_arc_drone: 'drone',
       slag_brute: 'enforcer',
     };
-    const currentEnemyCount = world.query(Enemy).length;
+    const currentEnemyCount = world.query(Q_ENEMY).length;
     if (currentEnemyCount < 60) {
       for (const req of addSpawns) {
         const baseKind = baseKindMap[req.addKind];
@@ -64,7 +65,7 @@ export function applyBossEffects(
   const bossEffects = drainPendingBossAttackEffects(world);
   if (bossEffects.length > 0 && player && pe && pp) {
     const bossEntities = new Map<number, Entity>();
-    for (const be of world.query(Enemy)) {
+    for (const be of world.query(Q_ENEMY)) {
       bossEntities.set(be as number, be);
     }
     for (const fx of bossEffects) {

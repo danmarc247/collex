@@ -1,5 +1,5 @@
 import { type Entity, getStore } from 'koota';
-import { BARKS, ENEMY } from '../../tuning';
+import { BARKS, ENEMY, ENEMY_STATS } from '../../tuning';
 import { Paint } from '../../world/events';
 import { cellAt, lineOfSight } from '../../world/nav';
 import { pursuitField } from '../../world/pursuit';
@@ -186,9 +186,11 @@ export function enemyStep(sim: SimInternal): void {
       const s2Meta = s2MetaMap?.[e as number];
       const bossArch = E.kind === 'understudy' ? getLiveBossState(world, e)?.bossArchetype : undefined;
       const S =
-        bossArch === 'pale_sovereign'
-          ? resolveEffectiveEnemyStats(E, rawLive, 'pale_sovereign')
-          : enemyStatsOf(sim, e, E, rawLive);
+        !rawLive && !s2Meta && E.kind !== 'understudy'
+          ? ENEMY_STATS[E.kind]
+          : bossArch === 'pale_sovereign'
+            ? resolveEffectiveEnemyStats(E, rawLive, 'pale_sovereign')
+            : enemyStatsOf(sim, e, E, rawLive);
       const ex = enemyExtra.get(e);
       if (!ex) continue;
       const live =

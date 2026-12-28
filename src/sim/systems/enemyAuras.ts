@@ -2,6 +2,7 @@
 import { getStore, type World } from 'koota';
 import { entityIndex } from '../core';
 import { ACT2_AFFIX_DEFS } from '../enemies';
+import { Q_ENEMY_POS } from '../world/queries';
 import { Enemy, Position } from '../world/traits';
 import { getEnemyLiveState } from './combat';
 
@@ -20,7 +21,7 @@ const AURA_AFFIXES = ['volatile', 'thermal_crucible'] as const;
 /** The widest burn aura of every awake enemy that has one. */
 export function readEnemyAuras(world: World): EnemyAura[] {
   const out: EnemyAura[] = [];
-  const enemies = world.query(Enemy, Position);
+  const enemies = world.query(Q_ENEMY_POS);
   if (enemies.length === 0) return out;
   const enemy = getStore(world, Enemy);
   const position = getStore(world, Position);

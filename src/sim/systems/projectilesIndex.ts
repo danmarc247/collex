@@ -158,6 +158,30 @@ export class EnemyIndex {
     this.grid.link(sim.nav, n);
   }
 
+  /**
+   * Attempts to update one surviving hit enemy's cached position in place. Returns `true` when
+   * the enemy stayed alive in the same spatial cell and the enemy count did not change, avoiding
+   * a full `PointGrid` rebuild across multi-pellet shotgun volleys.
+   */
+  syncSingle(at: number, entity: Entity): boolean {
+    const { world, posStore, bodyStore, grid, list } = this;
+    if (!world || !posStore || !bodyStore) return false;
+    if (!world.has(entity) || !entity.has(Position) || !entity.has(Body)) return false;
+    if (world.query(Q_ENEMY_POS_BODY).length !== list.length) return false;
+    const row = (entity as number) & 0xfffff;
+    const nx = posStore.x[row] as number;
+    const nz = posStore.z[row] as number;
+    const ox = grid.xs[at] as number;
+    const oz = grid.zs[at] as number;
+    if (grid.column(nx) !== grid.column(ox) || grid.row(nz) !== grid.row(oz)) return false;
+    const nr = bodyStore.radius[row] as number;
+    if (nr > this.widest) return false;
+    grid.xs[at] = nx;
+    grid.zs[at] = nz;
+    this.radii[at] = nr;
+    return true;
+  }
+
   /** Index of the first enemy that a round body at (x, z) touches and that is not in `spared`; -1 for none. */
   firstTouch(x: number, z: number, radius: number, spared: readonly Entity[] | undefined): number {
     const { grid, list, radii } = this;

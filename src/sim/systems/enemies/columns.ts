@@ -6,19 +6,30 @@
  */
 import { type Entity, getStore, type World } from 'koota';
 import { entityIndex } from '../../core';
+import { Q_ENEMY_POS } from '../../world/queries';
 import { Body, Enemy, Facing, Position, Velocity } from '../../world/traits';
 import type { SimInternal } from '../internal';
 import type { EnemyRec } from './shared';
 
-/** The world must hold an enemy, or have held one: koota creates a column with its first entity. */
-export const enemyColumns = (world: World) => ({
+const createEnemyColumns = (world: World) => ({
   enemy: getStore(world, Enemy),
   position: getStore(world, Position),
   velocity: getStore(world, Velocity),
   body: getStore(world, Body),
   facing: getStore(world, Facing),
 });
-export type EnemyColumns = ReturnType<typeof enemyColumns>;
+export type EnemyColumns = ReturnType<typeof createEnemyColumns>;
+
+const columnsByWorld = new WeakMap<World, EnemyColumns>();
+
+/** The world must hold an enemy, or have held one: koota creates a column with its first entity. */
+export function enemyColumns(world: World): EnemyColumns {
+  const cached = columnsByWorld.get(world);
+  if (cached && cached.enemy.kind !== undefined) return cached;
+  const fresh = createEnemyColumns(world);
+  if (fresh.enemy.kind !== undefined) columnsByWorld.set(world, fresh);
+  return fresh;
+}
 
 /** Row of an entity in every column. */
 export const rowOf = (e: Entity): number => entityIndex(e as number);
@@ -72,7 +83,7 @@ export function writeEnemy({ enemy: c }: EnemyColumns, row: number, E: EnemyRec)
 }
 
 export function awakeNear(sim: SimInternal, x: number, z: number, range: number): boolean {
-  const enemies = sim.world.query(Enemy, Position);
+  const enemies = sim.world.query(Q_ENEMY_POS);
   if (!enemies.length) return false;
   const { awake } = getStore(sim.world, Enemy);
   const pos = getStore(sim.world, Position);

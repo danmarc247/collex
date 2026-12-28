@@ -18,6 +18,7 @@ import {
 } from '../../enemies';
 import type { EnemyKind } from '../../level';
 import { ENEMY } from '../../tuning';
+import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import { Clock, Enemy, Health, Position } from '../../world/traits';
 import { registerLiveBoss } from '../bossChoreography';
 import { campaignEnemyLevel } from '../campaignXp';
@@ -158,7 +159,7 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
     return;
   }
 
-  const enemies = sim.world.query(Enemy, Position, Health);
+  const enemies = sim.world.query(Q_ENEMY_POS_HEALTH);
   const states = liveEnemies(sim.world);
   let uninitialized: Entity[] | undefined;
   let didSkipRefLv1 = false;

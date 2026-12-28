@@ -192,15 +192,15 @@ function getResistPct(sim: SimInternal, key: ResistStatKey): number {
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 }
 
+const CYAN_PAINT_MODS: AilmentPaintModifiers = Object.freeze({
+  shockBuildupMult: AILMENT_PAINT_SYNERGY.cyanShockBuildupMult,
+  burnDecayMult: AILMENT_PAINT_SYNERGY.cyanBurnDecayMult,
+});
+const DEFAULT_PAINT_MODS: AilmentPaintModifiers = Object.freeze({ shockBuildupMult: 1, burnDecayMult: 1 });
+
 /** Returns the deterministic floor-paint multipliers for a given paint cell id. */
 export function ailmentPaintModifiers(paint: PaintId | number): AilmentPaintModifiers {
-  if (paint === Paint.CYAN) {
-    return {
-      shockBuildupMult: AILMENT_PAINT_SYNERGY.cyanShockBuildupMult,
-      burnDecayMult: AILMENT_PAINT_SYNERGY.cyanBurnDecayMult,
-    };
-  }
-  return { shockBuildupMult: 1, burnDecayMult: 1 };
+  return paint === Paint.CYAN ? CYAN_PAINT_MODS : DEFAULT_PAINT_MODS;
 }
 
 /** Reads the player's current floor cell and returns its ailment paint modifiers. */
@@ -286,7 +286,8 @@ export function ailmentStep(sim: Sim): void {
   if (!P || !h || P.state === 'dead' || h.hp <= 0) return;
 
   const state = getAilmentState(sim);
-  const paintMods = playerAilmentPaintModifiers(sim);
+  const paintMods =
+    state.burn.active || state.burn.buildup > 0 ? playerAilmentPaintModifiers(sim) : DEFAULT_PAINT_MODS;
   let trainingDeathIntercepted = false;
 
   for (const id of AILMENT_IDS) {

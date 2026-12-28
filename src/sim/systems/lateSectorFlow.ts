@@ -193,6 +193,7 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
   const last = descent.currentFloor === descent.totalFloors;
   const before = descent.activeClearance.bossState;
   const hostiles = descent.activeClearance.hostiles;
+  const syncPositions = descent.activeClearance.remainingHostiles <= 15;
   let fallenIds: (number | string)[] | null = null;
   let healthStore: ReturnType<typeof getStore<typeof Health>> | null = null;
   let posStore: ReturnType<typeof getStore<typeof Position>> | null = null;
@@ -212,7 +213,7 @@ export function lateSectorStep(sim: SimInternal, sectorId: LateSectorId): void {
       else fallenIds.push(h.id);
       continue;
     }
-    if (e.has(Position)) {
+    if (syncPositions && e.has(Position)) {
       posStore ??= getStore(sim.world, Position);
       h.x = posStore.x[row] as number;
       h.z = posStore.z[row] as number;
