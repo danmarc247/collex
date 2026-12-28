@@ -617,4 +617,23 @@ describe('label glyphs prepared while loading', () => {
       ).toBe(true);
     }
   });
+
+  test('high-decay Δ-prefixed numeric labels stay on the zero-getImageData glyph blit path after prepare', async () => {
+    const layer = new WorldTextLayer(8);
+    try {
+      await layer.prepare(renderer);
+      const readSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'getImageData');
+      try {
+        layer.spawn('Δ 42', 0, 1, 0, 'hit', 0, 0.5);
+        layer.spawn('Δ -17', 1, 1, 0, 'hurt', 0, 0.5);
+        layer.spawn('Δ CRIT 128!', 2, 1, 0, 'crit', 0, 0.5);
+        expect(readSpy).not.toHaveBeenCalled();
+        expect(layer.labels.slice(0, 3).every((s) => s.rgba.some((b) => b > 0))).toBe(true);
+      } finally {
+        readSpy.mockRestore();
+      }
+    } finally {
+      layer.dispose();
+    }
+  });
 });

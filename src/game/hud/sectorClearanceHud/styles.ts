@@ -252,6 +252,10 @@ export const SECTOR_CLEARANCE_HUD_CSS = `
   text-transform: uppercase;
 }
 
+.hud.reduced-motion .sc-fill {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sc-fill {
     transition: none;

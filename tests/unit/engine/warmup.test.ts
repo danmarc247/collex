@@ -45,3 +45,33 @@ test('warm-up includes terrain masked by the arrival camera and restores its cul
   expect(floor.layers.mask).toBe(0);
   expect(floor.frustumCulled).toBe(false);
 });
+
+test('warm-up bumps empty instanced sprites to multi-instance count and restores them', () => {
+  const scene = new THREE.Scene();
+  const batch = new THREE.Sprite();
+  batch.geometry = batch.geometry.clone();
+  batch.geometry.setAttribute('labelCenter', new THREE.InstancedBufferAttribute(new Float32Array(12), 3));
+  batch.count = 0;
+  batch.visible = false;
+
+  const singleCap = new THREE.Sprite();
+  singleCap.geometry = singleCap.geometry.clone();
+  singleCap.geometry.setAttribute('labelCenter', new THREE.InstancedBufferAttribute(new Float32Array(3), 3));
+  singleCap.count = 0;
+  singleCap.visible = false;
+
+  const plain = new THREE.Sprite();
+  scene.add(batch, singleCap, plain);
+
+  const restore = revealForWarmup(scene);
+  expect(batch.visible).toBe(true);
+  expect(batch.count).toBe(2);
+  expect(singleCap.visible).toBe(true);
+  expect(singleCap.count).toBe(1);
+  expect(plain.count).toBe(1);
+  restore();
+  expect(batch.visible).toBe(false);
+  expect(batch.count).toBe(0);
+  expect(singleCap.visible).toBe(false);
+  expect(singleCap.count).toBe(0);
+});

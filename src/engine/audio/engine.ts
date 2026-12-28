@@ -9,15 +9,9 @@ import * as L from './layers';
 import { createMixScratch, smoothCharacter } from './layers/mix';
 import { LightVoices } from './lightVoices';
 import { HUB_PLACES } from './placeAmbience';
-import { SECTOR1_BOSS_SOUNDS } from './sector1BossSounds';
-import { SECTOR1_ENEMY_SOUNDS } from './sector1EnemySounds';
-import { SECTOR2_SOUNDS } from './sector2SoundSets';
-import { SECTOR3_SOUNDS } from './sector3SoundSets';
-import { SECTOR4_SOUNDS } from './sector4SoundSets';
-import { SECTOR5_SOUNDS } from './sector5SoundSets';
+import { buildPrewarmQueue, sectorFor } from './prewarmQueue';
 import { renderPlaceSound, travelBuffers } from './sectorAcoustics';
 import * as S from './sounds';
-import { FINALE_SILENCE_SOUNDS } from './sounds/finaleSilence';
 import { pickEventSound } from './sounds/routing';
 import { createUiCues, type UiSoundName } from './sounds/uiAndCues';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
@@ -42,38 +36,6 @@ const MIX_INTERVAL_S = 0.05;
 const MAX_BURST_PLAYS = 10;
 const WARM_CUES_PER_FRAME = 1;
 const WARM_BUDGET_MS = 4;
-
-const SOUND_SECTOR = new Map<string, number>();
-for (const [sec, tables] of [
-  [1, [SECTOR1_ENEMY_SOUNDS, SECTOR1_BOSS_SOUNDS]],
-  [2, [SECTOR2_SOUNDS]],
-  [3, [SECTOR3_SOUNDS]],
-  [4, [SECTOR4_SOUNDS]],
-  [5, [SECTOR5_SOUNDS, FINALE_SILENCE_SOUNDS]],
-] as const) {
-  for (const tbl of tables) for (const k of Object.keys(tbl)) SOUND_SECTOR.set(k, sec);
-}
-const SECTOR_PLACES: readonly (readonly string[])[] = [
-  ['projection_sanctuary', 'corroded_noir', 'subdeck_media', 'cyanotype_vault'],
-  ['hub_foundry', 'sodium_lightbox', 'ferrofluid_forge', 'amber_dew'],
-  ['hub_gallery', 'bloom_gallery', 'triptych_monolith', 'polarized_prism'],
-  ['hub_bleach', 'white_void', 'schematic_vellum', 'frost_monolith'],
-  ['hub_collapse', 'splintered_web', 'astrolabe_abyss', 'synaptic_cortex', 'wet_room_finale'],
-];
-function sectorFor(theme: Theme, depth: number, place?: string): number {
-  const idx = place ? SECTOR_PLACES.findIndex((p) => p.includes(place)) : -1;
-  if (idx >= 0) return idx + 1;
-  return theme === 'hub' ? Math.min(5, Math.max(1, depth + 1)) : theme === 'foundry' ? 2 : 1;
-}
-function buildPrewarmQueue(sector: number, cached?: ReadonlyMap<string, AudioBuffer>): string[] {
-  const out: string[] = [];
-  for (const name of Object.keys(S.SOUNDS)) {
-    if (cached?.has(name)) continue;
-    const s = SOUND_SECTOR.get(name) ?? (name[0] === 's' && name[2] === '_' ? Number(name[1]) : undefined);
-    if (s === undefined || Number.isNaN(s) || s === sector) out.push(name);
-  }
-  return out;
-}
 
 export class AudioEngineCore implements AudioEngine {
   readonly context: BaseAudioContext;

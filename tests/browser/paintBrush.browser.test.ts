@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { drawSplat } from '../../src/game/view/level/paint/brushes';
+import { createBrushStamps, drawSplat, KILL_TINT_BUCKETS } from '../../src/game/view/level/paint/brushes';
 import { PaintLayer } from '../../src/game/view/level/paint/paintLayer';
 import { PAINT } from '../../src/game/view/level/tuning';
 import { drawSplat as legacy } from './fixtures/oldPaintBrush';
@@ -193,5 +193,26 @@ test('None paint: a splat of paint 0 draws nothing', () => {
     expect(layer.texture.version).toBe(version);
   } finally {
     layer.dispose();
+  }
+});
+
+test('BrushStamps uses CPU-backed canvases and pre-bakes kill tint buckets to avoid first-kill Skia flushes', () => {
+  const stamps = createBrushStamps();
+  const g = context();
+  const createEl = vi.spyOn(document, 'createElement');
+  try {
+    const base = stamps.get(crimson);
+    expect(base).not.toBeNull();
+    expect(base?.getContext('2d')?.getContextAttributes().willReadFrequently).toBe(true);
+
+    // Every palette color's kill tint variants and 0.5 shadow tint are already baked at load.
+    for (let i = 0; i < 6; i++) {
+      drawSplat(g, 8, { ...kill, x: 10 + i * 0.7, angle: i * 0.5 }, crimson, stamps);
+    }
+    expect(KILL_TINT_BUCKETS.length).toBeGreaterThanOrEqual(3);
+    expect(createEl.mock.calls.filter(([tag]) => tag === 'canvas')).toHaveLength(0);
+  } finally {
+    createEl.mockRestore();
+    stamps.dispose();
   }
 });

@@ -34,7 +34,7 @@ function bakeStamp(hex: number): HTMLCanvasElement | null {
   const c = document.createElement('canvas');
   c.width = STAMP_SIZE;
   c.height = STAMP_SIZE;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   if (!g || typeof g.createRadialGradient !== 'function') return null;
   const half = STAMP_SIZE * 0.5;
   const grad = g.createRadialGradient(half, half, 0, half, half, half);
@@ -46,19 +46,25 @@ function bakeStamp(hex: number): HTMLCanvasElement | null {
   return c;
 }
 
-/** Pre-bakes one soft radial stamp canvas per palette color and caches tinted variants up to MAX_STAMP_CACHE. */
+/** Pre-bakes soft radial stamps for every palette color plus kill tint variants so first kills never trigger lazy canvas baking or Skia GPU readbacks. */
 export function createBrushStamps(palette: readonly number[] = PAINT.colors): BrushStamps {
   const cache = new Map<number, HTMLCanvasElement>();
   let supported = typeof document !== 'undefined';
-  for (let i = 1; i < palette.length && supported; i++) {
-    const hex = palette[i];
-    if (hex === undefined || cache.has(hex)) continue;
+  const prebake = (hex: number): void => {
+    if (!supported || cache.has(hex)) return;
     const stamp = bakeStamp(hex);
     if (!stamp) {
       supported = false;
-      break;
+      return;
     }
     cache.set(hex, stamp);
+  };
+  for (let i = 1; i < palette.length && supported; i++) {
+    const hex = palette[i];
+    if (hex === undefined) continue;
+    prebake(hex);
+    for (const scale of KILL_TINT_BUCKETS) prebake(tint(hex, scale));
+    prebake(tint(hex, 0.5));
   }
   return {
     get(hex: number): HTMLCanvasElement | null {

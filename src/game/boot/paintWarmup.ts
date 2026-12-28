@@ -27,6 +27,14 @@ export function warmHudPaint(parent: HTMLElement, signal: AbortSignal): () => vo
   radar.style.cssText = 'position:absolute;left:0;top:0;opacity:0.005;border-radius:50%';
   radar.getContext('2d')?.fillRect(0, 0, radar.width, radar.height);
   el.append(radar);
+  // Warm Skia's brightness filter and dashed/double loot-label border paint programs before the first kill.
+  const streakProbe = document.createElement('span');
+  streakProbe.style.cssText =
+    'position:absolute;left:0;top:0;width:6px;height:6px;opacity:0.004;border:1px dashed #fff;filter:brightness(1)';
+  const rareLootProbe = document.createElement('span');
+  rareLootProbe.style.cssText =
+    'position:absolute;left:8px;top:0;width:8px;height:6px;opacity:0.004;border:3px double #fff';
+  el.append(streakProbe, rareLootProbe);
   parent.append(el);
   const remove = () => {
     signal.removeEventListener('abort', remove);

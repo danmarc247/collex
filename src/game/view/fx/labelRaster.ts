@@ -254,8 +254,9 @@ function bakeGlyphStamp(
 export function buildNumericGlyphBank(ctx: CanvasRenderingContext2D): NumericGlyphBank {
   const num = new Map<string, GlyphStamp>();
   for (const ch of '-0123456789') num.set(ch, bakeGlyphStamp(ctx, ch, NUMBER_FONT, 8));
+  num.set('Δ ', bakeGlyphStamp(ctx, 'Δ ', NUMBER_FONT, 8));
   const crit = new Map<string, GlyphStamp>();
-  for (const token of ['CRIT ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '!']) {
+  for (const token of ['Δ ', 'CRIT ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '!']) {
     crit.set(token, bakeGlyphStamp(ctx, token, FONT.crit, 10));
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -350,9 +351,9 @@ const NUMERIC_FILL_RGB: Record<'hit' | 'hurt' | 'crit', readonly [number, number
   crit: [0xff, 0xb3, 0x47],
 };
 
-const RE_HIT = /^\d{1,7}$/;
-const RE_HURT = /^-\d{1,7}$/;
-const RE_CRIT = /^CRIT \d{1,7}!$/;
+const RE_HIT = /^(?:Δ )?\d{1,7}$/;
+const RE_HURT = /^(?:Δ )?-\d{1,7}$/;
+const RE_CRIT = /^(?:Δ )?CRIT \d{1,7}!$/;
 const _stampScratch: GlyphStamp[] = [];
 
 /**
@@ -369,10 +370,17 @@ export function rasterNumericLabel(
   if (accentHex !== undefined) return false;
   let table: ReadonlyMap<string, GlyphStamp>;
   _stampScratch.length = 0;
+  const hasDelta = text.startsWith('Δ ');
+  const startIdx = hasDelta ? 2 : 0;
   if (style === 'hit') {
     if (!RE_HIT.test(text)) return false;
     table = bank.num;
-    for (let i = 0; i < text.length; i++) {
+    if (hasDelta) {
+      const p = table.get('Δ ');
+      if (!p) return false;
+      _stampScratch.push(p);
+    }
+    for (let i = startIdx; i < text.length; i++) {
       const s = table.get(text[i] as string);
       if (!s) return false;
       _stampScratch.push(s);
@@ -380,7 +388,12 @@ export function rasterNumericLabel(
   } else if (style === 'hurt') {
     if (!RE_HURT.test(text)) return false;
     table = bank.num;
-    for (let i = 0; i < text.length; i++) {
+    if (hasDelta) {
+      const p = table.get('Δ ');
+      if (!p) return false;
+      _stampScratch.push(p);
+    }
+    for (let i = startIdx; i < text.length; i++) {
       const s = table.get(text[i] as string);
       if (!s) return false;
       _stampScratch.push(s);
@@ -388,10 +401,15 @@ export function rasterNumericLabel(
   } else if (style === 'crit') {
     if (!RE_CRIT.test(text)) return false;
     table = bank.crit;
+    if (hasDelta) {
+      const p = table.get('Δ ');
+      if (!p) return false;
+      _stampScratch.push(p);
+    }
     const prefix = table.get('CRIT ');
     if (!prefix) return false;
     _stampScratch.push(prefix);
-    for (let i = 5; i < text.length; i++) {
+    for (let i = startIdx + 5; i < text.length; i++) {
       const s = table.get(text[i] as string);
       if (!s) return false;
       _stampScratch.push(s);
