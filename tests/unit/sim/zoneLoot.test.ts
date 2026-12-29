@@ -6,8 +6,8 @@ import { campaignLootMult } from '../../../src/sim/systems/campaignXp';
 import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { authorizeSector3Outpost3 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
-import { Enemy } from '../../../src/sim/world/traits';
-import { deployZone, enemiesOf } from '../fixtures/campaignRun';
+import { Drop, Enemy } from '../../../src/sim/world/traits';
+import { deployZone, enemiesOf, killAll } from '../fixtures/campaignRun';
 
 let sim: SimInternal | null = null;
 afterEach(() => {
@@ -51,7 +51,7 @@ describe('zone loot', () => {
     for (const e of enemiesOf(s)) {
       const isElite = e.get(Enemy)?.elite === true;
       const { items, material } = campaignLootMult(s, e, isElite);
-      expect(items).toBe(1);
+      expect(items).toBe(isElite ? 1 : zone === 'bloom_gallery' ? 0.045 : 0.015);
       if (isElite) elite += material;
       else normal += material;
     }
@@ -72,6 +72,18 @@ describe('zone loot', () => {
     const items = average({ elite, lootMult: { items: 2, material: 1 } });
     expect(items.item / one.item).toBeGreaterThan(1.88);
     expect(items.item / one.item).toBeLessThan(2.12);
+  });
+
+  test('Foundry floor bosses pay one campaign item', () => {
+    const s = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
+    sim = s;
+    authorizeSector3Outpost3(s);
+    deployZone(s, 'sodium_lightbox');
+    const boss = enemiesOf(s).find((e) => e.get(Enemy)?.kind === 'understudy');
+    if (!boss) throw Error('missing floor boss');
+    expect(campaignLootMult(s, boss, true).campaign).toBe(true);
+    killAll(s, [boss]);
+    expect([...s.world.query(Drop)].filter((e) => e.get(Drop)?.item)).toHaveLength(1);
   });
 
   test('Bosses, summons and other scenes keep their loot', () => {

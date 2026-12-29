@@ -4,8 +4,9 @@ import { CAMPAIGN_ZONES, isCampaignCleared } from '../../../src/sim/systems/camp
 import { authorizeSector3Outpost3 } from '../../../src/sim/systems/flow';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { xpForLevel } from '../../../src/sim/systems/rating';
-import { Run } from '../../../src/sim/world/traits';
+import { Drop, Inventory, Run } from '../../../src/sim/world/traits';
 import { clearZone, levelOf } from '../fixtures/campaignRun';
+import { isBetter, isGear } from '../playthrough/campaign/gear';
 
 /* Real floors for every Sector. */
 
@@ -34,15 +35,41 @@ describe('campaign pacing', () => {
   test('Campaign in order and push to the cap before the finale', { timeout: 120_000 }, () => {
     const s = start();
     const reached: string[] = [];
+    // Count gear while traversing these floors once. Equip improvements immediately.
+    const inv = s.world.get(Inventory);
+    if (!inv) throw Error('missing starter inventory');
+    const early = { drops: 0, upgrades: 0 };
+    const middle = { drops: 0, upgrades: 0 };
+    const late = { drops: 0, upgrades: 0 };
     for (const zone of CAMPAIGN_ZONES) {
       expect(isCampaignCleared(s)).toBe(false);
-      clearZone(s, zone.id);
+      const band = reached.length < 5 ? early : reached.length < 10 ? middle : late;
+      clearZone(s, zone.id, () => {
+        for (const e of [...s.world.query(Drop)]) {
+          const item = e.get(Drop)?.item;
+          if (!item) continue;
+          band.drops++;
+          if (isGear(item) && isBetter(s, item, 'halberd')) {
+            band.upgrades++;
+            inv.equipped[item.kind] = item;
+          }
+          e.destroy();
+        }
+      });
       const r = s.world.get(Run);
       reached.push(`${zone.id} ${(levelOf(s) + (r?.xp ?? 0) / (r?.xpNext ?? 1)).toFixed(1)}`);
       expect(Math.abs(levelOf(s) - zone.exitLevel), reached.join(', ')).toBeLessThanOrEqual(1);
     }
     expect(levelOf(s), reached.join(', ')).toBe(27);
     expect(isCampaignCleared(s)).toBe(true);
+    // Campaign gear pacing
+    const drops = early.drops + middle.drops + late.drops;
+    const upgrades = early.upgrades + middle.upgrades + late.upgrades;
+    expect(drops).toBeLessThan(750);
+    expect(upgrades / drops).toBeGreaterThan(0.08);
+    expect(upgrades / drops).toBeLessThan(0.12);
+    expect(late.drops).toBeGreaterThan(early.drops);
+    expect(early.upgrades / early.drops).toBeGreaterThan(late.upgrades / late.drops);
     // Replay the earliest maps on the same character without completing the finale.
     let clears = 0;
     while (levelOf(s) < 30 && clears < 9) {

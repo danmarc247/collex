@@ -7,11 +7,11 @@ Keep the amount of material earned from a campaign Zone consistent as its enemy 
 ## Requirements
 
 ### Requirement: Zone material is independent of enemy count
-A campaign floor SHALL pay the same expected amount of Scrip, tape and redactions whatever the number of enemies on it is. The reference is the drop table times 474 normal enemies (Sector I) or 512 (other Sectors) and 14 elites per floor. Items SHALL follow the kills: each enemy has the drop table's chance per kill. Item tiers, stims, boss loot and chests SHALL stay as they are, and enemies summoned during a fight SHALL drop what the table says.
+Each campaign floor SHALL budget Scrip, tape and redactions for 474 normal enemies in Sector I or 512 elsewhere, plus 14 elites, regardless of population. Gear rolls SHALL be reduced separately, preserving zone rarity progression. Each placed elite, including floor bosses, SHALL give one item. Floor bosses SHALL retain their material payout. Stims, zone boss rewards, chests and summon rules SHALL remain unchanged.
 
 #### Scenario: Same material with fewer enemies
 - **WHEN** a campaign floor is built
-- **THEN** the material factors of its normal enemies add up to the reference number, those of its elites to 14, and every item factor is 1
+- **THEN** the material factors of its normal enemies add up to the reference number, those of its elites to 14
 
 #### Scenario: Items and material follow their own factor, stims none
 - **WHEN** 12,000 kills are rolled with material factor 2.8 and item factor 1, and 12,000 without factors
@@ -20,6 +20,10 @@ A campaign floor SHALL pay the same expected amount of Scrip, tape and redaction
 #### Scenario: Bosses and summons
 - **WHEN** the Zone boss or a summoned enemy dies
 - **THEN** its item and material factors are 1
+
+#### Scenario: Campaign gear pacing
+- **WHEN** a starter halberd character clears the fifteen zones and equips improvements along the way
+- **THEN** roughly one item in ten improves the build across representative runs, with a higher upgrade share early and more items in the final five zones than the first five
 
 ### Requirement: Campaign boss gear addresses a gap
 After rarity selection, at most one ordinary tier 1–3 equipment drop from a campaign zone boss SHALL target the slot with the lowest best owned item level across bag and equipment, preferring missing slots. It SHALL retain its ID, tier and level. If every slot already meets the reward level, the roll SHALL remain unchanged. Other drops and signature rewards SHALL remain independent.

@@ -287,7 +287,7 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
         : 'act2_common';
 
   const resolvedBossId = isCapstone ? 'cobalt_leviathan' : resolveAct2BossId(meta.bossId ?? meta.archetypeId);
-  const { items, material } = opts.lootMult ?? NO_LOOT_MULT;
+  const { items, material, campaign } = opts.lootMult ?? NO_LOOT_MULT;
   const itemRolls = wholeTimes(sim.rng.loot, items);
   const materialRolls = wholeTimes(sim.rng.loot, material);
   const rewards = Array.from({ length: Math.max(itemRolls, materialRolls) }, () =>
@@ -300,8 +300,9 @@ export function rollSector2Drops(sim: SimInternal, opts: Sector2DropRollOptions)
     tape: sum('tape'),
     redactions: sum('redactions'),
     items: rewards.slice(0, itemRolls).flatMap((r) =>
-      foundryItemTiers(sim.rng.loot, r.items, {
-        profileId,
+      foundryItemTiers(sim.rng.loot, campaign ? r.items.slice(0, 1) : r.items, {
+        profileId: campaign && elite ? 'act2_elite' : profileId,
+        campaign,
         bossId: resolvedBossId,
         characterLevel: Math.max(1, run(sim.world).level),
         friction,

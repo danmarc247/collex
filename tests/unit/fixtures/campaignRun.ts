@@ -84,16 +84,20 @@ export function summonBoss(sim: SimInternal): Entity {
 }
 
 /** One full clear: every enemy of every floor, then the boss. */
-export function clearZone(sim: SimInternal, zoneId: string): void {
+export function clearZone(sim: SimInternal, zoneId: string, collect?: () => void): void {
   deployZone(sim, zoneId);
   for (;;) {
     const descent = descentOf(sim);
     if (!descent) throw new Error('no descent');
     if (descent.currentFloor >= descent.totalFloors) break;
     killAll(sim);
+    collect?.();
     step(sim, noActions());
     descend(sim);
   }
-  killAll(sim, [summonBoss(sim)]);
+  const boss = summonBoss(sim);
+  collect?.();
+  killAll(sim, [boss]);
+  collect?.();
   step(sim, noActions());
 }

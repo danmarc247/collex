@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 121, 29 December 2026 — campaign gear pacing
+
+Collex-g3cd.1. Debug → REVIEW → loot-filter for comparisons. Campaign pacing uses the halberd upgrade check on a full seed 7 clear. Floor bosses use elite gear rolls and keep their material payout. Zone bosses still use boss rewards. The Foundry has single tier rolls, while other sectors include double-rolling heretics.
+
 ## Build 120, 27 December 2026 — ground gear comparison
 
 Collex-iehc. Debug → REVIEW → loot-filter. Ground gear previews use combat sheet values before conditional effects. Keep full, compact and hidden filter actions separate. Reused buttons must clear stale comparisons and preserve the pickup ID.

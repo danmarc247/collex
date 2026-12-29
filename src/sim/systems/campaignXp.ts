@@ -124,6 +124,8 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     return;
   }
   const campaignCleared = isCampaignCleared(sim);
+  const gear = CAMPAIGN_XP.normalGear;
+  const normalItems = campaignCleared || row.level >= gear.lateFromLevel ? gear.late : gear.early;
   const elites = input.placed.filter((enemy) => enemy.elite).length;
   const bossFloor = input.floor >= input.totalFloors;
   let weights = bossFloor ? XP.bossMult : 0;
@@ -138,8 +140,8 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     xpPerWeight: zoneXpBudget(input.zoneId, campaignCleared) / input.totalFloors / Math.max(1, weights),
     places: new Map(input.placed.map((enemy, i) => [enemy.entity, i])),
     lootMult: {
-      normal: lootMultFor(CAMPAIGN_XP.lootNormals[input.layout], input.placed.length - elites),
-      elite: lootMultFor(CAMPAIGN_XP.lootElites, elites),
+      normal: lootMultFor(CAMPAIGN_XP.lootNormals[input.layout], input.placed.length - elites, normalItems),
+      elite: lootMultFor(CAMPAIGN_XP.lootElites, elites, 1),
     },
     paid: new Set(s.paidEnemies?.[input.zoneId]?.[input.floor]),
     runEnded: false,
@@ -212,17 +214,18 @@ export function isCampaignContainerPaid(sim: SimInternal, place: number): boolea
   return !!plan && isContainerOpen(sim, plan.zoneId, plan.floor, place);
 }
 
-function lootMultFor(reference: number, placed: number): LootMult {
+function lootMultFor(reference: number, placed: number, items: number): LootMult {
   const sameFloor = reference / Math.max(1, placed);
   return {
-    items: 1 + (sameFloor - 1) * CAMPAIGN_XP.itemsPerFloor,
+    items,
+    campaign: true,
     material: 1 + (sameFloor - 1) * CAMPAIGN_XP.materialPerFloor,
   };
 }
 
 /**
  * How many times the drop table one enemy is worth. Scrip, tape and redactions of a floor stay the same
- * with few enemies as with many; items follow the kills, because they fill the bag. 1 for bosses, summons
+ * with few enemies as with many; regular gear rolls increase in later zones. 1 for bosses, summons
  * and everything outside campaign Zones.
  */
 export function campaignLootMult(sim: SimInternal, entity: Entity, elite: boolean): LootMult {

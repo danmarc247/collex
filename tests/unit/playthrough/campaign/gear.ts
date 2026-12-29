@@ -10,7 +10,7 @@ import { Inventory, Run } from '../../../../src/sim/world/traits';
 
 type Equipped = Record<ItemSlot, Item | null>;
 
-const isGear = (item: Item): item is Item & { kind: ItemSlot } =>
+export const isGear = (item: Item): item is Item & { kind: ItemSlot } =>
   (ITEM_SLOTS as readonly string[]).includes(item.kind);
 
 /** Damage per second times the damage that kills: what a set of gear is worth in a fight. */

@@ -1,0 +1,3 @@
+Use the existing campaign item multiplier before rarity and pity. Account for the higher Foundry item rate. Measure complete clears with the existing halberd equipment heuristic. The ratio is a tuning target across runs and depends on player choices.
+
+Keep 1.5% of normal item rolls before Zone 7 and 4.5% from Zone 7 and on scaled repeats. Placed elites and floor bosses give one item each. Distinguish them by floor membership because zone bosses use the same body. Keep the original material table. The Foundry needs a separate rarity multiplier because it uses single tier rolls while other sectors include double-rolling heretics.

@@ -8,6 +8,7 @@ import {
 import { capTierForLevel, rollTier } from '../items';
 
 export interface FoundryTierContext {
+  readonly campaign?: boolean;
   readonly profileId: Act2RewardProfileId;
   readonly bossId?: string;
   readonly characterLevel: number;
@@ -34,6 +35,7 @@ export function foundryItemTiers(
     }
     const tier = rollTier(rng, {
       level: ctx.characterLevel,
+      campaignEliteSource: ctx.campaign ? 'foundry_elite' : undefined,
       elite: ctx.profileId === 'act2_elite',
       boss: ctx.profileId === 'act2_zone_boss' || ctx.profileId === 'act2_capstone_boss',
       friction: ctx.friction,

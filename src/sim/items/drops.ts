@@ -47,6 +47,8 @@ export interface DropContext {
 export interface LootMult {
   readonly items: number;
   readonly material: number;
+  /** Placed campaign enemies use a single elite reward and campaign rarity. */
+  readonly campaign?: boolean;
 }
 
 export const NO_LOOT_MULT: LootMult = { items: 1, material: 1 };
@@ -72,7 +74,12 @@ export function rollDrops(rng: Rng, inv: InventoryState, ctx: DropContext): Drop
 
   const itemChance = Math.min(1, table.item * (1 + Math.max(0, ctx.compliance) / COMPLIANCE_LOOT_DIVISOR));
   const items = wholeTimes(rng, (ctx.elite ? 1 : itemChance) * lootMult.items);
-  const tierContext = { level: ctx.characterLevel, elite: ctx.elite, friction };
+  const tierContext = {
+    level: ctx.characterLevel,
+    elite: ctx.elite,
+    campaignEliteSource: lootMult.campaign ? ('campaign_elite' as const) : undefined,
+    friction,
+  };
   for (let n = 0; n < items; n++) {
     let tier = rollTier(rng, tierContext);
     for (let i = 1; i < table.tierRolls; i++) {

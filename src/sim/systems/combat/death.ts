@@ -1,7 +1,7 @@
 import { type Entity, getStore } from 'koota';
 import { entityIndex } from '../../core';
 import { computeLevelDeltaCombatModifiers } from '../../enemies';
-import { type DropContext, NO_LOOT_MULT } from '../../items';
+import type { DropContext } from '../../items';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
 import { Paint } from '../../world/events';
 import { Q_CORPSE_POS } from '../../world/queries';
@@ -81,7 +81,10 @@ export function killEnemy(
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
   const summoned = Boolean(extra?.called || extra?.bossAdd);
   if (loot === 'normal' && !summoned) {
-    const lootMult = isBoss ? NO_LOOT_MULT : campaignLootMult(sim, e, E.elite);
+    // Placed floor bosses retain their material payout but use campaign elite gear.
+    // The separately spawned zone boss keeps its full reward table.
+    const budget = campaignLootMult(sim, e, E.elite);
+    const lootMult = isBoss && budget.campaign ? { ...budget, material: 1 } : budget;
     const rolls = s2Meta
       ? rollSector2Drops(sim, {
           meta: s2Meta,
@@ -102,7 +105,7 @@ export function killEnemy(
             scripPct: sim.p.stats.scripPct ?? 0,
             lootMult,
           };
-          return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss);
+          return rollKillDrops(sim.rng.loot, inv, dropCtx, isBoss && !lootMult.campaign);
         })();
     settleKillRolls(sim, e, E.kind, rolls, effectiveEnemyLevel);
     // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.

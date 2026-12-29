@@ -1,6 +1,7 @@
 import type { Tier } from './types';
 
-export type DynamicDropSource = 'mob' | 'elite' | 'boss' | 'rare_chest' | 'vendor';
+export type DynamicDropSource =
+  'mob' | 'elite' | 'campaign_elite' | 'foundry_elite' | 'boss' | 'rare_chest' | 'vendor';
 export interface DynamicRarityTierMetadata {
   readonly tier: Tier;
   readonly label: string;
@@ -88,6 +89,10 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
 export const DYNAMIC_SOURCE_MULTIPLIERS: Readonly<Record<DynamicDropSource, number>> = {
   mob: 1.0,
   elite: 1.6,
+  // Guaranteed elite gear now accounts for most campaign drops. Preserve the zone rarity curve.
+  campaign_elite: 1.04,
+  // Foundry uses a single tier roll instead of the mixed roster with double-rolling heretics.
+  foundry_elite: 1.25,
   boss: 2.8,
   rare_chest: 2.0,
   vendor: 0.85,

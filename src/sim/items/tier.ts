@@ -7,6 +7,7 @@ export interface TierContext {
   /** The character's level, never the enemy's. */
   level: number;
   elite: boolean;
+  campaignEliteSource?: 'campaign_elite' | 'foundry_elite';
   friction: number;
   boss?: boolean;
 }
@@ -15,7 +16,7 @@ export interface TierContext {
 export function tierWeights(ctx: TierContext): Record<Tier, number> {
   return computeDynamicRarityDistribution({
     characterLevel: ctx.level,
-    source: ctx.boss ? 'boss' : ctx.elite ? 'elite' : 'mob',
+    source: ctx.boss ? 'boss' : ctx.elite ? (ctx.campaignEliteSource ?? 'elite') : 'mob',
     friction: ctx.friction,
   });
 }
