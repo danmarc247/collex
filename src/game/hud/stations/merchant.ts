@@ -3,7 +3,16 @@ import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
 import { buyOffer, emptyStockText, offer, stimOffer } from '../prices';
 import { STR } from '../strings';
-import { itemRow, offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
+import {
+  itemRow,
+  offerButton,
+  priceTag,
+  refusalLine,
+  type StationCtx,
+  section,
+  stockList,
+  stockPreview,
+} from './common';
 import { buildFieldSupplies } from './fieldSupplies';
 import { buildOutpostShop } from './outpostShop';
 
@@ -100,11 +109,12 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   return [supplySec, buildFieldSupplies(c), section(STR.outpost2.sectionRepair, repairRow)];
 }
 
-const expandedMerchantLocals = new WeakSet<object>();
-const STARTER_STOCK_LIMIT = 3;
 const ZERO_SCRIP_STARTER_HINT = 'Earn Scrip in Corroded Noir (Zone 1) to buy supplies and stims.';
 
-function buildStarterStockList(c: StationCtx, entries: StationCtx['s']['stock']['merchant']): HTMLElement {
+function buildStarterStockList(
+  c: StationCtx,
+  entries: Readonly<StationCtx['s']['stock']['merchant']>,
+): HTMLElement {
   if (entries.length === 0)
     return h('p', {
       class: 'muted',
@@ -163,9 +173,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
     sections.push(...buildOutpost2MerchantSections(c));
   }
   sections.push(...buildOutpostShop(c));
-  const allStock = s.stock.merchant;
-  const compact = isStarter && !expandedMerchantLocals.has(c.local) && allStock.length > STARTER_STOCK_LIMIT;
-  const visibleStock = compact ? allStock.slice(0, STARTER_STOCK_LIMIT) : allStock;
+  const { visible: visibleStock, expand: expandBtn } = stockPreview(c, 'merchant', s.stock.merchant);
   const stockEl = quietZeroScrip
     ? buildStarterStockList(c, visibleStock)
     : stockList(c, 'merchant', visibleStock);
@@ -175,20 +183,6 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
         'data-testid': 'merchant-zero-scrip-hint',
         text: ZERO_SCRIP_STARTER_HINT,
       })
-    : null;
-  const expandBtn = compact
-    ? ui.button(
-        `Show all stock (${allStock.length})`,
-        () => {
-          expandedMerchantLocals.add(c.local);
-          c.refresh();
-        },
-        {
-          key: 'merchant:show-all-stock',
-          testid: 'merchant-show-all-stock',
-          cls: 'btn-small',
-        },
-      )
     : null;
   sections.push(section(STR.merchant.stock, hintBanner, stimRow, stockEl, expandBtn));
   if (s.items.length > 0) {

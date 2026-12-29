@@ -40,3 +40,14 @@
     opacity: 0;
   }
 }
+.story-more {
+  color: var(--cyan);
+  background: transparent;
+  border: 1px solid var(--ui-border-subtle);
+  min-height: var(--ctl-sm);
+  padding: var(--sp-xs) var(--sp-md);
+  cursor: pointer;
+}
+.story-more:is(:focus-visible, :hover) {
+  border-color: currentColor;
+}

@@ -1,10 +1,10 @@
 import { type Entity, getStore } from 'koota';
-import { BARKS, ENEMY, ENEMY_STATS } from '../../tuning';
+import { BARKS, ENEMY, ENEMY_STATS, NAV } from '../../tuning';
 import { Paint } from '../../world/events';
 import { cellAt, lineOfSight } from '../../world/nav';
 import { pursuitField } from '../../world/pursuit';
 import { Q_DECOY_POS, Q_ENEMY_FULL } from '../../world/queries';
-import { Body, Clock, Health, Player, Position } from '../../world/traits';
+import { Body, Clock, Health, Player, Position, Velocity } from '../../world/traits';
 import { getWorldState } from '../ailmentCombos/state';
 import { attackReach, prepareMarkedAttacks, type Target, targetFrom, waitWish } from '../attackTurns';
 import { getLiveBossState } from '../bossChoreography';
@@ -19,7 +19,7 @@ import { coolantPoolsOf } from '../hazardStrikes';
 import { emit, must, run, type SimInternal, turnToward } from '../internal';
 import { paintGrid } from '../paint';
 import { shouldRevealStragglerPings } from '../sectorClearance';
-import { holdPosts, shieldTurn, stepSupport, supportMap } from '../supportRoles';
+import { holdPosts, isFixed, shieldTurn, stepSupport, supportMap } from '../supportRoles';
 import { type TacticRec, tacticsBegin } from '../tactics';
 import { stepAsleep } from './asleep';
 import { applyBossEffects } from './bossEffects';
@@ -104,6 +104,7 @@ export function enemyStep(sim: SimInternal): void {
   const n = list.length;
   const columns = n > 0 ? enemyColumns(world) : null;
 
+  const tick = must(world.get(Clock)).tick;
   // Wake: player within range and in sight of any sleeping member.
   if (player && n > 0 && columns) {
     const last = sim.levelKills > 0 && shouldRevealStragglerPings(n) && campaignEnemyLevel(sim) !== null;
@@ -118,6 +119,44 @@ export function enemyStep(sim: SimInternal): void {
       const d2 = (x - player.x) ** 2 + (z - player.z) ** 2;
       if (last || (d2 <= R2 && lineOfSight(sim.nav, sim.level, x, z, player.x, player.z)))
         wakePack(sim, enemy.pack[row] as number);
+    }
+
+    // Let a single patrol close a lull. Reuse the walking field so a wall
+    // cannot pull a pack from a distant corridor. Never chain this wake.
+    if (
+      !last &&
+      pe &&
+      tick % 30 === 0 &&
+      sim.levelKills > 0 &&
+      tick - sim.lastKillTick >= 120 &&
+      campaignEnemyLevel(sim) !== null &&
+      sim.nav.target >= 0
+    ) {
+      const motion = pe.get(Velocity);
+      if (motion && motion.x ** 2 + motion.z ** 2 > 1) {
+        let cost = 18 * NAV.straight + 1;
+        let pack: number | undefined;
+        for (const e of list) {
+          const row = (e as number) & 0xfffff;
+          const cell = cellAt(sim.nav, position.x[row] as number, position.z[row] as number);
+          const steps = sim.nav.dist[cell];
+          if (steps === undefined || steps > 24 * NAV.straight) continue;
+          if (enemy.awake[row]) {
+            pack = undefined;
+            break;
+          }
+          if (
+            steps >= cost ||
+            enemy.kind[row] === 'understudy' ||
+            enemy.pack[row] === sim.level.point?.pack ||
+            isFixed(world, e)
+          )
+            continue;
+          cost = steps;
+          pack = enemy.pack[row];
+        }
+        if (pack !== undefined) wakePack(sim, pack, 1);
+      }
     }
   }
 
@@ -145,7 +184,6 @@ export function enemyStep(sim: SimInternal): void {
 
   const scratch = separationFor(world, n);
   const { xs, zs, rs } = scratch;
-  const tick = must(world.get(Clock)).tick;
   const tactics = tacticsBegin(sim, list, n);
   const { tacticsIntent, steerChase, steerOut } = tactics;
   if (losCache.length < n) losCache = new Int8Array(Math.max(n, losCache.length * 2));

@@ -128,7 +128,7 @@ export function bindDialogKeyboard(el: HTMLElement): () => void {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const items = Array.from(
         el.querySelectorAll<HTMLElement>(
-          'button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled])',
+          'summary, button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled])',
         ),
       ).filter((n) => n.offsetParent !== null);
       if (items.length === 0) return;

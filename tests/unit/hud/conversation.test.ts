@@ -229,7 +229,7 @@ afterEach(() => {
 });
 
 describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)', () => {
-  test('renders OUTPOST-04 // <SPEAKER> header, lines, and crisp 1-4 keycap indicators', () => {
+  test('renders OUTPOST-04 // <SPEAKER> header, lines, and crisp 1-3 keycap indicators', () => {
     installDom();
     const intents = makeIntents();
     const part = createConversation(createUi(intents), intents);
@@ -260,15 +260,15 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     );
 
     expect(root.querySelector('[data-testid=story-close]')?.textContent).toContain('Later');
-    expect(root.querySelector('[data-testid=story-help]')?.textContent).toContain('1–4');
+    expect(root.querySelector('[data-testid=story-help]')?.textContent).toContain('1–3');
     const lines = root.querySelectorAll('.story-line');
     expect(lines).toHaveLength(2);
     expect(lines[0]?.children[0]?.textContent).toBe('K-04: ');
     expect(lines[1]?.children[0]?.textContent).toBe('PELL HARGREAVE: ');
 
     const buttons = root.querySelectorAll('.story-choice');
-    expect(buttons).toHaveLength(4);
-    for (let i = 0; i < 4; i++) {
+    expect(buttons).toHaveLength(3);
+    for (let i = 0; i < 3; i++) {
       const keycap = buttons[i]?.children[0];
       expect(keycap?.tagName).toBe('KBD');
       expect(keycap?.textContent).toBe(`[${i + 1}]`);
@@ -448,7 +448,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     part.dispose?.();
   });
 
-  test('falls back to OUTPOST-04 // TRANSMISSION when lines are empty and handles click + 1-4 keys', () => {
+  test('Focused replies', () => {
     const { win } = installDom();
     const chosen: number[] = [];
     const sounds: string[] = [];
@@ -486,8 +486,11 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     expect(e1.defaultPrevented).toBe(true);
     expect(e4.defaultPrevented).toBe(true);
     expect(e5.defaultPrevented).toBe(false);
+    expect(chosen).toEqual([1, 0]);
+    expect(root.querySelectorAll('.story-choice')).toHaveLength(1);
+    dispatchKey(win, '1');
     expect(chosen).toEqual([1, 0, 4]);
-    expect(sounds.filter((s) => s === 'click')).toHaveLength(3);
+    expect(sounds.filter((s) => s === 'click')).toHaveLength(4);
 
     part.dispose?.();
   });
@@ -698,4 +701,17 @@ describe('Outpost-04 Hub I ambient operator bark fallback (hubAmbientBark)', () 
     }
     expect(samples.size).toBeGreaterThan(1);
   });
+});
+
+test('Dense dialogue', () => {
+  installDom();
+  const intents = makeIntents();
+  const part = createConversation(createUi(intents), intents);
+  const root = part.el as unknown as StubElement;
+  const lines = ['a', 'b', 'c'].map((s) => ({ speaker: 'merchant', line: s.repeat(100) }));
+  part.update(makeState({ conversation: { lines, choices: [] } }));
+  expect(root.querySelectorAll('.story-line')).toHaveLength(1);
+  root.querySelector('[data-testid=story-continue]')?.click();
+  expect(root.querySelector('.story-line')?.textContent).toBe('b'.repeat(100));
+  part.dispose?.();
 });

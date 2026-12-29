@@ -98,6 +98,16 @@ export function createConversation(
   let lastChoicesCount = 0;
   let mustAnswer = false;
   let pageIndex = 0;
+  const replyLimit = 3;
+  let replyStart = 0;
+  const moreReplies = () => {
+    if (!current) return;
+    const count = current.conv.choices.length;
+    replyStart = replyStart + replyLimit < count ? replyStart + replyLimit : 0;
+    ui.sound('click');
+    renderPage(true);
+    (choicesEl.firstElementChild as HTMLButtonElement | null)?.focus();
+  };
   let lastCueKey = '';
   let activeMood: 'hush' | 'hold' | 'void' | null = null;
   const parseMood = (m: string | undefined): 'hush' | 'hold' | 'void' | null =>
@@ -183,7 +193,7 @@ export function createConversation(
     pageIndex++;
     pager.next();
     renderPage();
-    focusSession.focusInto(el);
+    (choicesEl.firstElementChild as HTMLButtonElement | null)?.focus();
   };
 
   const continueButton = () => {
@@ -191,7 +201,10 @@ export function createConversation(
       'button',
       { type: 'button', class: 'story-choice', 'data-testid': 'story-continue' },
       h('kbd', { class: 'story-num story-keycap', 'data-key': '1', 'aria-hidden': 'true', text: '[1]' }),
-      h('span', { class: 'story-choice-text', text: 'Continue' }),
+      h('span', {
+        class: 'story-choice-text',
+        text: pager.count() > 1 ? `Continue · ${pageIndex + 1}/${pager.count()}` : 'Continue',
+      }),
     );
     btn.addEventListener('click', nextPage);
     return btn;
@@ -204,14 +217,15 @@ export function createConversation(
     const more = pager.hasNext();
     const lines = pager.page();
     const talksOn = more || conv.choices.length === 0;
-    activeCount = talksOn ? 1 : conv.choices.length;
+    const visible = conv.choices.slice(replyStart, replyStart + replyLimit);
+    activeCount = talksOn ? 1 : visible.length;
     const action = conv.choices.length ? 'Later' : more ? 'Close' : 'Continue';
     setText(closeBtn, `${action} [Esc]`);
     setAttr(closeBtn, 'aria-label', action);
     setHidden(help, talksOn);
-    const keys = activeCount > 1 ? `1–${Math.min(4, activeCount)}` : '1';
-    setText(help, `Click a reply or press ${keys}.${mustAnswer ? '' : ' Choose Later to resume here.'}`);
-    choiceIndices = conv.choices.map((c) => c.index);
+    const keys = activeCount > 1 ? `1–${activeCount}` : '1';
+    setText(help, `Reply · ${keys}`);
+    choiceIndices = visible.map((c) => c.index);
 
     let headerSpeaker = 'TRANSMISSION';
     for (let i = lines.length - 1; i >= 0; i--) {
@@ -249,17 +263,14 @@ export function createConversation(
     if (talksOn) choicesEl.replaceChildren(continueButton());
     else {
       choicesEl.replaceChildren(
-        ...conv.choices.flatMap((c, i) => {
+        ...visible.flatMap((c, i) => {
           const numLabel = `[${i + 1}]`;
-          const keycap =
-            i < 4
-              ? h('kbd', {
-                  class: 'story-num story-keycap',
-                  'data-key': String(i + 1),
-                  'aria-hidden': 'true',
-                  text: numLabel,
-                })
-              : h('span', { class: 'story-num', 'aria-hidden': 'true', text: numLabel });
+          const keycap = h('kbd', {
+            class: 'story-num story-keycap',
+            'data-key': String(i + 1),
+            'aria-hidden': 'true',
+            text: numLabel,
+          });
           const btn = h(
             'button',
             {
@@ -282,6 +293,16 @@ export function createConversation(
         }),
         ...(conv.note ? [h('p', { class: 'story-note', text: conv.note })] : []),
       );
+      if (conv.choices.length > replyLimit) {
+        const label = replyStart + replyLimit < conv.choices.length ? 'More replies' : 'First replies';
+        const moreBtn = h('button', {
+          type: 'button',
+          class: 'story-more',
+          text: `[4] ${label} · ${1 + replyStart / replyLimit}/${Math.ceil(conv.choices.length / replyLimit)}`,
+        });
+        moreBtn.addEventListener('click', moreReplies);
+        choicesEl.append(moreBtn);
+      }
     }
 
     if (!skipTyping && !reducedMotion && typeof el.querySelectorAll === 'function') {
@@ -306,9 +327,16 @@ export function createConversation(
     }
     if (activeCount === 0 || !/^[1-4]$/.test(e.key)) return;
     const n = Number(e.key);
-    if (n >= 1 && n <= Math.min(4, activeCount)) {
+    if (n === 4 && !pager.hasNext() && lastChoicesCount > replyLimit) {
       e.preventDefault();
       e.stopPropagation();
+      if (!e.repeat) moreReplies();
+      return;
+    }
+    if (n >= 1 && n <= activeCount) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
       if (pager.hasNext() || lastChoicesCount === 0) {
         nextPage();
         return;
@@ -385,6 +413,7 @@ export function createConversation(
       lastKey = key;
       lastNotes = notes;
       pageIndex = 0;
+      replyStart = 0;
       current = { conv, origin, reducedMotion: s.settings.reducedMotion };
       pager.open(conv.lines);
       renderPage();

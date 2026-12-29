@@ -144,6 +144,25 @@ describe('HUD story overlay (task 5.2)', () => {
     expect(q('[data-testid=story-choice-1]').textContent).toContain('Say nothing.');
   });
 
+  test('reply pages preserve mandatory answers and focus', () => {
+    const choices = Array.from({ length: 7 }, (_, i) => ({ index: 10 + i, text: `Reply ${i + 1}` }));
+    store.setState({ flow: 'playing', conversation: { lines: [], choices, mustAnswer: true } });
+    const more = () => q<HTMLButtonElement>('.story-more').click();
+    expect(host.querySelectorAll('.story-choice')).toHaveLength(3);
+    more();
+    expect(document.activeElement).toBe(q('.story-choice'));
+    expect(q('.story-choice').textContent).toContain('Reply 4');
+    more();
+    expect(host.querySelectorAll('.story-choice')).toHaveLength(1);
+    expect(q('[data-testid=story-close]').hidden).toBe(true);
+    more();
+    expect(q('.story-choice').textContent).toContain('Reply 1');
+    expect(chosen).toEqual([]);
+    more();
+    q<HTMLButtonElement>('[data-testid=story-choice-1]').click();
+    expect(chosen).toEqual([14]);
+  });
+
   test('clicking a choice sends its index to the story', () => {
     store.setState({
       flow: 'playing',

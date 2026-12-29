@@ -76,10 +76,12 @@ export function clear(el: Element): void {
 }
 
 const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+  'summary, button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 export function focusables(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((e) => !e.closest('[hidden]'));
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (e) => !e.closest('[hidden]') && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])')),
+  );
 }
 
 /** The element marked with `data-autofocus`, or else the first one that takes focus. */

@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 122, 30 December 2026 — outpost and travel pacing
+
+Collex-0g6z. Debug → REVIEW → talk. Check numbered answers, service headings and stock previews. Travel attracts one nearby campaign pack during a lull. The field uses navigation cost, so enemies beyond a long detour wait.
+
 ## Build 121, 29 December 2026 — campaign gear pacing
 
 Collex-g3cd.1. Debug → REVIEW → loot-filter for comparisons. Campaign pacing uses the halberd upgrade check on a full seed 7 clear. Floor bosses use elite gear rolls and keep their material payout. Zone bosses still use boss rewards. The Foundry has single tier rolls, while other sectors include double-rolling heretics.

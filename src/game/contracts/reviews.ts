@@ -121,7 +121,7 @@ export const reviews = [
     hazard: 'synaptic_cortex',
     check: 'In Synaptic Cortex, watch for three pulses and clear the circle.',
   },
-  { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll, listen to the typing and try Skip.' },
+  { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll. Check pages, replies and Skip.' },
   {
     ...outpost,
     id: 'action-gear',

@@ -16,6 +16,7 @@ export interface StationLocal {
   frameId: number | null;
   gemId: number | null;
   dubId: number | null;
+  expandedStock?: boolean;
 }
 
 export interface StationCtx {
@@ -119,4 +120,19 @@ export function section(title: string, ...children: (Node | null)[]): HTMLElemen
   const el = h('section', { class: 'st-section' }, h('h3', { text: title }));
   for (const c of children) if (c) el.append(c);
   return el;
+}
+
+export function stockPreview(c: StationCtx, station: StationKind, stock: readonly StockEntry[]) {
+  const compact = !c.local.expandedStock && stock.length > 3;
+  const expand = compact
+    ? c.ui.button(
+        `Show all stock (${stock.length})`,
+        () => {
+          c.local.expandedStock = true;
+          c.refresh();
+        },
+        { key: `${station}:show-all-stock`, testid: `${station}-show-all-stock`, cls: 'btn-small' },
+      )
+    : null;
+  return { visible: compact ? stock.slice(0, 3) : stock, expand };
 }

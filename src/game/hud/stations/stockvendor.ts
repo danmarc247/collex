@@ -2,7 +2,15 @@
 import { h } from '../dom';
 import { offer } from '../prices';
 import { STR } from '../strings';
-import { offerButton, priceTag, refusalLine, type StationCtx, section, stockList } from './common';
+import {
+  offerButton,
+  priceTag,
+  refusalLine,
+  type StationCtx,
+  section,
+  stockList,
+  stockPreview,
+} from './common';
 
 const HEAT_SHIELD_TIERS: readonly {
   readonly tier: 1 | 2 | 3;
@@ -93,7 +101,7 @@ export function buildGaffer(c: StationCtx): HTMLElement[] {
     sections.push(shieldSec);
   }
 
-  sections.push(section('STOCK', stockList(c, 'gaffer', s.stock.gaffer)));
+  sections.push(stockSection(c, 'gaffer'));
   return sections;
 }
 
@@ -114,8 +122,10 @@ export function buildSupervisor(c: StationCtx): HTMLElement[] {
     row('Cobalt Leviathan', c.s.outpost2.capstoneDefeated ? 'NEUTRALIZED' : 'ACTIVE');
   }
 
-  return [
-    section('STOCK', stockList(c, 'supervisor', c.s.stock.supervisor)),
-    section(STR.supervisor.log, log),
-  ];
+  return [stockSection(c, 'supervisor'), section(STR.supervisor.log, log)];
+}
+
+function stockSection(c: StationCtx, kind: 'gaffer' | 'supervisor') {
+  const { visible, expand } = stockPreview(c, kind, c.s.stock[kind]);
+  return section('STOCK', stockList(c, kind, visible), expand);
 }

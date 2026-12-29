@@ -159,3 +159,10 @@ Campaign floors SHALL draw from a reserve of up to 198 placed enemies. Deploy wh
 #### Scenario: Density rises after levels 5 and 10
 - **WHEN** the same campaign floor is entered at player levels 5, 6, 10 and 11
 - **THEN** density increases at 6 and 11 with unchanged terrain, encounter coverage and paid enemy order
+
+### Requirement: Quiet travel
+After a kill and a pause in combat, campaign travel SHALL attract at most one nearby reachable mobile pack per patrol check, retaining normal wake and final cleanup rules.
+
+#### Scenario: Close a quiet gap
+- **WHEN** a player travels between fights without nearby active enemies
+- **THEN** the nearest eligible pack approaches while distant packs wait

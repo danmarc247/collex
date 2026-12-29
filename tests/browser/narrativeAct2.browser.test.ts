@@ -82,6 +82,11 @@ describe('Sector II Narrative & Outpost II Conversation HUD in Browser', () => {
       });
       expect(host.querySelector('[data-testid=story-speaker]')?.textContent).toContain('PHILIPPA MARROW');
 
+      for (let i = 0; i < 10; i++) {
+        const next = host.querySelector<HTMLButtonElement>('[data-testid=story-continue]');
+        if (!next) break;
+        next.click();
+      }
       // Choose option 0 and complete conversation before dispatching Sector 2 intercom
       host.querySelector<HTMLButtonElement>('[data-testid=story-choice-0]')?.click();
       expect(chosen).toEqual([0]);

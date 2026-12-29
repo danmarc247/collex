@@ -16,6 +16,7 @@ import { outpostSignature } from './outpostShop';
 import { buildPropTable } from './proptable';
 import { buildGaffer, buildSupervisor } from './stockvendor';
 import { buildVending } from './vending';
+import { vendorServices } from './vendorServices';
 import './sidePanel.css';
 
 const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> = {
@@ -104,6 +105,7 @@ export function createStationPanel(
   dialog.el.insertBefore(greeting, dialog.body);
   const calibrated = createCalibrationResult();
   dialog.el.insertBefore(calibrated.el, dialog.body);
+  const services = vendorServices();
   const local: StationLocal = { frameId: null, gemId: null, dubId: null };
   let sig = '';
   let lastState: HudState | null = null;
@@ -164,7 +166,9 @@ export function createStationPanel(
           if (lastState) update(lastState);
         },
       };
-      for (const n of build(ctx)) dialog.body.append(n);
+      const sections = build(ctx);
+      const vendor = kind === 'merchant' || kind === 'gaffer' || kind === 'supervisor';
+      for (const n of vendor ? services.group(sections) : sections) dialog.body.append(n);
     }
     restore();
   }
@@ -185,6 +189,8 @@ export function createStationPanel(
         local.frameId = local.gemId = local.dubId = null;
       }
       calibrated.reset();
+      services.reset();
+      local.expandedStock = false;
       lastKind = kind;
       lastDepth = s.depth;
       clear(dialog.titleEl);

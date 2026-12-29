@@ -100,11 +100,12 @@
   .hud .story-dlg {
     box-sizing: border-box;
     max-height: calc(100dvh - 84px);
+    overflow-y: auto;
+    gap: var(--sp-xs);
     padding: 10px 14px;
   }
   .hud .story-lines {
-    min-height: 0;
-    overflow-y: auto;
+    flex: none;
   }
   .hud[data-overlay="station"]:not([data-collapse="on"]) .barks {
     visibility: hidden;

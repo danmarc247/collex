@@ -57,3 +57,16 @@
   flex-direction: column;
   align-items: flex-end;
 }
+
+.vendor-service > summary {
+  cursor: pointer;
+  font: 600 var(--fs-sm) var(--font-mono);
+  padding: var(--sp-sm);
+  color: var(--ink);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+.vendor-service[open] > summary,
+.vendor-service > summary:is(:hover, :focus-visible) {
+  color: var(--cyan);
+  background: var(--ui-surface-panel);
+}

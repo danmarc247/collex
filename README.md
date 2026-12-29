@@ -1,6 +1,6 @@
 # Collex
 
-**Build 121** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 122** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -236,6 +236,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 122 | 30 Dec 2026 | **Shorter conversations and quieter menus.** Read dialogue in smaller pages. Pick replies with 1–3 and use 4 for more. Open one vendor service at a time, with three items before Show all. Between fights, a nearby pack can approach while you travel. |
 | 121 | 29 Dec 2026 | **Fewer gear drops.** Campaign elites carry one item. Regular enemies drop gear sparingly, with a larger allowance from Zone 7 onward and in scaled replays. Boss rewards and material budgets stay intact. |
 | 120 | 27 Dec 2026 | **Compare gear on the ground.** Full labels show empty slots or a stat gain. Hover or focus to see DPS, health and armor tradeoffs. High tiers and useful drops have priority in crowded fights. |
 | 119 | 27 Dec 2026 | **No more stalled chases around long walls.** Awake enemies can follow longer paths. With five or fewer left, a short dashed line on the corner radar leads through explored rooms to the nearest reachable enemy. A manual pin takes priority. Burst kills now append to one reward record per floor. |
