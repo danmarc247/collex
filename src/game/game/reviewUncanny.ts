@@ -37,7 +37,9 @@ export function packUncanny(inv: InventoryState, review: Review): void {
 
 /** A step from the start into the middle between the two rows of lamps, so that no lamp covers the weapon. */
 export function spotForUncanny(sim: Sim, review: Review): { x: number; z: number } | undefined {
-  const at = 'model' in review && observeWorld(sim).players[0]?.position;
+  // From there the gate would cover one of the weapons on the floor.
+  if (!('model' in review) || review.id === 'arsenal-uncanny-floor') return;
+  const at = observeWorld(sim).players[0]?.position;
   return at ? { x: at.x + 0.7, z: at.z - 1.4 } : undefined;
 }
 

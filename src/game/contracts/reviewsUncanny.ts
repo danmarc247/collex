@@ -15,5 +15,8 @@ export const uncannyReviews = [
   { ...jump, id: 'arsenal-uncanny-hole', weapon: 'shotgun', model: 'shotgun_absence' },
   { ...jump, id: 'arsenal-uncanny-hammer', weapon: 'halberd', model: 'halberd_quarry' },
   { ...jump, id: 'arsenal-uncanny-burst', weapon: 'halberd', model: 'halberd_undertow' },
+  { ...jump, id: 'arsenal-uncanny-shadow', weapon: 'baton', model: 'baton_shadow' },
+  { ...jump, id: 'arsenal-uncanny-horns', weapon: 'proptool', model: 'lamp_inward' },
+  { ...jump, id: 'arsenal-uncanny-light', weapon: 'proptool', model: 'lamp_bent_light' },
   { ...jump, id: 'arsenal-uncanny-floor', weapon: 'halberd', model: 'halberd_quarry', check: floor },
 ] as const;

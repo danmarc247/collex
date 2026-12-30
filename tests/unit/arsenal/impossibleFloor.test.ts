@@ -144,7 +144,6 @@ test('the jumps start in the open, between the rows of lamps', () => {
   const open = start('arsenal-uncanny-hammer');
   expect(open.x - 55.3).toBeCloseTo(0.7);
   expect(open.z - 67.43).toBeCloseTo(-1.4, 1);
-  expect(start('arsenal-uncanny-floor')).toEqual(open);
 });
 
 test('the portrait steps back for a pole with an own head, and only for that', () => {

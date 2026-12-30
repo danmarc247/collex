@@ -46,31 +46,47 @@ def collars(b, plug=None):
 
 
 @model("baton_shadow", "baton", 5, "violet",
-       "The club throws a shadow that has kept its own shape. It is black, solid, and slips out of place in rows.",
-       ["The black shadow stands beside the club and is held by nothing"])
+       "A pale club, and beside it its shadow: black, solid, and the shadow of another, far worse weapon.",
+       ["The black shadow stands beside the club, has another shape, and is held by nothing"])
 def shadow(b, plug=None):
     handle(b)
-    path = [(0, 104, 0), (-16, 220, 0), (-22, 360, 0), (-12, 500, 0), (4, 636, 0)]
-    b.spine(path, 9, 27, "shell", 21, (-1, 0, 0), (6,), .3, "bone")
-    b.tube("steel", path, lambda t: 12 - 4 * t, 5, 9)
-    b.tube("rubber", [(10, 110, 14), (-2, 200, 27), (-6, 300, 27), (4, 380, 20), (22, 430, 26)], 4.6, 4, 7, ribbed=6)
-    b.torn((22, 430, 26), (.4, 1, .3), 4)
-    b.wire([(14, 150, 0), (6, 230, 0), (2, 330, 0), (6, 430, 0)], 3, steps=4)
-    with b.moving((70, 390, 0), (1, 0, 0), "drift", .5, 9):
-        rnd = random.Random(5)
-        y = 172
-        for i in range(12):
-            h = rnd.uniform(24, 50)
-            t = (y - 172) / 470
-            w = 22 + 66 * sin(min(1, t * 1.15) * pi) ** .7
-            x0 = 40 + rnd.uniform(-9, 9) + 10 * t
-            b.box("void", (x0 + w / 2, y + h / 2, 0), (w, h - 3, 24 - 6 * t), 1)
-            if i in (3, 7, 8, 10):
-                far = rnd.uniform(18, 46)
-                b.box("gloss", (x0 + w + 7 + far / 2, y + h * .5, 0), (far, h * .3, 12), 0)
-            y += h
-            if y > 650:
-                break
+    # Turned round: the shadow stands on the side away from the body, above the club when it is raised.
+    with b.placed((0, 0, 0), spin((0, 1, 0), 180)):
+        # The club: a plain pale bar of three shells on an iron core, open towards the shadow.
+        b.beam("iron", (0, 104, 0), (0, 640, 0), 26, 30, (1, 0, 0), 2)
+        core = (13, 118, 0), (13, 626, 0)
+        b.works(*core, (1, 0, 0), 22, 5, 11, ("steel", "iron", "rib"))
+        for k, (y0, y1, w, paint) in enumerate(((112, 286, 33, "bone"), (294, 452, 37, "shell"), (460, 646, 42, "bone"))):
+            line = [(-w, y0 + 8), (-w * .7, y0), (6, y0), (2, y0 + 30), (9, y0 + 46), (4, y1 - 38), (12, y1 - 24), (8, y1), (-w * .6, y1), (-w - 5, y1 - 22), (-w - 2, (y0 + y1) / 2)]
+            cuts = [c for s in (1, -1) for c in b.trench((-w * .5, y0 + 30, s * (w * .62)), (-w * .5, y1 - 34, s * (w * .62)), (0, 0, s), 13, 6)]
+            cuts += b.nicks((-w, y0, w * .6), (-w - 3, y1, w * .6), (0, 0, 1), 7, 6, 30 + k) + b.nicks((-w, y0, -w * .6), (-w - 3, y1, -w * .6), (0, 0, 1), 7, 6, 40 + k)
+            b.plate(paint, line, -w * .62, w * .62, edge=6, both=True, cuts=cuts)
+            for s in (1, -1):
+                b.works((-w * .5, y0 + 32, s * w * .62), (-w * .5, y1 - 36, s * w * .62), (0, 0, s), 11, 5, 50 + k * 2 + s, sink=6)
+                b.screws([(-w * .84, y0 + 20), (-w * .84, y1 - 30), (-4, y1 - 10)], s * w * .62, 3.4)
+        b.loft("iron", [(640, -14, 0, 26, 24, 4), (654, -14, 0, 33, 29, 5), (676, -14, 0, 28, 25, 5), (684, -14, 0, 16, 16, 4)], 8, 2, axis="y", bevel=1.4)
+        for z in (13, -13):
+            b.tube("rubber", [(-14, 104, z * 1.4), (-32, 190, z * 1.9), (-41, 300, z * 1.7), (-44, 420, z * 1.9), (-30, 470, z * 2)], 4.4, 5, 8, ribbed=8)
+        b.torn((-30, 470, 26), (.3, 1, .3), 5)
+        b.torn((-30, 470, -26), (.2, 1, -.4), 5)
+        # The shadow: one long hooked blade, cut into slabs that have slipped. Its near edge is lit where it left the club.
+        near = [(150, 44), (236, 38), (318, 46), (400, 36), (486, 44), (566, 38), (640, 52), (712, 92)]
+        far = [(150, 66), (236, 104), (318, 118), (400, 150), (486, 138), (566, 176), (640, 162), (712, 128)]
+        slip = (0, 9, -5, 16, 3, -9, 12)
+        with b.moving((-100, 420, 0), (1, 0, 0), "drift", .5, 11):
+            for i in range(7):
+                (y0, a0), (y1, a1), (_, c0), (_, c1) = near[i], near[i + 1], far[i], far[i + 1]
+                d, t = slip[i], 26 - 2 * i
+                hook = [(c1 + 4, y1 - 22), (c1 + (30, 54, 24, 78, 30, 66, 20)[i], y0 - (8, 26, 4, 40, 10, 34, 0)[i]), (c0 + 2, y0 + 16)]
+                line = [(x + d, y) for x, y in [(a0, y0 + 4), (a1, y1 - 4), *hook, (c0 - 8, y0 + 4)]]
+                cuts = [c for s in (1, -1) for c in b.trench((a0 + d + 20, y0 + 20, s * t), (a1 + d + 24, y1 - 20, s * t), (0, 0, s), 15, 7)]
+                b.plate("gloss" if i % 3 else "void", line, -t, t, edge=8, both=True, cuts=cuts)
+                for s in (1, -1):
+                    b.works((a0 + d + 20, y0 + 22, s * t), (a1 + d + 24, y1 - 22, s * t), (0, 0, s), 13, 5, 70 + i * 2 + s, ("gloss", "iron", "rib"), sink=7)
+                    b.beam("iron", (c0 + d - 14, y0 + 16, s * t), (c1 + d - 16, y1 - 18, s * t), 5, 12, (1, 0, 0), 1)
+                b.beam(b.light, (a0 + d - 2, y0 + 7, 0), (a1 + d - 2, y1 - 7, 0), t * .9, 9, (1, 0, 0), 0)
+                # The hook is lit along its outer edge, or black would vanish on a black floor.
+                b.beam(b.light, (line[2][0] - 1, line[2][1] - 2, 0), (line[3][0] - 3, line[3][1] + 12, 0), t * .7, 7, (1, 0, 0), 0, .4)
 
 
 @model("baton_helix", "baton", 6, "ice",
