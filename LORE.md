@@ -64,7 +64,7 @@ The game tells its chapters out of order and never says so. The order below foll
 
 **Item Zero.** One umbrella is left on the main list: black, wooden handle, custodian none. It was leaning dry by the main lock on the morning the pumps were first fired. Nobody ordered it and there is no invoice. Dagny watched it burn in Furnace Four; the next morning it stood by the airlock again, dry. The system cannot discard it because the system never owned it. Something shatters in the room, and Hollis takes that as the point: a thing nobody owns that will not break when told. (`act2.ink · chapter_05`)
 
-**Pell's umbrellas.** At some time before the ordinance Pell Hargreave, then a buyer for the district, had ordered four thousand umbrellas because it was raining. They were left in their crates in the rain at Freight Spur Nine. Pell was out at nine and back at ten as Merchant-09. (`act1.ink · ch02_menu`; `outpost4.ink · hub4_pell_vellum_clear`)
+**Pell's umbrellas.** At some time before the ordinance Pell Hargreave, then a buyer for the district, had ordered four thousand umbrellas because it was raining. The truck was left in the rain at Freight Spur Nine, crates and all. Pell was out at nine and back at ten as Merchant-09. (`act1.ink · ch02_menu`; `outpost4.ink · hub4_pell_vellum_clear`)
 
 **The candidates (told as chapter 6).** Four hundred people were put out in the wet for about seventy hours to see whose links would fail. Salt gets under the contacts; first a fingertip goes, then the hand. By the third patrol all had reported numbness except K-03. He was quiet and tidy, folded his coat over the chair and asked eleven questions while the link was put in, with an even pulse. The last one passed him: "If the pumps fail, who pays the families?" (`act2.ink · chapter_06, ch06_menu`)
 
@@ -340,7 +340,7 @@ Names from computer text only, without a story: Sub-Deck Relay 09, Conduit Manif
 
 **The torn grey tape** on the rain switch (section 3.1).
 
-**The pole-cannon.** Its grip is K-03's hand. The word "halberd" is used for items, "pole-cannon" in dialogue.
+**The pole-cannon.** Its grip is K-03's hand. Dialogue calls it "pole-cannon" or "the pole"; since build 131 the items of this kind are called hammers (`src/sim/items/renamedItems.data.ts`). Nobody in the story uses that word for it.
 
 **Tapes.** K-03's laugh; K-04's first breath; the recording in Teddy's left boot; thirty-one hours of K-04; the rain itself, a wheel of tape as big as a table, with a scratch every fourteen seconds (`outpost4.ink · bleach_teddy_slip`). In Outpost V the rain skips at that scratch "and then it had to think" (`outpost5.ink · collapse_teddy_slip`). A small computer text also has floodlights on a fourteen-second fault (`src/sim/lore/traceryLore.ts`).
 
@@ -367,8 +367,7 @@ Names from computer text only, without a story: Sub-Deck Relay 09, Conduit Manif
 | Rule | Source |
 |---|---|
 | Disruptions are filed seventy-two hours ahead, so that hospitals can switch to reserve power | `act1.ink · chapter_03` |
-| Ordinance Q2, the "Drone Visibility Ordinance", forbids umbrellas | `act1.ink · ch02_menu, chapter_03` |
-| Ordinance One Hundred Fourteen removes umbrellas from every list; filed under pump savings | `act2.ink · chapter_05, hub2_philippa_sodium_clear` |
+| Ordinance One Hundred Fourteen, the "Drone Visibility Ordinance", forbids umbrellas and takes them off every list; filed under pump savings | `act1.ink · ch02_menu, chapter_03`; `act2.ink · chapter_05, hub2_philippa_sodium_clear` |
 | At 04:04 the unit writes; at 05:00 the pages are replaced and the database is reconciled | `takes.ink · take_0404`; `act2.ink · ch06_menu` |
 | Whatever is handed out must be written down | `act1.ink · ch02_turn` |
 | Everything has to be on the form | `takes.ink · take_41` |
@@ -386,7 +385,7 @@ Names from computer text only, without a story: Sub-Deck Relay 09, Conduit Manif
 | **04:04** | The stopped clocks in 4-K and in Kroll's shaft; the hour of writing; the canister tag is DISPATCH 0004 (`act1.ink · ch02_after`) |
 | **99.4 %** | The poll, the Subject Retention Index, SATISFACTION on the visor in the last room; 99.7 % after renewal |
 | **Twelve million m³** | Rain per year (`act2.ink · chapter_05`; `takes.ink · take_41`; `act4.ink · chapter_16`) |
-| **Eleven** | Eleven questions; eleven per cent margin; eleven seconds until the air clears; eleven seconds of standing still by a north door (`outpost4.ink · hub4_teddy_vellum_clear`); paper eleven years old; eleven crates; eleven inquiries; eleven drawn doors; the Collapse ends with eleven seconds of black (`src/game/collapse.ts`) |
+| **Eleven** | Eleven questions; eleven per cent margin; eleven seconds until the air clears; eleven seconds of standing still by a north door (`outpost4.ink · hub4_teddy_vellum_clear`); paper eleven years old; Pell's eleven crates; eleven inquiries; eleven drawn doors; the Collapse ends with eleven seconds of black (`src/game/collapse.ts`) |
 | **Twelve** | Clipboards, operatives, seconds K-03 was lost |
 | **313** | Rivets in K-04, and in K-03 before him (`outpost3.ink · gallery_odalys_slip`) |
 | **80 / 74 / 62 cm** | Ducts, shoulders with armour, shoulders without |
@@ -407,7 +406,7 @@ Names from computer text only, without a story: Sub-Deck Relay 09, Conduit Manif
 - Slips of the tongue, at once covered up: "Resetting your cooldowns… sorry, restocking" (section 11), and in Outpost IV Pell stops himself in the middle (`outpost4.ink · bleach_merchant_slip`).
 - The brick. The machine drops ballast, Sunil apologises (`telescreens.ink · bark_vend_brick`), in Outpost IV people use bricks to find the floor, in Outpost V they make a path (`outpost4.ink · bleach_vending_bricks`; `outpost5.ink · collapse_vending_bricks`), and at the end K-04 buys one on purpose (`post_story.ink · post_story_hub4_sunil` **[after]**). On items it is a Foam Brick with a sad trombone (`src/sim/items/flavor.ts`).
 - Counting: Pell coffees and lots, Odalys rivets, Sunil threes, Ludo doors (406 after a renewal), Philippa everything.
-- Pell's ruined shirts and gum. The gum runs out in Outpost V (`outpost5.ink · greet_collapse_merchant.g1`); after a refusal he only then notices, and says it was in Sector III (`post_story.ink · post_story_hub5_pell` **[after]**).
+- Pell's ruined shirts and gum. The gum runs out in Outpost V and he goes on chewing (`outpost5.ink · greet_collapse_merchant.g1`); after a refusal he notices that he has stopped (`post_story.ink · post_story_hub5_pell` **[after]**).
 - Pins, seal, lamp: Ludo's order for opening a gate (`outpost3.ink · greet_gallery_gate.g0`; `outpost4.ink · greet_bleach_gate.g0`; `outpost5.ink · greet_collapse_gate.g0`).
 - Ludo and Pell have tea together while the cue cards come down (`act3.ink · chapter_13`).
 - The operators mutter over their work at random: Pell's knee says rain, Solis's tea has gone cold, Kroll hopes "they have dry socks" and notes that somebody has been humming for three nights (`src/sim/npc/hubNpcs.ts`).
@@ -636,7 +635,7 @@ From here on calls and greetings follow the player's knowledge.
 | | Sunil | The wall fell and he is out. He wants to stand on this side and buy something | `outpost5.ink · hub5_sunil_abyss_clear` |
 | Cortex cleared | Teddy | His own laugh; the Wraith was four of them; the pump missed a beat when it heard the tape | `outpost5.ink · hub5_teddy_cortex_clear` |
 | | Solis | How the Sovereign moves; if he puts the weapon down: "Then I'd have no measurement for you at all" | `outpost5.ink · hub5_solis_cortex_clear` |
-| All three cleared | Ludo | **Required.** Fifteen new orders, "Same streets. Tougher crews", until level 30; then the Pale Sovereign | `outpost5.ink · hub5_ludo_all_zones_clear` |
+| All three cleared | Ludo | **Required.** Fifteen new orders that nobody signed, "Same streets. Tougher crews", until level 30; then the Pale Sovereign | `outpost5.ink · hub5_ludo_all_zones_clear` |
 
 *Chapters that usually fall here:* 13, 15, 16. *Wall voices* [random]: nobody can remember what had been prepared for him; Kroll's last sheet; "Somebody's taught it manners"; "Nobody's written down what they're for". *Field calls,* phase 4: a cough between two shouts; a squad that waits for him to stand up, one of them seated (`telescreens.ink · bark_death_4`).
 
@@ -645,7 +644,7 @@ From here on calls and greetings follow the player's knowledge.
 - Solis: he asked for her by name when he woke; gone for six minutes; rust means there is air from somewhere (`outpost5.ink · greet_collapse_gaffer, collapse_solis_deaths, greet_collapse_gaffer.g0, greet_collapse_gaffer.g1`).
 - Philippa: the first sheet that came back from the night unchanged; the water has reached the letter K; eleven people asked her what follows (`outpost5.ink · greet_collapse_supervisor, collapse_philippa_slip, greet_collapse_supervisor.g0, greet_collapse_supervisor.g1`).
 - Sunil: the screen now only says hello; "If you see the sky, would you tell me what it's like?" (`outpost5.ink · greet_collapse_vending, collapse_vending_deaths, greet_collapse_vending.g0, greet_collapse_vending.g1, greet_collapse_vending.g2`).
-- Odalys: 312, "that's in his pocket"; K-03 in eleven crates, "He shouldn't be in crates" (`outpost5.ink · greet_collapse_proptable, collapse_odalys_slip, greet_collapse_proptable.g0, greet_collapse_proptable.g1`).
+- Odalys: 312, "that's in his pocket", or without the pocket rivet 313 and the wish to leave one off; K-03 still in his crates, "He shouldn't be in crates" (`outpost5.ink · greet_collapse_proptable, collapse_odalys_slip, greet_collapse_proptable.g0, greet_collapse_proptable.g1`).
 - Teddy: the chime at his waking has stopped, so Teddy uses a spoon; real water sounds rounder; will record his leaving and wipe it (`outpost5.ink · greet_collapse_dubbing, collapse_teddy_deaths, greet_collapse_dubbing.g0, greet_collapse_dubbing.g2`).
 - Ludo: went down personally to fetch him; says good night to the day each evening, and yesterday Philippa answered (`outpost5.ink · greet_collapse_gate, collapse_gate_deaths, greet_collapse_gate.g2`).
 
@@ -681,6 +680,7 @@ Up to build 130 the stations with a service (Pell, Solis and Marguerite, Kroll a
 | `burned_pages` | Holding the pages over the lamp (`act3.ink · ch14_choice`) | Tern: somebody tried to burn them, "I'd have liked to read that one" |
 | `heard_standing_order` | Always in chapter 14; also in Outpost IV | Hollis says "Standing Order Zero" when K-04 stops |
 | `signed_renewal` | Taking Hollis's slip (`act4.ink · ch15_hollis`) | Tern has it: "You needn't have. I wasn't sure you would." It does not force the renewal |
+| `rivet_kept` | Having the shoulder set in Outpost V (`outpost5.ink · hub5_odalys_web_clear`) | Odalys counts 312 instead of 313: in her greeting in Outpost V, after a refusal in Outpost III and after a renewal |
 | Chapter 14 told | | Two lines of Philippa in Outpost IV change |
 | Chapter 8 told | | Teddy and K-04 speak differently about the plan of 4-K |
 
@@ -694,7 +694,7 @@ In chapter 14 K-04 can do only one of three things: read aloud, burn, or ask for
 
 ### 9.3 Choices without a later consequence
 
-All other answers change only knowledge, trust, Compliance or Friction. Examples that look weighty: the promise to Benedikt, the word given to Winnie, the boat made of Hollis's slip, the pencil, the rivet in his pocket, the lines recorded for Teddy, sending Pell and the others out through the crack.
+All other answers change only knowledge, trust, Compliance or Friction. Examples that look weighty: the promise to Benedikt, the word given to Winnie, the boat made of Hollis's slip, the pencil, the lines recorded for Teddy, sending Pell and the others out through the crack.
 
 ### 9.4 The four endings
 
@@ -741,7 +741,7 @@ Each person has one closing talk per Outpost, then no more story. The refusal ve
 | | Solis | One pane is not wall but window; something with wings crosses it | `post_story.ink · post_story_hub3_solis` |
 | | Philippa | Six hundred mirrors struck off (601 with the last), three carbon copies became one, and the corridors settle to 83 cm | `post_story.ink · post_story_hub3_philippa` |
 | | Sunil | Uses the spy lens as a paperweight | `post_story.ink · post_story_hub3_sunil` |
-| | Odalys | Counts 313 again only to do it with him there. "Best shift in four years" | `act3.ink · hub3_odalys_post_story`; via `post_story.ink · post_story_hub3_odalys` |
+| | Odalys | Counts his rivets again only to do it with him there. "The best shift in thirty-one years" | `act3.ink · hub3_odalys_post_story`; via `post_story.ink · post_story_hub3_odalys` |
 | | Teddy | No hum, no rain from the ceiling. Keeps the tape in his boot | `act3.ink · hub3_teddy_post_story`; via `post_story.ink · post_story_hub3_teddy` |
 | | Ludo | Only one door closes now | `post_story.ink · post_story_hub3_ludo` |
 | IV | Pell | Brick behind the white, badly laid, with a thumbprint he greets | `post_story.ink · post_story_hub4_pell` |
@@ -773,7 +773,7 @@ Each person has one closing talk per Outpost, then no more story. The refusal ve
 | Solis | Had her hand on his shoulder before he said it hurt. "It's Doctor, on the first day. No. Leave it as it is" | `renewal.ink · renewed_solis` |
 | Kroll | The clock stopped this morning; the dust on it is older. "Good work, whatever it was for" | `renewal.ink · renewed_kroll` |
 
-**Side activities** after a Zone is cleared use neutral words and give no ending away: repairs of broken details in the Outposts, each with one remark (`src/sim/npc/repairLines.data.ts`); Kroll, Solis or Pell as a voice on the line, "They talk. They do not fight, and nothing pays more" (`src/game/contracts/strings/partners.ts`); contracts, of which one promotes "ordinary staff" and whose full ledger nobody will check (`src/game/contracts/strings/replayBoard.ts`); trials that pay nothing (`src/game/contracts/strings/provingTrials.ts`).
+**Side activities** after a Zone is cleared use neutral words and give no ending away: repairs of broken details in the Outposts, each with one remark: Kroll has heard that post hiss since her first shift, Marguerite had a bucket under the joint for months, Solis asks to see his hands because the glass was sharp, Odalys kept seven of eight screws in a jar, and Teddy wants him to say anything by the spool, "I only want to hear it arrive" (`src/sim/npc/repairLines.data.ts`); Kroll, Solis or Pell as a voice on the line, "They talk. They do not fight, and nothing pays more", who may call a group behind him "not on the schedule" (`src/game/contracts/strings/partners.ts`); contracts, of which one promotes "ordinary staff" and whose full ledger nobody will check (`src/game/contracts/strings/replayBoard.ts`); trials that pay nothing (`src/game/contracts/strings/provingTrials.ts`).
 
 ## 10. Unreliable statements, contradictions, open questions, dead threads
 
@@ -792,25 +792,34 @@ Each person has one closing talk per Outpost, then no more story. The refusal ve
 | Odalys | The umbrella: "Nobody in Sector Zero ever ordered it" / "Somebody made it by hand" | Both can be true; who made it is not stated |
 | Retention | K-04's childhood streets | Put in at the cold boot |
 
-### 10.2 Contradictions inside the game
+### 10.2 Contradictions that were settled
 
-1. **Two ordinances.** The ban is Q2 for Pell and the bulletin, One Hundred Fourteen for the committee, Philippa and Winnie. Nobody links them. A possible reading: Q2 is the public ban, 114 the removal from the lists. The game does not say so.
-2. **When the umbrella was burned.** Dagny says it appeared on the morning the pumps were fired and was burned "yesterday". The committee is only then voting on umbrellas, yet decides about a mist that is already running.
-3. **The four thousand umbrellas.** Left in crates on Freight Spur Nine; parked as a truck on a wall plan, "It never got lost. Somebody drew it there"; and still to be fetched after a refusal.
-4. **Rivets.** Odalys takes one out only if K-04 has the shoulder set, but her greeting in Outpost V always counts 312 and speaks of the one in his pocket (`outpost5.ink · collapse_odalys_slip`), and she counts 313 "all flush" after a refusal in Outpost III (`act3.ink · hub3_odalys_post_story`).
-5. **How K-03 came up.** "Two crates and a bin" (chapter 11), later "I sorted K-03 into eleven crates". The second may be her own sorting.
-6. **Odalys's years.** Thirty-one years at the bench, "first time in thirty years", but the best shift "in four years" and an umbrella dusted for four years.
-7. **Tape.** Tern says the glue on K-03's tape gave out years ago. K-04 woke four days after K-03 was brought up, and the last night falls after the eleventh week.
-8. **Seven or six.** K-04 counts six people behind the door, Ludo seven. The scene explains it: one lost the transponder.
-9. **Twelve, thirteen, fifteen.** Twelve operatives and clipboards, Benedikt as the thirteenth, fifteen names in the thanks. Sunil and Ines are not thanked.
-10. **Continuity has stopped replying** when he arrives in Outpost V, yet fifteen new orders come from upstairs after its last Zone.
-11. **The gauge.** Ludo explains it with furnace dust, later finds that it never had a wire. The first concerns a pressure gauge, the second an altimeter.
-12. **The way down.** Lifts with cables and pins, a lift that goes sideways, and 212 steps. The later statements replace the earlier ones; Pell's crates "came down" all the same.
-13. **Outpost-04 in the wrong place.** The arrival lines of Outposts III to V still say "Outpost-04" (`telescreens.ink · bark_scene_hub_2, bark_scene_hub_3`). It fits the truth about Outpost V, but probably by accident.
-14. **"The Optics Technician lowers his goggles"** in an item note (`src/sim/items/flavor.ts`). Both people at that bench are women, and Marguerite is the one with goggles.
-15. **The gum** (section 7.4): used up in Outpost V, or "in Sector III".
-16. **Weeks and places.** The title cards give weeks (third to eleventh), but the unlock rules let a player hear the seventh week before the third.
-17. **Where people work.** Pell, Philippa and others greet him in Outposts that are said to lie far apart. The game explains it with the 212 steps, but never lets anybody say so.
+The owner had them settled on 30 December 2026. New text keeps to these versions; `tests/unit/story/settledFacts.test.ts` guards the umbrella ban, the crates, the rivets and the name of the Outpost.
+
+**The text was changed**
+
+| Subject | It used to say | What holds |
+|---|---|---|
+| Umbrella ban | Q2 for Pell and the bulletin, 114 for everyone else | One ordinance, One Hundred Fourteen |
+| Four thousand umbrellas | Loose crates, later a truck | A truck with the crates on it, left at Freight Spur Nine |
+| How K-03 came up | Two crates and a bin, or eleven crates | Two crates and a bin. The eleven crates are Pell's stores in Outpost IV |
+| Rivets | 312 in some lines, whatever the player chose | 313. Only a K-04 who had the shoulder set in Outpost V has 312 and one in his pocket |
+| Odalys's years | Thirty-one at the bench, but the best shift "in four" | Thirty-one at the bench. For the last four of them she has had the umbrella |
+| Glue on K-03's tape | Gave out years ago | Weeks ago: K-03 was in service until days before K-04 woke |
+| New orders after the last Zone | Sent by "they", though Continuity had fallen silent | They came down the slot and nobody signed them |
+| Speakers in the Outposts | Outposts II to V called themselves Outpost-04 | Only Outpost-04 does |
+| The Optics Technician | "his goggles" | "her goggles". Items found earlier keep the old note |
+| Pell's gum | Used up in Outpost V, or in Sector III | Used up in Outpost V |
+
+**Kept as it is, because it fits**
+
+- **The burned umbrella.** The pumps already ran when the committee met. Dagny had the umbrella burned the day before the session; it was back that morning. Only then came the ordinance.
+- **Seven or six.** K-04 counts six people behind the door, Ludo seven: one lost the transponder.
+- **Twelve, thirteen, fifteen.** Twelve operatives with clipboards, Benedikt as the thirteenth, fifteen names in the thanks.
+- **The gauge.** Furnace dust clogs the pressure gauge in Outpost II; the altimeter is another instrument, and that one never had a wire.
+- **The way down.** Lifts, then a lift that goes sideways, then 212 steps: each statement corrects the one before. The same steps explain how people can work in several Outposts.
+- **Weeks out of order.** The title cards name the weeks because the chapters are told out of order.
+- **Pole-cannon and hammer.** The people in the story say pole-cannon, item names and skills say hammer (section 7.1).
 
 ### 10.3 Open questions
 

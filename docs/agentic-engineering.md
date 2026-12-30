@@ -51,7 +51,7 @@ Stored portably under `.agents/skills/` (symlinked to `.claude/skills` via `scri
 - `execute-beads` — Dependency-aware sequential/parallel execution with atomic claims, unique worker actors, disjoint file ownership on `main`, review gates, and lease recovery.
 - `reconcile-progress` — Truthful reconciliation of Beads state + verified integration/acceptance evidence back to `openspec/changes/<change>/tasks.md`.
 - `openspec-*` (`propose`, `explore`, `apply-change`, `update-change`, `sync-specs`, `archive-change`) — Generated OpenSpec 2.x lifecycle skills.
-- `beads-tasks`, `beads-parallel`, `multi-agent` — Beads operations and Collex-specific parallel wave rules.
+- `beads-tasks`, `multi-agent` — Beads operations and Collex-specific parallel wave rules.
 
 ## 3. Starting a New Specification
 

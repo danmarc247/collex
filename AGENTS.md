@@ -119,8 +119,6 @@ Add when a feature needs it:
 | Asset optimizer | `@gltf-transform/cli@4.5.1` | assets-pipeline |
 | Debug overlay (dev only) | `lil-gui@0.21.0`, `stats-gl@4.2.3` | threejs-webgpu-tsl |
 | Workers, bundle report | `comlink@4.4.2`, `rollup-plugin-visualizer@7.3.0` | performance-budgets |
-| Multiplayer, database | `colyseus@0.18.12`, `@colyseus/sdk@0.18.10`, `@colyseus/schema@5.0.53`, `express@5.3.0`, `@colyseus/testing@0.18.6`, `@colyseus/loadtest@0.18.4`, `drizzle-orm@0.45.4`, `pg@8.23.1` | multiplayer |
-| Desktop, offline | `electron@45.8.2`, `electron-vite@6.0.0`, `electron-builder@26.18.0`, `electron-updater@6.8.11`, `vite-plugin-pwa@2.0.0` | desktop-offline |
 
 HUD, menus and text are HTML and CSS over the canvas, not 3D objects.
 
@@ -142,7 +140,7 @@ window.__game = { ready, error, snapshot(), step(n), frame(), setActions(a), set
 
 In test mode the loop ignores wall-clock time. `step(n)` advances sim only; `await frame()` steps once and renders on the next animation frame (never render in a sync loop). `snapshot()` holds no timings. Boot URL: `/?test=1&seed=7&scene=<id>&forceWebGL=1`.
 
-Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic `import()`.
+Load heavy systems (physics, navigation, audio, story) with dynamic `import()`.
 
 ## Skills
 
@@ -171,8 +169,6 @@ Load heavy systems (physics, navigation, audio, story, multiplayer) with dynamic
 | `dolt-data` | versioned game data tables, or inspecting the Beads database |
 | `superpowers` | every task: brainstorm, plan, test first, verify, review |
 | `multi-agent` | several agents or subagents work on the repository at once |
-| `multiplayer` | only if `GAME.md` enables multiplayer |
-| `desktop-offline` | only if `GAME.md` enables a desktop build or offline play |
 
 `scripts/setup.sh` also generates the `openspec-*` skills (propose, apply, update, explore, sync, archive).
 

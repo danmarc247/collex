@@ -14,7 +14,7 @@ Target and public URL are set in `GAME.md`. Default for a personal game: GitHub 
 - Not meant for running a business or online shop. A personal game is fine.
 - Response headers cannot be customized. Consequences:
   - No cross-origin isolation, so no shared memory between threads. The worker pattern in `performance-budgets` uses transferred buffers and does not need it.
-  - Cache lifetime is the host's choice. Long-term caching comes from the offline shell instead (skill `desktop-offline`), if `GAME.md` enables it.
+  - Cache lifetime is the host's choice.
 - Keep single files well under 100 MB; split large levels into streamed parts.
 
 ## Build settings

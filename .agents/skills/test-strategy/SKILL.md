@@ -15,7 +15,6 @@ One runner family covers all four. Every example below was run on the pinned ver
 | End to end | `@playwright/test@1.66.1` | real Chromium | `tests/e2e/` | `npm run e2e` |
 | Performance | `vitest bench` | Node | `tests/bench/**/*.bench.ts` | `npm run bench` |
 | Concurrency, async code | `fast-check` scheduler | Node | `*.race.test.ts` | `npm test` |
-| Concurrency, multiplayer | `@colyseus/testing@0.18.6`, `@colyseus/loadtest@0.18.4` | Node | `server/tests/` | `npm test` |
 
 Every OpenSpec scenario maps to at least one test named after it.
 
@@ -115,20 +114,6 @@ test('last requested level wins under every interleaving', async () => {
 In testing this found the bug in a loader that let the slower response win, and passed for the fixed loader. Write the async dependency as an injected function so the scheduler can control it.
 
 **Workers**: a browser-mode test that posts many jobs and checks every reply. `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })` works under Vitest browser mode.
-
-**Many clients** (only with multiplayer):
-
-```ts
-import { boot } from '@colyseus/testing';
-const colyseus = await boot(defineServer({ rooms: { game: defineRoom(GameRoom) } }));
-const room = await colyseus.createRoom('game', {});
-const clients = await Promise.all(Array.from({ length: 8 }, () => colyseus.connectTo(room)));
-await Promise.all(clients.map(async (c) => { for (let i = 0; i < 25; i++) c.send('pickup'); }));
-// after the next patch: expect(room.state.score).toBe(200)  -> no lost updates
-await colyseus.shutdown();
-```
-
-Eight clients sending 200 messages lost none in testing. For load beyond a test (hundreds of clients) use `@colyseus/loadtest` (not run in testing; read its README).
 
 **Not concurrency testing**: `test.concurrent` only runs tests in parallel to save time. Do not use it on tests that share a world or a server.
 

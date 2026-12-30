@@ -113,6 +113,6 @@ sources in `node_modules/three`.
 
 - Does the PR carry `bench(600)` numbers (mean, p95, worst; draw calls; triangles) for the scenes it touches, on the WebGL 2 path in the cloud and on a real GPU for the owner?
 - Is there a number from `renderer.info.memory` (textures, `texturesSize`, geometries, `attributesSize`) before and after, for changes that add assets?
-- For GPU time, was `trackTimestamp: true` with `renderer.resolveTimestampsAsync('render')` used on a real GPU (WebGPU only; the cloud has none)?
+- For GPU time, was `gpuMs` of `__game.bench()` (`THREE.GPUTimer`) read on a real GPU, before and after in turns (WebGPU; the cloud has none)?
 - For hitches, was a trace taken (`browser.startTracing`) rather than a mean? A mean hides the 33 ms rule.
 - Is the debug overlay (`stats-gl`, `lil-gui`) dev-only and absent from the production bundle?

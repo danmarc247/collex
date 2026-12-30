@@ -65,4 +65,21 @@ Agents never call these hosts. Ask the owner to download the pack and place it i
 
 Models, textures, sounds or shader code from tutorials, demo repositories, engine example folders, asset rips or other games, whatever licence a README claims. If nothing in this file fits, tell the owner what is missing instead of searching elsewhere.
 
+## AILAB recipes for shipped files
+
+The shared toolchain (`ailab-assets` skill) may make source files. The licence of the model decides what may ship. Checked on 30 Dec 2026:
+
+| Recipe | Shipped files | Why |
+|---|---|---|
+| `ming-image`, `ming-edit`, `trellis-model` | yes | model cards state MIT |
+| `material-maker` with a graph of our own, `krita-filter`, `maps` (Laigter), `forge run texture-tileable` and `texture-pbr`, `processing-loop`, `pbr` | yes | no AI model; the output belongs to whoever made the input |
+| `flux-image`, `flux-edit` | no, not even as an input | output has non-commercial and revenue conditions |
+| `minimax-*` | video only, labelled as AI-made | the owner holds the MiniMax H3 licence (30 Dec 2026); it makes films, not textures |
+| any route that loads another model (upscaler, background removal, depth or normals) | only after its licence is found free and open and noted in `SOURCES.md` | the main model's licence does not cover it |
+
+- Keep prompt or graph, seed and receipt id beside the file. The receipt must say `verified`.
+- `run texture` treats its input as sRGB colour. Never send a normal, roughness or mask map through it.
+- Ming pictures carry lamp light, vignettes and a faint print grid: a source of ideas or grime, not a finished map.
+- Tiling materials without colour: `assets-src/materials/README.md`. Look there before you make another metal or cloth.
+
 Next step after downloading: the `assets-pipeline` skill.

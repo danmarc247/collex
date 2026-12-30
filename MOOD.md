@@ -1,11 +1,23 @@
 # Mood: Noir Telemetry & Brutalist Chiaroscuro
 
-> **Protocol:** Authored via [`mood-protocol`](https://github.com/Owl-Listener/perceptual-protocols/tree/main/mood-protocol) from all 79 visual references (`style-refs/ref-01.jpg`–`ref-79.jpg`) plus 1 explicit anti-reference (`style-refs/anti-01-waving-shader-slop.jpg`).
+> **Protocol:** Authored via [`mood-protocol`](https://github.com/Owl-Listener/perceptual-protocols/tree/main/mood-protocol) from all 150 visual references (`style-refs/ref-01.jpg`–`ref-150.jpg`) plus 1 explicit anti-reference (`style-refs/anti-01-waving-shader-slop.jpg`).
 > **Downstream Design System:** Every perceptual quality below maps directly into [`DESIGN.md`](DESIGN.md) tokens and components (`MOOD.md → DESIGN.md → AGENTS.md → shipped UI & 3D`).
 
 ## Essence
 
-A monumental, rain-drenched brutalist installation crossed with a razor-sharp Swiss scientific telemetry console. Everything feels tactile, architectural, and severely edited: pitch-black matte voids (`#000000`) frame damp, normal-mapped concrete and metal slabs carved by harsh sodium and backlit-monolith chiaroscuro, while lone couture-sci-fi silhouettes leave violent expressionist splashes of crimson and cyan pigment across the floor. It is a real, physical dark sci-fi ARPG with the poise of a contemporary monochrome gallery — never a noisy neon shader demo.
+*(Owner's text of 30 December 2026, merged with the older brief.)* Dark, atmospheric, dystopian science fiction. Monumental brutalist architecture and towering megastructures make every human figure look tiny. The world is nearly monochrome: slate grey, charcoal black, cold steel blue. Only sharp, isolated light breaks it: crimson, cyan, magenta or stark white. Thick haze, hard backlight, black silhouettes and deep shadow; smooth concrete, wet reflecting floors, weathered metal and exact cybernetic patterns. Sterile, oppressive, silent.
+
+Over it lies the razor-sharp display of a scientific instrument, and fights leave violent splashes of pigment on raw concrete. It is a real, physical action game with the poise of a monochrome gallery, never a noisy neon shader demo.
+
+### Five pillars
+
+| Pillar | What it means | How it reaches the game | References |
+|---|---|---|---|
+| **Architecture and scale** | megastructures, endless exact corridors, dense vertical slums, monoliths of concrete or metal against tiny silhouettes | one mass per Zone that is far larger than a boss and cut off by the picture; walls grow upwards from repeated parts; light walls, gates and title pictures show the depth the camera cannot | 131, 132, 136, 127, 102 |
+| **Colour** | black, grey, slate and muted teal, then one signal light | architecture stays under low saturation; each Zone keeps its own two or three hues (principle 8) and spends its strong colour in thin strips and small lamps | 128, 129, 130 |
+| **Light and air** | haze, mist, hard light from behind, upright and straight bars of light that cut the dark | haze lies behind figures and at the rim of the ground, never as a veil over the fight; bars in pairs at strict distances; a thin line of light where wall meets floor | 133, 131, 111 |
+| **Material** | raw concrete, wet floors, matt black metal, open cables, clean fields of dots | wet patches repeat the lamps; cables only where a machine is open; dots on light walls and in short traces, never as waves over the ground | 131, 126, 134 |
+| **Picture** | wide view, strong one-point perspective | the play camera stays as it is; placement does the work: rows of lamps, seams and walls run to one point, usually the gate or the boss. Title, loading and light wall pictures use the full perspective | 127, 133, 106 |
 
 ## Colour
 
@@ -53,14 +65,15 @@ Standing alone at 2:00 AM inside an abandoned, rain-slicked contemporary brutali
 2. **Absolute Void Framing** — Playable terrain is 100% solid and opaque, dropping cleanly into matte `#000000` void (`ref-77.jpg`) so top-down ARPG readability is never compromised by translucent floors or background noise.
 3. **Editorial Restraint, Kinetic Violence** — Architecture and HUD stay monochrome, clinical, and composed so combat impacts, arterial-crimson telegraphs, expressionist paint smears (`ref-08`), and 6-tier rarity drops hit with maximum contrast.
 4. **Couture-Sci-Fi Silhouettes, Zero Medieval Tropes** — Lean, realistic proportions with distinct ceramic/matte/alloy material separation (`ref-48`–`ref-54`) and industrial acoustic/rail/pneumatic hardware; never chunky fantasy armor or swords.
-5. **Logarithmic Precision in Motion** — Every UI transition, loader sweep, and camera settle follows smooth logarithmic easing (`expo.out`), with micro-glitch reserved exclusively for subtle menu/shop accents and Zone warp transitions.
+5. **Logarithmic Precision in Motion** — Every UI transition, loader sweep, and camera settle follows smooth logarithmic easing (`expo.out`), with micro-glitch in menus kept subtle. In the world the broken signal follows principle 9.
 6. **Detail and Grit, Drawn with a Line** *(owner, 30 December 2026)* — Principles from Moebius (thin ink contour, short hatching in the shade, large calm shapes), Syd Mead (exact machines whose polished panels mirror the lamps, warm against cold) and H. R. Giger (ribs, tendons and hoses that grow into machines and walls), lit by neon and by slow abstract pictures on screens, gates and landmarks. Never a copied work, never moving floors or walls.
 7. **Hard Industrial Soldiers** *(owner, 30 December 2026)* — Minor enemies are built like the bosses: heavy layered outline, high collar, worn matt plates over cloth, one small hot lens, a cool rim light. Rank shows in the equipment, not in glow.
 8. **Tilesets Stay Distinct** *(owner, 30 December 2026)* — Every Zone keeps its own colour, material and light. Detail and wear are set per Zone, never as one overlay for all.
+9. **The Broken Signal** *(owner, 30 December 2026: "I want this look")* — The world is a picture whose transmission is failing. Bodies, screens, signs and the rim of the ground tear into slices, drag out in rows, part into two colours and fall back to dither and dead lines (references section 7). It is the first thing to look at when anything new is rendered.
 
 ## References
 
-All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md`](style-refs/NOTES.md)), grouped by the design signal they contribute and linked directly to [`DESIGN.md`](DESIGN.md):
+All **150 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md`](style-refs/NOTES.md)), grouped by the design signal they contribute and linked directly to [`DESIGN.md`](DESIGN.md):
 
 ### 1. Hero Silhouette, Posture & Industrial Weapons (`DESIGN.md` → `3D Art Direction`, `{colors.ink}`, `{colors.accent.crimson}`)
 - **`ref-01.jpg`**: Lean, gaunt, weathered human presence in dark rainwear; harsh monochrome rim light — anchors Unit K-04's realistic proportions and deadpan poise.
@@ -100,6 +113,141 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 - **`ref-67.jpg`–`ref-70.png`, `ref-72.jpg`–`ref-76.jpg`**: High-voltage Tesla-coil zealots, four-armed seam-piped enforcers, hex-dome exo-troopers, glass-cylinder head-tank troopers, glass-domed cyber-skull husks, asymmetric chitin-visor stalkers, porcelain-plated androids, crimson-thread void mannequins, and bio-plated spiked berserkers.
 - **`ref-55.jpg`–`ref-60.jpg`, `ref-65.jpg`, `ref-66.jpg`**: The 6 Boss archetypes (Ochre Biomechanical Sovereign, Cobalt Mechanical Leviathan, Chrome Swept-Fin Dreadnought, High-Voltage Ink Colossus, Four-Armed Masked Wraith, Pale Monochrome Sovereign) + dark-chrome End Boss with sweeping cleave ribbons, concentric halo charge rings, piercing beams, and ground lightning fissures (`ref-66.jpg` interaction choreography only).
 
+### 6. Machine Bodies, Broken Signal and the White Hall *(owner, 30 December 2026)*
+
+These seven lead for enemies, machines and the white Zones. Take the principle, never the figure.
+
+- **Palettes must match** *(owner)*: a new model takes its colours from the palette of its Zone (`zonePalettes.ts`), only lighter or darker, whatever colours the picture has.
+- **Not whimsical, not literal** *(owner)*: no skeletons, teeth, bones, drips or props that spell out a theme. The idea becomes an abstract hard shape: ribs turn into overlapping lamellae, a skull into a blank broken shell.
+
+| Dark gloss | Workshop | Burnt face | Torn signal |
+|---|---|---|---|
+| ![ref-80](style-refs/ref-80.jpg) | ![ref-81](style-refs/ref-81.jpg) | ![ref-82](style-refs/ref-82.jpg) | ![ref-83](style-refs/ref-83.jpg) |
+
+| White hall (white tilesets) | Porcelain and works (enemies) | Plated neck (enemies) |
+|---|---|---|
+| ![ref-84](style-refs/ref-84.jpg) | ![ref-85](style-refs/ref-85.jpg) | ![ref-86](style-refs/ref-86.jpg) |
+
+- **`ref-86.jpg`** *(lead picture for enemies)*: a blank, cracked, pale head sunk forward on a neck of overlapping plates; plate edges bitten like bone; ribs of plate over dark cloth and webbing; ink contour of uneven weight and two or three flat steps of value.
+- **`ref-85.jpg`, `ref-80.jpg`**: calm closed shells, white or black gloss; the detail gathers in the gaps (neck, shoulder, wrist, belly window). In the game they are cracked, stained and missing a piece.
+- **`ref-81.jpg`**: hoses, corrugated tubes and cable bundles grow out of spine and joints; stencilled numbers; one projection lights the scene; one red object.
+- **`ref-82.jpg`**: the face is a broken plate, embers along the break, one small hot lens, ash and thin smoke.
+- **`ref-83.jpg`**: horizontal slices jump sideways, red and cyan apart, on black. Only on screens and in short moments (entrance, death, warp), never resting over the whole picture.
+- **`ref-84.jpg`**: white Zones are pale lit haze and enamel, thin black lines, one huge black mirror body, one red point, a disc of white light in the floor. Black furniture there is gloss, never brown or grey.
+
+### 7. The Broken Signal *(owner, 30 December 2026: "I want this look", "reference them heavily when rendering new stuff")*
+
+| Row smear | Torn outline | Edge of the data | Melted slices | Dither |
+|---|---|---|---|---|
+| ![ref-93](style-refs/ref-93.jpg) | ![ref-92](style-refs/ref-92.jpg) | ![ref-100](style-refs/ref-100.jpg) | ![ref-91](style-refs/ref-91.jpg) | ![ref-87](style-refs/ref-87.jpg) |
+
+| Burnt horizon | Lost channel | Quiet tracking | Torn sign | Shifted panels |
+|---|---|---|---|---|
+| ![ref-88](style-refs/ref-88.jpg) | ![ref-89](style-refs/ref-89.jpg) | ![ref-90](style-refs/ref-90.jpg) | ![ref-94](style-refs/ref-94.jpg) | ![ref-96](style-refs/ref-96.jpg) |
+
+| Overgrown figure | Striped symmetry | Four ways to come apart | Overloaded altar (order only) |
+|---|---|---|---|
+| ![ref-95](style-refs/ref-95.jpg) | ![ref-97](style-refs/ref-97.jpg) | ![ref-98](style-refs/ref-98.jpg) | ![ref-99](style-refs/ref-99.jpg) |
+
+How it is built, from calm to violent:
+
+| Level | Where | What it does | References |
+|---|---|---|---|
+| Rest | screens, dark walls, light walls | scan lines, pale blocks in rows, one jittering trace | 90, 89 |
+| Frayed | rim of the walkable ground, gates, signs | the edge breaks into short streaks of the Zone light | 100, 88, 94 |
+| Torn | enemy entrance, stagger, death; apparitions | slices jump, rows drag out, two colours part at the seams | 92, 93, 91, 96 |
+| Lost | boss phase, warp, K-04 near death | large panels shift, dither, black | 87, 89, 98 |
+
+Rules:
+
+- **Colours stay in the palette.** The two parted colours are `light` and `accent` (or `metal`) of the Zone, never free magenta and green. Crimson and cyan stay with K-04, warnings and the interface.
+- **The middle stays sharp.** Damage starts at an edge and runs one way. A body can always be read, and hit boxes, warnings, loot and text are never torn.
+- **Still first, short second.** Damage that rests is baked or frozen. Movement comes in bursts under 0.4 s with long pauses, never more than three changes of brightness a second, and *Reduce flashing* and *Reduced motion* show the still state.
+- **Never over the whole picture at rest.** No permanent colour fringe, noise sheet or screen shake.
+
+### 8. The Six Dreamt Looks *(owner, 30 December 2026: "these are the looks I am dreaming of")*
+
+| ![ref-101](style-refs/ref-101.jpg) | ![ref-102](style-refs/ref-102.jpg) | ![ref-103](style-refs/ref-103.jpg) |
+|---|---|---|
+| ![ref-104](style-refs/ref-104.jpg) | ![ref-105](style-refs/ref-105.jpg) | ![ref-106](style-refs/ref-106.jpg) |
+
+These six outrank every older reference where they disagree. Shared by all six: **black takes at least half of the picture; one subject; light sits on edges; the damage starts at the body and runs outwards in rows; at most two temperatures of light.** Editable Blender studies live in `assets-src/looks/`.
+
+### 9. Painted Light, Ink Line, Bone and Metal *(owner, 30 December 2026)*
+
+| ![ref-107](style-refs/ref-107.jpg) | ![ref-108](style-refs/ref-108.jpg) | ![ref-109](style-refs/ref-109.jpg) | ![ref-110](style-refs/ref-110.jpg) | ![ref-111](style-refs/ref-111.jpg) |
+|---|---|---|---|---|
+| ![ref-112](style-refs/ref-112.jpg) | ![ref-113](style-refs/ref-113.jpg) | ![ref-114](style-refs/ref-114.jpg) | ![ref-115](style-refs/ref-115.jpg) | ![ref-116](style-refs/ref-116.jpg) |
+| ![ref-117](style-refs/ref-117.jpg) | ![ref-118](style-refs/ref-118.jpg) | ![ref-119](style-refs/ref-119.jpg) |
+
+| Use for | Take | From |
+|---|---|---|
+| Enemies and NPCs | interlocking plates, uneven ink contour, hatching only in hollows, thin bright seams, open works at jaw and joints | 114, 119, 116 |
+| Dark Zones | almost all black, one large warm lamp, one coloured haze, one thin tube, wet ground that repeats them | 107, 111 |
+| Hot Zones | the ground is the lamp; cold gloss bodies carry its glow along their underside | 109, 117 |
+| White Zones | pattern so fine that it reads as air, one dark gloss body | 106, 108 |
+| Apparitions, screens | the picture leaves its panel as torn light; only drawn lines remain | 118, 112 |
+| Gates, chests, weapons | dense ribs around a frame, knuckle joints, pipes under the rim | 119 |
+
+### 10. Machine Characters *(owner, 30 December 2026)*
+
+| ![ref-120](style-refs/ref-120.jpg) | ![ref-121](style-refs/ref-121.jpg) | ![ref-122](style-refs/ref-122.jpg) | ![ref-123](style-refs/ref-123.jpg) |
+|---|---|---|---|
+| ![ref-124](style-refs/ref-124.jpg) | ![ref-125](style-refs/ref-125.jpg) | ![ref-126](style-refs/ref-126.jpg) |
+
+Detail sits at face, neck and joints; shells stay large and calm. **White Zones follow `ref-123` first:** porcelain, dark seams, one cyan lens, little magenta. Dark neon Zones follow `ref-120`, heavy enemies the silhouette of `ref-125`, worn faces and cables `ref-126`.
+
+### 11. Black Architecture and Data Halls *(owner, 30 December 2026)*
+
+| ![ref-127](style-refs/ref-127.jpg) | ![ref-128](style-refs/ref-128.jpg) | ![ref-129](style-refs/ref-129.jpg) | ![ref-130](style-refs/ref-130.jpg) | ![ref-131](style-refs/ref-131.jpg) |
+|---|---|---|---|---|
+| ![ref-132](style-refs/ref-132.jpg) | ![ref-133](style-refs/ref-133.jpg) | ![ref-134](style-refs/ref-134.jpg) | ![ref-135](style-refs/ref-135.jpg) | ![ref-136](style-refs/ref-136.jpg) |
+
+| Use for | Take | From |
+|---|---|---|
+| Halls and floors | huge smooth slabs, a thin white line at the foot of the wall, stains, dull reflections | 131, 129 |
+| Walls and the rim of the map | dense broken vertical parts, torn tops, one crack of light | 132, 127 |
+| Gates and white Zones | tubes in pairs at strict distances, all lines run to one point | 133, 127 |
+| Colour of a whole Zone | one haze, black masses, one signal colour in thin strips | 128, 130, 136 |
+| Tenements | patched boxes, cables, one single sign | 136 |
+| Light walls, machine cores | dots on crossing curves; light only in the grooves | 134, 135 |
+
+### 12. Painted Ruins, Dark Glass and Exact Dots *(owner, 30 December 2026: "keep and use", "palette needs correction")*
+
+| ![ref-137](style-refs/ref-137.jpg) | ![ref-138](style-refs/ref-138.jpg) | ![ref-139](style-refs/ref-139.jpg) | ![ref-140](style-refs/ref-140.jpg) | ![ref-141](style-refs/ref-141.jpg) |
+|---|---|---|---|---|
+| ![ref-142](style-refs/ref-142.jpg) | ![ref-143](style-refs/ref-143.jpg) | ![ref-144](style-refs/ref-144.jpg) | ![ref-145](style-refs/ref-145.jpg) | ![ref-146](style-refs/ref-146.jpg) |
+| ![ref-147](style-refs/ref-147.jpg) | ![ref-148](style-refs/ref-148.jpg) | ![ref-149](style-refs/ref-149.jpg) | ![ref-150](style-refs/ref-150.jpg) | |
+
+**Main palette** *(owner)*: the palettes of all Sectors and Zones taken together (`MAIN_PALETTE` in `src/game/view/level/harmony/zonePalettes.ts`, derived, no colours of its own). A thing that stands in one Zone keeps to that Zone; a thing met everywhere keeps to the main palette.
+
+**Palette rule from these pictures:** the material is black, grey or cold slate; colour comes from light. Concrete, steel and floors carry no brown or beige of their own outside the rust, resin and amber Zones of Sector II. A Zone shows its two hues as light on that grey.
+
+| Use for | Take | From |
+|---|---|---|
+| Colour of a whole Zone | black masses, one lit haze behind them, a second hue only where it meets the ground | 137, 140, 143 |
+| Gates, travel, loading | everything runs to one pale opening | 142, 150, 138 |
+| Towers beyond the walls | stacked decks and upright strokes, cut off by the dark | 148, 143, 140 |
+| Ferrofluid, resin, dark glass | black bodies, colour only at the edge | 141, 145 |
+| Bosses and landmarks | symmetric ribs under one cold arc | 147 |
+| Apparition, torn signal | edges split into the colours of the Zone | 144 |
+| Light walls, scans, traces | exact dots and hair lines, grey first | 149, 139, 146 |
+
+### Owner's ten answers *(30 December 2026, binding)*
+
+| Question | Answer |
+|---|---|
+| Where the broken signal appears | screens, signs and gates, enemies, and the edges of the map; not floors and walls everywhere |
+| How often | always slightly frayed, violent in short moments (entrance, hit, death) |
+| Colours when it tears | only the palette of the Zone |
+| 3D models | real materials with ink lines and flat shadows |
+| Lead picture for enemies | a different one per Sector |
+| How human | a human outline, but nobody inside |
+| Horror | cold and uncanny, no flesh |
+| Human faces on screens and walls | yes, newly generated and always damaged |
+| White Zones | almost empty and clean, with one huge black object |
+| Disliked most, and first step | enemies and NPCs; first finish one complete Zone |
+
 ## Anti-References
 
 - **`style-refs/anti-01-waving-shader-slop.jpg`** *(Owner note: "the blue waving stuff is utterly silly" / "simplify drastically and make it MUCH more tasteful and stylish, this all looks like slop — this should be a real game, not a shader demo")*:
@@ -107,7 +255,7 @@ All **79 reference images** in `style-refs/` (cataloged in [`style-refs/NOTES.md
 - **No Translucent Floors or Undercity Bleed:** Owner explicitly killed translucent floors with a visible city underneath — it destroys spatial clarity. All walkable floors are 100% solid opaque; all exterior void is pure `#000000`.
 - **No Cartoon or Medieval Fantasy Assets:** Zero rounded toy proportions, zero swords, shields, axes, or medieval armor silhouettes.
 - **No Blurry/Washed-Out Rendering:** Never wash out shadows with high ambient hemisphere fill (`1.15` flat grey), cloudy fog/haze overlay sheets, resting chromatic aberration, or half-res blurry FXAA on high tiers.
-- **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic futuristic armor, clean sterile spaceship panels, glowing blue power-tubes, or cheesy glitch spam. Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
+- **No Generic Neon-Purple SaaS / Mainstream Sci-Fi Clichés:** Zero rounded pill cards, drop-shadow neon glow boxes, glossy plastic futuristic armor, clean sterile spaceship panels, glowing blue power-tubes, or glitch without a source and a limit (principle 9 and references section 7 say where it belongs). Leave mainstream sci-fi behind in favor of harsh, weathered, tactile brutalist grit (`Collex-2hx`).
 - **No Early Meta-Fiction / Film-Set Framing:** Zero "movie", "cut", "take", "director", or "greenroom" references anywhere in UI or Sectors I–II.
 
 ## Agent Instructions

@@ -254,3 +254,95 @@ Every regional tileset owns its **entire visual ecosystem** — never just a wal
 ## `ref-78.jpg` & `ref-79.jpg` — Merged Sci-Fi Telemetry Broadcast + Chamfered Luminous UI Design System
 - **`ref-78.jpg`:** Pure `#000000` telemetry matrix with micro-dot grid, bold arterial-crimson bracketed header pills (`[ HEADER ]`), circular radial tick-ring gauges around the radar, and segmented white/crimson equalizer micro-bars.
 - **`ref-79.jpg`:** Chamfered stepped sci-fi modal frames (`clip-path` bevels), notched left-edge vent slots, dotted telemetry background, and a crisp luminous dual-tone rim gradient (arterial crimson `#ff2442` → electric ice-cyan `#18e0d0`).
+
+## `ref-80.jpg` – `ref-86.jpg` — Machine bodies, broken signal, white hall (owner, 30 December 2026)
+Moods and principles only. No figure, mark or lettering in these pictures is copied into the game.
+- **`ref-80.jpg` (Black Gloss Figure):** Closed black shell without a face, thin panel gaps, a few small cyan rings as the only light, soft out-of-focus lamps behind. Large calm shapes, detail gathered at the neck, wrist and shoulder.
+- **`ref-81.jpg` (Assembly Bay):** Pale worn shells hung in a dark workshop, hoses and cable bundles growing out of spine and joints, corrugated tubes, stencilled numbers, a line-drawn projection as the lamp of the scene. Cold cyan light on warm dirty walls, one red object.
+- **`ref-82.jpg` (Burnt Face):** Black face plate broken open, glowing cracks at the edge of the break, one small hot lens, smoking muzzles on the shoulders, ash in the air, grey haze behind.
+- **`ref-83.jpg` (Torn Signal):** A figure on pure black, cut into horizontal slices that have jumped sideways, red and cyan apart, scan lines. For screens, apparitions, entrances and deaths, always short, never as a resting effect over the whole picture.
+- **`ref-84.jpg` (White Hall):** For the white tilesets. One huge black gloss body in a pale hall, one red point of light, a white disc of light in the floor, thin black lines around the walls, tiny people for scale. White is lit fog and enamel, black is a mirror.
+- **`ref-85.jpg` (Porcelain and Works):** White glossy shells with exact ports and pins, a clear belly window over dense works, bare metal in the gaps.
+- **`ref-86.jpg` (Plated Neck):** The nearest to the wanted enemy. Blank pale skull dome with a crack and stains, sunk forward on a neck of overlapping ochre plates, plates with bitten edges like bone, ribs of plate on the flank, dark cold cloth and webbing between them, ink contour of uneven weight, two or three flat steps of value, small stencils, spatter.
+
+## `ref-87.jpg` – `ref-100.jpg` — The Broken Signal (owner, 30 December 2026: "I want this look")
+Moods and principles only. No face, body, sign or lettering in these pictures is copied into the game.
+- **`ref-87.jpg` (Dithered Portrait):** One-bit dither, rows torn out to the right, noise that turns to colour only where the data is most damaged.
+- **`ref-88.jpg` (Burnt Horizon):** Vertical rain of fine lines, black stepped blocks lying across a hot light, a hairline grid over all of it.
+- **`ref-89.jpg` (Lost Channel):** Picture on the left third, the rest falls to black; screen weave, moiré, rows of small bright dropouts.
+- **`ref-90.jpg` (Quiet Tracking):** Nearly black. Pale blocks in rows, a jittering trace, scan lines. The resting state of the look.
+- **`ref-91.jpg` (Melted Slices):** Upright slices of a head slide against each other in waves; colour parts only at the seams; heavy layered black below.
+- **`ref-92.jpg` (Torn Outline):** Only the outline is left, cut into bands that jumped sideways, two colours apart, on pure black.
+- **`ref-93.jpg` (Row Smear):** Bright rows drag out sideways from the edge of a head like light trails; the middle stays sharp.
+- **`ref-94.jpg` (Torn Neon Sign):** One simple glowing shape, small blocks displaced along its edge.
+- **`ref-95.jpg` (Overgrown Figure):** Black and white, strong light from behind, a surface of threads and knots.
+- **`ref-96.jpg` (Shifted Panels):** Large calm rectangles of the picture moved by a hand's width, brushed smear between them.
+- **`ref-97.jpg` (Striped Symmetry):** Hard black and white stripes wrap a mirrored form; small green instrument marks; near-black room.
+- **`ref-98.jpg` (Four Ways to Come Apart):** Torn paper, dots along contour lines, smoke, double exposure in cold and warm light.
+- **`ref-99.jpg` (Overloaded Altar):** Symmetry, code rain and discharge. Too full and too literal as a whole: take only the mirrored order and the framed screens.
+- **`ref-100.jpg` (Edge of the Data):** A dark surface frays at one side into short horizontal streaks of light. The model for the rim of the walkable ground.
+
+## `ref-101.jpg` – `ref-106.jpg` — The Six Dreamt Looks (owner, 30 December 2026: "these are the looks I am dreaming of")
+The strongest statement of the wanted look. Own Blender studies: `assets-src/looks/`.
+- **`ref-101.jpg` (Helmet in the Tube):** Closed helmet in profile, glass edge lit blue, cyan and white, pale dead head inside, dot weave of an old screen, rows of bright drops, magenta torn off to the back.
+- **`ref-102.jpg` (Hall of Data):** Walls of falling light threads, ceiling of dots, doors within doors holding a sunset, mirror floor with black tiles and torn rows, one tiny visitor for scale.
+- **`ref-103.jpg` (Panel Sphere):** Black plates around a hot red core, short cyan edges, discharge into a white slab of light, whole slices shifted, blurred twins far away.
+- **`ref-104.jpg` (Contour Bust):** One red on black. A head made only of parallel cuts, a missing band, loose points on the weak side, one lone trace.
+- **`ref-105.jpg` (Sleeping Face):** Warm light from one side, cold from the other, rows dragged into dotted segments, edges lost in black. For screens and walls only, always newly made and always damaged.
+- **`ref-106.jpg` (Mirrored Mass):** Lavender white and black, exact symmetry, stepped blocks hanging into a large black void, moiré, streaks running outwards. The model for the white Zones.
+
+## `ref-107.jpg` – `ref-119.jpg` — Painted Light, Ink Line, Bone and Metal (owner, 30 December 2026: "so you never run out")
+Moods and principles only. No vehicle, figure, creature, building or lettering in these pictures is copied into the game.
+- **`ref-107.jpg` (Wet Street at Night):** Nearly all black; one large orange lamp, one green haze, one thin violet tube. Wet ground repeats the three colours. The nearest to the wanted alley.
+- **`ref-108.jpg` (Pale Vault):** Huge pale blue shell with fine engraved pattern, one low white sun, dark gloss body in front. Detail for the white Zones: pattern so fine that it reads as air.
+- **`ref-109.jpg` (Hot Ground, Cold Sky):** Ground glows red to orange, bodies above are cold blue gloss and carry the glow along their underside.
+- **`ref-110.jpg` (Lit Cabin):** Blue dusk, one warm interior as the only bright place, black spiked plants cut across the front.
+- **`ref-111.jpg` (Rain and Steam):** Heavy body in teal rain, lit from behind, steam columns that catch red at the root, a row of flat white lamps.
+- **`ref-112.jpg` (Drawn Light):** Pure black, only thin coloured lines; body light sits in the rim and in small lamps at the tips.
+- **`ref-113.jpg` (Rays over the Sea):** Two-colour ray fan behind one dense silhouette, large empty plane below with one tiny boat.
+- **`ref-114.jpg` (Plated Head):** Lead picture for enemies and figures. Head from clean interlocking plates, one uneven ink contour, hatching only in the hollows, thin yellow seams, open works behind the ear and jaw, three flat values.
+- **`ref-115.jpg` (Hatched Stone and Hull):** Black and white; stone and metal told apart only by the direction and density of the hatching.
+- **`ref-116.jpg` (Tower on Red):** One grey mass before a flat red to orange sky; dents, holes, horn-like growths, broken rim.
+- **`ref-117.jpg` (Red Hull):** Very large rounded body split into hundreds of drawn plates, red to white fade at the base, lit openings, tiny crowd.
+- **`ref-118.jpg` (Out of the Panel):** Night blue, one lit panel, the picture on it leaves the frame as torn light. The model for apparitions that step out of screens.
+- **`ref-119.jpg` (Ribbed Case):** Polished steel over black, dense ribs around a frame, knuckle-like joints, pipes tucked under the rim, broken inlay behind glass. The model for gates, chests, weapons and joints of enemies.
+
+## `ref-120.jpg` – `ref-126.jpg` — Machine Characters (owner, 30 December 2026)
+Lead pictures for new enemies and figures. No figure, face, logo or lettering in them is copied into the game.
+- **`ref-120.jpg` (Walker in the Alley):** Tall worn body, small red lamps along chest, elbows and knees, cloth over open cable, wet blue street. For the dark neon Zones.
+- **`ref-121.jpg` (Hanging Machine):** Seen from below: one hot vertical slit in a black core, jointed arms spread like a spider, blue haze behind.
+- **`ref-122.jpg` (Counter at Night):** Thin upright machine beside a broad dressed person, blue and green room. For the Outposts.
+- **`ref-123.jpg` (Porcelain Profile):** First choice for the white Zones: white shells with dark seams, one large cyan lens, magenta only in the open works, clean ink lines on empty white.
+- **`ref-124.jpg` (Skull Without Signal):** Scan lines, sliced rows, parted colours at the edges only. For screens and deaths.
+- **`ref-125.jpg` (Blade Shoulders):** Black body, narrow facets catch blue and violet, tall pointed shoulders. The silhouette for heavy enemies.
+- **`ref-126.jpg` (Worn Skull Face):** Chipped pale plates over dense cable at neck and waist, dark sockets, one lamp in the eye. The measure for detail at face, neck and joints.
+
+## `ref-127.jpg` – `ref-136.jpg` — Black Architecture and Data Halls (owner, 30 December 2026)
+For Zones, walls, the rim of the map and light walls. Buildings, craft and signs are not copied.
+- **`ref-127.jpg` (Black and White Tunnel):** Strict symmetry, walls of dark tiles in unequal grey, few white tubes that all run to one point.
+- **`ref-128.jpg` (Red Moon City):** Three flat colours: green haze, black masses, red light in thin vertical strips. Tiny people.
+- **`ref-129.jpg` (Night Shaft):** Black ragged masses at both sides, cold blue depth between them, hanging cables, one round lamp.
+- **`ref-130.jpg` (Olive Storm):** Two slabs in dirty olive light, scaffolds as a black frame, very few small warm lamps.
+- **`ref-131.jpg` (Black Hall):** Huge smooth slabs, one hanging block, a thin white line where wall meets floor, stains and dull reflections. The nearest to how a Zone in this game can look.
+- **`ref-132.jpg` (Overgrown Walls):** Walls grown from thousands of broken vertical parts, torn tops, one crack of light. For walls and the rim of the map.
+- **`ref-133.jpg` (White Tubes):** Tubes in pairs at strict distances, rough walls that catch them, bright ground. For gates and white Zones.
+- **`ref-134.jpg` (Dotted Veil):** Dots on crossing curves, very dark. For traces in the air and light walls. Never as waves over the ground.
+- **`ref-135.jpg` (Mirrored Core):** A symmetric machine of dense circuit lines, light only in the grooves. Take the grooves, not the full rainbow.
+- **`ref-136.jpg` (Stacked Tenement):** Hundreds of patched boxes, cranes and cables in grey green haze, one single pink sign. For the tenement Zones.
+
+## `ref-137.jpg` – `ref-150.jpg` — Painted Ruins, Dark Glass and Exact Dots (owner, 30 December 2026)
+With the note "palette needs correction": measured, 11 of the 14 keep to black or grey plus at most two neighbouring hues or one cold and one warm light. Cities, bodies and signs are not copied.
+- **`ref-137.jpg` (Yellow Ruin):** Black hanging masses before one hot yellow backlight, red haze on the ground, a tiny figure. Two hues, both from the light, none in the masses.
+- **`ref-138.jpg` (Light Rush):** Streaks and square sparks that all run to one white point. For travel, dash and the strongest skill, short and rare.
+- **`ref-139.jpg` (Line Ribbon):** Hair-thin lines on two crossing curves, almost black. For traces in the air and light walls. Never as waves over the ground.
+- **`ref-140.jpg` (Teal Ruin):** Wet black towers between teal ground haze and pale rose sky. A cold and a warm hue that never mix on one surface.
+- **`ref-141.jpg` (Black Liquid Glass):** Smooth black bodies seen only by violet and magenta edge light. For ferrofluid, resin and dark glass.
+- **`ref-142.jpg` (Black Stair):** Two black slabs, a lit stair between them, fine drawn lines on top. Pure grey. For gates and boss approaches.
+- **`ref-143.jpg` (Teal Needle City):** A dense city of upright strokes, teal in every depth, cream only in the traffic. For the rim of the map and light walls.
+- **`ref-144.jpg` (Split Spectrum Body):** A body that exists only as colour-split edges in the dark. For the apparition and short tears; colours from the Zone palette.
+- **`ref-145.jpg` (Glass Machine):** Rows of glass blades over blue steel, thin film colour only in the highlights. For the optic Zones and their enemies.
+- **`ref-146.jpg` (Dotted Sphere, Colour):** A folded sphere of dots. Take the exact dots and the folds, not the full rainbow.
+- **`ref-147.jpg` (Ribbed Idol):** A symmetric dark machine of hundreds of ribs under one cold arc of light, few amber points. For bosses and landmarks.
+- **`ref-148.jpg` (Hanging Megastructure):** Stacked concrete decks over nothing, cables in long parallel lines, warm grey against cool grey. For towers beyond the walls.
+- **`ref-149.jpg` (Dotted Sphere, Grey):** The same folds without any colour. The version for light walls and scans.
+- **`ref-150.jpg` (City Shaft):** Thousands of blocks around one round pale opening, black green depth. For gates, travel and loading pictures.

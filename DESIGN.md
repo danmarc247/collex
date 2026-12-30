@@ -148,7 +148,7 @@ components:
 
 # Collex Design System (`DESIGN.md`)
 
-> **Perceptual Upstream Brief:** See [`MOOD.md`](MOOD.md) (authored via `mood-protocol`) and the visual archive in `style-refs/` (`ref-01.jpg`–`ref-79.jpg` + `anti-01-waving-shader-slop.jpg`). Every token below is anchored to that moodboard and synchronized with `src/game/hud/hud.css`, `src/sim/items/tuning.ts`, and `src/game/view/level/tilesets.ts`.
+> **Perceptual Upstream Brief:** See [`MOOD.md`](MOOD.md) (authored via `mood-protocol`) and the visual archive in `style-refs/` (`ref-01.jpg`–`ref-150.jpg` + `anti-01-waving-shader-slop.jpg`). Every token below is anchored to that moodboard and synchronized with `src/game/hud/hud.css`, `src/sim/items/tuning.ts`, and `src/game/view/level/tilesets.ts`.
 
 ## Overview
 

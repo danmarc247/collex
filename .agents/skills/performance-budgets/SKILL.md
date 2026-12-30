@@ -18,7 +18,7 @@ Before a renderer, asset or performance change is finished, a subagent checks it
 | Simulation cost | `vitest bench` (skill `test-strategy`) | relative only | yes |
 | CPU time per frame | `performance.now()` around step and render | relative only | yes |
 | Real frame time | intervals between animation frames | no (software rendering, about 13 fps in testing) | yes |
-| GPU time per frame | `trackTimestamp: true` and `renderer.resolveTimestampsAsync('render')`, WebGPU only | no | yes (not run in testing) |
+| GPU time per frame | `THREE.GPUTimer` (r188; `trackTimestamp` is gone), read through `(await __game.bench(300)).gpuMs`, the Debug overlay or `scripts/profile-webgpu.mjs`. Without `timestamp-query` they say `not available`. The card clocks up and down: compare two builds in turns, never two separate runs. `npm run bench` runs in Node and has no GPU time | no | yes |
 | Slow-device behaviour | CDP `Emulation.setCPUThrottlingRate` | yes | yes |
 | Where time goes | `browser.startTracing(page, { path })`, open the file in Chrome DevTools | yes | yes |
 | Time to first playable | `performance.mark` and `performance.measure` | relative only | yes |
