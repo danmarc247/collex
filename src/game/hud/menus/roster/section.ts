@@ -27,7 +27,7 @@ import type { RosterView } from './view';
 
 function createHeaderRow(active: CharacterSlot | null): HTMLElement {
   const activeSummary = active
-    ? `${active.callsign} · LV ${active.unitLevel} · ${CHASSIS_PROFILES[active.chassisProfile].name}`
+    ? `${active.callsign} · LV ${active.unitLevel}${active.unitLevel >= 20 ? ` · ${CHASSIS_PROFILES[active.chassisProfile].name}` : ''}`
     : '6 SLOTS';
 
   const headerRow = h(

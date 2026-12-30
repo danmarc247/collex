@@ -22,6 +22,7 @@ export interface GuideSignals {
   readonly prologueCompleted?: boolean;
   readonly sampleItemSeen?: boolean;
   readonly scene: string;
+  readonly training?: number;
   readonly level: number;
   readonly kills: number;
   readonly sectorsCleared: number;
@@ -71,17 +72,11 @@ function isTriggered(id: GuideArticleId, signals: GuideSignals): boolean {
         signals.shiftIntroBeat === 'gate_deploy'
       );
     case 'augmentations':
-      return signals.hasSkills || signals.level >= 2 || signals.onboardingStage >= 2;
+      return (signals.training ?? 0) >= 2;
     case 'chassis-profiles':
-      return signals.onboardingStage >= 2 || signals.sectorsCleared >= 1 || signals.level >= 3;
+      return (signals.training ?? 0) >= 20;
     case 'enemy-affixes-and-scaling':
-      return (
-        signals.hasActiveAilment ||
-        signals.hasBoss ||
-        signals.onboardingStage >= 2 ||
-        signals.sectorsCleared >= 1 ||
-        signals.level >= 3
-      );
+      return (signals.training ?? 0) >= 25;
   }
 }
 

@@ -13,15 +13,15 @@
 | A boss with its paint in maps | `tests/unit/actors/paintedBosses.test.ts` | Collex-otsx.6 | Passed 2026-12-30 |
 | On a white floor | `tests/browser/bossLook.browser.test.ts`, `tests/browser/hallMirror.browser.test.ts` | Collex-otsx.6 | Passed 2026-12-30 |
 | On a dark floor | `tests/browser/bossLook.browser.test.ts` | Collex-otsx.6 | Passed 2026-12-30 |
+| Low tier | `tests/browser/bossMapsAway.browser.test.ts`: no detail maps listed for the Zone or fetched by the model, shade from the corners | Collex-otsx.6 | Passed 2026-12-30 |
+| Maps do not load | `tests/browser/bossMapsAway.browser.test.ts`: detail maps gone, same picture as on the low tier; whole paint gone, the boss still draws | Collex-otsx.6 | Passed 2026-12-30 |
 
 Open:
 
 - Closing check: the test does not look for models left in the old state; task 3.1 is open.
-- Object beside an enemy: `tests/unit/level/objectColours.test.ts` covers furniture and centrepieces, not stations or weapons.
-- Same replay: no replay test.
+- Object beside an enemy: `tests/unit/level/objectColours.test.ts` covers furniture and centrepieces, `tests/unit/level/stationColours.test.ts` stations (passed 2026-12-30). Weapons are not covered: their one sheet serves every Zone, and measured over the surface several pass the limits of furniture in the coldest Zones (the carried rebar has 18 % above the accent of Splintered Web).
+- Same replay: no replay from before the replacements was recorded, so no test can compare with it.
 - Full fight: not measured.
-- Low tier: no test shows that the maps are not fetched.
-- Maps do not load: no test.
 
 ## Stations, lamps, traps and floor devices (tasks 2.3 and 2.4, first delivery)
 

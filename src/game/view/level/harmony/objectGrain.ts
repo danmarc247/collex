@@ -133,10 +133,13 @@ export function gradeObject<T extends THREE.BufferGeometry>(geometry: T): T {
     paints.set(keyOf(i), Math.max(paints.get(keyOf(i)) ?? 0, light));
   }
   const worn = wornEdges(geometry);
+  const glow = geometry.getAttribute('aEmissive');
   const data = new Float32Array(finish.count * 4);
   for (let i = 0; i < finish.count; i++) {
     const [rough, metal] = [finish.getX(i), finish.getY(i)];
-    const grain = grainOf(rough, metal, paints.get(keyOf(i)) ?? 0);
+    // A lamp keeps its plain finish: chips and relief would read as dirt on the light.
+    const lamp = glow && Math.max(glow.getX(i), glow.getY(i), glow.getZ(i)) > 0.01;
+    const grain = lamp ? GRAIN.none : grainOf(rough, metal, paints.get(keyOf(i)) ?? 0);
     data.set([rough, metal, grain + 1, 1 - (worn[i] as number)], i * 4);
   }
   geometry.setAttribute('aPbr', new THREE.BufferAttribute(data, 4));

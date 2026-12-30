@@ -8,7 +8,7 @@ summary: Assign active abilities and check the modifiers that affect them.
 
 # Augmentations and skills
 
-Press **K** to open the Skill Loadout Configurator. The top row separates primary attack, alternate attack and dodge from your four numbered skill slots.
+After Solis shows you your first move, press **K** to open Skills. The top row separates primary attack, alternate attack and dodge from your four numbered skill slots.
 
 ![Skill configurator showing a selected attack, its cooldown and its modifier nodes.](media/augmentations--skills.webp)
 

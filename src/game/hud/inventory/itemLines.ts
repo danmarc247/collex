@@ -8,11 +8,11 @@ import { h } from '../dom';
 import { fmtNum } from '../strings';
 import { tierRole } from './tierRoleText';
 
-export function itemLines(item: Item): HTMLElement {
+export function itemLines(item: Item, training = 30): HTMLElement {
   const { lines, affixesFrom } = describeItem(item);
   const ul = h('ul', { class: 'tt-lines' });
   const role = tierRole(item);
-  if (role)
+  if (role && training >= 23)
     ul.append(
       h(
         'li',
@@ -27,7 +27,7 @@ export function itemLines(item: Item): HTMLElement {
     ul.append(
       h('li', {
         class: 'tt-active',
-        text: `ACTIVE${item.reserveAction ? ' · BIND IN SKILLS' : ''} · ${def.name} · ${def.energyCost} energy · ${def.cooldownSteps / 60}s`,
+        text: `ACTIVE${item.reserveAction && training >= 2 ? ' · BIND IN SKILLS' : ''} · ${def.name} · ${def.energyCost} energy · ${def.cooldownSteps / 60}s`,
       }),
     );
   }
@@ -41,7 +41,7 @@ export function itemLines(item: Item): HTMLElement {
     if (passive) return;
     const li = h('li', { text });
     const affix = item.affixes[i - affixesFrom];
-    if (affix) {
+    if (affix && training >= 21) {
       if (isShielded(item, i - affixesFrom)) li.append(h('span', { class: 'tt-range', text: ' PROTECTED' }));
       const range = affixRange(affix, item.level);
       if (item.tier === 6) li.append(h('span', { class: 'tt-range', text: ' FIXED' }));

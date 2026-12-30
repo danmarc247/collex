@@ -122,6 +122,7 @@ function extractGuideSignals(s: HudState): GuideSignals {
     prologueCompleted: s.prologue?.prologueCompleted,
     sampleItemSeen: Boolean(s.prologue?.sampleItemSpawned || s.prologue?.sampleItemPickedUp),
     scene: s.scene,
+    training: s.training,
     level: s.character?.level ?? 1,
     kills: s.kills,
     sectorsCleared: s.telemetry.sectorsCleared,
@@ -220,10 +221,8 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   let disposed = false;
   let lastStage: 0 | 1 | 2 | 3 = 3;
   let lastSignalKey = '';
-  let lastSkillsRef: HudState['skills'] | undefined;
-  let lastAilmentsRef: HudState['ailments'] | undefined;
-  let cachedHasSkills = false;
-  let cachedHasAilment = false;
+  let training: number | undefined;
+  let visibleIds = unlockedSet;
 
   const toast = createGuideUnlockToast({
     onOpenArticle(id) {
@@ -234,7 +233,7 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   function computeUnreadCount(): number {
     if (testMode) return 0;
     let count = 0;
-    for (const id of unlockedSet) {
+    for (const id of visibleIds) {
       if (!seenSet.has(id)) count++;
     }
     return count;
@@ -242,7 +241,8 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
 
   function panelState() {
     return {
-      unlockedIds: unlockedSet,
+      unlockedIds: visibleIds,
+      training,
       seenIds: seenSet,
       testMode,
     };
@@ -251,13 +251,13 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
   function syncBadges(): void {
     const unread = computeUnreadCount();
     options.onUnreadChange(unread);
-    setAttr(options.dockGuideBtn, 'data-unlocked-guide', String(unlockedSet.size));
+    setAttr(options.dockGuideBtn, 'data-unlocked-guide', String(visibleIds.size));
     setAttr(options.dockGuideBtn, 'data-unread-guide', unread > 0 ? String(unread) : null);
     if (dockBadge) {
       setHidden(dockBadge, unread === 0);
       if (unread > 0) setText(dockBadge, String(unread));
     }
-    setHidden(options.dockGuideBtn, lastStage === 0 && unlockedSet.size < 2);
+    setHidden(options.dockGuideBtn, lastStage === 0 && visibleIds.size < 2);
   }
 
   function markSeen(id: GuideArticleId): void {
@@ -366,31 +366,20 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
     toastEl: toast.el,
     getDialogEl: () => panel?.el ?? null,
     getUnreadCount: computeUnreadCount,
-    getUnlockedIds: () => Array.from(unlockedSet),
+    getUnlockedIds: () => Array.from(visibleIds),
     open,
     setOpen,
     update(s) {
       const stage = s.onboardingStage ?? 3;
       const stageChanged = stage !== lastStage;
       lastStage = stage;
-      if (testMode || s.flow !== 'playing' || options.overlay.isOpen()) {
+      if (testMode || s.scene === 'hub' || s.flow !== 'playing' || options.overlay.isOpen()) {
         if (toast.isVisible()) toast.hide();
-      }
-      if (s.skills !== lastSkillsRef) {
-        lastSkillsRef = s.skills;
-        cachedHasSkills = Boolean(s.skills?.slots?.some((slot) => Boolean(slot?.skillId)));
-      }
-      if (s.ailments !== lastAilmentsRef) {
-        lastAilmentsRef = s.ailments;
-        cachedHasAilment = Boolean(
-          s.ailments && Object.values(s.ailments).some((entry) => entry.active || entry.stacks > 0),
-        );
       }
       const p = s.prologue;
       const sampleItemSeen = Boolean(p?.sampleItemSpawned || p?.sampleItemPickedUp);
-      const hasBoss = Boolean(s.boss);
       const hasClearance = Boolean(s.sectorClearance);
-      const signalKey = `${stage}|${p?.step ?? ''}|${p?.prologueCompleted ? 1 : 0}|${sampleItemSeen ? 1 : 0}|${s.scene}|${s.character?.level ?? 1}|${s.kills}|${s.telemetry.sectorsCleared}|${s.items.length}|${cachedHasSkills ? 1 : 0}|${cachedHasAilment ? 1 : 0}|${hasBoss ? 1 : 0}|${hasClearance ? 1 : 0}`;
+      const signalKey = `${s.training}|${stage}|${p?.step ?? ''}|${p?.prologueCompleted ? 1 : 0}|${sampleItemSeen ? 1 : 0}|${s.scene}|${s.character?.level ?? 1}|${s.kills}|${s.telemetry.sectorsCleared}|${s.items.length}|${hasClearance ? 1 : 0}`;
       if (!stageChanged && signalKey === lastSignalKey) return;
       lastSignalKey = signalKey;
 
@@ -407,13 +396,21 @@ export function createGuideController(options: GuideControllerOptions): GuideCon
           persistGuideSets(unlockedSet, seenSet, options.storage);
         }
       }
-      if (unlockedChanged || stageChanged) {
+      if (unlockedChanged || stageChanged || training !== s.training) {
+        training = s.training;
+        // The account keeps its library. Each character sees the lessons they have reached.
+        visibleIds = testMode || training === undefined ? unlockedSet : new Set(unlockedSet);
+        if (!testMode && training !== undefined) {
+          if (training < 2) visibleIds.delete('augmentations');
+          if (training < 20) visibleIds.delete('chassis-profiles');
+          if (training < 25) visibleIds.delete('enemy-affixes-and-scaling');
+        }
         syncBadges();
         panel?.update(panelState());
       }
 
       if (testMode || s.flow !== 'playing' || options.overlay.isOpen()) return;
-      if (progress.newlyUnlockedIds.length > 0) {
+      if (s.scene !== 'hub' && progress.newlyUnlockedIds.length > 0) {
         const latest = progress.newlyUnlockedIds[progress.newlyUnlockedIds.length - 1];
         if (latest) {
           toast.show(latest, { reducedMotion: s.settings.reducedMotion });

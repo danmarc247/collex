@@ -186,6 +186,9 @@ export function createCharacterColumn(ui: Ui) {
       );
       xpFillEl.style.width = `${xpPct}%`;
       setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
+      setHidden(chassisBadgeEl, (s.training ?? 30) < 20);
+      setHidden(detailedToggleBtn, (s.training ?? 30) < 21);
+      setHidden(detailedDrawer, !detailedOpen || (s.training ?? 30) < 21);
       setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);
 
       // Health changes by itself in play: only another maximum is a change of the build.

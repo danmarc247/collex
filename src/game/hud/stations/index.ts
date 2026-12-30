@@ -127,6 +127,8 @@ export function createStationPanel(
     return [
       kind,
       s.depth,
+      s.training,
+      s.onboardingStage,
       greetingFor(s, kind),
       kind === 'dubbing' ? `${s.provingMode}.${trialSignature(s)}.${workshopSignature({ s, local })}` : '',
       s.currencies.scrip,
@@ -212,7 +214,12 @@ export function createStationPanel(
       dialog.el.dataset.hubDepth = String(s.depth);
       sig = '';
     }
-    setText(greeting, greetingFor(s, kind));
+    setText(
+      greeting,
+      s.training === 0 && kind === 'gate'
+        ? 'Kroll · Go through the gate. I’ll stay on the radio.'
+        : greetingFor(s, kind),
+    );
     // The HUD also closes the dialog directly, so a result of the last visit goes when it opens again.
     if (!dialog.isOpen()) calibrated.reset();
     calibrated.update(s);

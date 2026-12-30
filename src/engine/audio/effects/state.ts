@@ -139,7 +139,14 @@ export function watchBoss(was: BossWatch, distance: number, died: boolean, tick:
 /** `clean` passes no effect. `behind` is one shared darker way for sounds behind a wall. */
 export type Bus = 'clean' | 'world' | 'behind' | 'broken';
 
-const CLEAN = /telegraph|klaxon|^entrance_|^bark|^hit_player$|^playerDeath$|^precise_dodge$|^dodge$/i;
+const CLEAN =
+  /telegraph|klaxon|_warn(ing)?$|_alarm$|^power_sag$|^entrance_|^bark|^hit_player$|^playerDeath$|^precise_dodge$|^dodge$/i;
+
+/**
+ * Sends nothing to the reverb and the delay: their returns run through the effects. Warnings, boss entrances
+ * and, with `interfaceSound`, everything played without a listener.
+ */
+export const staysDry = (name: string, interfaceSound = false): boolean => interfaceSound || CLEAN.test(name);
 
 export function busFor(name: string, positional: boolean, blocked: boolean, level: EffectLevel): Bus {
   if (level === 'off' || CLEAN.test(name)) return 'clean';

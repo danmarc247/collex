@@ -76,10 +76,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const { canvas, renderer, testMode, modules, fatalSignal, backend } = opts;
   const settings: LiveSettings = { current: opts.settings };
   const quality = startQuality(opts);
-  /* ---------- simulation ---------- */
   const prepare = opts.review ? (await import('./reviewStart')).prepareReview : undefined;
   const { sim, session, save, useSaves } = createStartState(opts, prepare);
-  /* ---------- rendering ---------- */
   const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   const scene = new THREE.Scene();
   scene.name = 'world';
@@ -157,6 +155,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       audio,
       levels: () => levels,
     }),
+    openHubService: (service) => hubAccess.openService(service),
     openStation: (station) => hubAccess.setPanel(station),
     toggleInventory: (open) => hud.toggleInventory(open),
     captureBinding: (pad, done) => input.capture(pad, done),
@@ -234,7 +233,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     collapse.start();
   }
 
-  /* ---------- per-frame state ---------- */
   const hero = createHeroPosition(sim);
   const playerInput = createPlayerInput({
     reviewWalk: opts.review?.id === 'walk',
@@ -312,7 +310,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     command,
     bark: (speaker, line) => sync.bark(speaker, line),
     onBarkMood: storyMood.setBark,
-    inputCaptured: () => isUiCaptured() || flow.state !== 'playing',
+    testMode,
+    inputCaptured: () =>
+      isUiCaptured() || flow.state !== 'playing' || levels.rebuilding || rig.arrivalProgress < 1,
     persist,
   });
 

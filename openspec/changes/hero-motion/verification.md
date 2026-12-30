@@ -44,6 +44,7 @@
 | Arcs are no warnings | `tests/unit/view/draftingVellum.test.ts` | Collex-p2vi | Passed 2026-12-30 |
 | Warnings stay readable | `tests/browser/markerContrast.browser.test.ts` (vellum floor and crimson ink) | Collex-p2vi | Passed 2026-12-30 |
 | The sheet stays white | `tests/unit/view/draftingVellum.test.ts` | Collex-p2vi | Passed 2026-12-30 |
+| A movement for each build | `tests/unit/actors/castMotion.test.ts`, `tests/unit/actors/ownWays.test.ts`: waiting, hit and death of walkers and fliers against each other and against the usual body of their kind | Collex-p2vi | Passed 2026-12-30 |
 
 Cost: the pose layer of K-04 takes about 0.03 to 0.04 ms a frame on the processor (0.04 to 0.05 ms before, 0.07 to 0.09 ms with it, measured in Node). The crowd gets no new work. The weight of a boss adds about 0.005 to 0.01 ms a frame for the one boss of a Zone. No new file to load; `anim_hound.glb` grows by 161 bytes gzipped.
 The new bodies cost no more than the usual ones (Node, per figure and step): trooper and usher 8 to 10 µs against 7 to 9 µs with the usual stance, which is within the noise; the four that fly 0.1 to 0.2 µs against 0.5 to 0.9 µs. A smaller boss costs as much as a main boss.
@@ -53,7 +54,5 @@ Generated motion (Collex-dx15): nine clips, the best of each move put on the sta
 Films (graphics card, play view, true speed, before = before this change): `review/2026-12-30/animation/hammer-chain-before-after.mp4`, `review/2026-12-30/animation/standin-duel-before-after.mp4`. `review/2026-12-30/animation/boss-fight-before-after.mp4`, `review/2026-12-30/animation/baton-and-guns-before-after.mp4`. Jumps: `motion-hero`, `motion-duel`, `motion-fight`, `motion-boss`, `motion-baton`, `motion-shotgun`, `motion-rifle`.
 
 Round 4, same conditions, in `review/2026-12-30/animation/`: `trooper-before-after.mp4`, `usher-before-after.mp4`, `weaver-before-after.mp4`, `leviathan-before-after.mp4`, `colossus-before-after.mp4` (its "after" side already wears the new white body, which is still being made). Not filmed after the change: fork, prism, arbiter, Dreadnought, Wraith, Pale Sovereign, and none of the smaller bosses; those were judged on still strips. Jumps: `motion-boss-*`, `motion-body-*`.
-
-Open, A movement for each build: `tests/unit/actors/castMotion.test.ts` compares the stance of the walkers with the usual soldier, not their hit and death, nor the fliers with the usual body of their kind.
 
 Open: the footsteps and splashes in play, the footsteps by ear, frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.

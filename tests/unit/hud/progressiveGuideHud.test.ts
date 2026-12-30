@@ -196,7 +196,7 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
   return {
     ...initialHudState(),
     flow: 'playing',
-    scene: 'hub',
+    scene: 'tenement',
     onboardingStage: 0,
     ...overrides,
   };
@@ -347,6 +347,13 @@ describe('Progressive Field Guide HUD (Collex-tw1x.4)', () => {
       ctrl.getDialogEl()?.querySelector?.('[data-testid="guide-article"]')?.getAttribute('data-article-id'),
     ).toBe('combat');
 
+    ctrl.update(makeHudState({ scene: 'hub', training: 25, onboardingStage: 3 }));
+    expect(ctrl.getUnlockedIds()).toContain('enemy-affixes-and-scaling');
+    ctrl.update(makeHudState({ scene: 'hub', training: 0, onboardingStage: 1 }));
+    expect(ctrl.getUnlockedIds()).not.toContain('enemy-affixes-and-scaling');
+    expect(ctrl.getUnlockedIds()).not.toContain('chassis-profiles');
+    expect(ctrl.getUnlockedIds()).not.toContain('augmentations');
+    expect(toastEl.hidden).toBe(true);
     ctrl.dispose();
     overlay.dispose();
     ac.abort();

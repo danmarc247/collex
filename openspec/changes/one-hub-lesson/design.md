@@ -1,1 +1,3 @@
 Use the existing first shift, then one short radio conversation per successful return. Remember the lesson and clear in the existing per-character story memory. A new level alone cannot enqueue several conversations. Keep travel and story interactions available.
+
+Use the existing campaign scaling decision across all five outposts. A character can revisit any gate for the same services. Local stories, sector travel and stock remain local. The full set is available immediately at scaling. Kroll explains scaling first. Further teaching stays separated by successful runs and never blocks access. The fourth and twelfth returns are practice breaks on the normal route.

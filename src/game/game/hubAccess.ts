@@ -5,10 +5,18 @@ import { actionOfKey } from '../../engine/input';
 import { listSectorModules } from '../../sim/content/registry';
 import type { StationKind } from '../../sim/level';
 import { observeRun, observeWorld } from '../../sim/observations';
-import { completePrologueHubBriefing } from '../../sim/systems';
+import {
+  completePrologueHubBriefing,
+  finishedReplays,
+  isCampaignCleared,
+  nextLesson,
+  stationAvailable,
+  trainingLevel,
+} from '../../sim/systems';
 import type { Command, SceneId } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
 import { createHubShortcutRegistry } from '../contracts/hubShortcuts';
+import type { HubService } from '../contracts/hudState';
 import { onInspectionPad } from '../contracts/inspectionPad';
 import { nearTelemetryWall } from '../contracts/telemetryWall';
 import type { Hud } from '../hud';
@@ -24,6 +32,7 @@ export interface HubAccess {
   readonly seenBeatIds: ReadonlySet<string>;
   /** Interact next to a vendor opens its panel. False: anything else is left to the simulation. */
   openNearStation(): boolean;
+  openService(service: HubService): void;
   /** The HUD opens or closes a station panel itself. */
   setPanel(station: StationKind | null): void;
   /** True when the hero has left the station whose panel is open; the panel must close then. */
@@ -48,6 +57,7 @@ export function createHubAccess(deps: {
   bark(speaker: string, line: string): void;
   onBarkMood?(mood: StoryMood): void;
   /** Shortcuts wait while a menu owns the keyboard or the game does not run. */
+  testMode?: boolean;
   inputCaptured(): boolean;
   persist(): void;
 }): HubAccess {
@@ -62,7 +72,10 @@ export function createHubAccess(deps: {
     for (const zone of mod.getHudSummary(sim).clearedZones) clearedZones.add(zone);
   }
 
+  const training = () => (deps.testMode || isCampaignCleared(sim) ? 30 : trainingLevel(seenBeatIds));
+  const available = (kind: string) => stationAvailable(kind, observeRun(sim)?.depth ?? 0, training());
   const router = createHubInteractionRouter({
+    training,
     sim,
     hud,
     openStationPanel(station, byShortcut) {
@@ -105,11 +118,49 @@ export function createHubAccess(deps: {
     onPersist: () => deps.persist(),
   });
 
+  function openService(service: HubService): void {
+    if (!isHubActive() || !isCampaignCleared(sim)) return;
+    openedByShortcut = null;
+    store.setState({ openStation: null });
+    switch (service) {
+      case 'calibration':
+        router.openCalibrationBench();
+        return;
+      case 'stash':
+        router.openStash();
+        return;
+      case 'bounties':
+        router.openBounties();
+        return;
+      case 'telemetry':
+        router.openTelemetryWall();
+        return;
+      default:
+        openedByShortcut = service;
+        store.setState({ openStation: service });
+        audio?.ui('open');
+    }
+  }
+
   const listening = new AbortController();
   const shortcuts = createHubShortcutRegistry({
     isHubActive,
     isInputCaptured: () => deps.inputCaptured(),
-    onTrigger: (target) => router.handleShortcutTarget(target),
+    onTrigger: (target) => {
+      if (!available(target) || (target === 'proving_bay' && training() < 5)) return;
+      if (
+        isCampaignCleared(sim) &&
+        (target === 'gaffer' ||
+          target === 'supervisor' ||
+          target === 'merchant' ||
+          target === 'stash' ||
+          target === 'telemetry')
+      ) {
+        openService(target === 'gaffer' ? 'calibration' : target === 'supervisor' ? 'bounties' : target);
+        return;
+      }
+      router.handleShortcutTarget(target);
+    },
   });
   for (const binding of HUB_SHORTCUTS) shortcuts.register(binding);
   const onKey = (e: KeyboardEvent): void => {
@@ -122,6 +173,7 @@ export function createHubAccess(deps: {
 
   return {
     seenBeatIds,
+    openService,
     openNearStation() {
       const run = observeRun(sim);
       const near = run?.nearStation ?? '';
@@ -132,6 +184,7 @@ export function createHubAccess(deps: {
       }
       if (near === '' && run) return at && nearTelemetryWall(run, at) ? router.openTelemetryWall() : false;
       if (near === '' || near === 'exit') return false;
+      if (!available(near)) return true;
       router.openHubStation(near, false);
       return true;
     },
@@ -147,7 +200,24 @@ export function createHubAccess(deps: {
       openedByShortcut = null;
       return true;
     },
-    talkShown: (conversation) => router.syncConversationHandoff(conversation),
+    talkShown(conversation) {
+      router.syncConversationHandoff(conversation);
+      if (deps.testMode || !isHubActive() || conversation || deps.inputCaptured()) return;
+      const run = observeRun(sim);
+      if (!run || run.sectorsCleared < 1) return;
+      const lesson = nextLesson(
+        seenBeatIds,
+        run.sectorsCleared + finishedReplays(sim),
+        run.level,
+        !!store.getState().replayBoard,
+      );
+      if (!lesson) return;
+      const lines = modules.narrator?.greet?.(sim, lesson.station, lesson.knot);
+      if (modules.narrator && (!lines?.length || !modules.narrator.conversation?.())) return;
+      seenBeatIds.add(lesson.knot);
+      seenBeatIds.add(lesson.stamp);
+      deps.persist();
+    },
     talkPostponed: () => router.postponeTalk(),
     levelChanged() {
       openedByShortcut = null;

@@ -1,5 +1,4 @@
 /** Synchronizes the HUD and its mutually exclusive overlays through overlayMachine. */
-
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { activeTriggerEl } from './focusTargets';
 import { createSaveWarning } from './saveWarning';
@@ -285,13 +284,14 @@ export function createHud(
     overlay.send({ type, open, returnFocusEl: open ? activeTriggerEl() : undefined });
   };
   const setInventory = (open: boolean) => toggleWithFocus('TOGGLE_INVENTORY', open);
-  const setSkillLoadout = (open: boolean) => toggleWithFocus('TOGGLE_SKILL_LOADOUT', open);
+  const setSkillLoadout = (open: boolean) => togglePlayPanel('skillLoadout', open);
   const setSettings = (open: boolean) => toggleWithFocus('TOGGLE_SETTINGS', open);
 
   /** Opens or closes a panel of play, from a button or a binding. */
   function togglePlayPanel(kind: HudPanel, open?: boolean): void {
     if (store.getState().flow !== 'playing' || mustAnswer()) return;
     const next = open ?? !overlay.isOpen(kind);
+    if (next && kind === 'skillLoadout' && (store.getState().training ?? 30) < 2) return;
     const returnFocusEl = next ? activeTriggerEl() : undefined;
     overlay.send({ type: 'TOGGLE', overlay: kind, open: next, returnFocusEl });
     rerender();

@@ -1,14 +1,24 @@
 {
   "schema_version": 1,
-  "recorded_at": "2026-12-23T21:19:55.379Z",
+  "recorded_at": "2026-12-30T22:23:20.793Z",
   "categories": {
     "missing_verification_file": 0,
-    "missing_scenario_row": 0,
+    "missing_scenario_row": 9,
     "missing_test_file": 0,
     "malformed_evidence": 0,
     "failed_or_skipped_evidence": 0,
     "manual_verification_pending": 0,
     "unmatched_scenario": 0
   },
-  "entries": []
+  "entries": [
+    "asset-renewal|missing_scenario_row|asset-renewal: missing scenario Closing check",
+    "asset-renewal|missing_scenario_row|asset-renewal: missing scenario Full fight",
+    "asset-renewal|missing_scenario_row|asset-renewal: missing scenario Object beside an enemy",
+    "asset-renewal|missing_scenario_row|asset-renewal: missing scenario Same replay",
+    "dynamic-sound-effects|missing_scenario_row|dynamic-sound-effects: missing scenario Warning in a fight",
+    "generated-media|missing_scenario_row|generated-media: missing scenario Crowded fight",
+    "impossible-arsenal|missing_scenario_row|impossible-arsenal: missing scenario Equip in a fight",
+    "impossible-arsenal|missing_scenario_row|impossible-arsenal: missing scenario Three steps side by side",
+    "monolith-scale|missing_scenario_row|monolith-scale: missing scenario A Zone has its towers"
+  ]
 }

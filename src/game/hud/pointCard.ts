@@ -12,17 +12,17 @@ export function createPointCard(): Part {
   const el = h('section', { class: 'point-card', hidden: true, 'data-testid': 'point-card' });
   const markers = createPointMarkerSource();
   let shown = '';
-  const fill = (point: ObservedPoint): void => {
+  const fill = (point: ObservedPoint, training?: number): void => {
     const { item } = point;
     if (!item) return;
-    const sig = `${itemSig(item)}|${point.ambush}|${point.friction}`;
+    const sig = `${training}|${itemSig(item)}|${point.ambush}|${point.friction}`;
     if (sig === shown) return;
     shown = sig;
     el.replaceChildren(
       h('h3', { class: 'point-card-title', text: pointText.offerTitle }),
       h('p', { class: 'tt-title', text: item.name }),
       tierBadge(item),
-      itemLines(item),
+      itemLines(item, training),
       h('p', { class: 'point-card-price', text: offerPrice(point) }),
     );
   };
@@ -32,7 +32,7 @@ export function createPointCard(): Part {
       const point = s.point ?? null;
       markers.update(point);
       const offered = point?.kind === 'offer' && point.near && !point.used && point.item !== null;
-      if (offered) fill(point);
+      if (offered) fill(point, s.training);
       setHidden(el, !offered);
     },
     dispose: markers.dispose,

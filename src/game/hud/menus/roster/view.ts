@@ -14,6 +14,7 @@ export interface RosterView {
   /** Slot whose deletion waits for a confirmation. */
   pendingDeleteSlot: number | null;
   draftCallsign: string;
+  profileOpen?: boolean;
   draftProfile: ChassisProfileId;
   /** Builds the section again from this state. */
   render(): void;

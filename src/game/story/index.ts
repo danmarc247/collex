@@ -1,10 +1,4 @@
-/**
- * Story director: the only code that talks to the ink runtime.
- * Pure TypeScript: no DOM, no three. It writes the game's numbers into ink variables, visits knots
- * by name (see table.ts), turns ink output into StoryLines and keeps the rate limits.
- * Deterministic for a seed: every choice among candidates goes through the seeded Rng, and the ink
- * story's own random seed is set from the same seed.
- */
+/** The story director alone calls Ink. Both Ink and the selection of story lines use the game seed. */
 import { Story } from 'inkjs';
 import { markUsed } from '../../engine/libraryRegistry';
 import { createRng, deriveSeed, type Rng } from '../../sim/core';
@@ -470,6 +464,10 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       if (!convo.choices.some((c) => c.index === index)) return;
       story.ChooseChoiceIndex(index);
       const out = collect();
+      if (!out.lines.length && !out.choices.length) {
+        convo = null;
+        return;
+      }
       convo = {
         ...convo,
         lines: out.lines,

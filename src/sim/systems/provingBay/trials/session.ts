@@ -2,15 +2,16 @@
 
 import type { TrialState } from '../../../world/provingTrials';
 import { Position, Run } from '../../../world/traits';
+import { isCampaignCleared } from '../../campaignXp';
 import { getActiveChassisProfile } from '../../chassisProfiles';
 import { emit, must, type SimInternal } from '../../internal';
 import { selectProvingMode } from '../bay';
 import { giveBack } from './loan';
 
-/** The bay with trials is the one of Outpost-04. */
+/** Once all maps scale, every outpost offers the same trials. */
 export function offersTrials(sim: SimInternal): boolean {
   const r = must(sim.world.get(Run));
-  return Boolean(sim.provingBay) && r.scene === 'hub' && r.depth === 0;
+  return Boolean(sim.provingBay) && r.scene === 'hub' && (r.depth === 0 || isCampaignCleared(sim));
 }
 
 export function startTrial(sim: SimInternal): boolean {

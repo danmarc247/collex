@@ -1,5 +1,6 @@
 import type { StationKind } from '../../sim/level';
 import { HUB_CREW_CAST, NPC_METADATA } from '../../sim/npc/crewCast';
+import { stationAvailable } from '../../sim/systems';
 import { PLAYER } from '../../sim/tuning';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
@@ -24,6 +25,8 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     beat?: ShiftIntroStateId,
     npcs?: readonly { id: string; idleLine: string }[],
     onboardingStage: 0 | 1 | 2 | 3 = 3,
+    training = 30,
+    depth = 0,
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
@@ -39,6 +42,8 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const guided = target !== null && (moving ? service === target : kind === target);
       const name = 'id' in anchor ? NPC_METADATA[anchor.id].displayName : '';
       if (kind === 'exit') continue;
+      if (!stationAvailable(kind ?? service ?? '', depth, training)) continue;
+      if (training === 0 && target && !guided) continue;
       const top = project(rig, x, 2.2, z, vp);
       if (!top.ok) continue;
       // The projector reuses its result, so save the anchor before projecting the base.

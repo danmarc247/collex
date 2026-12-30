@@ -209,7 +209,19 @@ export type DebugAction =
   | { type: 'set_decay'; value: number | null };
 
 /** What the HUD may ask of the game. The HUD never touches the ECS or the scene. */
+export type HubService =
+  | 'merchant'
+  | 'gaffer'
+  | 'supervisor'
+  | 'vending'
+  | 'proptable'
+  | 'dubbing'
+  | 'calibration'
+  | 'stash'
+  | 'bounties'
+  | 'telemetry';
 export interface HudIntents {
+  openHubService?(service: HubService): void;
   musicStatus?(): string;
   captureBinding?: import('../../engine/input').InputState['capture'];
   stopWaypointTravel?(): void;
@@ -432,6 +444,8 @@ export interface HudState {
   /** Shop and standing of Outposts III to V, or null elsewhere. */
   outpostServices?: OutpostServices | null;
   /** Progressive onboarding stage (0 prologue, 1 first outpost, 2 post-zone-1, 3 full). Undefined defaults to 3. */
+  /** Highest lesson taught to this unit. */
+  training?: number;
   onboardingStage?: 0 | 1 | 2 | 3;
   /** Frames per second, dev only (0 hides it). */
   fps: number;

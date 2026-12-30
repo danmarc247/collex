@@ -6,13 +6,19 @@ import { boardZone } from '../../../src/game/hud/stations/replayBoard';
 import { atlasZoneAccess } from '../../../src/game/hud/worldMap';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { step } from '../../../src/sim/step';
-import { activeContract, activeReplay, clearedCampaignZones } from '../../../src/sim/systems';
+import {
+  activeContract,
+  activeReplay,
+  clearedCampaignZones,
+  getOnboardingStage,
+} from '../../../src/sim/systems';
 import { CAMPAIGN_ZONES } from '../../../src/sim/systems/campaignXp';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { type Command, noActions } from '../../../src/sim/world/actions';
 import { Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { descend, killAll, summonBoss } from '../fixtures/campaignRun';
+import { inv } from '../sim/helpers';
 
 const sims: SimInternal[] = [];
 afterEach(() => {
@@ -33,6 +39,25 @@ function boardOf(sim: SimInternal): ReplayBoardState {
 }
 
 describe('gate parity', () => {
+  test('Full services follow scaling at all five outposts', () => {
+    const early = start(2);
+    early.world.set(Run, (r) => ({ ...r, level: 30, sectorsCleared: 99 }));
+    expect(getOnboardingStage(early)).toBe(2);
+    const sim = start();
+    for (const { depth } of ROUTE) {
+      visit(sim, depth);
+      expect(getOnboardingStage(sim)).toBe(3);
+      const bag = inv(sim);
+      bag.stims = 0;
+      bag.currencies.scrip = 500;
+      send(sim, { type: 'buy', station: 'merchant', index: -1 });
+      expect(bag.stims).toBe(1);
+      expect(bag.currencies.scrip).toBeLessThan(500);
+      send(sim, { type: 'proving_trial', action: 'start' });
+      expect(sim.provingBay?.trial?.phase).toBe('waiting');
+      send(sim, { type: 'proving_trial', action: 'leave' });
+    }
+  });
   test('all five gates show the same 15 Zones and offers, and suggest a Zone of their own Sector', () => {
     const sim = start();
     const first = boardOf(sim);

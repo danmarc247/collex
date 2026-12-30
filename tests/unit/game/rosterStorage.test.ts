@@ -527,9 +527,10 @@ describe('title screen 6-slot roster UI in menus.ts', () => {
     expect(titleEl.querySelector('[data-testid=roster-slot-2]')?.getAttribute('data-occupied')).toBe('true');
     expect(titleEl.querySelector('[data-testid=roster-slot-2]')?.getAttribute('data-selected')).toBe('true');
     expect(titleEl.querySelector('[data-testid=roster-active-summary]')?.textContent).toContain('UNIT-07');
-    expect(titleEl.querySelector('[data-testid=roster-active-summary]')?.textContent).toContain(
+    expect(titleEl.querySelector('[data-testid=roster-active-summary]')?.textContent).not.toContain(
       'Arc Technician',
     );
+    expect(loadRoster(storage).slots[2]?.chassisProfile).toBe('arc_technician');
     expect(titleEl.textContent).not.toMatch(BANNED_TERMS);
     expect(titleEl.textContent).not.toMatch(/endless/i);
 

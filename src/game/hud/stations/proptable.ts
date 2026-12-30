@@ -133,11 +133,12 @@ export function buildPropTable(c: StationCtx): HTMLElement[] {
       /:(scrap|cal)$/.test(b.dataset.key ?? ''),
     );
     const note =
-      !s.outpostServices && isCalibratableItem(it)
+      ((s.training ?? 30) >= 23 || s.depth > 0) && !s.outpostServices && isCalibratableItem(it)
         ? `Calibrate: ${offerText(calibrateOffer(s, it))}`
         : undefined;
     bag.append(itemRow(it, btns, note));
   }
+  if (s.depth === 0 && (s.training ?? 30) < 24) return [section(STR.proptable.bag, bag)];
   const frames = ownedFrames(s);
   const gems = s.items.filter(isGem);
   const pick = (

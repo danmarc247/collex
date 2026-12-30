@@ -20,6 +20,6 @@ For a close-range build, try the Breacher with a sweeping weapon. If you dodge f
 
 ## Change your setup
 
-Visit the Calibration Bench in Outpost-04 to review a profile change. Respec is free through Unit Level 10. Check the Scrip fee from Level 11 onward. Afterwards, open [Skills](augmentations.md) to review the abilities available to your new profile.
+Solis introduces profiles at the Calibration Bench from Unit Level 20. Check the Scrip fee before confirming a change. Once all 15 Zones are clear, choose **Chassis profiles** at any gate. Afterwards, open [Skills](augmentations.md) to review the abilities available to your new profile.
 
 [Back to the field guide](index.md)

@@ -1,6 +1,7 @@
 /** Where the player is: the name of the place, the prompt of the station in reach and the tutorial. */
 import type { TraitRecord } from 'koota';
 import { placeName, type StationKind } from '../../sim/level';
+import { stationAvailable } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { Run } from '../../sim/world/traits';
 import type { HudState } from '../contracts/hudState';
@@ -81,10 +82,12 @@ export function placeText(sim: Sim, run: RunValues): string {
 export function stationPrompt(
   run: RunValues,
   at: { readonly x: number; readonly z: number },
+  training = 30,
 ): StationPrompt | null {
+  if (run.scene === 'hub' && !stationAvailable(run.nearStation, run.depth, training)) return null;
   if (onInspectionPad(run, at)) return INSPECTION_PAD_PROMPT;
   const near = run.nearStation;
-  if (near === '') return nearTelemetryWall(run, at) ? TELEMETRY_WALL_PROMPT : null;
+  if (near === '') return training >= 9 && nearTelemetryWall(run, at) ? TELEMETRY_WALL_PROMPT : null;
   if (near === 'exit' && !run.exitOpen) return EXIT_LOCKED_PROMPT;
   return (run.scene === 'hub' ? promptsForHubDepth(run.depth) : PROMPTS)[near];
 }

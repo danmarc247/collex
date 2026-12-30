@@ -180,6 +180,47 @@ describe('generated media: known origin', () => {
   });
 });
 
+/** Rows of the table of sources by the shipped files they name, `a/{b,c}.ext` written out. */
+function sourceRows(): Map<string, { source: string; licence: string }> {
+  const rows = new Map<string, { source: string; licence: string }>();
+  for (const line of readFileSync(SOURCES_PATH, 'utf8').split('\n')) {
+    const [, files, source = '', , licence = ''] = line.split('|').map((cell) => cell.trim());
+    for (const [, head, names, tail] of (files ?? '').matchAll(
+      /(public\/assets\/[\w/-]+\/)\{([^}]+)\}(\.\w+)/g,
+    ))
+      for (const name of (names as string).split(',')) rows.set(`${head}${name}${tail}`, { source, licence });
+    for (const [file] of (files ?? '').matchAll(/public\/assets\/[\w/-]+\.\w+/g))
+      rows.set(file, { source, licence });
+  }
+  return rows;
+}
+
+describe('generated media: licence of every file', () => {
+  // Scenario: Origin of every file
+  test('each picture, film and pattern has its own entry with a tool and a licence that leaves its use free', () => {
+    const rows = sourceRows();
+    for (const folder of ['murals', 'transmissions', 'patterns']) {
+      const files = readdirSync(join(ROOT, 'public/assets', folder));
+      expect(files.length, folder).toBeGreaterThan(0);
+      for (const file of files) {
+        const row = rows.get(`public/assets/${folder}/${file}`);
+        expect(row, `${folder}/${file} has an entry`).toBeDefined();
+        const { source = '', licence = '' } = row ?? {};
+        // The tool: what made it, with the script that makes it again.
+        const scripts = [...source.matchAll(/`(scripts\/[\w./-]+)`/g)].map(([, path]) => path as string);
+        expect(scripts.length, `${file} names its tool`).toBeGreaterThan(0);
+        for (const script of scripts) expect(existsSync(join(ROOT, script)), script).toBe(true);
+        expect(licence, `${file} has a licence`).toMatch(
+          /\b(MIT|AGPL-3\.0|Apache-2\.0|CC0)\b|owner approval/,
+        );
+        expect(`${source} ${licence}`, file).not.toMatch(
+          /non-?commercial|CC[ -]BY[ -]NC|research only|OpenRAIL/i,
+        );
+      }
+    }
+  });
+});
+
 describe('generated media: Zone palettes', () => {
   // Scenario: Hues of a picture
   test('every generated mural and sample film frames stay within the two hues of their Zone and below warning saturation', async () => {

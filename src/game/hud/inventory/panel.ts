@@ -230,7 +230,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       rig.prepare(s.flow);
       if (!dialog.isOpen()) return;
       const stage = s.onboardingStage ?? 3;
-      setHidden(sockets.el, stage <= 1);
+      setHidden(sockets.el, stage <= 1 || (s.training ?? 30) < 24);
+      setHidden(waterfallPlace, (s.training ?? 30) < 21);
       setHidden(vizPlace, stage <= 2);
       toolbar.sync();
       bagColumn.showCounts(s);

@@ -127,11 +127,15 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     }
   }
 
-  function update(viewModel: StashPanelViewModel & { readonly onboardingStage?: 0 | 1 | 2 | 3 }): void {
+  function update(
+    viewModel: StashPanelViewModel & { readonly training?: number; readonly onboardingStage?: 0 | 1 | 2 | 3 },
+  ): void {
     if (disposed) return;
 
     const stage = viewModel.onboardingStage ?? 3;
-    setHidden(loadouts.el, stage <= 2);
+    setHidden(loadouts.el, viewModel.training === undefined ? stage <= 2 : viewModel.training < 22);
+    setHidden(services.el, stage <= 2);
+    setText(titleEl, stage <= 2 ? 'STASH LOCKER' : 'STASH LOCKER & CALIBRATION BENCH');
     if (compactorEl) setHidden(compactorEl, stage <= 1);
 
     const scrip =

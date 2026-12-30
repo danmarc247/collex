@@ -168,6 +168,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
     ),
     h('div', { class: 'row-actions' }, priceTag(s.stock.stimPrice, 'scrip'), stim),
   );
+  if ((s.training ?? 30) < 7 && s.depth === 0) return [section(STR.merchant.stim, stimRow)];
   const sections: HTMLElement[] = [];
   if (s.depth === 1 || s.outpost2) {
     sections.push(...buildOutpost2MerchantSections(c));

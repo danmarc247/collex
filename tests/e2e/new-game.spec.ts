@@ -106,6 +106,8 @@ test('credits, class selection and a fresh Zone 0 save survive the startup reset
   await page.getByTestId('credits-back').click();
   await page.getByTestId('roster-create-0').click();
   await expect(page.getByTestId('title-start')).toBeHidden();
+  await expect(page.getByTestId('roster-profile-arc_technician')).toBeHidden();
+  await page.getByTestId('roster-options').locator('summary').click();
   await page.getByTestId('roster-profile-arc_technician').click();
   await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: info.outputPath('class.png') });
@@ -121,7 +123,7 @@ test('credits, class selection and a fresh Zone 0 save survive the startup reset
   await page.reload();
   const saved = page.getByTestId('roster-select-0');
   await expect(saved).toBeVisible({ timeout: 90000 });
-  await expect(page.getByTestId('roster-active-summary')).toContainText(/arc technician/i);
+  await expect(page.getByTestId('roster-active-summary')).not.toContainText(/arc technician/i);
   await saved.click();
   await expect(page.getByTestId('prologue-banner')).toBeVisible({ timeout: 90000 });
   await expect(page.getByTestId('zone-preload-overlay')).toBeHidden({ timeout: 90000 });

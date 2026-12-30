@@ -143,12 +143,10 @@ Cycle Zero. Recovered billeting log from Quarters 4-K. #card:CHAPTER FOUR: RESID
 // SHIFT CYCLE 01 BRIEFING: Vesper Kroll at Outpost-04 Telemetry & Gate Bus.
 // ---------------------------------------------------------------------------
 === ch01_kroll_briefing
-Shift Cycle One. Outpost-04 Telemetry & Gate Bus. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
-K-04. Relay Four caught you at 04:00, then dropped you twice. Fix your transponder. #speaker:kroll #line:ch01_kroll_briefing_004
-Cell Seven holds the water tower. We want the pumps back. #speaker:kroll #line:ch01_kroll_briefing_023
-Corroded Noir's been sealed since the relay blew. You're first through. #speaker:kroll #line:ch01_kroll_briefing_005
-Both lower call boxes are out of service. Last one died at dawn. #speaker:kroll #line:ch01_kroll_briefing_006
-Leave your beacon on. Below street level it's all I have. #speaker:kroll #line:ch01_kroll_briefing_007
+Outpost-04. #speaker:titlecard #sfx:static #line:ch01_kroll_briefing_001
+K-04. Your first stop is Corroded Noir. #speaker:kroll #line:ch01_kroll_briefing_004
+The pumps are out of service. Get them running again. #speaker:kroll #line:ch01_kroll_briefing_023
+The gate is open. You're first through. #speaker:kroll #line:ch01_kroll_briefing_005
 * [Ask who was on the last call. #line:ch01_kroll_briefing_008]
     Beacon's on. Who was on the line? #speaker:k04 #line:ch01_kroll_briefing_009
     ~ bump(trust_kroll, 2)
@@ -166,7 +164,7 @@ Leave your beacon on. Below street level it's all I have. #speaker:kroll #line:c
     ~ bump(trust_kroll, -1)
     Fine. Less talking suits nights. #speaker:kroll #line:ch01_kroll_briefing_018
     Shut your visor past the seal. Solis hates pitted glass. #speaker:kroll #line:ch01_kroll_briefing_019
-- Gate Four's armed. Hit Pell if you need gear. Move. #speaker:kroll #sfx:clank #line:ch01_kroll_briefing_022
+- See Pell at the supply counter before you go. #speaker:kroll #sfx:clank #line:ch01_kroll_briefing_022
 -> DONE
 
 // ---------------------------------------------------------------------------
@@ -306,26 +304,25 @@ Sodium Sanctuary's forty degrees hotter. Slag vents, hard lamps, zero rain. #spe
 - -> DONE
 
 === hub_pell_arrival ===
-First shift, K-04. You look cold. There's a ration and a set of gaskets here for you, before Corroded Noir. #speaker:merchant #line:hub_pell_arrival_002
-The wet down there goes through plain rubber in twenty minutes. Mine lasted fifteen. Keep a spare canister on your belt. #speaker:merchant #line:hub_pell_arrival_003
-* [Draw first ration canister #line:hub_pell_arrival_004]
-    I'll have the canister. And a spare ring. #speaker:k04 #line:hub_pell_arrival_005
+K-04, check your belt. Those little canisters are stims. #speaker:merchant #line:hub_pell_arrival_002
+When you get hurt, use a stim. It restores your health. #speaker:merchant #line:hub_pell_arrival_003
+* [Check the seal #line:hub_pell_arrival_004]
+    Is this seal tight enough? #speaker:k04 #line:hub_pell_arrival_005
     ~ bump(trust_merchant, 1)
     ~ learn(1)
-    Sixty-three point seven, it's always sixty-three point seven. Hold it a minute before you drink. It helps when the pumps start up. #speaker:merchant #line:hub_pell_arrival_006
-* [Check requisition ledger #line:hub_pell_arrival_007]
-    What am I allowed to have? #speaker:k04 #line:hub_pell_arrival_008
+    Seal's tight. You're ready. #speaker:merchant #line:hub_pell_arrival_006
+* [When should I use one? #line:hub_pell_arrival_007]
+    Should I use one now? #speaker:k04 #line:hub_pell_arrival_008
     ~ learn(1)
-    What you're wearing, some scrip, a couple stims. Thin stock—bring me intact copper relay coils and I'll fill the rack. #speaker:merchant #line:hub_pell_arrival_009
+    Wait till you've taken a hit. No sense wasting one on a scratch. #speaker:merchant #line:hub_pell_arrival_009
 * [Acknowledge #line:hub_pell_arrival_010]
     Seals are on. Going to the gate. #speaker:k04 #line:hub_pell_arrival_011
     Mind the iron plates, they're slick. I'm here when you get back. I'm always here. #speaker:merchant #line:hub_pell_arrival_012
 - -> DONE
 
 === hub_maren_arrival ===
-I like to look at people before their first time out, K-04. There's not a mark on this lens. Remember it like that. #speaker:solis #line:hub_maren_arrival_002
+Hold still, K-04. Let me check that lens. #speaker:solis #line:hub_maren_arrival_002
 Don't look straight at the lamps in Corroded Noir when they flicker. It burns a line across your sight, and I can't polish it out. #speaker:solis #line:hub_maren_arrival_003
-If your build doesn't suit you, my Calibration Bench does Chassis Profiles too. Free up to Unit Level 10. #speaker:solis #line:hub_maren_arrival_013
 * [Hold steady for the scan #line:hub_maren_arrival_004]
     Go ahead. Take a look. #speaker:k04 #line:hub_maren_arrival_005
     ~ bump(trust_solis, 1)
@@ -545,4 +542,85 @@ Sign here. Careful, the ink runs. #speaker:crate_courier #line:crew_crate_courie
     Red grease. Freight lift. I scrub it off twice a day and it's back. #speaker:crate_courier #line:crew_crate_courier_003
 * [I didn't order this. #line:crew_crate_courier_004]
     Back up six flights, then. #speaker:crate_courier #line:crew_crate_courier_005
+- -> DONE
+
+// Radio checks. One short exchange per return, with a pause for the player's reply.
+=== teach_scrap ===
+Got a spare plate? Mark it as junk in your bag, then use Salvage Junk to get the metal back. #speaker:merchant #line:teach_scrap_001
+* [Keep the good pieces. #line:teach_scrap_002]
+- -> DONE
+
+=== teach_skills ===
+Open Skills. Pick a move you know and put it in an empty slot. Try it on your next run. #speaker:solis #line:teach_skills_001
+* [I'll try one. #line:teach_skills_002]
+- -> DONE
+
+=== teach_stash ===
+Bag getting heavy? Leave a spare weapon in the Stash Locker. It'll be there when you get back. #speaker:merchant #line:teach_stash_001
+* [Save it for later. #line:teach_stash_002]
+- -> DONE
+
+=== teach_bounty ===
+Check my bounty board. When a job is done, press Claim and I'll pay you for it. #speaker:kroll #line:teach_bounty_001
+* [Collect my pay. #line:teach_bounty_002]
+- -> DONE
+
+=== teach_practice ===
+Take a new weapon to the Proving Bay at Outpost-04. Hit the target a few times. It won't hit back. #speaker:solis #line:teach_practice_001
+* [Try it on the target. #line:teach_practice_002]
+- -> DONE
+
+=== teach_profile ===
+Back at Outpost-04, my calibration bench can change how your rig handles. Check the price before you change profiles. Your gear stays on. #speaker:solis #line:teach_profile_001
+* [Keep the gear. #line:teach_profile_002]
+- -> DONE
+
+=== teach_modifier ===
+See the bonus on a green plate? That's a modifier. Compare two pieces in your bag to see what the bonus changes. #speaker:solis #line:teach_modifier_001
+* [Compare the bonuses. #line:teach_modifier_002]
+- -> DONE
+
+=== teach_preset ===
+Got a set you like? Save it at the Stash Locker. You can put the whole set back on in one go. #speaker:merchant #line:teach_preset_001
+* [Remember this set. #line:teach_preset_002]
+- -> DONE
+
+=== teach_workshop ===
+At the workshop you can replace one bonus on a piece of gear. Read the preview before you pay. It shows what you'll lose. #speaker:solis #line:teach_workshop_001
+* [Check the preview. #line:teach_workshop_002]
+- -> DONE
+
+=== teach_challenge ===
+You've cleared every zone. From now on, enemies match your level wherever you go. Try an old route and feel the difference. #speaker:kroll #line:teach_challenge_001
+* [Try an old route. #line:teach_challenge_002]
+- -> DONE
+
+=== teach_trade ===
+Bring me a spare weapon at Outpost-04. I'll tell you what I'll pay for it before you sell. #speaker:merchant #line:teach_trade_001
+* [Get a price first. #line:teach_trade_002]
+- -> DONE
+
+=== teach_report ===
+Want to know what hit you? The telemetry wall keeps a record of your last run. #speaker:kroll #line:teach_report_001
+* [Read the report. #line:teach_report_002]
+- -> DONE
+
+=== teach_vending ===
+That machine back at Outpost-04 spits out a random piece of gear. Check the price before you pull the lever. #speaker:merchant #line:teach_vending_001
+* [No guarantees. #line:teach_vending_002]
+- -> DONE
+
+=== teach_socket ===
+See an empty socket on your gear? Choose a matching gem from your bag to fill it. You can take it out again. #speaker:solis #line:teach_socket_001
+* [Match the socket. #line:teach_socket_002]
+- -> DONE
+
+=== teach_trial ===
+Ready for a test? At the Proving Bay console, choose a trial and follow the target instructions. #speaker:solis #line:teach_trial_001
+* [Try one trial. #line:teach_trial_002]
+- -> DONE
+
+=== teach_partner ===
+You can ask one of us to stay on the radio for your next run. Pick a partner at the gate. #speaker:kroll #line:teach_partner_001
+* [Pick one partner. #line:teach_partner_002]
 - -> DONE

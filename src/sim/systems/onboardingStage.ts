@@ -2,19 +2,21 @@
 
 import type { Sim } from '../world/sim';
 import { Run } from '../world/traits';
+import { isCampaignCleared } from './campaignXp';
 
 /**
  * Progressive UI onboarding stages:
  * - `0`: Prologue corridor (minimal combat essentials)
  * - `1`: First Outpost-04 arrival before clearing Map 1 (guided Kroll -> Pell -> Gate flow; no salvaging/builds)
- * - `2`: After clearing Map 1 (`sectorsCleared >= 1`; unlocks salvaging, skill loadout, socketing, stash compactor)
- * - `3`: After clearing Map 2 (`sectorsCleared >= 2`), Outpost II+ (`depth >= 1`), or `?test=1` (full builds/presets/radar)
+ * - `2`: First clear and individual lessons
+ * - `3`: All campaign maps cleared, scaling and shared services active
  */
 export type OnboardingStage = 0 | 1 | 2 | 3;
 
 export interface OnboardingStageOptions {
   /** When true (e.g. `?test=1`), bypasses progressive hiding and returns Stage 3. */
   readonly testMode?: boolean;
+  readonly scaled?: boolean;
 }
 
 export function getOnboardingStage(sim: Sim, opts?: OnboardingStageOptions): OnboardingStage {
@@ -26,7 +28,6 @@ export function getOnboardingStage(sim: Sim, opts?: OnboardingStageOptions): Onb
   const depth = Math.max(runState?.depth ?? 0, sim.level.depth);
   const isHigherSector =
     sim.level.theme === 'hub' ? depth >= 1 : sim.level.theme !== 'tenement' || depth >= 2;
-  if (sectorsCleared >= 2 || isHigherSector) return 3;
-  if (sectorsCleared >= 1) return 2;
-  return 1;
+  if (opts?.scaled ?? isCampaignCleared(sim)) return 3;
+  return sectorsCleared > 0 || isHigherSector ? 2 : 1;
 }

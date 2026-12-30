@@ -16,7 +16,7 @@ import { renderComparison } from './comparisonView';
 import { itemLines } from './itemLines';
 import { itemPortrait } from './portrait';
 
-function renderItemPane(tag: string, item: Item): HTMLElement {
+function renderItemPane(tag: string, item: Item, training?: number): HTMLElement {
   const d = describeItem(item);
   const pane = h(
     'div',
@@ -30,7 +30,7 @@ function renderItemPane(tag: string, item: Item): HTMLElement {
     ),
     tierBadge(item),
   );
-  pane.append(itemLines(item));
+  pane.append(itemLines(item, training));
   if (d.flavor) pane.append(h('p', { class: 'tt-flavor', text: d.flavor }));
   return pane;
 }
@@ -69,7 +69,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
           sound: 'equip',
         }),
       );
-      if (item.sockets) {
+      if (item.sockets && (s.training ?? 30) >= 24) {
         const frameId = item.id;
         buttons.push(
           ui.button('AUGMENTATIONS', () => options.openSockets(frameId), {
@@ -91,6 +91,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
           }),
         );
       }
+      if (s.training === 0) return buttons;
       buttons.push(
         ui.button(
           bagItem.locked ? 'UNLOCK' : 'LOCK',
@@ -133,6 +134,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
         : null;
 
     const keyOf = [
+      s.training,
       item ? `${itemSig(item)}.${item.locked ? 'L' : 'U'}.${item.junk ? 'J' : 'N'}` : 'none',
       // The comparison weighs the whole build, not only the slot.
       equipmentSig(s.equipped),
@@ -155,10 +157,10 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     const compareGrid = h(
       'div',
       { class: `ucs-compare-grid${against && against.id !== item.id ? '' : ' is-single'}` },
-      renderItemPane(equippedSlot ? 'EQUIPPED' : 'SELECTED', item),
+      renderItemPane(equippedSlot ? 'EQUIPPED' : 'SELECTED', item, s.training),
     );
     if (against && against.id !== item.id) {
-      compareGrid.append(renderItemPane('CURRENTLY EQUIPPED', against));
+      compareGrid.append(renderItemPane('CURRENTLY EQUIPPED', against, s.training));
     }
     inspector.append(compareGrid);
 

@@ -7,7 +7,7 @@ import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
 import { AudioGraph, type LimiterPort } from './audioGraph';
 import { createDialogueVoice } from './dialogueVoice';
 import { EffectDirector } from './effects/director';
-import { type Bus, busFor, effectLevelFor, wetFor } from './effects/state';
+import { type Bus, busFor, effectLevelFor, staysDry, wetFor } from './effects/state';
 import { createHeavyCue } from './heavyCue';
 import { LayerMixer } from './layerMixer';
 import * as L from './layers';
@@ -393,7 +393,8 @@ export class AudioEngineCore implements AudioEngine {
     if (att <= 0.002) return false;
     const mg = this.graph.master.gain;
     if (mg.value > 1.0 || !Number.isFinite(mg.value)) mg.value = Math.min(1.0, this.volumes.master);
-    this.start(name, def, this.deps.samples?.pick(recording), att, pan, delayThrow, pitch, bus);
+    const take = this.deps.samples?.pick(recording);
+    this.start(name, def, take, att, pan, delayThrow, pitch, bus, staysDry(name, listener === null));
     this.frameCount.set(name, count + 1);
     this.lastTick.set(name, tick);
     return true;
@@ -418,6 +419,7 @@ export class AudioEngineCore implements AudioEngine {
     delayThrow: number,
     pitch: number,
     bus: Bus = busFor(name, false, false, this.graph.effects.level),
+    dry = staysDry(name),
   ): void {
     const buffer = take?.buffer ?? this.buffer(name, def);
     const level = def.gain * (take?.gain ?? 1);
@@ -432,8 +434,8 @@ export class AudioEngineCore implements AudioEngine {
     const over = name.startsWith('entrance_') ? T.entrance.level : 1;
     voice.gain.gain.value = clamp01(Number.isFinite(level) ? level : 0) * clamp01(att) * over;
     voice.pan.pan.value = pan;
-    voice.rev.gain.value = Math.min(1, def.reverb * wet);
-    voice.del.gain.value = Math.min(1, def.delay * delayThrow * wet);
+    voice.rev.gain.value = dry ? 0 : Math.min(1, def.reverb * wet);
+    voice.del.gain.value = dry ? 0 : Math.min(1, def.delay * delayThrow * wet);
     src.onended = () => src.disconnect();
     src.start(now);
     voice.src = src;

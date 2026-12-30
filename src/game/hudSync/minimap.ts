@@ -4,7 +4,7 @@ import { observeWorld } from '../../sim/observations';
 
 import type { StationKind } from '../../sim/level';
 import type { DebriefBeaconsSnapshot } from '../../sim/npc/hubProgression';
-import { shouldRevealStragglerPings } from '../../sim/systems';
+import { shouldRevealStragglerPings, stationAvailable } from '../../sim/systems';
 import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { HudState, MinimapDot } from '../contracts/hudState';
@@ -62,6 +62,7 @@ export function createMinimapFeed() {
   let scanning = false;
   const readDebriefs = createOperatorDebriefs();
   let debriefs: DebriefBeaconsSnapshot | null = null;
+  let lastTraining = 30;
   let lastGuided: StationKind | null = null;
   const packCentresInto = createPackAccumulator();
   const threats: MinimapThreat[] = [];
@@ -138,7 +139,7 @@ export function createMinimapFeed() {
     /** Same object every frame. */
     feed,
     /** Starts a frame. Returns true when the level is a new one. */
-    begin(sim: Sim, events: readonly SimEvent[], dt: number): boolean {
+    begin(sim: Sim, events: readonly SimEvent[], dt: number, training = 30): boolean {
       const changed = readEvents(events);
       const { level } = sim;
       const levelChanged = level !== lastLevel;
@@ -169,6 +170,7 @@ export function createMinimapFeed() {
       const guided =
         level.theme === 'hub' && (run?.depth ?? 0) <= 1 ? shiftContact(sim.shiftIntro?.beat) : null;
       scanning =
+        (inOutpostOne ? training : 30) !== lastTraining ||
         guided !== lastGuided ||
         report !== debriefs ||
         levelChanged ||
@@ -176,6 +178,7 @@ export function createMinimapFeed() {
         timer >= HUD_SYNC.minimapScanInterval;
       debriefs = report;
       lastGuided = guided;
+      lastTraining = inOutpostOne ? training : 30;
       if (scanning) {
         timer = 0;
         dots.length = 0;
@@ -232,6 +235,8 @@ export function createMinimapFeed() {
             if (exitOpen) addDot(s.x, s.z, 'exit');
           } else {
             const isGuided = lastGuided !== null && s.kind === lastGuided;
+            if (!stationAvailable(s.kind, 0, lastTraining) || (lastTraining === 0 && lastGuided && !isGuided))
+              continue;
             if (isGuided && guidedCrew) {
               addDot(guidedCrew.x, guidedCrew.z, 'station', s.kind, true);
               placedGuided = true;

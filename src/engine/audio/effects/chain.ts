@@ -12,7 +12,7 @@ const STEREO = { channelCount: 2, channelCountMode: 'explicit' } as const;
 /** Seconds: two unequal times, so the repeats never form a beat. */
 const ECHO = { left: 0.083, right: 0.127, feedback: 0.46, low: 260, high: 2900, steps: 22 } as const;
 const PHASER = { stages: [1, 1.7, 2.9, 5.1], cents: 700 } as const;
-const BEHIND = { cutoff: 900, level: 0.7 } as const;
+export const BEHIND = { cutoff: 900, level: 0.7 } as const;
 /** Seconds until the way that is no longer used is cut off. */
 const SWITCH = 0.25;
 

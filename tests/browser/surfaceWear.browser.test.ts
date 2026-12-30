@@ -41,6 +41,17 @@ describe('every Zone keeps its own look', () => {
     for (const c of [...(now[id]?.floor ?? []), ...(now[id]?.wall ?? [])]) expect(c).toBeGreaterThan(0);
   });
 
+  // Scenario: Zones keep their own look (art-direction-overhaul): a step of 0.01 in OKLab is about the least one sees.
+  test('the mean colour of each Zone stays near its former one', () => {
+    const moved: string[] = [];
+    for (const part of ['floor', 'wall'] as const)
+      for (const id of TILESET_IDS) {
+        const far = okDistance(BUILD_131[id][part], now[id]?.[part] ?? []);
+        if (!(far < 0.01)) moved.push(`${part} ${id}: ${far.toFixed(4)}`);
+      }
+    expect(moved).toEqual([]);
+  });
+
   // Scenario: Zones stay distinct
   test('no two Zones have come closer by more than a tenth', () => {
     const close: string[] = [];

@@ -15,10 +15,46 @@ import {
   renderMarkdown,
 } from './articles';
 
+function lessonNotes(id: GuideArticleId, training: number): string | undefined {
+  switch (id) {
+    case 'items-and-rarities':
+      if (training < 21)
+        return (
+          '# Gear\n\nSelect a piece in your bag to compare it with what you wear. Choose **Equip** to put it on.' +
+          (training >= 1
+            ? '\n\nMark spare pieces as junk. **Salvage Junk** breaks them down permanently.'
+            : '')
+        );
+      break;
+    case 'outpost-services':
+      if (training < 23)
+        return [
+          '# At the outpost',
+          'Talk to Kroll for directions. Pell has stims. Use one when you are hurt.',
+          training >= 3 ? 'Leave spare gear in the **Stash Locker**.' : '',
+          training >= 4 ? 'Claim completed jobs at the bounty board.' : '',
+          training >= 7 ? 'Pell buys spare gear at the supply counter.' : '',
+          training >= 22 ? 'Save a set at the locker to equip it again later.' : '',
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+      break;
+    case 'augmentations':
+      if (training < 21)
+        return '# Skills\n\nOpen **Skills**, choose an empty slot and assign a move. Use the key shown on that slot to try it in combat.';
+      break;
+    case 'controls-and-ui':
+      if (training < 20)
+        return '# Controls\n\nMove with **W A S D**. Aim with the pointer. Click to attack and press **Space** to dodge.\n\nPress **F** to interact, **Q** to heal or **I** to open your bag. Check the dock for your current bindings.';
+      break;
+  }
+}
+
 export interface GuidePanelState {
   readonly unlockedIds: ReadonlySet<GuideArticleId>;
   readonly seenIds: ReadonlySet<GuideArticleId>;
   readonly testMode: boolean;
+  readonly training?: number;
 }
 
 export interface GuidePanelOptions {
@@ -118,7 +154,9 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
     const article = GUIDE_ARTICLE_BY_ID[id];
     if (!article) return;
     setAttr(articleEl, 'data-article-id', article.id);
-    const nodes = renderMarkdown(article.body, (targetId, targetAnchor) => {
+    const training = showAll || currentState.testMode ? 30 : (currentState.training ?? 30);
+    const body = lessonNotes(id, training) ?? article.body;
+    const nodes = renderMarkdown(body, (targetId, targetAnchor) => {
       options.onUiSound?.('click');
       selectArticle(targetId, targetAnchor);
     });

@@ -33,7 +33,7 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
 
     const jumpedToSector2 = makeSim({ scene: 'foundry', depth: 1 });
     jumpedToSector2.prologue = createPrologueState();
-    expect(getOnboardingStage(jumpedToSector2)).toBe(3);
+    expect(getOnboardingStage(jumpedToSector2)).toBe(2);
   });
 
   test('returns Stage 1 on first Outpost-04 arrival before Zone 1 clear', () => {
@@ -54,10 +54,14 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
     expect(getOnboardingStage(beforeMap1Clear)).toBe(1);
   });
 
-  test('returns Stage 3 after clearing Map 2 or reaching Sector II+ (depth >= 1)', () => {
+  test('waits for all maps even after learning presets and levelling up', () => {
     const byClears = makeSim({ scene: 'hub', depth: 0 });
     byClears.world.set(Run, (r) => ({ ...r, sectorsCleared: 2, level: 2 }));
-    expect(getOnboardingStage(byClears)).toBe(3);
+    expect(getOnboardingStage(byClears)).toBe(2);
+    byClears.world.set(Run, (r) => ({ ...r, level: 22 }));
+    expect(getOnboardingStage(byClears)).toBe(2);
+    byClears.seenBeatIds = new Set(['teach_preset']);
+    expect(getOnboardingStage(byClears)).toBe(2);
 
     const beforeMap2Clear = makeSim({ scene: 'hub', depth: 0 });
     beforeMap2Clear.world.set(Run, (r) => ({ ...r, sectorsCleared: 1, level: 6 }));
@@ -65,7 +69,7 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
 
     const byOutpost2 = makeSim({ scene: 'hub', depth: 1 });
     byOutpost2.world.set(Run, (r) => ({ ...r, sectorsCleared: 0, level: 1, depth: 1 }));
-    expect(getOnboardingStage(byOutpost2)).toBe(3);
+    expect(getOnboardingStage(byOutpost2)).toBe(2);
   });
 
   // Scenario: Test mode is at full systems

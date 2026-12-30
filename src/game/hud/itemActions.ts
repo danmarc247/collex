@@ -68,7 +68,7 @@ export function itemActionButtons(
       }),
     );
   }
-  if (!equippedSlot && station === 'merchant') {
+  if (!equippedSlot && station === 'merchant' && ((s.training ?? 30) >= 7 || s.depth > 0)) {
     out.push(
       ui.button(
         `${STR.actions.sell} ${item.value}`,
@@ -77,7 +77,7 @@ export function itemActionButtons(
       ),
     );
   }
-  if (!equippedSlot && isGem(item)) {
+  if (!equippedSlot && (s.training ?? 30) >= 24 && isGem(item)) {
     for (const f of ownedFrames(s)) {
       out.push(
         ui.button(
@@ -100,7 +100,7 @@ export function itemActionButtons(
       ),
     );
     // The benches of Outposts III to V already show calibration for the picked item.
-    if (!s.outpostServices && isCalibratableItem(item)) {
+    if (((s.training ?? 30) >= 23 || s.depth > 0) && !s.outpostServices && isCalibratableItem(item)) {
       const o = calibrateOffer(s, item);
       const text = `${STR.actions.calibrate} ${item.calibration}/${MAX_CAL}`;
       const opts = offerOpts(text, o);

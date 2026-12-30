@@ -11,6 +11,7 @@ import type { Command } from '../../../src/sim/world/actions';
 import { createShiftIntro } from '../../../src/sim/world/shiftIntro';
 import type { Sim } from '../../../src/sim/world/sim';
 import { Player, Position, Run } from '../../../src/sim/world/traits';
+import { saveAt } from '../fixtures/campaignRoute';
 import { must } from '../sim/helpers';
 
 describe('stations and shortcuts of the outpost', () => {
@@ -33,7 +34,12 @@ describe('stations and shortcuts of the outpost', () => {
   const press = (code: string) =>
     window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
 
+  const greet = vi.fn((_sim: Sim, _station: string, knot?: string) => {
+    if (knot?.startsWith('teach_')) talk = {};
+    return [{ line: knot }];
+  });
   beforeEach(() => {
+    greet.mockClear();
     vi.stubGlobal('window', new EventTarget());
     captured = false;
     talk = null;
@@ -44,7 +50,10 @@ describe('stations and shortcuts of the outpost', () => {
       sim,
       hud: hud as unknown as Hud,
       store,
-      modules: { audio: null, narrator: { conversation: () => talk, resume: () => talk !== null } as never },
+      modules: {
+        audio: null,
+        narrator: { greet, conversation: () => talk, resume: () => talk !== null } as never,
+      },
       known: { seenBeatIds: ['beat'] },
       command: (cmd) => commands.push(cmd),
       bark: () => {},
@@ -56,6 +65,61 @@ describe('stations and shortcuts of the outpost', () => {
     access.dispose();
     destroySim(sim);
     vi.unstubAllGlobals();
+  });
+
+  test('the shared service list opens the requested service only after the last map', () => {
+    access.openService('vending');
+    expect(store.getState().openStation).toBeNull();
+    access.dispose();
+    destroySim(sim);
+    sim = createSim({ scene: 'hub', seed: 7, save: saveAt(4, { cleared: 3, level: 27 }) });
+    access = createHubAccess({
+      sim,
+      hud: hud as unknown as Hud,
+      store,
+      modules: { audio: null, narrator: null },
+      known: {},
+      command: () => {},
+      bark: () => {},
+      persist: () => {},
+      inputCaptured: () => false,
+    });
+    for (const kind of ['merchant', 'gaffer', 'supervisor', 'proptable', 'dubbing', 'vending'] as const) {
+      access.openService(kind);
+      expect(store.getState().openStation).toBe(kind);
+      expect(access.leftOpenPanel({ scene: 'hub', nearStation: 'gate' })).toBe(false);
+    }
+    for (const kind of ['stash', 'telemetry', 'bounties', 'calibration'] as const) access.openService(kind);
+    for (const open of [
+      hud.toggleStash,
+      hud.toggleTelemetryWall,
+      hud.toggleBounties,
+      hud.toggleCalibrationBench,
+    ])
+      expect(open).toHaveBeenLastCalledWith(true);
+  });
+
+  test('fresh shortcuts cannot reveal unlearned services', () => {
+    vi.clearAllMocks();
+    for (const key of ['KeyG', 'KeyT', 'KeyP', 'KeyL']) press(key);
+    expect(commands).toEqual([]);
+    expect(hud.toggleStash).not.toHaveBeenCalled();
+    expect(hud.toggleCalibrationBench).not.toHaveBeenCalled();
+    expect(hud.toggleTelemetryWall).not.toHaveBeenCalled();
+  });
+  test('one radio lesson waits for a quiet homecoming', () => {
+    sim.world.set(Run, (r) => ({ ...r, level: 25, sectorsCleared: 1 }));
+    access.talkShown({});
+    captured = true;
+    access.talkShown(null);
+    expect(greet).not.toHaveBeenCalled();
+    captured = false;
+    access.talkShown(null);
+    access.talkShown(null);
+    expect(greet).toHaveBeenCalledTimes(1);
+    expect(greet.mock.calls[0]?.slice(1)).toEqual(['merchant', 'teach_scrap']);
+    expect(access.seenBeatIds.has('lesson_clear_1')).toBe(true);
+    expect(sim.seenBeatIds?.has('teach_scrap')).toBe(true);
   });
 
   test('a fresh arrival follows Kroll and Pell through the real station router', () => {
@@ -103,6 +167,7 @@ describe('stations and shortcuts of the outpost', () => {
   });
 
   test('P delegates each cycle to the live bay before and after outpost travel', () => {
+    (access.seenBeatIds as Set<string>).add('teach_profile');
     press('KeyP');
     press('KeyP');
     expect(commands).toEqual([
@@ -115,6 +180,7 @@ describe('stations and shortcuts of the outpost', () => {
   });
 
   test('Outpost key bound to an action: it no longer triggers the service', () => {
+    (access.seenBeatIds as Set<string>).add('teach_profile');
     const { settings } = store.getState();
     store.setState({ settings: { ...settings, bindings: { ...settings.bindings, stim: ['KeyP'] } } });
     press('KeyP');
@@ -125,6 +191,7 @@ describe('stations and shortcuts of the outpost', () => {
   });
 
   test('shortcuts wait while a menu is open, and are gone after dispose', () => {
+    (access.seenBeatIds as Set<string>).add('teach_profile');
     captured = true;
     press('KeyP');
     captured = false;
@@ -154,6 +221,7 @@ describe('stations and shortcuts of the outpost', () => {
   });
 
   test('the telemetry wall opens with the interact key in front of it, and with L in every outpost', () => {
+    (access.seenBeatIds as Set<string>).add('teach_profile');
     hud.toggleTelemetryWall.mockClear();
     expect(access.openNearStation()).toBe(false);
     press('KeyL');
@@ -171,6 +239,7 @@ describe('stations and shortcuts of the outpost', () => {
   });
 
   test('the pad opens the character sheet, although Dr. Solis is in reach there', () => {
+    (access.seenBeatIds as Set<string>).add('teach_profile');
     const stand = (x: number) => {
       sim.world.queryFirst(Player)?.set(Position, { x, z: INSPECTION_PAD_SPOT.z });
       sim.world.set(Run, { ...must(sim.world.get(Run)), nearStation: 'gaffer' });

@@ -1,5 +1,4 @@
 /** Live Outpost-04 Hub interaction & Calibration Bench router (`src/game/game/hubInteractionRouter.ts`). */
-
 import type { Sector2ProgressionOps } from '../../sim/content/contracts';
 import { getSectorOps } from '../../sim/content/registry';
 import type { Currencies } from '../../sim/items';
@@ -91,6 +90,7 @@ export interface HubInteractionRouterDeps {
       >
     >;
   readonly openStationPanel: (station: StationKind, openedByShortcut: boolean) => void;
+  readonly training?: () => number;
   readonly isHubActive?: () => boolean;
   readonly seenBeatIds?: Set<string>;
   readonly clearedZones?: Set<string>;
@@ -137,10 +137,7 @@ export function isAct2Operator(station: StationKind): boolean {
   return (ACT2_OPERATOR_IDS as readonly string[]).includes(station);
 }
 
-/**
- * Builds the live `CalibrationBenchViewModel` snapshot from the simulation's
- * active Chassis Profile, current Unit Level, and Scrip balance.
- */
+/** Snapshot of the profile, level and Scrip balance. */
 export function buildCalibrationBenchViewModel(
   sim: Sim,
   statusMessage: string | null = null,
@@ -228,7 +225,7 @@ export function applyCalibrationBenchRespec(options: {
 }
 
 export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubInteractionRouter {
-  const { sim, hud, openStationPanel } = deps;
+  const { sim, hud, openStationPanel, training = () => 30 } = deps;
   const seenBeatIds = deps.seenBeatIds ?? new Set(sim.seenBeatIds);
   shareStory(sim, seenBeatIds, deps.storyEnding);
   const clearedZones = deps.clearedZones ?? new Set<string>();
@@ -281,7 +278,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   localSession(sim).restoreStory(seenBeatIds);
 
   const openCalibrationBench = (): boolean => {
-    if (!isHubActive()) return false;
+    if (!isHubActive() || training() < 20) return false;
     pendingFallback = null;
     hud.updateCalibrationBench(buildCalibrationBenchViewModel(sim));
     hud.toggleCalibrationBench(true);
@@ -307,7 +304,10 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
 
   const refreshStash = (): void => {
     hud.updateStash?.(
-      Object.assign({}, buildStashPanelViewModel(sim), { onboardingStage: getOnboardingStage(sim) }),
+      Object.assign({}, buildStashPanelViewModel(sim), {
+        onboardingStage: getOnboardingStage(sim),
+        training: training(),
+      }),
     );
   };
 
@@ -318,7 +318,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const openStash = (): boolean => {
-    if (!isHubActive()) return false;
+    if (!isHubActive() || training() < 3) return false;
     pendingFallback = null;
     refreshStash();
     hud.toggleStash?.(true);
@@ -326,7 +326,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const openBounties = (): boolean => {
-    if (!isHubActive()) return false;
+    if (!isHubActive() || training() < 4) return false;
     pendingFallback = null;
     refreshBounties();
     hud.setBountyNotice?.(null);
@@ -335,7 +335,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
   };
 
   const openTelemetryWall = (): boolean => {
-    if (!isHubActive()) return false;
+    if (!isHubActive() || training() < 9) return false;
     pendingFallback = null;
     if (hud.updateTelemetryWall) {
       const snap = buildTelemetryWallSnapshot(sim, seenBeatIds);
@@ -453,7 +453,7 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
         greetWithKnot(station, resolution.beat?.inkKnot ?? resolution.knot ?? undefined);
         const suppressAutoOpen =
           getOnboardingStage(sim) === 1 &&
-          Boolean(sim.shiftIntro && !sim.shiftIntro.complete) &&
+          (training() === 0 || Boolean(sim.shiftIntro && !sim.shiftIntro.complete)) &&
           (beatId === 'supervisor_sector01_briefing' || beatId === 'merchant_arrival');
         if (suppressAutoOpen) {
           pendingFallback = null;

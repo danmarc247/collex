@@ -15,6 +15,7 @@ import {
   getSkillLoadout,
   hasEquipmentChanged,
   inventory,
+  isCampaignCleared,
   MANUAL_GEAR_PICKUP_RADIUS,
   normalizeCharacterLevel,
   pickupNearestItemDrop,
@@ -182,13 +183,33 @@ export function applyCommands(sim: SimInternal, actions: Actions): void {
   }
 }
 
+// The linked counters at the gate still use the local stock, prices and item checks.
+function sharedCounter(cmd: Actions['commands'][number]) {
+  switch (cmd.type) {
+    case 'buy':
+      return cmd.station;
+    case 'buyback':
+    case 'sell':
+      return 'merchant';
+    case 'gamble':
+      return 'vending';
+    case 'workshop':
+      return 'dubbing';
+    case 'scrap':
+    case 'calibrate':
+      return 'proptable';
+    default:
+      return undefined;
+  }
+}
+
 function trade(sim: SimInternal, cmd: Actions['commands'][number]): boolean {
   const r = run(sim.world);
   return applyEconomyCommand(cmd, {
     inv: inventory(sim.world),
     stock: vendorStock(sim),
     rng: sim.rng.loot,
-    near: r.nearStation,
+    near: r.scene === 'hub' && isCampaignCleared(sim) ? (sharedCounter(cmd) ?? r.nearStation) : r.nearStation,
     events: sim.events,
     level: restockLevel(sim),
     characterLevel: Math.max(1, r.level),

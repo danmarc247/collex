@@ -10,6 +10,10 @@ summary: Store gear, refill supplies, trade and recover an accidental sale.
 
 Approach a station and press **F** or **E**. Check the cost and selected item before confirming a service.
 
+## Returning to an earlier outpost
+
+Clear all 15 campaign Zones once to start scaling. At any gate, expand **Outpost services** to use the same tools. You can also choose any cleared Zone for a replay. The operators still have their own stories.
+
 ## Stash Locker
 
 Use three tabs of 40 slots each to store spare [gear](items-and-rarities.md). Save a loadout for a setup you want to use again. If recovery gear is waiting, the locker shows a recovery shelf.

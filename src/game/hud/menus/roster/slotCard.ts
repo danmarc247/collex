@@ -26,6 +26,7 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
     '+ NEW CHARACTER',
     () => {
       view.pendingDeleteSlot = null;
+      view.profileOpen = false;
       view.pendingCreateSlot = i;
       view.draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
       view.draftProfile = DEFAULT_CHASSIS_PROFILE;
@@ -158,7 +159,7 @@ function occupiedSlot(view: RosterView, slot: CharacterSlot, i: number, isSelect
     textAlign: 'left',
   });
   const line1 = h('span', { text: `${slot.callsign} · LV ${slot.unitLevel}` });
-  const line2 = h('span', { text: `${profileName}` });
+  const line2 = h('span', { text: slot.unitLevel >= 20 ? profileName : '' });
   applyStyles(line2, {
     color: isSelected ? 'var(--ui-accent-primary)' : 'var(--ui-ink-muted)',
     fontSize: 'var(--fs-xs)',

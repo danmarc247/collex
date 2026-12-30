@@ -31,9 +31,6 @@
 | Values in sight | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | Passed 2026-12-30 with `column.build` in `panel.ts` |
 | Order for keys and screen readers | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | Passed 2026-12-30 with `column.build` in `panel.ts` |
 | Largest size and touch width | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | Passed 2026-12-30 with `column.build` in `panel.ts` |
-
-Open, the test does not check the whole scenario:
-
-- Legs in layers: part names are checked, not two knee plates and straps on both legs.
-- Edge in the palette of the Zone: the edge is shown to differ from the accent at low health, not to be the warning colour.
-- Still with reduced motion: camera and weapon are checked, not the figure.
+| Legs in layers | `tests/unit/content/heroFigure.test.ts`: the shells of the portrait by paint, side and size | Collex-gx74.4 | Passed 2026-12-30 |
+| Edge in the palette of the Zone | `tests/unit/hud/rigStudio.test.ts`: accent of the Zone, then the colour of the warning | Collex-gx74.4 | Passed 2026-12-30 |
+| Still with reduced motion | `tests/unit/hud/rigStudio.test.ts`: camera, weapon and figure | Collex-gx74.4 | Passed 2026-12-30 |

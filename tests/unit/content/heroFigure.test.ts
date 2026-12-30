@@ -31,6 +31,37 @@ function figure(file: string) {
   return { read, index };
 }
 
+/** The separate shells of a figure: each with its box in metres and the roughness of its paint. */
+function shells(file: string) {
+  const { read, index } = figure(file);
+  const at = read('POSITION');
+  const paint = read('_PBR');
+  const ids = new Map<string, number>();
+  const place = at.map((p) => {
+    const key = p.map((v) => v.toFixed(4)).join();
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key) as number;
+  });
+  const root = Array.from({ length: ids.size }, (_, i) => i);
+  const find = (i: number): number => {
+    let r = i;
+    while (root[r] !== r) r = root[r] as number;
+    return r;
+  };
+  for (let t = 0; t < index.length; t += 3)
+    for (const k of [1, 2])
+      root[find(place[index[t + k] as number] as number)] = find(place[index[t] as number] as number);
+  const out = new Map<number, { low: number[]; high: number[]; rough: number }>();
+  at.forEach((p, i) => {
+    const id = find(place[i] as number);
+    const shell = out.get(id) ?? { low: [...p], high: [...p], rough: paint[i]?.[0] ?? 0 };
+    shell.low = shell.low.map((v, k) => Math.min(v, p[k] as number));
+    shell.high = shell.high.map((v, k) => Math.max(v, p[k] as number));
+    out.set(id, shell);
+  });
+  return [...out.values()];
+}
+
 const height = (file: string): number => {
   const y = figure(file)
     .read('POSITION')
@@ -109,6 +140,27 @@ test('the legs wear cloth, straps and plates, and differ from each other', () =>
     expect(parts).toContain(one);
     expect(only('scripts/blender/hero_body.py', one)).toBe(1);
   }
+});
+
+// Scenario: Legs in layers
+test('each leg has its knee plate and straps, one thigh a pocket, the other a hose', () => {
+  // Left of the figure is +x. Roughness tells the paint: gloss, leather, cloth, rubber.
+  const legs = shells('k04_portrait').filter((s) => (s.high[1] as number) < 1 && (s.low[1] as number) > 0.3);
+  const painted = (rough: number) => legs.filter((s) => Math.abs(s.rough - rough) < 0.01);
+  const side = (s: (typeof legs)[number]) => Math.sign((s.low[0] as number) + (s.high[0] as number));
+  const size = (s: (typeof legs)[number], k: number) => (s.high[k] as number) - (s.low[k] as number);
+
+  expect(painted(0.13).map(side).sort()).toEqual([-1, 1]);
+  // A strap is a thin ring round the thigh, above the knee.
+  const straps = painted(0.42).filter(
+    (s) => (s.low[1] as number) > 0.56 && size(s, 1) < 0.05 && size(s, 2) > 0.1,
+  );
+  for (const leg of [-1, 1]) expect(straps.filter((s) => side(s) === leg).length).toBeGreaterThanOrEqual(2);
+  // The pocket stands off the outside of a thigh; the hose runs thin from hip to shin.
+  const pockets = painted(0.86).filter((s) => size(s, 1) > 0.1 && size(s, 1) < 0.25);
+  expect(pockets.map(side)).toEqual([1]);
+  const hoses = painted(0.46).filter((s) => size(s, 1) > 0.4 && size(s, 0) < 0.06);
+  expect(hoses.map(side)).toEqual([-1]);
 });
 
 // Scenario: Materials lie apart

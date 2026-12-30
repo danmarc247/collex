@@ -14,3 +14,8 @@ The campaign SHALL teach one action at a time, preserve story and travel, and ke
 #### Scenario: Advanced tools
 - **WHEN** the player is below level 20
 - **THEN** profile tuning, modifier breakdowns and saved builds stay out of the way, and challenge settings wait until at least 25
+
+#### Scenario: Full services follow scaling at all five outposts
+- **WHEN** a character has cleared every campaign map once and returns to any outpost
+- **THEN** the gate offers all shared services, replay choices, partners and trials regardless of level or return order
+- **AND** extra levels or repeated clears of the same map alone never unlock the complete set

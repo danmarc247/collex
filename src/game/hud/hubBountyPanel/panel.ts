@@ -199,8 +199,8 @@ export function createHubBountyPanel(
       isOutpost2 ? 'SECTOR 02 // FOUNDRY DISPATCH BOARD' : 'SECTOR 01 // DISPATCH & BOUNTY BOARD',
     );
     setHidden(shiftMetaEl, stage <= 1);
-    setHidden(bounties.el, isOutpost2);
-    setHidden(dossier1.el, isOutpost2);
+    setHidden(bounties.el, isOutpost2 && state?.onboardingStage !== 3);
+    setHidden(dossier1.el, isOutpost2 || stage < 3);
 
     const showS2 = isOutpost2 || Boolean(outpost2);
     sector2.setShown(showS2);

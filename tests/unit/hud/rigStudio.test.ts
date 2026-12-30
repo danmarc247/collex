@@ -8,6 +8,7 @@ import { createPreviewScene, turnAt } from '../../../src/game/hud/character/rigV
 import { idleAt, idleJoint } from '../../../src/game/view/actors/heroIdle';
 import { standingAt } from '../../../src/game/view/actors/heroStance';
 import { setStudioZone, studioEdge } from '../../../src/game/view/actors/heroStudio';
+import { PLAYER_GLOW_COLORS } from '../../../src/game/view/actors/playerGlow';
 import { ZONE_PALETTES } from '../../../src/game/view/level/harmony/zonePalettes';
 import { WEAPON_CLASSES } from '../../../src/sim/items';
 import { heroPortrait } from './helpers/heroPortrait';
@@ -127,7 +128,11 @@ describe('light of the character screen', () => {
     expect(rim.color.getHex()).toBe(ZONE_PALETTES.amber_dew.accent);
     view.sync({ hp: 10, hpMax: 100 });
     view.tick(1 / 60);
-    expect(rim.color.getHex()).not.toBe(ZONE_PALETTES.amber_dew.accent);
+    // The warning beats, so it is at most a seventh of the way back to the calm colour.
+    const warn = new THREE.Color(PLAYER_GLOW_COLORS.lowHpWarning);
+    const apart = (a: THREE.Color, b: THREE.Color) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+    const whole = apart(warn, new THREE.Color(PLAYER_GLOW_COLORS.baselineCyan));
+    expect(apart(rim.color, warn)).toBeLessThan(whole * 0.16);
     view.dispose();
     setStudioZone('corroded_noir');
   });
@@ -162,6 +167,29 @@ describe('small movements', () => {
   });
 
   // Scenario: Still with reduced motion
+  test('the figure does not breathe, shift or glance with reduced motion', () => {
+    const [still, moving] = [viewport(true), viewport()];
+    for (const view of [still, moving]) {
+      view.setActive(true);
+      view.sync({ weaponClass: 'halberd' });
+      view.tick(1 / 60);
+    }
+    // The hand follows the same numbers as the surface of the figure.
+    const hand = (v: typeof still) =>
+      v.rigGroup.getObjectByName('k04_hand_r')?.position.clone() as THREE.Vector3;
+    const [a, b] = [hand(still), hand(moving)];
+    let [moved, held] = [0, 0];
+    for (let i = 0; i < 90; i++) {
+      for (const view of [still, moving]) view.tick(0.1);
+      held = Math.max(held, hand(still).distanceTo(a));
+      moved = Math.max(moved, hand(moving).distanceTo(b));
+    }
+    expect(held).toBe(0);
+    expect(moved).toBeGreaterThan(0.005);
+    still.dispose();
+    moving.dispose();
+  });
+
   test('nothing turns or moves with reduced motion', () => {
     expect(turnAt(0)).toBe(0);
     const [still, moving] = [viewport(true), viewport()];

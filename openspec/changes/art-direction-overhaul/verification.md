@@ -105,11 +105,8 @@ Checked beyond the scenarios:
 | Maps of the suits | `tests/unit/engine/crewDetail.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Far people cost less | `tests/unit/engine/crewDetail.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | The crew works while it stands | `tests/unit/actors/crewMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
-
-Open, no test or only part of the scenario:
-
-- Grain per material: that lamps get no grain is not checked (only glass).
-- Killing blow: no test shows that a killing hit starts no squash or flinch.
-- Heads turn to the player: `tests/unit/actors/crewMotion.test.ts` does not check that the head turns back when the player is gone.
-- Loose ends follow late: the swing past rest is checked to happen, not to stay within half a radian.
-- Zones keep their own look: `tests/browser/surfaceWear.browser.test.ts` checks the distances between Zones, not the mean colour of each Zone.
+| Grain per material | `tests/unit/level/objectGrain.test.ts`: a kind each for paint, bare metal, concrete and rubber, none for glass and for lamps in any model file | Collex-xohe | Passed 2026-12-30; lamps had a grain until this test, fixed in `objectGrain.ts` |
+| Killing blow | `tests/unit/actors/killingBlow.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Heads turn to the player | `tests/unit/actors/crewMotion.test.ts`: turns to a near player, not behind, back when the player is gone | Collex-xohe | Passed 2026-12-30 |
+| Loose ends follow late | `tests/unit/actors/crewMotion.test.ts`: lag, swing past rest, never past half a radian, rest | Collex-xohe | Passed 2026-12-30 |
+| Zones keep their own look | `tests/browser/surfaceWear.browser.test.ts`: the mean colour of floor and wall of each Zone within 0.01 OKLab of build 131, no two Zones closer by a tenth | Collex-xohe | Passed 2026-12-30 |

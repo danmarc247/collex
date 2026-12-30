@@ -17,5 +17,4 @@ Replace each planned check with a real test before closing its bead.
 | At rest | `tests/browser/pictureBreak.browser.test.ts`: seven disturbances | Collex-yjfy.2 | Passed 2026-12-30 |
 | Heavy hit | `tests/browser/woundEdge.browser.test.ts`: less than 20 % of the picture is red and the middle 56 % is unchanged, on a dark and on a white floor; film `review/2026-12-30/boss-entrance/red-before-after.mp4` | Collex-yjfy.3 | Passed 2026-12-30 |
 | Hits in every step | `tests/unit/engine/woundEdge.test.ts`: at most one start in 1.05 s | Collex-yjfy.3 | Passed 2026-12-30 |
-
-Open, Same fight: no test replays one fight with and without the disturbances.
+| Same fight | `tests/unit/sim/sameFight.test.ts`: a recorded fight with heavy blows, replayed with the screen disturbed and without | Collex-yjfy.3 | Passed 2026-12-30 |

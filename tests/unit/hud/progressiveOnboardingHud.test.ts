@@ -359,7 +359,7 @@ afterEach(() => {
 
 describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
   // Scenario: First Outpost-04 vendor and supervisor talks do not hijack with modals
-  test('Kroll and Pell first talks during Stage 1 shiftIntro do not auto-open panels; second talk opens panel', () => {
+  test('Kroll and Pell first talks during Stage 1 shiftIntro do not auto-open panels; repeat visits leave bounties closed until taught', () => {
     const sim = makeSim('hub', 0);
     sim.prologue = createPrologueState({ skipPrologue: true });
     sim.shiftIntro = advanceShiftIntro(createShiftIntro(), 'arrived');
@@ -370,6 +370,7 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
     const greeted: Array<{ station: string; knot?: string }> = [];
 
     const router = createHubInteractionRouter({
+      training: () => 0,
       sim,
       hud: {
         toggleCalibrationBench: vi.fn(),
@@ -398,7 +399,7 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
     expect(openedBounties).not.toHaveBeenCalled();
 
     router.openHubStation('supervisor', false);
-    expect(openedBounties).toHaveBeenCalledWith(true);
+    expect(openedBounties).not.toHaveBeenCalled();
 
     router.openHubStation('merchant', false);
     expect(greeted[1]?.station).toBe('merchant');
@@ -502,6 +503,10 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
       },
     });
 
+    const firstVisit = document.createElement('div');
+    firstVisit.append(...buildMerchant(makeCtx({ onboardingStage: 1, depth: 0, training: 0 })));
+    expect(firstVisit.querySelector('[data-testid="buy-stim"]')).not.toBeNull();
+    expect(firstVisit.querySelector('[data-testid="buy-merchant-0"]')).toBeNull();
     const stage1Container = document.createElement('div');
     stage1Container.append(...buildMerchant(makeCtx({ onboardingStage: 1 })));
 
@@ -564,11 +569,30 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
         intents,
         local,
         refresh: () => {},
-        s: makeHudState({ onboardingStage: 1, sector1Gate: baseGate }),
+        s: makeHudState({
+          training: 0,
+          onboardingStage: 1,
+          sector1Gate: {
+            ...baseGate,
+            zones: [
+              ...baseGate.zones,
+              {
+                status: 'uncleared',
+                floors: 3,
+                nextFloor: 1,
+                id: 'subdeck_media',
+                label: 'SUBDECK',
+                unlocked: false,
+              },
+            ],
+          },
+        }),
       }),
     );
     expect(s1.querySelector('[data-testid="gate-hub-transit"]')).toBeNull();
     expect(s1.textContent).not.toContain('Atlas');
+    expect(s1.textContent).toContain('Enter CORRODED NOIR');
+    expect(s1.textContent).not.toContain('SUBDECK');
 
     const s2 = document.createElement('div');
     s2.append(

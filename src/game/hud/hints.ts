@@ -101,7 +101,7 @@ export function createHints(isOpen?: () => boolean): HintsPart {
       }
 
       followKeys(keyHints(s.settings));
-      const isPrologue = (s.onboardingStage ?? 3) === 0;
+      const isPrologue = (s.onboardingStage ?? 3) === 0 || (s.training ?? 30) < 2;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         if (item) setHidden(item, isPrologue && !PROLOGUE_HINT_INDICES.has(i));

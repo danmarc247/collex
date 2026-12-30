@@ -79,9 +79,16 @@ describe('Progressive Field Guide Unlock Engine (src/sim/systems/guideProgress.t
     ]);
     expect(stage1Field.newlyUnlockedIds).toEqual(['zones-and-clearance']);
 
-    // Stage 2 unlocks augmentations, chassis-profiles, and enemy-affixes-and-scaling
+    // Completed lessons unlock their reference articles.
     const stage2 = evaluateGuideProgress(
-      signals({ onboardingStage: 2, scene: 'scrap_yard', level: 3, sectorsCleared: 1, hasSkills: true }),
+      signals({
+        onboardingStage: 2,
+        scene: 'scrap_yard',
+        training: 25,
+        level: 25,
+        sectorsCleared: 1,
+        hasSkills: true,
+      }),
       new Set(stage1Field.unlockedIds),
     );
     expect(stage2.unlockedIds).toEqual([...GUIDE_ARTICLE_IDS]);
@@ -128,22 +135,22 @@ describe('Progressive Field Guide Unlock Engine (src/sim/systems/guideProgress.t
     expect(unlockedFor({ scene: 'hub', hasSectorClearance: true })).toContain('zones-and-clearance');
     expect(unlockedFor({ scene: 'hub', shiftIntroBeat: 'gate_deploy' })).toContain('zones-and-clearance');
 
-    // augmentations triggers
-    expect(unlockedFor({ hasSkills: true })).toContain('augmentations');
-    expect(unlockedFor({ level: 2 })).toContain('augmentations');
-    expect(unlockedFor({ onboardingStage: 2 })).toContain('augmentations');
-
-    // chassis-profiles triggers
-    expect(unlockedFor({ onboardingStage: 2 })).toContain('chassis-profiles');
-    expect(unlockedFor({ sectorsCleared: 1 })).toContain('chassis-profiles');
-    expect(unlockedFor({ level: 3 })).toContain('chassis-profiles');
-
-    // enemy-affixes-and-scaling triggers
-    expect(unlockedFor({ hasActiveAilment: true })).toContain('enemy-affixes-and-scaling');
-    expect(unlockedFor({ hasBoss: true })).toContain('enemy-affixes-and-scaling');
-    expect(unlockedFor({ onboardingStage: 2 })).toContain('enemy-affixes-and-scaling');
-    expect(unlockedFor({ sectorsCleared: 1 })).toContain('enemy-affixes-and-scaling');
-    expect(unlockedFor({ level: 3 })).toContain('enemy-affixes-and-scaling');
+    const early = unlockedFor({
+      level: 19,
+      hasSkills: true,
+      hasBoss: true,
+      sectorsCleared: 5,
+      onboardingStage: 2,
+    });
+    for (const [id, training] of [
+      ['augmentations', 2],
+      ['chassis-profiles', 20],
+      ['enemy-affixes-and-scaling', 25],
+    ] as const) {
+      expect(early).not.toContain(id);
+      expect(unlockedFor({ training: training - 1 })).not.toContain(id);
+      expect(unlockedFor({ training })).toContain(id);
+    }
   });
 
   it('retains previously unlocked articles monotonically and filters unknown IDs', () => {

@@ -1,6 +1,6 @@
 # Collex
 
-**Build 132** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`LORE.md`](LORE.md) (full spoilers) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 133** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`LORE.md`](LORE.md) (full spoilers) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -242,6 +242,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 133 | 30 Dec 2026 | **One loading circle, and everything ready before the title.** A torn, glitching circle replaces both progress bars. The first place, its figures and sounds are loaded and drawn once behind it, so a new character is in play about 2.6 s after the click instead of 9.6 s; the title itself comes later than before. The first corridor loads nothing late. The camera turns in from slightly above on every entry, the map shows more, and the streak counter is a printed block that is never cut off. 17 bosses have an entrance, two bosses, the hero, the station devices, landmarks and all Legendary and Artifact weapons are rebuilt, furniture breaks into its parts, and item tiers follow strict budgets. The outpost teaches one tool per return. |
 | 132 | 30 Dec 2026 | **Level 1 starts with one plain weapon.** The level 1 test characters of the Debug console carry nothing but a Common weapon of their class without affixes; before, they had no weapon at all. New characters keep starting with an empty bag and a plain Rebar Hammer. The bench of Outposts III and V names Dr. Maren Solis, who works there. |
 | 131 | 30 Dec 2026 | **New floor paint, calmer neon and moving menus.** Paint on the floor keeps a sharp edge on every level size, runs along the blow and dries in 18 seconds. Furniture in the white Zones is chalk, nickel and ink, and each Zone keeps to two neon hues. Wet floors mirror lamps softly. Every menu comes from its own edge, the selection frame travels and changed values count. Also new: Outpost repairs, Relay partners, rogue inspectors, chassis trials, four relics with a real price, a replay board with contracts, and a preview of each result at the workbench. Sector I enemies have new bodies with layered plates and one hot lens. Items say what they are, and Artifacts carry names from the story. **Fixed:** the service stations start their story chapters again, so a new character can reach the ending. |
 | 130 | 30 Dec 2026 | **Ailment combos open at level 3.** |

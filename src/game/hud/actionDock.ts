@@ -281,7 +281,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let lastDodgeCooling: boolean | null = null;
   let lastDodgeCooldownPct = Number.NaN;
   let lastDodgeDeg = -1;
-  let lastStage = -1;
+  let lastSkillsHidden: boolean | undefined;
   let lastStims = -1;
   let lastStimHidden: boolean | null = null;
   let lastGuideHidden: boolean | null = null;
@@ -435,15 +435,13 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       }
 
       // Stim & utility buttons:
-      // Stage 0 (Zone 0 Prologue only) hides skill hotbar, K SKILLS, empty Q STIM, and H GUIDE until 2+ unlocked.
-      // After Zone 0 (Stage 1+), the full action bar and K SKILLS mapping button are always visible.
-      const stage = s.onboardingStage ?? 3;
-      const isPrologue = stage === 0;
-      if (stage !== lastStage) {
-        lastStage = stage;
-        setHidden(hotbarEl, isPrologue);
-        setHidden(sepLeft, isPrologue);
-        setHidden(skillsBtn.el, isPrologue);
+      const isPrologue = s.onboardingStage === 0;
+      const skillsHidden = isPrologue || (s.training ?? 30) < 2;
+      if (skillsHidden !== lastSkillsHidden) {
+        lastSkillsHidden = skillsHidden;
+        setHidden(skillsBtn.el, skillsHidden);
+        setHidden(hotbarEl, skillsHidden);
+        setHidden(sepLeft, skillsHidden);
       }
       const stimHidden = isPrologue && s.stims === 0;
       if (stimHidden !== lastStimHidden) {

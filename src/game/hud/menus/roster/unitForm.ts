@@ -53,6 +53,7 @@ function profileChoice(view: RosterView): HTMLElement {
     const profBtn = ui.button(
       CHASSIS_PROFILES[profileId].name,
       () => {
+        view.profileOpen = true;
         view.draftProfile = profileId;
         render();
       },
@@ -143,7 +144,7 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
 
   const creatorTitle = h('div', {
     'data-testid': 'chassis-title',
-    text: `CHOOSE CHASSIS PROFILE  //  SLOT 0${slotIdx + 1}`,
+    text: `NAME YOUR UNIT  //  SLOT 0${slotIdx + 1}`,
   });
   applyStyles(creatorTitle, {
     color: 'var(--ui-accent-primary)',
@@ -151,16 +152,24 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
     letterSpacing: '0.1em',
   });
   const styles = {
-    vanguard_breacher: 'Fight up close and stagger enemies faster (+4% stagger).',
-    arc_technician: 'Dodge often and slip between enemies (+4% dodge recovery).',
-    optic_marksman: 'Land more critical hits with any weapon (+4% critical chance).',
+    vanguard_breacher: 'Fight up close and stagger enemies faster.',
+    arc_technician: 'Dodge often and slip between enemies.',
+    optic_marksman: 'Land more critical hits with any weapon.',
   };
   const summary = h('p', {
     'aria-live': 'polite',
     'data-testid': 'class-guide',
-    text: `${styles[view.draftProfile]} Switch for free with Dr. Solis through level 10.`,
+    text: `${styles[view.draftProfile]}`,
   });
   applyStyles(summary, { margin: '0', lineHeight: '1.5', color: 'var(--ui-ink-soft)' });
-  creator.append(creatorTitle, callsignField(view), profileChoice(view), summary, formButtons(view, slotIdx));
+  const options = h(
+    'details',
+    { 'data-testid': 'roster-options' },
+    h('summary', { text: 'Optional play style' }),
+    profileChoice(view),
+    summary,
+  );
+  options.open = view.profileOpen ?? false;
+  creator.append(creatorTitle, callsignField(view), options, formButtons(view, slotIdx));
   return creator;
 }

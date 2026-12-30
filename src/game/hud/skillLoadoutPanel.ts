@@ -1,9 +1,4 @@
-/**
- * Skinnable & Expandable Skill Loadout Configurator Panel (`src/game/hud/skillLoadoutPanel.ts`).
- *
- * Pure HUD view component: never mutates ECS or simulation state directly.
- * Emits all loadout changes via `onAssignSkill` / `onSwapSlots` callbacks.
- */
+/** Skills panel. Changes go through onAssignSkill and onSwapSlots. */
 import {
   CHASSIS_PROFILES,
   type ChassisProfileId,
@@ -86,7 +81,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   const dirtyGuard = createLoadoutDirtyGuard();
 
   // Header
-  const titleEl = h('h2', { class: 'slc-title', text: 'Skill Loadout Configurator' });
+  const titleEl = h('h2', { class: 'slc-title', text: 'Skills' });
   const profileBadgeEl = h('span', {
     class: 'slc-profile-badge',
     'data-testid': 'skill-loadout-profile-badge',
@@ -339,10 +334,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       setText(inspectorNameEl, 'Select a Skill');
       setText(inspectorSourceEl, '');
       setHidden(inspectorLockBannerEl, true);
-      setText(
-        inspectorDescEl,
-        'Select any skill from the pool or active bar to inspect telemetry and modifiers.',
-      );
+      setText(inspectorDescEl, 'Choose a skill to see what it does.');
       clear(metricsEl);
       clear(tagsEl);
       clear(modifierListEl);
@@ -657,6 +649,9 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       setAttr(el, 'data-open', 'true');
     }
 
+    const simple = isHudState(rawState) && (rawState.training ?? 30) < 21;
+    setHidden(modifiersSectionEl, simple);
+    setHidden(profileBadgeEl, simple);
     const dirty = dirtyGuard.check(state);
     if (!wasClosed && !dirty) return;
 
@@ -686,6 +681,10 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     };
 
     lastCategories = resolveSkillCategories(lastCtx);
+    if (simple)
+      lastCategories = lastCategories
+        .map((c) => ({ ...c, skills: c.skills.filter((skill) => skill.eligible) }))
+        .filter((c) => c.skills.length > 0);
 
     if (!selectedSkillId || !findCatalogItem(selectedSkillId)) {
       selectedSkillId = lastBoundSlots[selectedSlot] ?? lastCategories[0]?.skills[0]?.skillId ?? null;

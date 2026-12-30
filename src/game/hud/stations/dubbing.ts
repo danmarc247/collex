@@ -9,7 +9,7 @@ import { buildWorkshop } from './workshop';
 
 export function buildDubbing(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
-  const out: HTMLElement[] = buildTrial(c);
+  const out: HTMLElement[] = (s.training ?? 30) >= 25 ? buildTrial(c) : [];
   if (s.provingMode) {
     const choices = h('ul', { class: 'rows' });
     for (const mode of PROVING_MODES) {
@@ -24,5 +24,5 @@ export function buildDubbing(c: StationCtx): HTMLElement[] {
     }
     out.push(section(STR.dubbing.targets, choices));
   }
-  return [...out, ...buildWorkshop(c)];
+  return (s.training ?? 30) >= 23 ? [...out, ...buildWorkshop(c)] : out;
 }

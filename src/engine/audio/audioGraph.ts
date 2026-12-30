@@ -1,4 +1,4 @@
-import { EffectChain } from './effects/chain';
+import { BEHIND, EffectChain } from './effects/chain';
 import type { Bus } from './effects/state';
 import { type NoiseColor, AUDIO_TUNING as T, type ZoneCharacter } from './layers';
 import { stopSafely } from './stopSafely';
@@ -92,6 +92,9 @@ export class AudioGraph {
   readonly ambDelIn: GainNode;
   readonly fxRevIn: GainNode;
   readonly fxDelIn: GainNode;
+  /** The sends of a sound behind a wall: its reverb and delay are as dark as the sound itself. */
+  private readonly wallRevIn: BiquadFilterNode;
+  private readonly wallDelIn: BiquadFilterNode;
   readonly hallPre: DelayNode;
   readonly hallMetal: BiquadFilterNode;
   readonly revDark: BiquadFilterNode;
@@ -177,6 +180,14 @@ export class AudioGraph {
     const delIn = gain(1);
     this.ambDelIn.connect(delIn);
     this.fxDelIn.connect(delIn);
+    const wall = (into: AudioNode) => {
+      const options = { ...STEREO_BUS, type: 'lowpass', frequency: BEHIND.cutoff, Q: 0.5 } as const;
+      const node = keep(new BiquadFilterNode(ctx, options));
+      node.connect(into);
+      return node;
+    };
+    this.wallRevIn = wall(this.fxRevIn);
+    this.wallDelIn = wall(this.fxDelIn);
     const merger = keep(new ChannelMergerNode(ctx, { numberOfInputs: 2 }));
     const wobble = keep(new OscillatorNode(ctx, { frequency: T.delay.wobbleRate }));
     const wobbleDepth = gain(T.delay.wobble);
@@ -290,6 +301,13 @@ export class AudioGraph {
     if (v.bus === to) return;
     v.pan.disconnect(v.bus);
     v.pan.connect(to);
+    const walled = bus === 'behind';
+    if (walled !== (v.bus === this.effects.buses.behind)) {
+      v.rev.disconnect();
+      v.del.disconnect();
+      v.rev.connect(walled ? this.wallRevIn : this.fxRevIn);
+      v.del.connect(walled ? this.wallDelIn : this.fxDelIn);
+    }
     v.bus = to;
   }
 

@@ -702,7 +702,9 @@ describe('HUD wiring for ProvingReadout', () => {
   test('hudSync exposes proving in hub only while inside Proving Bay, reuses unchanged refs, and returns null in combat sectors', () => {
     const hubSim = createSim({ seed: 7, scene: 'hub' });
     try {
+      // Everything in the outpost is unlocked in test mode; a new character learns the bay later.
       const rig = createCameraRig(1);
+      Object.defineProperty(rig, 'testMode', { value: true });
       const sync = createHudSync(new THREE.Vector3());
       const focus = { x: hubSim.level.start.x, z: hubSim.level.start.z };
       const vp = { w: 1280, h: 720 };

@@ -24,6 +24,35 @@ function mount() {
   return { host, hud, store, command };
 }
 
+test('the first bag offers equip, then salvage and later sockets after their lessons', () => {
+  const { host, store, hud } = mount();
+  try {
+    const frame = makeItem(9, { tier: 5, sockets: { lens: null, cue: null } });
+    store.setState({
+      flow: 'playing',
+      training: 0,
+      onboardingStage: 1,
+      items: [makeItem(7)],
+      equipped: { ...store.getState().equipped, weapon: frame },
+    });
+    hud.toggleInventory(true);
+    const find = (s: string) => host.querySelector<HTMLElement>(s);
+    find('.bag [data-item-id="7"]')?.click();
+    expect(find('[data-key="insp:equip"]')).toBeTruthy();
+    expect(find('[data-testid=insp-junk]')).toBeNull();
+    expect(find('.inspector .tt-roll')).toBeNull();
+    store.setState({ training: 1, onboardingStage: 2 });
+    expect(find('[data-testid=insp-junk]')).toBeTruthy();
+    find('.doll [data-slot=weapon]')?.click();
+    expect(find('[data-testid=insp-sockets]')).toBeNull();
+    store.setState({ training: 24 });
+    expect(find('[data-testid=insp-sockets]')).toBeTruthy();
+  } finally {
+    hud.dispose();
+    host.remove();
+  }
+});
+
 test('Not enough Tape: the selected calibration updates when only the balance changes', () => {
   const { host, store, hud, command } = mount();
   try {

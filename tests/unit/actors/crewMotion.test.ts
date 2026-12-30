@@ -128,7 +128,37 @@ test('a head turns to a player who is near, not to one far away or behind', () =
   expect(look({ x: x + 3, z: 0 })).toBeLessThanOrEqual(ATTENTION.turn + 0.01);
 });
 
+// Scenario: Heads turn to the player
+test('the head turns back when the player is gone', () => {
+  const x = 6 * placeOf('courier_1');
+  const w = watch('courier_1');
+  const yaw = () => yawOf(w.turn(PIECE.trunk).invert().multiply(w.turn(PIECE.head)));
+  w.run(2, { x }, { x: x + 2, z: 2 }, true);
+  expect(yaw()).toBeGreaterThan(0.6);
+  w.run(2, { x }, FAR, true);
+  expect(Math.abs(yaw())).toBeLessThan(0.05);
+  w.view.dispose();
+});
+
 // Scenario: Loose ends follow late
+test('however hard a person sets off and turns about, a line never passes half a radian', () => {
+  const sway = createSway();
+  let most = 0;
+  // Sprint, about turn, then a dead stop: each one swings the line past where it was heading.
+  for (const [left, ahead] of [
+    [6, 8],
+    [-6, -8],
+    [6, 8],
+    [0, 0],
+  ] as const)
+    for (let i = 0; i < 90; i++) {
+      swing(sway, left, ahead, FRAME);
+      most = Math.max(most, Math.abs(sway.back), Math.abs(sway.side));
+    }
+  expect(most).toBeGreaterThan(0.45);
+  expect(most).toBeLessThanOrEqual(0.5);
+});
+
 test('hoses lag behind a start, swing on after a stop and come to rest', () => {
   const sway = createSway();
   swing(sway, 0, 1.4, FRAME);

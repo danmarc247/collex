@@ -9,13 +9,14 @@ import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import { createSim, destroySim } from '../../src/sim/create';
 import { step } from '../../src/sim/step';
-import { activeContract } from '../../src/sim/systems';
+import { activeContract, getOnboardingStage } from '../../src/sim/systems';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { type Command, noActions } from '../../src/sim/world/actions';
 import { Run } from '../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../unit/fixtures/campaignRoute';
 
 const shots = import.meta.env.VITE_REVIEW_SHOTS;
+const opened: string[] = [];
 let host: HTMLElement;
 let store: ReturnType<typeof createHudStore>;
 let hud: Hud;
@@ -28,6 +29,7 @@ function show(): void {
   const inHub = run?.scene === 'hub';
   const patch: Partial<HudState> = {
     ...feed(sim),
+    onboardingStage: getOnboardingStage(sim),
     flow: 'playing',
     scene: run?.scene ?? 'hub',
     depth: run?.depth ?? 0,
@@ -63,6 +65,7 @@ beforeEach(async () => {
     command: send,
     flow: () => {},
     openStation: () => {},
+    openHubService: (id) => opened.push(id),
     toggleInventory: () => {},
     settings: () => {},
     uiSound: () => {},
@@ -134,10 +137,35 @@ describe.each([ROUTE[0], ROUTE[4]])('the gate of $name', (stop) => {
   });
 });
 
+test('the same ten services stay folded at each gate until requested', () => {
+  for (const stop of ROUTE) {
+    send({ type: 'travel_hub', hubId: stop.hub as 'hub_foundry' });
+    const services = host.querySelector<HTMLDetailsElement>('[data-testid=shared-services]');
+    expect(services?.open).toBe(false);
+    services?.querySelector('summary')?.click();
+    expect(services?.open).toBe(true);
+    opened.length = 0;
+    for (const button of services?.querySelectorAll('button') ?? []) button.click();
+    expect(opened).toEqual([
+      'merchant',
+      'stash',
+      'calibration',
+      'proptable',
+      'dubbing',
+      'vending',
+      'gaffer',
+      'supervisor',
+      'bounties',
+      'telemetry',
+    ]);
+  }
+});
+
 test('before 15 clears the gate looks as it always did', () => {
   destroySim(sim);
   sim = createSim({ seed: 7, scene: 'hub', save: saveAt(4, { cleared: 2, level: 26 }) }) as SimInternal;
   show();
   expect(get('replay-board')).toBeNull();
+  expect(get('shared-services')).toBeNull();
   expect(get('gate-zone-splintered_web')).not.toBeNull();
 });

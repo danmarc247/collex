@@ -5,9 +5,12 @@ import {
   activeContract,
   currencyReach,
   getOnboardingStage,
+  isCampaignCleared,
   type OnboardingStage,
   readRepair,
+  trainingLevel,
 } from '../../sim/systems';
+import type { Sim } from '../../sim/world/sim';
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
@@ -88,11 +91,16 @@ export function createHudSync(
   const me = { x: 0, z: 0, angle: 0 };
   const patch: Partial<HudState> = {};
   let activePanelHud: OutpostHudTarget | null = null;
+  let lastLevel: Sim['level'] | undefined;
+  let lastClears = -1;
+  let scaled = false;
   let activeStage: OnboardingStage = 3;
   const stagedBase: OutpostHudTarget = {
     updateStash(viewModel) {
       if (!activePanelHud) return;
-      activePanelHud.updateStash(Object.assign({}, viewModel, { onboardingStage: activeStage }));
+      activePanelHud.updateStash(
+        Object.assign({}, viewModel, { onboardingStage: activeStage, training: patch.training }),
+      );
     },
     updateBounties(state, dossier, wings, outpost2, hubDepth) {
       if (!activePanelHud) return;
@@ -138,7 +146,14 @@ export function createHudSync(
 
       floats.read(events, focus, sim.level?.tilesetId);
       floats.advance(rig, vp, dt);
-      const levelChanged = minimap.begin(sim, events, dt);
+      const testMode = Boolean((rig as { testMode?: boolean } | null)?.testMode) || isTestModeSearch();
+      if (lastLevel !== sim.level || lastClears !== run.sectorsCleared) {
+        lastLevel = sim.level;
+        lastClears = run.sectorsCleared;
+        scaled = isCampaignCleared(sim);
+      }
+      const training = testMode || scaled ? 30 : trainingLevel(sim.seenBeatIds);
+      const levelChanged = minimap.begin(sim, events, dt, training);
       const vitals = characterFeed.vitals(world);
       const scan = enemies.read(sim, run.level, rig, focus, vp);
       loot.read(world, rig, focus, vp, currencyReach(sim), !inOutpost && !inPrologueCorridor(sim, run));
@@ -148,9 +163,9 @@ export function createHudSync(
       const ailments = world.ailments;
       const clearanceNow = clearance.read(sim, run, scan, levelChanged);
 
-      const testMode = Boolean((rig as { testMode?: boolean } | null)?.testMode) || isTestModeSearch();
-      const onboardingStage = getOnboardingStage(sim, { testMode });
+      const onboardingStage = getOnboardingStage(sim, { testMode, scaled });
       activeStage = onboardingStage;
+      patch.training = training;
 
       const panelHud = outpostHud !== undefined ? outpostHud : boundHud;
       if (!inOutpost) panels.forget();
@@ -191,7 +206,8 @@ export function createHudSync(
         chassis,
         inv.sovereignCatalysts,
       );
-      patch.prompt = stationPrompt(run, focus) ?? pointPrompt(world.point) ?? repairPrompt(readRepair(sim));
+      patch.prompt =
+        stationPrompt(run, focus, training) ?? pointPrompt(world.point) ?? repairPrompt(readRepair(sim));
       patch.point = world.point;
       patch.stock = inventory.stock(stock);
       patch.telemetry = characterFeed.record(run);
@@ -220,6 +236,8 @@ export function createHudSync(
         run.depth <= 1 ? sim.shiftIntro?.beat : undefined,
         inOutpost ? world.npcs : undefined,
         onboardingStage,
+        training,
+        run.depth,
       );
       patch.loot = loot.labels;
       patch.nearbyScrip = loot.nearbyScrip;
@@ -233,8 +251,8 @@ export function createHudSync(
       patch.sector2 = sector2.hazards(sim, run);
       patch.outpost2 = sector2.services(sim, run);
       patch.provingMode = inOutpost ? (sim.provingBay?.mode ?? null) : null;
-      patch.proving = proving.read(sim, focus, inOutpost);
-      patch.trial = trial.read(sim, events, dt, inOutpost && run.depth === 0);
+      patch.proving = proving.read(sim, focus, inOutpost && training >= 5);
+      patch.trial = trial.read(sim, events, dt, inOutpost && (scaled || run.depth === 0));
       patch.partner = partner.read(sim, focus, rig.azimuth, inOutpost);
       patch.inspector = inspector.read(sim, focus);
       patch.prologue = prologueProgress(sim);

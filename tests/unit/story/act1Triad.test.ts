@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { compileStory, lintSources, OUT_FILE, readSources } from '../../../scripts/story-build.mjs';
+import { createNarrator } from '../../../src/game/story/narrator';
+import { createSim, destroySim } from '../../../src/sim/create';
+import { LESSONS } from '../../../src/sim/systems/hubLessons';
 import { fresh, json, walk } from './helpers';
 
 const FORBIDDEN_SPEC_TERMS = /\b(greenroom|director|soundstage|movie)\b/i;
@@ -22,6 +25,25 @@ function runChoice(knot: string, choiceIndex: number, vars: Record<string, numbe
 }
 
 describe('Story phase I Outpost-04 Hub triad in Ink', () => {
+  test('each radio lesson gives one named operator one line and one reply', () => {
+    const sim = createSim({ scene: 'hub', seed: 7 });
+    try {
+      const narrator = createNarrator(json, 7, null);
+      for (const { station, knot } of LESSONS) {
+        const lines = narrator.greet(sim, station, knot);
+        expect(lines, knot).toHaveLength(1);
+        expect(lines[0]?.line).toBe(runChoice(knot, 0).lines[0]?.text);
+        expect(lines[0]?.speaker).toBe(
+          station === 'gaffer' ? 'solis' : station === 'supervisor' ? 'kroll' : 'merchant',
+        );
+        expect(narrator.conversation()?.choices, knot).toHaveLength(1);
+        narrator.choose(0);
+        expect(narrator.conversation()).toBeNull();
+      }
+    } finally {
+      destroySim(sim);
+    }
+  });
   test('compiles cleanly, passes lint, and matches public/story/collex.json', () => {
     const files = readSources();
     expect(lintSources(files)).toEqual([]);

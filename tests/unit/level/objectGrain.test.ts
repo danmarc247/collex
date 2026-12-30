@@ -60,6 +60,23 @@ describe('Objects share one finish', () => {
     expect(kindOf([0.09, 0.6, 0.04])).toBe(GRAIN.none);
   });
 
+  // Scenario: Grain per material
+  test('a lamp gets none, whatever its paint would be, in any model file', async () => {
+    let lamps = 0;
+    for (const [file, uses] of objectUses()) {
+      if (uses.length === 0) continue;
+      const g = gradeObject(await readFinishes(file));
+      const glow = g.getAttribute('aEmissive');
+      const finish = g.getAttribute('aPbr');
+      for (let i = 0; i < finish.count; i++) {
+        if (Math.max(glow.getX(i), glow.getY(i), glow.getZ(i)) <= 0.05) continue;
+        lamps++;
+        expect(finish.getZ(i) - 1, `${file}: corner ${i}`).toBe(GRAIN.none);
+      }
+    }
+    expect(lamps).toBeGreaterThan(100);
+  });
+
   // Scenario: Worn edges
   test('the bevel of a plate is worn, its faces are not', () => {
     const g = gradeObject(plate(0.02, [0.42, 0.62, 0.06]));
@@ -102,8 +119,12 @@ describe('Objects share one finish', () => {
       if (uses.length === 0) continue;
       const g = gradeObject(await readFinishes(file));
       const finish = g.getAttribute('aPbr');
-      const corners = Array.from({ length: finish.count }, (_, i) => i);
-      const grained = corners.filter((i) => finish.getZ(i) > 0.5).length / finish.count;
+      const glow = g.getAttribute('aEmissive');
+      // Lamps have none by rule; the rest of the surface counts.
+      const corners = Array.from({ length: finish.count }, (_, i) => i).filter(
+        (i) => Math.max(glow.getX(i), glow.getY(i), glow.getZ(i)) <= 0.01,
+      );
+      const grained = corners.filter((i) => finish.getZ(i) > 0.5).length / corners.length;
       expect(grained, file).toBeGreaterThan(0.7);
       expect(
         wearOf(g).some((w) => w > 0),
