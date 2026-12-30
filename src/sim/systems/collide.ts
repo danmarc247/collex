@@ -253,15 +253,15 @@ export function moveAndSlidePlayer(
     if (!dodging) {
       const pushX = pos.x - (ox + mx);
       const pushZ = pos.z - (oz + mz);
-      if (Math.hypot(pushX, pushZ) > 1e-6) {
+      if (pushX * pushX + pushZ * pushZ > 1e-12) {
         const slid = projectTangentialSlide(vel.x, vel.z, pushX, pushZ);
         vel.x = slid.vx;
         vel.z = slid.vz;
       }
     }
   } else {
-    const { col, row } = worldToHex(pos.x, pos.z, tmpHex);
-    if (blocked(nav, col, row)) resolve(nav, pos, bodyRadius);
+    // A neighbouring door can close over the rim even when the centre cell is free.
+    resolve(nav, pos, bodyRadius);
   }
   return Math.hypot(pos.x - ox, pos.z - oz);
 }

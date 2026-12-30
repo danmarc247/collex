@@ -5,8 +5,6 @@
  *  - props (one InstancedMesh per kind) and station landmarks         props/, stations/, kit/
  *  - light fixtures, real light pool, glow pools, reflection streaks  lights/
  *  - key light, hemisphere fill, fog, neon environment                lights/keyLight, atmosphere/
- *  - rain, splashes                                                   weather/
- *  - motes, steam, litter                                            air/
  */
 import * as THREE from 'three/webgpu';
 import {
@@ -54,9 +52,11 @@ import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
 import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
+import { fieldFurniture } from './props/fieldFurniture';
 import { createPropSurface } from './props/propSurface';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { makeExhibit } from './reliquary';
+import { mountFittings, serviceSites } from './serviceDrops';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { calmLight } from './stations/lightWallLight';
 import { landmarkLines } from './stations/lightWallReport';
@@ -157,13 +157,22 @@ export function createLevelView(
     group.add(portalVortex.mesh);
   }
 
-  // Weather and air.
   const weather: WeatherPart[] = [];
   if (ctx.quality.rainStreaks > 0) weather.push(createRain(ctx.quality.rainStreaks, uniforms, level.seed));
-  if (tier.splashes > 0) weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
+  if (ctx.quality.rainStreaks > 0 && tier.splashes > 0)
+    weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
   const air: AirPart[] = [];
   air.push(createMotes(level, tier.motes, uniforms));
-  air.push(createSteam(level, tier.steamVents, uniforms));
+  const sites = serviceSites(level);
+  let fittings: THREE.InstancedMesh[] = [];
+  air.push(
+    createSteam(
+      level,
+      tier.steamVents,
+      uniforms,
+      sites.filter((_, i) => i % 3 === 0),
+    ),
+  );
   air.push(createLitter(level, tier.litter, uniforms));
 
   for (const m of fixtures.meshes) {
@@ -278,7 +287,7 @@ export function createLevelView(
     if (!specs) throw new Error(`No prop mapping for ${tileset.id}`);
     if (disposed || !tier.detail) return [];
     const present = new Set<PropKind>(level.props.map((p) => p.kind));
-    const needed = specs.filter(([kind]) => present.has(kind));
+    const needed = specs.filter(([kind]) => present.has(kind) && !fieldFurniture.has(kind));
     return Promise.all(
       needed.map(async ([kind, name, height, tint]) => ({
         kind,
@@ -307,6 +316,11 @@ export function createLevelView(
     });
     props = createProps(level, kitMat, propOverrides, !tier.detail);
     stations = createStations(level, kitMat);
+    fittings = mountFittings(sites, kitMat);
+    for (const m of fittings) {
+      freezeStatic(m);
+      group.add(m);
+    }
     // The light is steeper than 45 degrees. A wall shadow travels less than its height.
     for (const m of [...floor.meshes, ...walls.meshes]) {
       m.geometry.computeBoundingBox();
@@ -470,6 +484,10 @@ export function createLevelView(
       landmarkAnchor?.dispose();
       exhibit?.dispose();
       lightWalls?.dispose();
+      for (const m of fittings) {
+        m.dispose();
+        m.geometry.dispose();
+      }
       kitMat?.dispose();
       for (const m of extraMats) m.dispose();
 

@@ -44,3 +44,51 @@ test('at 1280x720 the slot buttons of a skill are in view without scrolling, wit
     innerBottom + 0.5,
   );
 });
+
+test.each([
+  [360, 640],
+  [640, 360],
+  [1280, 720],
+] as const)('skill catalogue expands without losing keyboard focus at %dx%d', async (w, h) => {
+  await page.viewport(w, h);
+  host = document.createElement('div');
+  document.body.append(host);
+  const store = createHudStore();
+  const none = () => {};
+  hud = createHud(host, store, {
+    command: none,
+    flow: none,
+    openStation: none,
+    toggleInventory: none,
+    settings: none,
+    uiSound: none,
+  });
+  store.setState({ flow: 'playing' });
+  hud.toggleSkillLoadout(true);
+  const toggle = () => host.querySelector<HTMLButtonElement>('.slc-catalogue');
+  const cards = () => host.querySelectorAll('.slc-skill-card');
+  await document.fonts.ready;
+  await Promise.all(
+    host
+      .querySelector('.slc-dialog')
+      ?.getAnimations()
+      .map((anim) => anim.finished) ?? [],
+  );
+  expect(cards()).toHaveLength(2);
+  expect(cards()[1]?.textContent).toContain('NEXT');
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  toggle()?.click();
+  expect(cards()).toHaveLength(3);
+  expect(document.activeElement).toBe(toggle());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+  for (const control of [toggle(), cards()[2]]) {
+    if (!control) throw Error('missing catalogue control');
+    control.scrollIntoView({ block: 'center' });
+    const b = control.getBoundingClientRect();
+    const target = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    expect(control.contains(target), JSON.stringify({ b, target: target?.className })).toBe(true);
+  }
+  toggle()?.click();
+  expect(cards()).toHaveLength(2);
+  await page.viewport(1280, 720);
+});

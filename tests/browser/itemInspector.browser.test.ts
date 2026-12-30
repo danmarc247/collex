@@ -152,3 +152,55 @@ test('Tooltip and No flavour: the chosen item ends with its flavour text, an emp
     host.remove();
   }
 });
+
+test.each([
+  [360, 640],
+  [640, 360],
+  [1280, 720],
+  [1600, 900],
+] as const)('inventory portraits and comparison controls stay reachable at %dx%d', async (w, h) => {
+  await page.viewport(w, h);
+  const { host, hud, store } = mount();
+  try {
+    store.setState({
+      flow: 'playing',
+      settings: { ...DEFAULT_SETTINGS, reducedMotion: true },
+      items: Array.from({ length: 15 }, (_, i) => makeItem(i + 1, { grantedSkills: ['cryo_vent'] })),
+    });
+    hud.toggleInventory(true);
+    const cell = host.querySelector<HTMLButtonElement>('.ucs-bag [data-item-id="1"]');
+    if (!cell) throw Error('missing cell');
+    cell.click();
+    await document.fonts.ready;
+    const image = cell.querySelector('img');
+    if (!image) throw Error('missing portrait');
+    await image.decode();
+    expect(image.naturalWidth).toBe(1280);
+    expect(image.parentElement?.hasAttribute('data-ready')).toBe(true);
+    const details = host.querySelector<HTMLDetailsElement>('.ucs-extras');
+    expect(details?.open).toBe(false);
+    details?.querySelector('summary')?.click();
+    expect(details?.textContent).toContain('Cryo-Aerosol Vent');
+    for (const selector of ['.ucs-bag', '.ucs-compare-tooltip', '.ucs-sheet', '.ucs-extras', '.ucs-doll']) {
+      const panel = host.querySelector<HTMLElement>(selector);
+      if (!panel) throw Error(`missing ${selector}`);
+      expect(panel.scrollWidth - panel.clientWidth, selector).toBeLessThanOrEqual(1);
+    }
+    for (const selector of [
+      '.ucs-bag [data-item-id="15"]',
+      '.ucs-extras summary',
+      '.ucs-compare-tooltip .item-actions button',
+    ]) {
+      const control = host.querySelector<HTMLElement>(selector);
+      if (!control) throw Error(`missing ${selector}`);
+      control.scrollIntoView({ block: 'center' });
+      const b = control.getBoundingClientRect();
+      const target = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      expect(control.contains(target), JSON.stringify({ selector, b, target: target?.className })).toBe(true);
+    }
+  } finally {
+    hud.dispose();
+    host.remove();
+    await page.viewport(1280, 720);
+  }
+});

@@ -4,36 +4,6 @@ import type { PropKind } from '../../../../sim/level';
 import { castModel } from '../../actors/foundry';
 import { DETAIL, FX } from '../kit/partKit';
 
-/** Prop colours (sRGB). */
-export const C = {
-  steel: 0x4a5058,
-  darkSteel: 0x24282d,
-  rust: 0x6b3a22,
-  rubber: 0x0e0f11,
-  olive: 0x3b4233,
-  dumpster: 0x2c4a3e,
-  blueBarrel: 0x2a4a6a,
-  redBarrel: 0x8a1a22,
-  hazardWhite: 0xd8d4c8,
-  hazardYellow: 0xd9a21b,
-  plywood: 0x9a7648,
-  plywoodDark: 0x6a4f30,
-  paintedConcrete: 0x5a5c5e,
-  plastic: 0x1c1e22,
-  cream: 0xb8b0a0,
-  cyan: 0x18e0d0,
-  magenta: 0xff2e88,
-  crimson: 0xd1123f,
-  amber: 0xffb347,
-  uv: 0x7a3cff,
-  ochre: 0xc8922a,
-  screen: 0x4fe8d8,
-  red: 0xff2020,
-  concrete: 0x55575a,
-  glass: 0x18242c,
-  canvas: 0x5d5a48,
-} as const;
-
 /** Builds the merged geometry of one prop kind. */
 export function buildPropGeometry(kind: PropKind, variant = 0, compact = false): THREE.BufferGeometry {
   return castKit(

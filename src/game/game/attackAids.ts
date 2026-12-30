@@ -13,10 +13,9 @@ export function assistedAim(sim: Sim, hero: Point, aim: Point, reach: number): P
   const wanted = Math.atan2(aim.x - hero.x, aim.z - hero.z);
   let best: Point | null = null;
   let bestAngle = ASSIST_ANGLE;
-  for (const e of observeTargets(sim, 'enemy')) {
+  for (const e of observeTargets(sim, 'enemy', hero.x, hero.z, reach + ASSIST_MARGIN)) {
     const dx = e.x - hero.x;
     const dz = e.z - hero.z;
-    if (Math.hypot(dx, dz) > reach + ASSIST_MARGIN) continue;
     const off = Math.atan2(dx, dz) - wanted;
     const angle = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
     if (angle < bestAngle) {

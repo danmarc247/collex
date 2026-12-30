@@ -497,3 +497,63 @@ describe('Skill execution engine (energy, phases, events, charges, dodge-cancel)
     expect(loadout.slots[0].charges).toBe(2);
   });
 });
+
+describe('one intentional follow-up', () => {
+  function chain(left: number) {
+    const sim = refSim(7);
+    placePlayer(sim, 12, 12);
+    const l = createSkillLoadout();
+    syncGrantedSkills(l, { gloves: makeTestItem(721, 'gloves', ['arc_discharge', 'cryo_vent']) });
+    l.activeSlot = 0;
+    l.slots[0].phase = 'recovery';
+    l.slots[0].phaseSteps = SKILL_DEFS.arc_discharge.recoverySteps - left - 1;
+    const cast = () => skillsStep(sim, l, { aimX: 0, aimZ: 0 }).filter((e) => e.type === 'skillCast');
+    skillsStep(sim, l, { skill2: true, aimX: 18, aimZ: 12 });
+    return { sim, l, cast };
+  }
+  test('fires at the first possible step using the requested point, once', () => {
+    const { cast, l } = chain(8);
+    for (let i = 0; i < 7; i++) expect(cast()).toEqual([]);
+    expect(cast()).toMatchObject([{ slot: 1, angle: Math.PI / 2 }]);
+    expect(l.castDistance).toBeCloseTo(6);
+    expect(cast()).toEqual([]);
+  });
+  test.each(['early', 'dodge', 'unbind', 'energy', 'death', 'swap'])(
+    'rejects stale input after %s',
+    (reason) => {
+      const { sim, l, cast } = chain(reason === 'early' ? 9 : 3);
+      const pe = must(sim.player);
+      if (reason === 'dodge' || reason === 'death')
+        pe.set(Player, { ...playerRec(sim), state: reason === 'death' ? 'dead' : 'dodge' });
+      if (reason === 'unbind') assignSkill(l, 1, null);
+      if (reason === 'energy') pe.set(Player, { ...playerRec(sim), energy: 0 });
+      if (reason === 'swap') swapSkillSlots(l, 1, 2);
+      expect(cast()).toEqual([]);
+      if (reason === 'dodge') pe.set(Player, { ...playerRec(sim), state: 'idle' });
+      for (let i = 0; i < 10; i++) expect(cast()).toEqual([]);
+    },
+  );
+  test('an early recharge press outside the buffer cannot spend energy or fire on refill', () => {
+    const { l, sim, cast } = chain(2);
+    const energy = playerRec(sim).energy;
+    Object.assign(l.slots[0], { charges: 0, rechargeSteps: 10, cooldownSteps: 10 });
+    skillsStep(sim, l, { skill1: true, aimX: 12, aimZ: 18 });
+    expect(l.pending).toBeUndefined();
+    for (let i = 0; i < 12; i++) expect(cast()).toEqual([]);
+    expect(playerRec(sim).energy).toBe(energy);
+  });
+  test('an automatic follow-up never cuts short a new weapon swing', () => {
+    const { l, sim, cast } = chain(2);
+    must(sim.player).set(Player, { ...playerRec(sim), state: 'attack' });
+    for (let i = 0; i < 10; i++) expect(cast()).toEqual([]);
+    expect(l.pending).toBeUndefined();
+  });
+  test('a new tap replaces the earlier skill and a recharging skill cannot cast early', () => {
+    const { l, sim, cast } = chain(3);
+    Object.assign(l.slots[0], { charges: 0, rechargeSteps: 5, cooldownSteps: 5 });
+    skillsStep(sim, l, { skill1: true, aimX: 12, aimZ: 18 });
+    for (let i = 0; i < 3; i++) expect(cast()).toEqual([]);
+    expect(cast()).toMatchObject([{ slot: 0, angle: 0 }]);
+    expect(l.slots[1].charges).toBe(l.slots[1].maxCharges);
+  });
+});

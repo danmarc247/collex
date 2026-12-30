@@ -107,7 +107,7 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     expect(view.silhouetteBatch.name).toBe('hub_npc_silhouettes_batch');
     expect(view.silhouetteBatch.castShadow).toBe(true);
     expect(view.silhouetteBatch.material).toBe(cache.materials.silhouette);
-    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * 5);
+    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * 7);
 
     expect(view.accentBatch).toBeInstanceOf(THREE.BatchedMesh);
     expect(view.accentBatch.name).toBe('hub_npc_accents_batch');
@@ -222,14 +222,23 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
     view.sync(there, null, 1 / 60);
     const left = new THREE.Matrix4(),
       right = new THREE.Matrix4();
-    const first = HUB_CREW_CAST.findIndex((n) => n.npcId === 'quartermaster') * 5;
+    const first = HUB_CREW_CAST.findIndex((n) => n.npcId === 'quartermaster') * 7;
     view.silhouetteBatch.getMatrixAt(first + 1, left);
     view.silhouetteBatch.getMatrixAt(first + 3, right);
     expect(left.equals(right)).toBe(false);
+    view.silhouetteBatch.getMatrixAt(first + 5, left);
+    view.silhouetteBatch.getMatrixAt(first + 6, right);
+    expect(left.equals(right)).toBe(false);
+    const walkingArm = left.clone();
     expect(root.position.x).toBeGreaterThan(0);
     expect(root.position.x).toBeLessThan(1);
     for (let f = 0; f < 60; f++) view.sync(there, null, 1 / 60);
     expect(root.position.x).toBeCloseTo(1, 2);
+    view.silhouetteBatch.getMatrixAt(first + 5, left);
+    expect(left.equals(walkingArm)).toBe(false);
+    for (let f = 0; f < 45; f++) view.sync(there, null, 1 / 60);
+    view.silhouetteBatch.getMatrixAt(first + 5, right);
+    expect(right.elements[6]).not.toBeCloseTo(left.elements[6] ?? 0, 4);
 
     view.sync(there.slice(1), null, 1 / 60);
     for (let j = 0; j < 5; j++) expect(view.silhouetteBatch.getVisibleAt(first + j)).toBe(false);

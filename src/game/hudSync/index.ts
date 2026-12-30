@@ -5,6 +5,7 @@ import { currencyReach, getOnboardingStage, type OnboardingStage } from '../../s
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
+import { createActionCombat } from './actionCombat';
 import { createAilmentsFeed } from './ailments';
 import { createBossFeed } from './boss';
 import { createBossBox } from './bossBox';
@@ -45,6 +46,7 @@ export function createHudSync(
   v3: THREE.Vector3,
   hudOrOptions?: OutpostHudTarget | HudSyncOptions | null,
 ): HudSync {
+  const actionCombat = createActionCombat();
   const campaignFeed = createCampaignFeed();
   const options: HudSyncOptions = isOutpostHudTarget(hudOrOptions)
     ? { hud: hudOrOptions }
@@ -98,6 +100,7 @@ export function createHudSync(
       panels.forget();
     },
     reset() {
+      actionCombat.reset();
       floats.reset();
       minimap.reset();
       ailmentsFeed.reset();
@@ -154,6 +157,8 @@ export function createHudSync(
       patch.compliance = run.compliance;
       patch.friction = run.friction;
       patch.streak = run.streak;
+      if (levelChanged || inOutpost || vitals.hp <= 0) actionCombat.reset();
+      patch.actionStamp = inOutpost || vitals.hp <= 0 ? null : actionCombat.read(world.tick, events, run);
       patch.stims = inv.stims;
       patch.currencies = inventory.currencies(inv.currencies);
       patch.kills = run.kills;

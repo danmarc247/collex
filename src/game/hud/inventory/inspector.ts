@@ -5,7 +5,6 @@ import { describeItem } from '../../../sim/items/index';
 import { keepFocus } from '../dialog';
 import { clear, h } from '../dom';
 import { actionBar, itemActionButtons } from '../itemActions';
-import { itemIcon } from '../itemIcons';
 import { equipmentSig, itemSig, tierBadge } from '../itemview';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -14,6 +13,7 @@ import type { Inspected } from './cellActions';
 import type { ItemComparison } from './comparison';
 import { renderComparison } from './comparisonView';
 import { itemLines } from './itemLines';
+import { itemPortrait } from './portrait';
 
 function renderItemPane(tag: string, item: Item): HTMLElement {
   const d = describeItem(item);
@@ -24,7 +24,7 @@ function renderItemPane(tag: string, item: Item): HTMLElement {
     h(
       'div',
       { class: 'tt-head' },
-      itemIcon(item, 32),
+      itemPortrait(item, 32),
       h('div', { class: 'tt-title', text: `${d.title} · ILV ${item.level}` }),
     ),
     tierBadge(item),

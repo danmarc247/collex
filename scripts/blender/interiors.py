@@ -45,6 +45,7 @@ for v in [0,1]:
     else:
         for i in range(4):block(face,0,614+78*i,-184,438,70,55,9)
     block(ochre,166,852,-148,21,66,7)
+    refit('chair',v)
     begin('office_chair'+str(v))
     for j in range(5):
         a=j*2*pi/5
@@ -63,6 +64,7 @@ for v in [0,1]:
         block(tin,x,566,0,25,241,51)
         block(grip,x,688,0,63,38,298,11)
     if v:block(face,0,1047,-162,275,114,108,22)
+    refit('office_chair',v)
     begin('table'+str(v))
     for x,z in corners(620,314):
         block(iron,x,370,z,51,720,55,5)
@@ -83,6 +85,7 @@ for v in [0,1]:
         for x in [166,315,464]:
             pin(bronze,x,868,98,54,166)
             pin(tin,x,959,98,55,22)
+    refit('table',v)
     begin('locker'+str(v))
     block(ink,0,920,0,1470,1840,487,15)
     for j in range(3):
@@ -97,6 +100,7 @@ for v in [0,1]:
             block(grip,x,752,279,462,22,13)
             for k in range(3):block(grip,x,165+k*57,277,265,14,11)
         else:block(ochre,x,1165,275,459,56,8)
+    refit('locker',v)
     begin('cart'+str(v))
     for x,z in corners(480,270):pin(grip,x,111,z,103,63,'z',12)
     block(iron,0,247,0,1192,109,682,12)
@@ -109,12 +113,14 @@ for v in [0,1]:
             pin(bronze,326,542,z,114,463)
             pin(iron,326,801,z,94,58)
             pin(ochre,326,848,z,61,41)
+    refit('cart',v)
     begin('crate'+str(v))
     module(0,8,0,892,755,861,face if v else ochre)
     for x,z in corners(399,397):
         block(ink,x,711,z,117,131,117,19)
         block(ink,x,54,z,117,96,117,19)
     if v:ribs(iron,-111,761,0,27,24,676,6,46)
+    refit('crate',v)
     begin('terminal'+str(v))
     block(grip,0,52,0,569,99,488,14)
     block(face,0,493,-42,525,836,368,27)
@@ -125,6 +131,7 @@ for v in [0,1]:
     if v:
         for x in [-254,254]:pin(amber,x,1161,-177,12,534)
         pin(iron,-214,1450,-132,18,212)
+    refit('terminal',v)
     begin('vending'+str(v))
     block(grip,0,965,0,932,1922,784,32)
     block(bone if v else face,0,998,394,891,1786,69,21)
@@ -144,3 +151,4 @@ for v in [0,1]:
     block(ink,252,853,481,183,254,36,11)
     block(signal,252,902,502,116,32,11)
     ribs(tin,207,803,502,19,81,12,4,29)
+    refit('vending',v)

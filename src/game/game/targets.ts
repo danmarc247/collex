@@ -18,7 +18,7 @@ export interface DropTarget extends Point {
 export function enemyNear(sim: Sim, x: number, z: number, radius: number): LockTarget | null {
   let best: LockTarget | null = null;
   let bestD2 = radius * radius;
-  for (const q of observeTargets(sim, 'enemy')) {
+  for (const q of observeTargets(sim, 'enemy', x, z, radius)) {
     const d2 = (q.x - x) ** 2 + (q.z - z) ** 2;
     if (d2 < bestD2) {
       bestD2 = d2;
@@ -51,7 +51,7 @@ export function stationNear(
 export function gearNear(sim: Sim, x: number, z: number, radius: number): DropTarget | null {
   let best: DropTarget | null = null;
   let bestD2 = radius * radius;
-  for (const p of observeTargets(sim, 'gear')) {
+  for (const p of observeTargets(sim, 'gear', x, z, radius)) {
     const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
     if (d2 < bestD2) {
       bestD2 = d2;

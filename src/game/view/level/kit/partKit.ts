@@ -13,6 +13,7 @@ export const FX = {
   FLAME: 5,
   /** Glow driven by the per-instance light level (fixtures). */
   LAMP: 6,
+  FAULT: 7,
 } as const;
 
 /** Detail texture ids read by the kit materials. */

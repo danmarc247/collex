@@ -86,10 +86,19 @@ describe('assets-src/SOURCES.md', () => {
   test('a line for our own work names the script that makes it', () => {
     const own = ROWS.filter((row) => row.cells[2] === 'local (project-authored)');
     expect(own.length).toBeGreaterThan(0);
-    const scripts = new Set(readdirSync(join(ROOT, 'scripts')));
+    const base = join(ROOT, 'scripts');
+    const scripts = new Set(
+      readdirSync(base, { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile())
+        .map((f) =>
+          join(f.parentPath, f.name)
+            .slice(base.length + 1)
+            .replaceAll('\\', '/'),
+        ),
+    );
     const without = own.filter((row) => {
-      const script = /`scripts\/([\w.-]+)`/.exec(row.cells[1] ?? '')?.[1];
-      return !script || !scripts.has(script);
+      const paths = [...(row.cells[1] ?? '').matchAll(/`scripts\/([\w./-]+)`/g)];
+      return paths.length === 0 || paths.some((match) => !scripts.has(match[1] ?? ''));
     });
     expect(without.map((row) => row.line)).toEqual([]);
   });

@@ -117,3 +117,17 @@ describe('Attack taps are remembered', () => {
     expect(started).toBe(true);
   });
 });
+
+test('a tap during a cancelled backswing waits for the original cadence and retains its aim', () => {
+  swingTo((s) => s.total - 6);
+  run({ moveX: 1 });
+  expect(player().state).not.toBe('attack');
+  step(sim, { ...noActions(), attack: true, aimX: -100, aimZ: 0 });
+  for (let i = 0; i < 3; i++) {
+    run();
+    expect(player().state).not.toBe('attack');
+  }
+  run();
+  expect(player()).toMatchObject({ state: 'attack', combo: 1, stateSteps: 0 });
+  expect(sim.p.attackAngle).toBeLessThan(0);
+});

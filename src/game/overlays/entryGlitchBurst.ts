@@ -325,11 +325,42 @@ export function renderEntryGlitchBurst(
 ): void {
   if (elapsedMs < 0 || elapsedMs >= burst.durationMs || burst.durationMs <= 0) return;
   const u = Math.min(1, elapsedMs / burst.durationMs);
-  const env = (1 - u) * (1 - u);
+  // Hold long enough to read through the orbital fade-in, then resolve in one pass.
+  const decay = Math.max(0, (u - 0.21) / 0.79);
+  const env = 0.74 * (1 - decay * decay * (3 - 2 * decay));
   if (env <= 0.004) return;
   ctx.save();
+  // Two broken scan fronts travel out from the centre. Stable teeth, no frame noise.
+  const reach = h * 0.5 * (1 - (1 - u) ** 3);
+  const pitch = w / 32;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < 32; i++) {
+      const gap = unit(burst.seed, i + 37 * side);
+      const y = Math.round(h * 0.5 + side * (reach - gap * env * h * 0.06));
+      ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
+      ctx.globalAlpha = env * 0.34;
+      ctx.fillRect(i * pitch, y, pitch, side * h * 0.07 * gap);
+      if (gap < 0.44) continue;
+      ctx.globalAlpha = env * gap;
+      ctx.fillStyle = accent;
+      ctx.fillRect(i * pitch, y, pitch * gap, 1);
+    }
+  }
   for (let i = 0; i < burst.count; i++) {
     drawEffect(ctx, w, h, u, env, burst.seed + i * 31, accent, burst.effects[i] as EntryGlitchEffectKind);
   }
   ctx.restore();
+}
+
+export function resizeEntryBuffer(canvas: HTMLCanvasElement) {
+  if (typeof window === 'undefined') return;
+
+  const iw = window.innerWidth || 1280;
+  const ih = window.innerHeight || 720;
+  // Bound the transient raster on high-DPI displays. Setting width resets the buffer.
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2073600 / (iw * ih)));
+  const width = Math.max(320, Math.floor(iw * dpr));
+  const height = Math.max(240, Math.floor(ih * dpr));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }

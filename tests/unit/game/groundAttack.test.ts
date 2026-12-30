@@ -251,3 +251,18 @@ describe('attack aids', () => {
     expect(player.actions.aimX).toBeCloseTo(cursor.x);
   });
 });
+
+test('a short standing attack retains the press point until exactly one step takes it', () => {
+  const { player, input, cursor } = setupPointer();
+  input.leftHeld = input.leftPressed = false;
+  input.pressed = (key?: string) => key === 'attack';
+  const point = { ...cursor };
+  player.read(0);
+  input.pressed = () => false;
+  cursor.x += 10;
+  player.read(0);
+  player.takeLatched();
+  expect(player.actions).toMatchObject({ attack: true, aimX: point.x, aimZ: point.z });
+  player.takeLatched();
+  expect(player.actions.attack).toBe(false);
+});

@@ -15,11 +15,11 @@ import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import { WEATHER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
-import type { WeatherPart } from './rain';
+import { type WeatherPart, worldTile } from './rain';
 
 export function createSplashes(
   count: number,
-  level: Level,
+  level: Pick<Level, 'w' | 'h'>,
   mask: THREE.DataTexture,
   u: LevelUniforms,
   seed: number,
@@ -37,9 +37,10 @@ export function createSplashes(
   const ph = fract(c);
   const h = hash22(vec2(s.x, s.y).add(cycle.mul(1.618)));
   const R = WEATHER.splashRadius;
-  const px = u.focus.x.add(h.x.sub(0.5).mul(2 * R));
-  const pz = u.focus.z.add(h.y.sub(0.5).mul(2 * R));
-  const size = WEATHER.splashSize;
+  const impact = worldTile(h.sub(0.5).mul(2 * R), vec2(u.focus.x, u.focus.z), R);
+  const px = impact.x;
+  const pz = impact.y;
+  const size = s.w.mul(0.48).add(0.72).mul(WEATHER.splashSize);
   const mat = createAdditiveMaterial('splashes');
   mat.positionNode = vec3(px.add(corner.x.mul(size)), 0.035, pz.add(corner.y.sub(0.5).mul(size)));
   const d = length(vec2(corner.x, corner.y.sub(0.5)).mul(2));

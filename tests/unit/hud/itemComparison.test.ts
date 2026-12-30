@@ -323,3 +323,21 @@ test('hover projects just the replacement and shares it with the inspector', () 
     project.mockRestore();
   }
 });
+
+test('a swap shows gained and lost socket skills once, excluding grants kept elsewhere', () => {
+  const lens = gear('lens', { grantedSkills: ['cryo_vent'] });
+  const old = gear('head', { sockets: { lens, cue: null } });
+  const next = gear('head', { grantedSkills: ['sodium_flare'] });
+  const changes = compareItem(worn({ head: old }, 1), next)?.conditional;
+  expect(changes).toContainEqual({ skill: true, text: 'Skill · Cryo-Aerosol Vent', gained: false });
+  expect(changes).toContainEqual({ skill: true, text: 'Skill · Sodium Flare', gained: true });
+  expect(
+    compareItem(worn({ head: old, boots: gear('boots', { grantedSkills: ['cryo_vent'] }) }, 1), next)
+      ?.conditional,
+  ).not.toContainEqual({ skill: true, text: 'Skill · Cryo-Aerosol Vent', gained: false });
+});
+
+test('a chassis-granted ability is still available after removing its item', () => {
+  const old = gear('head', { grantedSkills: ['rebar_sweep'] });
+  expect(compareItem(worn({ head: old }, 6), gear('head'))?.conditional).toEqual([]);
+});

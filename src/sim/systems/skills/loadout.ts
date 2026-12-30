@@ -94,6 +94,7 @@ function buildBoundSlot(
 }
 
 export function clearSlot(loadout: SkillLoadoutState, slot: SkillSlotIndex): void {
+  if (loadout.pending?.slot === slot) loadout.pending = undefined;
   const cur = loadout.slots[slot];
   syncCooldownRecord(loadout, cur);
   if (loadout.activeSlot === slot || cur.channeling) {
@@ -171,6 +172,7 @@ export function swapSkillSlots(
   const loadout = 'world' in loadoutOrSim ? getSkillLoadout(loadoutOrSim) : loadoutOrSim;
   if (!isValidSlotIndex(a) || !isValidSlotIndex(b) || a === b) return false;
   if (isSlotCasting(loadout, a) || isSlotCasting(loadout, b)) return false;
+  if (loadout.pending?.slot === a || loadout.pending?.slot === b) loadout.pending = undefined;
   const tmp = loadout.slots[a];
   loadout.slots[a] = loadout.slots[b];
   loadout.slots[b] = tmp;
@@ -225,6 +227,7 @@ export function getSkillLoadout(sim: Sim): SkillLoadoutState {
 
 /** Cancels any in-progress active skill cast without clearing slot bindings or cooldowns. */
 export function cancelActiveSkill(loadout: SkillLoadoutState): void {
+  loadout.pending = undefined;
   if (isValidSlotIndex(loadout.activeSlot)) {
     const active = loadout.slots[loadout.activeSlot];
     active.phase = 'idle';

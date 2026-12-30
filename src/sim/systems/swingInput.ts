@@ -14,6 +14,8 @@ export const ATTACK_TAP_STEPS = 12;
 interface AttackTap {
   level: unknown;
   held: boolean;
+  aimX: number;
+  aimZ: number;
   /** Steps for which the tap still counts, this one included. */
   left: number;
   /** Remaining recovery steps preserved after orb-walking backswing cancel. */
@@ -26,18 +28,26 @@ function tapOf(sim: SimInternal): AttackTap {
   let tap = taps.get(sim.world);
   if (!tap || tap.level !== sim.level) {
     // A press from before a level change does not swing on arrival.
-    tap = { level: sim.level, held: tap?.held ?? false, left: 0, cooldown: 0 };
+    tap = { level: sim.level, aimX: 0, aimZ: 0, held: tap?.held ?? false, left: 0, cooldown: 0 };
     taps.set(sim.world, tap);
   }
   return tap;
 }
 
 /** Once per step, before anything reads `attackWanted`. `busy`: a swing or a roll is running. */
-export function stepAttackTap(sim: SimInternal, attack: boolean, busy: boolean): void {
+export function stepAttackTap(
+  sim: SimInternal,
+  actions: { attack: boolean; aimX: number; aimZ: number },
+  busy: boolean,
+): void {
   const tap = tapOf(sim);
   if (tap.cooldown > 0) tap.cooldown--;
-  if (attack && !tap.held && busy) tap.left = ATTACK_TAP_STEPS + 1;
-  else if (tap.left > 0) tap.left--;
+  const { attack } = actions;
+  if (attack && !tap.held && (busy || tap.cooldown > 0)) {
+    tap.left = ATTACK_TAP_STEPS + 1;
+    tap.aimX = actions.aimX;
+    tap.aimZ = actions.aimZ;
+  } else if (tap.left > 0) tap.left--;
   tap.held = attack;
 }
 
@@ -52,6 +62,13 @@ export function attackReady(sim: SimInternal): boolean {
 
 export function attackWanted(sim: SimInternal, attack: boolean): boolean {
   return attack || tapOf(sim).left > 0;
+}
+
+export function takeAttackAim(sim: SimInternal, actions: { attack: boolean; aimX: number; aimZ: number }) {
+  const tap = tapOf(sim);
+  const target = actions.attack || !tap.left ? actions : tap;
+  tap.left = 0;
+  return target;
 }
 
 export function clearAttackTap(sim: SimInternal): void {

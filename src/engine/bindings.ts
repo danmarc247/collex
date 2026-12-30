@@ -346,3 +346,9 @@ export function bindingLabel(code: string | number, layout?: ReadonlyMap<string,
     (_, key, side) => `${key} (${side.toLowerCase()})`,
   );
 }
+
+// Firefox reserves Shift + secondary click. A custom binding takes priority over the fallbacks.
+export function standKeys(bindings: Bindings): string[] {
+  const bound = new Set(Object.values(bindings).flat());
+  return [...bindings.standGround, ...['ShiftRight', 'KeyR'].filter((code) => !bound.has(code))];
+}

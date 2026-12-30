@@ -4,6 +4,7 @@ import type { FrameInfo, ViewContext } from '../types';
 import { type Actor, figureScale } from './actorState';
 import type { SkinnedEnemy } from './anim-table';
 import { CLOAK } from './cloak';
+import { contactLean } from './contactLean';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
@@ -198,9 +199,21 @@ export function createCrowdDraw(
         a.rig.mesh.userData.flash = a.deathFlash >= 0 ? Math.max(f, a.deathFlash) : f;
         a.bossVisual?.hit(a.flashT0, frame.time, ctx.reduceFlashing === true);
         a.bossVisual?.setAilments(a.ailments);
-        const fl = Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
-        a.rig.lean.rotation.x = -FLINCH.lean * fl * fl + (a.heroLean?.pitch ?? 0);
-        a.rig.lean.rotation.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+        const fl = ctx.reducedMotion ? 0 : Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
+        const lean = a.rig.lean.rotation;
+        if (fl > 0 && a.type === 'enemy') {
+          const { dirX, dirZ, flinchCrit } = a.rig.root.userData;
+          const amount = FLINCH.lean * fl * fl * (flinchCrit ? 1.18 : 1);
+          if (dirX || dirZ) contactLean(lean, dirX, dirZ, a.rig.root.rotation.y, amount);
+          else {
+            lean.x = -amount;
+            lean.z = 0;
+          }
+          lean.z += a.deathTilt;
+        } else {
+          lean.x = a.heroLean?.pitch ?? 0;
+          lean.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+        }
         applyHitSquash(a, frame.time, skipSquash);
       }
       const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);

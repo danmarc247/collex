@@ -173,8 +173,9 @@ export function createActorSync({
       const wc = (row.player.weaponClass ?? 'halberd') as WeaponClass;
       const equipped = snapshot.inventory?.equipped;
       setWeapon(a, equipped ? (equipped.weapon?.weaponClass ?? '') : wc, 1);
-      const vx = row.velocity?.x ?? (x1 - (row.previous.x ?? x1)) * 60;
-      const vz = row.velocity?.z ?? (z1 - (row.previous.z ?? z1)) * 60;
+      // Follow the displacement that survived collision resolution, including wall slides.
+      const vx = row.previous.x == null ? (row.velocity?.x ?? 0) : (x1 - row.previous.x) * 60;
+      const vz = row.previous.z == null ? (row.velocity?.z ?? 0) : (z1 - row.previous.z) * 60;
       const state = (row.player.state ?? 'idle') as PlayerAnim;
       if (state === 'dodge' && Number.isNaN(a.dodgeAngle)) a.dodgeAngle = lastDodge.angle;
       if (state !== 'dodge') a.dodgeAngle = Number.NaN;
@@ -392,7 +393,10 @@ export function createActorSync({
           a.flashT0 = frame.time;
           if (a.type === 'enemy' && !e.killed) {
             a.flinchT0 = frame.time;
-            a.rig.root.userData.flinchCrit = e.crit;
+            const hit = a.rig.root.userData;
+            hit.flinchCrit = e.crit;
+            hit.dirX = e.dirX ?? 0;
+            hit.dirZ = e.dirZ ?? 0;
           }
         }
       } else if (e.type === 'death') {

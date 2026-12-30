@@ -12,14 +12,14 @@ import {
   HUB_NPC_PROFILES,
 } from './profiles.data';
 import { createNpcSlot } from './slot';
-import { addWalkingMesh, stride } from './stride';
+import { addWalkingMesh, CREW_PIECES, stride } from './stride';
 import type { HubNpcPose, HubNpcRuntimeSlot, HubNpcView } from './types';
 
 const POS_SMOOTH_RATE = 18;
 const YAW_SMOOTH_RATE = 16;
 const TELEPORT_SNAP_DISTANCE = 4.0;
 /** The smoothed figure trails a walking person by about 0.08 m, and a standing one by nothing. */
-const WALK_LAG = 0.02;
+const WALK_LAG = 0.0002;
 /** Who stands this close to the hero, in metres, could cover what the camera looks at closely. */
 const CLOSE_UP_ROOM = 3;
 
@@ -57,9 +57,15 @@ function pose(slot: HubNpcRuntimeSlot, npc: HubNpcPose, lag: number, dt: number)
   const cowers = npc.state === 'cower';
   const walks = !cowers && lag > WALK_LAG;
   slot.strideWeight += ((walks ? 1 : 0) - slot.strideWeight) * (1 - Math.exp(-dt * 17));
-  slot.animPhase +=
-    dt * (walks ? (slot.id === 'offshift_runner' ? 9 : slot.id === 'crate_courier' ? 5.8 : 7.3) : 2.2);
-  const breath = 0.004 * Math.sin(slot.animPhase + slot.silhouetteInstanceId * 2.4) * (1 - slot.strideWeight);
+  // Travel drives the feet, so waiting or walking more slowly cannot cycle them in place.
+  const length = slot.id === 'kroll' ? 0.46 : slot.id === 'crate_courier' ? 0.68 : 0.96;
+  if (walks) slot.animPhase += Math.min(lag, dt * 3.8) * ((2 * Math.PI) / length);
+  slot.idlePhase += dt * (1.3 + (slot.silhouetteInstanceId % 5) * 0.13);
+  const rest = 1 - slot.strideWeight;
+  const breath = 0.008 * Math.sin(slot.idlePhase + slot.silhouetteInstanceId * 2.4) * rest;
+  const sway = Math.sin(slot.idlePhase * 0.61 + slot.silhouetteInstanceId);
+  bodyGroup.rotation.y =
+    cowers || npc.braced ? 0 : 0.11 * sway * rest - 0.058 * Math.sin(slot.animPhase) * slot.strideWeight;
   const settle = dt >= 0.5 ? 1 : 1 - Math.exp(-dt * 16);
   bodyGroup.position.y = -0.023 * Math.sin(slot.animPhase) ** 2 * slot.strideWeight;
   const lean = cowers ? 0.3 : npc.braced ? -0.1 : walks ? 0.045 * slot.strideWeight : 0;
@@ -80,7 +86,7 @@ function buildCrewBatch(
   for (const id of HUB_CREW_IDS) {
     totalVerts += geos[id].getAttribute('position')?.count ?? 0;
   }
-  const batch = new THREE.BatchedMesh(slots.length * (castShadow ? 5 : 1), totalVerts, 0, material);
+  const batch = new THREE.BatchedMesh(slots.length * (castShadow ? CREW_PIECES : 1), totalVerts, 0, material);
   batch.name = name;
   batch.castShadow = castShadow;
   batch.receiveShadow = false;
@@ -170,7 +176,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   const setSlotBatchVisible = (slot: HubNpcRuntimeSlot, shown: boolean): void => {
     if (slot.batchVisible === shown) return;
     slot.batchVisible = shown;
-    for (let i = 0; i < 5; i++) silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId + i, shown);
+    for (let i = 0; i < CREW_PIECES; i++) silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId + i, shown);
     accentBatch.setVisibleAt(slot.accentInstanceId, shown);
   };
 
@@ -248,7 +254,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         slot.root.position.set(slot.currentX, 0, slot.currentZ);
         slot.root.rotation.y = slot.currentYaw;
 
-        pose(slot, npc, snap ? 0 : dist, safeDt);
+        pose(slot, npc, snap ? 0 : dist * posAlpha, safeDt);
 
         if (shown) {
           tmpRootPos.set(slot.currentX, 0, slot.currentZ);
@@ -257,7 +263,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
           tmpRootMat.compose(tmpRootPos, tmpRootQuat, ONE_SCALE);
 
           tmpBodyPos.set(0, slot.bodyGroup.position.y, 0);
-          tmpBodyEuler.set(slot.bodyGroup.rotation.x, 0, 0);
+          tmpBodyEuler.set(slot.bodyGroup.rotation.x, slot.bodyGroup.rotation.y, 0);
           tmpBodyQuat.setFromEuler(tmpBodyEuler);
           tmpBodyMat.compose(tmpBodyPos, tmpBodyQuat, slot.bodyGroup.scale);
 

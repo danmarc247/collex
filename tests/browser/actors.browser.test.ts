@@ -1185,6 +1185,19 @@ test('dodge motion keeps the hips over the simulated body in every direction', a
 });
 
 // openspec: hero-movement-and-locomotion-feel, "Turning and accelerating apply damped rig lean".
+test('pressure into a wall without displacement does not rock the player', async () => {
+  await withView(async (view, sim, world) => {
+    const p = spawnPlayer(world);
+    p.set(Player, { state: 'idle', speed: 0 });
+    for (let i = 0; i < 15; i++) {
+      p.set(Velocity, { x: i % 2 ? 7 : -7, z: 3 });
+      view.update(sim, [], frame());
+      const lean = must(must(view.group.getObjectByName('k04_body')).parent?.parent).rotation;
+      expect(Math.hypot(lean.x, lean.z)).toBeLessThan(1e-6);
+    }
+  });
+});
+
 test('K-04 leans into a turn and into acceleration, not with reduced motion, and the state stays untouched', async () => {
   const leaned = async (reducedMotion: boolean) => {
     ctx.reducedMotion = reducedMotion;
@@ -1193,6 +1206,12 @@ test('K-04 leans into a turn and into acceleration, not with reduced motion, and
       const p = spawnPlayer(world);
       const drive = (yaw: number, speed: number) => {
         p.set(Player, { state: 'move', speed });
+        const start = must(p.get(Position));
+        p.set(PrevPosition, { x: start.x, z: start.z });
+        p.set(Position, {
+          x: start.x + (Math.sin(yaw) * speed) / 60,
+          z: start.z + (Math.cos(yaw) * speed) / 60,
+        });
         p.set(Velocity, { x: Math.sin(yaw) * speed, z: Math.cos(yaw) * speed });
         p.set(Facing, { angle: yaw, prev: yaw });
         const before = JSON.stringify([p.get(Player), p.get(Velocity), p.get(Facing), p.get(Position)]);

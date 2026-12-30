@@ -51,12 +51,27 @@ export function renderComparison(c: ItemComparison): HTMLElement {
       ),
     );
   }
+  if (c.conditional.length === 0) return box;
+  const extras = h('details', { class: 'ucs-extras' });
+  const changes = c.conditional.filter((v) => v.skill);
+  const gainedCount = changes.filter((v) => v.gained).length;
+  const summary = changes.length
+    ? `Skills +${gainedCount} / −${changes.length - gainedCount}`
+    : 'Effects outside totals';
+  extras.append(
+    h('summary', {
+      text:
+        summary +
+        (changes.length && changes.length < c.conditional.length ? ' · Effects outside totals' : ''),
+    }),
+  );
+  box.append(extras);
   for (const { text, gained } of c.conditional) {
-    box.append(
+    extras.append(
       h(
         'div',
         { class: 'ucs-cmp-conditional', 'data-cmp-conditional': gained ? 'gained' : 'lost' },
-        h('span', { class: 'ucs-cmp-tag', text: gained ? 'GAINS, NOT COUNTED' : 'LOSES, NOT COUNTED' }),
+        h('span', { class: 'ucs-cmp-tag', text: gained ? 'GAIN' : 'LOSS' }),
         h('span', { text }),
       ),
     );

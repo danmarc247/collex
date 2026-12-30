@@ -4,9 +4,25 @@ import { must, run, type SimInternal } from '../internal';
 import { cancelSkillOnDodge, castSkillSlot, scaledCooldownSteps } from './cast';
 import { SKILL_DEFS } from './definitions.data';
 import { executeSkillActiveStep } from './delivery';
+import { isForeignChassisSlot } from './eligibility';
 import { clearLasting, lastingStep } from './lasting';
 import { cancelActiveSkill, isValidSlotIndex, SLOT_COUNT, syncCooldownRecord } from './loadout';
 import type { SkillActions, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';
+
+const BUFFER = 8;
+function queueable(sim: SimInternal, l: SkillLoadoutState, slot: SkillSlotIndex, energy: number) {
+  const s = l.slots[slot];
+  if (!s.skillId || SKILL_DEFS[s.skillId].energyCost > energy || isForeignChassisSlot(sim, s)) return false;
+  if (s.charges === 0 && (s.rechargeSteps <= 0 || s.rechargeSteps > BUFFER)) return false;
+  if (l.activeSlot === -1) return s.charges === 0;
+  if (!isValidSlotIndex(l.activeSlot)) return false;
+  const active = l.slots[l.activeSlot];
+  return (
+    active.phase === 'recovery' &&
+    active.skillId &&
+    SKILL_DEFS[active.skillId].recoverySteps - active.phaseSteps <= BUFFER
+  );
+}
 
 function tickSlotCooldown(
   sim: SimInternal,
@@ -165,19 +181,41 @@ export function skillsStep(
   lastingStep(sim, events);
   advanceActiveSlot(sim, loadout, events);
 
-  // 4. Process hotbar cast intents 1..4 in deterministic order.
+  // Explicit presses have priority. Never bank resources or auto-cast through an interruption.
+  if (r.flow !== 'playing' || P.state === 'dodge' || P.state === 'hit') {
+    loadout.pending = undefined;
+    return events;
+  }
   if (actions.skill1 || actions.skill2 || actions.skill3 || actions.skill4) {
+    loadout.pending = undefined;
     for (let i = 0; i < SLOT_COUNT; i++) {
       const want =
         i === 0 ? actions.skill1 : i === 1 ? actions.skill2 : i === 2 ? actions.skill3 : actions.skill4;
       if (!want) continue;
-      const castEv = castSkillSlot(sim, loadout, i as SkillSlotIndex, actions);
-      if (castEv) {
-        events.push(castEv);
+      const slot = i as SkillSlotIndex;
+      const cast = castSkillSlot(sim, loadout, slot, actions);
+      if (cast) {
+        loadout.pending = undefined;
+        events.push(cast);
         break;
       }
+      const id = loadout.slots[slot].skillId;
+      if (!loadout.pending && id && queueable(sim, loadout, slot, P.energy)) {
+        loadout.pending = { slot, id, left: BUFFER, aimX: actions.aimX, aimZ: actions.aimZ };
+      }
     }
+  } else if (P.state === 'attack') {
+    // An automatic follow-up must never interrupt a weapon swing. A fresh press still can.
+    loadout.pending = undefined;
+  } else if (loadout.pending) {
+    const q = loadout.pending;
+    const s = loadout.slots[q.slot];
+    if (s.skillId !== q.id || P.energy < SKILL_DEFS[q.id].energyCost) loadout.pending = undefined;
+    else if (loadout.activeSlot === -1 && s.charges > 0) {
+      loadout.pending = undefined;
+      const cast = castSkillSlot(sim, loadout, q.slot, q);
+      if (cast) events.push(cast);
+    } else if (--q.left === 0) loadout.pending = undefined;
   }
-
   return events;
 }

@@ -4,7 +4,7 @@ import './slotDetails.css';
 import { ITEM_SLOTS } from '../../../sim/items';
 import { clear, h } from '../dom';
 import { tierPips } from '../icons';
-import { itemIcon, slotIcon } from '../itemIcons';
+import { slotIcon } from '../itemIcons';
 import { tierCss, tierName } from '../itemview';
 import { tierVar } from '../rarity';
 import type { HudState } from '../state';
@@ -12,6 +12,7 @@ import { STR } from '../strings';
 import { refuse } from '../ui';
 import type { CellActions } from './cellActions';
 import { shortName, socketPipsText } from './itemText';
+import { itemPortrait } from './portrait';
 
 export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions): void {
   const { ui, intents, sockets, inspect } = actions;
@@ -41,7 +42,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
       const mainRow = h(
         'div',
         { class: 'ucs-slot-main' },
-        itemIcon(it, 24),
+        itemPortrait(it, 24),
         h('span', { class: 'cell-name', text: shortName(it.name) }),
       );
       if (it.sockets) {

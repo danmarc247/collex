@@ -11,6 +11,7 @@ import { kitsOfZone } from '../actors/kits/table';
 import { exhibitFile } from './exhibitFiles';
 import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
+import { fieldFurniture } from './props/fieldFurniture';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
 import { HUB_STATION_ASSETS } from './stations/stationModels';
@@ -55,7 +56,7 @@ export async function placeFiles(
     const { props } = await importSectorChunk(sector.id);
     const specs = props[id];
     if (!specs) throw new Error(`No prop mapping for ${id}`);
-    for (const [, name] of specs) files.push(`assets/props/${name}.glb`);
+    for (const [kind, name] of specs) if (!fieldFurniture.has(kind)) files.push(`assets/props/${name}.glb`);
     // Which of the two landmarks stands there depends on the seed of the floor.
     for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
   }

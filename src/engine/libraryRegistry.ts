@@ -250,7 +250,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   },
   {
     pkg: '@fontsource/ibm-plex-mono',
-    version: '6.0.0',
+    version: '6.0.1',
     layer: 'UI, Data Viz & Motion',
     role: 'Stats, coordinates and telemetry',
     module: 'src/game/hud/fonts.css',
@@ -260,7 +260,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   },
   {
     pkg: '@fontsource/inter',
-    version: '6.0.0',
+    version: '6.0.1',
     layer: 'UI, Data Viz & Motion',
     role: 'Headings, labels and buttons',
     module: 'src/game/hud/fonts.css',
@@ -270,7 +270,7 @@ export const LOADED_LIBRARIES: readonly LibraryEntry[] = [
   },
   {
     pkg: '@fontsource/noto-sans',
-    version: '6.0.0',
+    version: '6.0.1',
     layer: 'UI, Data Viz & Motion',
     role: 'Fallback for letters the other families lack',
     module: 'src/game/hud/fonts.css',

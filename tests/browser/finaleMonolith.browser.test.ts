@@ -82,48 +82,58 @@ const RIM = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({
   z: FINALE_CHAIR.z + (CHAMBER_RADIUS - 1) * Math.cos((k * Math.PI) / 4),
 }));
 
-test('daylight shows behind the slabs, and the picture of the floor stays the same', async () => {
-  const view = await open('wet_room_finale', 'mid');
-  try {
-    const hall = view.hall as THREE.Object3D;
-    expect(hall).toBeDefined();
-    let brightest = 0;
-    let most = 0;
-    for (const at of [FINALE_CHAIR, ...RIM]) {
-      hall.visible = true;
-      const shown = await view.picture(at);
-      hall.visible = false;
-      const bare = await view.picture(at);
-      let sky = 0;
-      let floor = 0;
-      let moved = 0;
-      for (let py = 0; py < H; py += 2)
-        for (let px = 0; px < W; px += 2) {
-          const i = (py * W + px) * 4;
-          const d = Math.max(
-            ...[0, 1, 2].map((k) => Math.abs((shown.data[i + k] ?? 0) - (bare.data[i + k] ?? 0))),
-          );
-          if (onFloor(view.camera, px, py) < CHAMBER_RADIUS - 0.5) {
-            floor++;
-            if (d > 2) moved++;
-          } else if (d > 60) {
-            sky++;
-            brightest = Math.max(brightest, ...shown.data.slice(i, i + 3));
+test.each([false, true])(
+  'daylight stays outside the playable floor (edge smoothing %s)',
+  async (smooth) => {
+    const view = await open('wet_room_finale', 'mid', false, smooth);
+    try {
+      const hall = view.hall as THREE.Object3D;
+      expect(hall).toBeDefined();
+      let brightest = 0;
+      let most = 0;
+      for (const at of [FINALE_CHAIR, ...RIM]) {
+        hall.visible = true;
+        const shown = await view.picture(at);
+        hall.visible = false;
+        const bare = await view.picture(at);
+        let sky = 0;
+        let floor = 0;
+        let moved = 0;
+        let maxChange = 0;
+        for (let py = 0; py < H; py += 2)
+          for (let px = 0; px < W; px += 2) {
+            const i = (py * W + px) * 4;
+            const d = Math.max(
+              ...[0, 1, 2].map((k) => Math.abs((shown.data[i + k] ?? 0) - (bare.data[i + k] ?? 0))),
+            );
+            if (onFloor(view.camera, px, py) < CHAMBER_RADIUS - 0.5) {
+              floor++;
+              if (d > 2) moved++;
+              maxChange = Math.max(maxChange, d);
+            } else if (d > 60) {
+              sky++;
+              brightest = Math.max(brightest, ...shown.data.slice(i, i + 3));
+            }
           }
-        }
-      most = Math.max(most, sky);
-      expect(floor).toBeGreaterThan(1000);
-      expect(moved, `floor pixels changed at ${JSON.stringify(at)}`).toBe(0);
-      expect(shown.calls - bare.calls).toBe(2);
-      expect(shown.calls).toBeLessThanOrEqual(100);
+        most = Math.max(most, sky);
+        expect(floor).toBeGreaterThan(1000);
+        // FXAA samples neighbouring colours along an edge. Test geometry with that filter off,
+        // and independently bound both the area and intensity of its fringe in the shipped view.
+        const point = JSON.stringify(at);
+        expect(moved, `floor pixels changed at ${point}`).toBeLessThanOrEqual(smooth ? 2 : 0);
+        expect(maxChange, `largest floor change at ${point}`).toBeLessThanOrEqual(smooth ? 6 : 2);
+        expect(shown.calls - bare.calls).toBe(2);
+        expect(shown.calls).toBeLessThanOrEqual(100);
+      }
+      console.info('daylight', JSON.stringify({ most, brightest }));
+      expect(most, 'pixels of daylight').toBeGreaterThan(300);
+      expect(brightest).toBeGreaterThan(130);
+    } finally {
+      view.close();
     }
-    console.info('daylight', JSON.stringify({ most, brightest }));
-    expect(most, 'pixels of daylight').toBeGreaterThan(300);
-    expect(brightest).toBeGreaterThan(130);
-  } finally {
-    view.close();
-  }
-}, 120000);
+  },
+  120000,
+);
 
 test('the light is calm: hardly a change in a second, none with reduced motion', async () => {
   // With edge smoothing, a handful of edge pixels flip by a few steps more; without it, only the light counts.

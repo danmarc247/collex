@@ -49,9 +49,9 @@
   .loot-labels:not(.finale-rewards, [hidden]):has(.loot[aria-description]:not([hidden])),
 .hud[data-overlay="none"]:has(.barks[data-fight="true"])
   .loot-labels:not(.finale-rewards, [hidden]):has(.loot:not([hidden])) {
-  inset: 62px auto auto 8px;
+  inset: var(--loot-list-top, 120px) auto auto 8px;
   width: clamp(134px, 50vw - 182px, 310px);
-  max-height: max(100px, 50dvh - 68px);
+  max-height: max(44px, 65dvh - var(--loot-list-top, 120px));
   overflow: auto;
   overscroll-behavior: contain;
   pointer-events: auto;

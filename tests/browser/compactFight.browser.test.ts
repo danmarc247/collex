@@ -73,6 +73,18 @@ test.each([
       expect(bounds.bottom).toBeLessThanOrEqual(bark.top);
       expect(bounds.top).toBeGreaterThan(30);
     }
+    store.setState((s) => ({
+      actionStamp: { kind: 'blackout', count: 115, remaining: 0.7 },
+      settings: { ...s.settings, combatText: true, reducedMotion: true },
+    }));
+    const plate = box('.ac-plate');
+    expect(plate.width).toBeGreaterThan(0);
+    for (const button of buttons) {
+      button.focus();
+      const bounds = button.getBoundingClientRect();
+      expect(bounds.top).toBeGreaterThanOrEqual(plate.bottom);
+      expect(bounds.bottom).toBeLessThanOrEqual(bark.top);
+    }
     const last = store.getState().loot.slice(-1);
     store.setState({ loot: store.getState().loot.slice(-2) });
     store.setState({ loot: last });

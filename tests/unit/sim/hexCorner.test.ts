@@ -34,3 +34,49 @@ test('steady pressure into every hex corner stays settled and can reverse', () =
       expect(moveAndSlidePlayer(nav, pos, vel, -mx, -mz, PLAYER.radius, false)).toBeGreaterThan(0.09);
     }
 });
+
+test('a closing obstacle overlapping a stationary player resolves without a cell jump', () => {
+  const nav: NavGrid = {
+    w: 11,
+    h: 11,
+    walk: new Uint8Array(121).fill(1),
+    dist: new Uint16Array(121),
+    target: -1,
+  };
+  const centre = hexToWorld(5, 5);
+  const wall = hexToWorld(6, 5);
+  const pos = { x: (centre.x + wall.x) / 2 - PLAYER.radius / 2, z: centre.z };
+  nav.walk[61] = 0;
+  const vel = { x: 0, z: 0 };
+  expect(circleFree(nav, pos.x, pos.z, PLAYER.radius)).toBe(false);
+  const moved = moveAndSlidePlayer(nav, pos, vel, 0, 0, PLAYER.radius, false);
+  expect(moved).toBeCloseTo(PLAYER.radius / 2, 4);
+  expect(circleFree(nav, pos.x, pos.z, PLAYER.radius - 1e-5)).toBe(true);
+  expect(moveAndSlidePlayer(nav, pos, vel, 0, 0, PLAYER.radius, false)).toBeLessThan(1e-5);
+});
+
+test('all neighbour masks on even and odd rows keep a moving, dodging or resting body clear', () => {
+  const nav: NavGrid = { w: 17, h: 17, walk: new Uint8Array(289), dist: new Uint16Array(289), target: -1 };
+  const vel = { x: 0, z: 0 };
+  for (const row of [8, 9]) {
+    const origin = hexToWorld(8, row);
+    for (let mask = 0; mask < 64; mask++) {
+      nav.walk.fill(1);
+      HEX_DIRS[row & 1]?.forEach(([dc, dr], i) => {
+        if (mask & (1 << i)) nav.walk[(row + dr) * nav.w + 8 + dc] = 0;
+      });
+      for (let angle = 0; angle < 24; angle++) {
+        const theta = (Math.PI * angle) / 12;
+        const pos = { ...origin };
+        for (let tick = 0; tick < 16; tick++) {
+          const length = tick === 4 ? 0.65 : tick === 15 ? 0 : 0.095;
+          vel.x = Math.cos(theta) * length;
+          vel.z = Math.sin(theta) * length;
+          const moved = moveAndSlidePlayer(nav, pos, vel, vel.x, vel.z, PLAYER.radius, tick === 4);
+          if (moved > length + 0.001 || !circleFree(nav, pos.x, pos.z, PLAYER.radius - 1e-5))
+            throw Error(JSON.stringify({ row, mask, angle, tick, pos, moved, length }));
+        }
+      }
+    }
+  }
+});

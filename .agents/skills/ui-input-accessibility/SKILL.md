@@ -23,7 +23,7 @@ description: Use when building the HUD, menus, settings screens, text display, f
 
 ## Text and fonts
 
-- Fonts are self-hosted: `@fontsource/noto-sans@6.0.0`. No requests to font or script hosts at runtime.
+- Fonts are self-hosted: `@fontsource/noto-sans@6.0.1`. No requests to font or script hosts at runtime.
 - One language (the default): keep strings in one `strings.ts` table, not scattered through code.
 - Several languages (see `GAME.md`): `i18next@27.2.17`.
 

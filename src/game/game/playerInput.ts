@@ -85,6 +85,10 @@ export function createPlayerInput(deps: {
     },
   };
   let talkingPress = false;
+  let heldAttack = false;
+  let pendingAttack = false;
+  let pressedX = 0,
+    pressedZ = 0;
   const cursor = { talk: false, mode: 'hidden' as CursorMode, x: focus.x, z: focus.z };
   const latch = { dodge: false, interact: false };
   const skills = createSkillLatch();
@@ -178,7 +182,7 @@ export function createPlayerInput(deps: {
     toggle.reset();
     cancelTravel(actions);
     actions.moveX = actions.moveZ = 0;
-    actions.attack = false;
+    heldAttack = pendingAttack = actions.attack = false;
   };
   const halt = (): void => {
     pause();
@@ -207,7 +211,11 @@ export function createPlayerInput(deps: {
       const under = readHovered();
       const aids = deps.aids?.();
       const toggled = aids?.attackToggle ?? false;
-      const down = input.rightHeld || (input.held('attack') && !input.leftHeld) || pad.attack;
+      const down =
+        input.rightHeld ||
+        input.rightPressed ||
+        ((input.held('attack') || input.pressed('attack')) && !input.leftHeld && !input.leftPressed) ||
+        pad.attack;
       let attack = toggle.button(down, toggled);
       const button = { pressed: input.leftPressed, shift: standing() };
       // A held click must not overwrite the walk to the station on the next frame.
@@ -238,7 +246,7 @@ export function createPlayerInput(deps: {
       if (!input.leftHeld) talkingPress = false;
       orders.arrive();
       if (walking) orders.cancel();
-      actions.attack = attack;
+      heldAttack = actions.attack = attack;
 
       if (input.pressed('dodge') || pad.dodgePressed) latch.dodge = true;
       skills.read(input);
@@ -247,6 +255,12 @@ export function createPlayerInput(deps: {
         actions.aimX = target?.x ?? actions.aimX;
         actions.aimZ = target?.z ?? actions.aimZ;
       }
+      // A render-only frame (including hit-stop) must not swallow a tap.
+      if (attack) {
+        pendingAttack = true;
+        pressedX = actions.aimX;
+        pressedZ = actions.aimZ;
+      } else if (toggled || button.pressed) pendingAttack = false;
       if (input.pressed('stim') || pad.stimPressed) command({ type: 'useStim' });
       if (
         (input.pressed('interact') || pad.interactPressed) &&
@@ -263,6 +277,12 @@ export function createPlayerInput(deps: {
       applyCameraInput(input, rig, dt);
     },
     takeLatched() {
+      actions.attack = heldAttack || pendingAttack;
+      if (pendingAttack && !heldAttack && !latch.dodge && !skills.pending) {
+        actions.aimX = pressedX;
+        actions.aimZ = pressedZ;
+      }
+      pendingAttack = false;
       actions.dodge = latch.dodge;
       actions.interact = latch.interact;
       latch.dodge = latch.interact = false;

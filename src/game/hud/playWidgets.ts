@@ -1,3 +1,4 @@
+import { createActionAnnouncement } from './actionCombat';
 import { createBossBarCover } from './bossBarCover';
 import { createBossHud } from './bossHud';
 import { createCurrencies, createPlace, createStreak } from './currencies';
@@ -109,6 +110,7 @@ export function registerPlayWidgets(
 
   add('tl', 10, 'currencies', createCurrencies());
   add('tl', 20, 'streak', createStreak());
+  add('overlay', 15, 'action-combat', createActionAnnouncement());
   add('tc', 10, 'place', createPlace(reveal));
   add('tc', 20, 'clearance', sectorClearancePart);
   add('tc', 30, 'boss', bossHudPart);

@@ -7,6 +7,7 @@ import {
   mergeBindings,
   type PadBindings,
   parsePadBindings,
+  standKeys,
 } from './bindings';
 import { captureControl, connectedPad, padMask } from './controlCapture';
 import { createMenuPad, type MenuAction } from './menuPad';
@@ -21,14 +22,9 @@ export {
   DEFAULT_PAD_BINDINGS,
   mergeBindings,
   type PadBindings,
+  standKeys,
 } from './bindings';
 export type { SkillActionFlags };
-
-// Firefox reserves Shift + secondary click. A custom binding takes priority over the fallbacks.
-export function standKeys(bindings: Bindings): string[] {
-  const bound = new Set(Object.values(bindings).flat());
-  return [...bindings.standGround, ...['ShiftRight', 'KeyR'].filter((code) => !bound.has(code))];
-}
 
 export interface InputOptions {
   padBindings?: Partial<PadBindings>;
@@ -51,6 +47,7 @@ export interface InputState {
   leftPressed: boolean;
   /** Right mouse button currently held down (stand-and-attack). */
   rightHeld: boolean;
+  readonly rightPressed?: boolean;
   /** Stand-in-place modifier held (the standGround binding, or an unassigned Right Shift or R). */
   shiftHeld: boolean;
   /** Analog gamepad state (polled once per frame via pollGamepad). */
@@ -181,6 +178,9 @@ export function createInput(
     },
     get leftPressed() {
       return fresh.has('Mouse0') || (!byCode.has('KeyU') && fresh.has('KeyU'));
+    },
+    get rightPressed() {
+      return fresh.has('Mouse2');
     },
     rightHeld: false,
     shiftHeld: false,

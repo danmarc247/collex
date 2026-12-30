@@ -54,6 +54,12 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
   const shotRange = isSpread ? weapon.range[0] * (pressing ? 0.9 : 0.5) : 9.5;
   const attackRange = isRanged ? shotRange : weapon.range[0] + 0.35;
   const pursuit = botState.target?.pursuit;
+  // At a fork two targets can trade places within a step. Keep one route for a full
+  // stall window before blacklisting a waypoint that may be perfectly traversable.
+  if (botState.stallTicks >= STALL_TICK_LIMIT && pursuit && !pursuit.committed && pursuit.reversals >= 3) {
+    pursuit.committed = true;
+    botState.stallTicks = 0;
+  }
   const nearestEnemy = selectEnemy(sim, px, pz, pursuit?.committed ? pursuit.id : undefined, attackRange);
   const canAttackNow =
     nearestEnemy !== null &&

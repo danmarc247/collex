@@ -4,7 +4,14 @@
  */
 
 import { type Affix, affixText, type Item } from '../../../sim/items';
-import { conditionalAffixes, type LoadoutPreview } from '../../../sim/systems';
+import {
+  conditionalAffixes,
+  DEFAULT_CHASSIS_PROFILE_ID,
+  type EquippedItemsMap,
+  type LoadoutPreview,
+  resolveSkillEligibilityFromContext,
+  SKILL_DEFS,
+} from '../../../sim/systems';
 import { fmt1, type StatDelta, sheetDeltas, swapped } from '../character/characterMath';
 import { type CharacterModel, projectEquipment } from '../character/model';
 import type { HudState } from '../state';
@@ -24,7 +31,11 @@ export interface ValueChange {
 export interface ItemComparison {
   readonly values: readonly ValueChange[];
   readonly stats: readonly StatDelta[];
-  readonly conditional: readonly { readonly text: string; readonly gained: boolean }[];
+  readonly conditional: readonly {
+    readonly skill?: boolean;
+    readonly text: string;
+    readonly gained: boolean;
+  }[];
 }
 
 /** `12.5`, or `3.9 ×9` when one attack lands several hits. */
@@ -74,6 +85,26 @@ export function compareItem(
 ): ItemComparison | null {
   const replacement = swapped(s.equipped, item);
   if (!replacement) return null;
+  // Check only grants affected by the swap. Another socket or the chassis may still supply it.
+  const grants = new Set<string>();
+  for (const piece of [item, s.equipped[item.kind as keyof typeof s.equipped]]) {
+    for (const source of [piece, piece?.sockets?.lens, piece?.sockets?.cue])
+      for (const id of source?.grantedSkills ?? []) grants.add(id);
+  }
+  const abilities = [];
+  for (const id of grants) {
+    const available = (equipped: HudState['equipped']) =>
+      resolveSkillEligibilityFromContext(id, {
+        equipped: equipped as unknown as EquippedItemsMap,
+        characterLevel: s.character?.level ?? 1,
+        chassisProfileId: s.character?.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID,
+      }).eligible;
+    const gained = available(replacement);
+    if (gained !== available(s.equipped)) {
+      const skill = SKILL_DEFS[id as keyof typeof SKILL_DEFS];
+      if (skill) abilities.push({ skill: true, text: `Skill · ${skill.name}`, gained });
+    }
+  }
   const current = model?.numbers ?? projectEquipment(s.equipped, s.character);
   const preview = model?.preview?.numbers ?? projectEquipment(replacement, s.character);
   const now = conditionalAffixes(s.equipped);
@@ -90,6 +121,7 @@ export function compareItem(
     }),
     stats: model?.preview?.deltas ?? sheetDeltas(current.stats, preview.stats),
     conditional: [
+      ...abilities,
       ...without(then, now).map((a) => ({ text: affixText(a), gained: true })),
       ...ailmentChange(ailmentThen, true),
       ...without(now, then).map((a) => ({ text: affixText(a), gained: false })),

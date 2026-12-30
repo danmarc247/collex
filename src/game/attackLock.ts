@@ -39,7 +39,7 @@ export const LOCK_NEXT_M = 1;
 
 const FREE: AttackOrder = { kind: 'free' };
 const STAND: AttackOrder = { kind: 'stand' };
-const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const distSq = (a: Point, b: Point) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
 export function createAttackLock(): { update(input: AttackLockInput): AttackOrder } {
   let locked = false;
@@ -66,10 +66,14 @@ export function createAttackLock(): { update(input: AttackLockInput): AttackOrde
       let next: LockTarget | null = null;
       let nextD = Number.POSITIVE_INFINITY;
       for (const e of enemies) {
-        const d = dist(e, hero);
-        if (e.id === targetId && (!reached || d <= reach + LOCK_ESCAPE_M)) target = e;
-        const c = dist(e, cursor);
-        if (d <= reach + LOCK_NEXT_M && c < nextD) {
+        const d = distSq(e, hero);
+        if (e.id === targetId && (!reached || d <= (reach + LOCK_ESCAPE_M) ** 2)) {
+          target = e;
+          break;
+        }
+        if (d > (reach + LOCK_NEXT_M) ** 2) continue;
+        const c = distSq(e, cursor);
+        if (c < nextD) {
           next = e;
           nextD = c;
         }
@@ -80,7 +84,7 @@ export function createAttackLock(): { update(input: AttackLockInput): AttackOrde
         reached = next !== null;
       }
       if (!target) return STAND;
-      if (dist(target, hero) > reach) return { kind: 'approach', target };
+      if (distSq(target, hero) > reach * reach) return { kind: 'approach', target };
       reached = true;
       return { kind: 'attack', target };
     },

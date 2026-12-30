@@ -70,6 +70,8 @@ export interface SkillCooldownRecord {
 }
 
 export interface SkillLoadoutState {
+  /** One short-lived cast input. Never committed to a save. */
+  pending?: { slot: SkillSlotIndex; id: SkillId; left: number; aimX?: number; aimZ?: number };
   slots: [SkillSlotState, SkillSlotState, SkillSlotState, SkillSlotState];
   /** Per-SkillId cooldown and charge state preserved across unbinds and gear swaps. */
   cooldowns?: Partial<Record<SkillId, SkillCooldownRecord>>;

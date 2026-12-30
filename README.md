@@ -1,6 +1,6 @@
 # Collex
 
-**Build 128** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 129** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -14,11 +14,14 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 
 - **Fast Top-Down Action Combat:** Push into compact hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave bioluminescent residue across the floor. It stays for good unless **Settings** makes it wear off after 60 or 300 seconds.
 - **Rating vs. Entropy:**
+  - **Action Combat** shows one count and a fading timer beside the fight. Chain, Surge, Rupture and Blackout mark 3, 6, 10 and 15 kills. Wreckage counts broken props and Backfire marks environmental kills. These callouts grant no bonuses. Combat text and motion settings control them.
+  - **Input timing** keeps brief attack taps and remembers one aimed skill in the last eight simulation steps of recovery or recharge. A new swing, dodge, hit or binding change cancels a queued skill.
   - **Rating (Sync)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating sector response.
   - **Entropy** climbs when you push past containment limits—drawing tougher elites, unlocking rare **Cipher Keys**, and opening the door to unstable endgame hardware.
 - **Five Weapon Classes & Six Gear Tiers:**
   - **Weapons:** *Acoustic Sonic Pole-Cannons* (wide cleave + persistent energy arcs), *Arc-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Rail Rifles* (precision damage ramping while holding still), and *Industrial Multi-Tools* (converted heavy hardware).
   - **Armor & Modules:** Headgear (optics/visors), Chest (carapace/rig), Gloves (grips), Boots (treads), and ID Lanyards.
+  - **Inventory and skills** use local Blender portraits. Open the comparison's skill summary for the skills a swap adds or removes, including socket grants. Press K to see available skills and the next unlock, then choose All skills for the full list.
   - **Ground loot** shows EMPTY for an unfilled slot or a projected gain. Hover or focus a full label for changes to DPS, HP and armor. These estimates exclude conditional effects. Click to pick up the item. Comparable drops stay in a scrollable list after combat. Compact and hidden labels follow your loot filter.
   - **Progression:** Six escalating item tiers—from Standard Issue and Field-Modified hardware up to Contraband, Prototype Relics, socketable three-slot **Apex Frames** (**Optic Modules** + **Core Modules**), and unstable **Paradox Anomaly** items.
 - **Outpost-04 (Hub) & Economy:**
@@ -195,9 +198,9 @@ Every runtime library is also inspectable live inside the in-game Debug Console 
 | **UI & Motion** | `d3-force` | `3.0.1` | Ink graph layout (`src/game/hud/debug/d3Graph.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
 | **UI & Motion** | `@fontsource-variable/bodoni-moda` | `6.0.0` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/ibm-plex-mono` | `6.0.0` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/inter` | `6.0.0` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/noto-sans` | `6.0.0` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/ibm-plex-mono` | `6.0.1` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/inter` | `6.0.1` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/noto-sans` | `6.0.1` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
 | **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
 | **Audio & Story** | `inkjs` | `2.4.1` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
 | **Audio & Story** | `tone` | `15.1.22` | 80-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |
@@ -238,6 +241,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 129 | 30 Dec 2026 | Action Combat callouts, buffered attacks and skills, gear portraits, skill comparisons and a shorter skill list. Reworked Blender furniture, leaking coolant returns, jointed crew, directional recoil and world-anchored rain. Improved collision recovery and target selection. |
 | 128 | 30 Dec 2026 | New Outpost-04 ticket terminal, light volumes, recessed wall joints and concrete apertures in the finale. Flat floor tiles now use four triangles each. Low and Minimal use lighter versions of all 42 furniture and debris models, 15 enemy kits and 15 combat devices. |
 | 127 | 30 Dec 2026 | The tutorial exit, guard arrows and trapped offers use machined signal markers. |
 | 126 | 30 Dec 2026 | New elite markings, open shield cages, phase strips and fractured death effects share the existing combat batches. |

@@ -461,12 +461,17 @@ export const observeElite = (sim: Sim, id: number): boolean =>
     ? observedEnemy(frames.get(sim) as WorldObservation, id)?.enemy.elite === true
     : sim.world.has(id as Entity) && (id as Entity).get(T.Enemy)?.elite === true;
 /** Controllers run before presentation. Iterate just the positions needed for picking or locking. */
-export function* observeTargets(sim: Sim, kind: 'enemy' | 'gear') {
+export function* observeTargets(sim: Sim, kind: 'enemy' | 'gear', x = 0, z = 0, radius = Infinity) {
+  // Reject distant positions before allocating a target or yielding across the generator boundary.
+  const limit = radius * radius;
   const isGear = kind === 'gear';
   const f = frames.get(sim);
   if (f) {
     for (const r of isGear ? f.drops : f.enemies)
-      if (!isGear || !('drop' in r) || r.drop.what === 'item')
+      if (
+        (!isGear || !('drop' in r) || r.drop.what === 'item') &&
+        (limit === Infinity || (r.position.x - x) ** 2 + (r.position.z - z) ** 2 <= limit)
+      )
         yield { id: r.id, x: r.position.x, z: r.position.z };
     return;
   }
@@ -477,7 +482,10 @@ export function* observeTargets(sim: Sim, kind: 'enemy' | 'gear') {
   for (const e of q) {
     const id = Number(e);
     const r = entityIndex(id);
-    if (!drops || drops.what[r] === 'item') yield { id, x: pos.x[r] as number, z: pos.z[r] as number };
+    if (drops && drops.what[r] !== 'item') continue;
+    const px = pos.x[r] as number,
+      pz = pos.z[r] as number;
+    if (limit === Infinity || (px - x) ** 2 + (pz - z) ** 2 <= limit) yield { id, x: px, z: pz };
   }
 }
 /** The title terminal can render before a world or a player has been created. */

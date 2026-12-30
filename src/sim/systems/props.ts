@@ -174,6 +174,7 @@ export function explosionStep(sim: SimInternal): void {
         if (d > R || !lineOfSight(sim.nav, sim.level, ex.x, ex.z, px, pz)) continue;
         const len = d || 1;
         damageEnemy(sim, e, PROPS.explosionDamage, {
+          environment: true,
           dirX: dx / len,
           dirZ: dz / len,
           knockback: 1.5,

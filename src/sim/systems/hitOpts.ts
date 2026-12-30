@@ -6,6 +6,7 @@ export interface HitOpts {
   crit?: boolean;
   /** Crit decided by the caller (delayed hits). */
   forceCrit?: boolean;
+  environment?: boolean;
   dirX: number;
   dirZ: number;
   knockback: number;

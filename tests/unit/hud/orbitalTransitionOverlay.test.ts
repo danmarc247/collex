@@ -351,6 +351,15 @@ describe('Orbital Glitch Transition Overlay', () => {
     overlay.dispose();
   });
 
+  test('the opening signal is already legible before the shortest burst vanishes', () => {
+    const { stepRaf } = installDom();
+    const overlay = createOrbitalTransitionOverlay();
+    overlay.play({ durationMs: 3000 });
+    stepRaf(130);
+    expect(overlay.el.style.opacity).toBe('1');
+    overlay.dispose();
+  });
+
   test('the whole effect including its label fades in and out', () => {
     const { stepRaf } = installDom();
     const overlay = createOrbitalTransitionOverlay();

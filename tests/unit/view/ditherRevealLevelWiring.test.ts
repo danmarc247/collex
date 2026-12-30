@@ -80,6 +80,8 @@ function makeCompactLevel(): Level {
     props: [
       { kind: 'crate', x: 3, z: 3, rot: 0, solid: true, breakable: true },
       { kind: 'barrel', x: 5, z: 4, rot: 1, solid: true, breakable: true },
+      { kind: 'barrel_red', x: 2, z: 5, rot: 1, solid: true, breakable: true },
+      { kind: 'ac_unit', x: 7, z: 3, rot: 0, solid: true, breakable: false },
       { kind: 'terminal', x: 6, z: 6, rot: 2, solid: true, breakable: false },
     ],
     lights: [
@@ -252,7 +254,11 @@ describe('LevelView dither reveal wiring', () => {
     await view.ready;
 
     const mats = findStreamedPropMaterials(view.group);
-    expect(mats.length).toBe(3);
+    expect(mats.map((mat) => mat.name).sort()).toEqual([
+      'prop-glb-ac_unit',
+      'prop-glb-barrel',
+      'prop-glb-barrel_red',
+    ]);
 
     const uniforms = mats.map((mat) => {
       expect(mat.transparent).toBe(false);
@@ -281,7 +287,11 @@ describe('LevelView dither reveal wiring', () => {
     await view.ready;
 
     const mats = findStreamedPropMaterials(view.group);
-    expect(mats.length).toBe(3);
+    expect(mats.map((mat) => mat.name).sort()).toEqual([
+      'prop-glb-ac_unit',
+      'prop-glb-barrel',
+      'prop-glb-barrel_red',
+    ]);
 
     for (const mat of mats) {
       const uniform = findRevealUniform(mat.opacityNode);
@@ -337,7 +347,11 @@ describe('LevelView dither reveal wiring', () => {
     await view.ready;
 
     const mats = findStreamedPropMaterials(view.group);
-    expect(mats.length).toBe(3);
+    expect(mats.map((mat) => mat.name).sort()).toEqual([
+      'prop-glb-ac_unit',
+      'prop-glb-barrel',
+      'prop-glb-barrel_red',
+    ]);
     const disposeSpies = mats.map((mat) => vi.spyOn(mat, 'dispose'));
 
     view.dispose();

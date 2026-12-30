@@ -19,6 +19,7 @@ import {
   createEntryGlitchBurst,
   type EntryGlitchBurstState,
   renderEntryGlitchBurst,
+  resizeEntryBuffer,
   rollEntryGlitchBurst,
 } from './entryGlitchBurst';
 
@@ -294,7 +295,9 @@ function renderOverlayFrame(
   entryBurst: EntryGlitchBurstState,
 ): void {
   ctx.clearRect(0, 0, w, h);
-  const envelope = Math.max(0, 1 - tNorm * tNorm);
+  // Let the view settle before the HUD comes back in the last quarter.
+  const lock = Math.min(1, tNorm / 0.75);
+  const envelope = 1 - lock * lock * (3 - 2 * lock);
   if (envelope <= 0.001) return;
   const cx = w * 0.5;
   const cy = h * 0.5;
@@ -303,7 +306,7 @@ function renderOverlayFrame(
   const whiteHex = ORBITAL_GLITCH_PALETTE.monochromeWhite;
   ctx.save();
   ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
-  ctx.globalAlpha = 0.22 * envelope * (1 - tNorm * 0.55);
+  ctx.globalAlpha = 0.16 * envelope * (1 - tNorm * 0.55);
   ctx.fillRect(0, 0, w, h);
 
   const jitterPxX = frame.jitterX * R * 0.032;
@@ -489,15 +492,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
   let startMs = 0;
   let durationMs = DEFAULT_DURATION_MS;
 
-  const resize = () => {
-    if (typeof window === 'undefined') return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const iw = window.innerWidth || 1280;
-    const ih = window.innerHeight || 720;
-    canvas.width = Math.max(320, Math.floor(iw * dpr));
-    canvas.height = Math.max(240, Math.floor(ih * dpr));
-  };
-
+  const resize = () => resizeEntryBuffer(canvas);
   const listeners = new AbortController();
   if (typeof window !== 'undefined') {
     resize();
@@ -527,7 +522,7 @@ export function createOrbitalTransitionOverlay(root?: HTMLElement): OrbitalTrans
     }
     const elapsed = Math.max(0, now - startMs);
     const tNorm = Math.min(1, elapsed / durationMs);
-    const alpha = Math.min(1, tNorm / 0.13, (1 - tNorm) / 0.28);
+    const alpha = Math.min(1, elapsed / Math.min(130, durationMs * 0.13), (1 - tNorm) / 0.28);
     el.style.opacity = String(alpha * alpha * (3 - 2 * alpha));
     sampleOrbitalGlitchFrame(activeVariant, tNorm, glitchFrame, false);
     if (ctx) {

@@ -87,3 +87,10 @@ The sheet SHALL style all rarity borders, panel chrome, and typography via `skin
 #### Scenario: Registering an external tab or drawer extension mounts cleanly without modifying core sheet code
 - **WHEN** a module registers a new tab or drawer descriptor (such as Cosmetics, Codex, or Loadout Presets) via `sheetRegistry.ts`
 - **THEN** the sheet renders the registered tab/drawer trigger, routes keyboard ArrowLeft/ArrowRight navigation and `HudState` updates to it, and disposes it cleanly on sheet teardown
+
+### Requirement: Build comparisons and the next skill
+Collex SHALL show the actual changes in granted skills including sockets without removing manual binding choices.
+
+#### Scenario: Selecting an equipment swap
+- **WHEN** selecting an equipment swap
+- **THEN** the game shall show the actual changes in granted skills including sockets without removing manual binding choices

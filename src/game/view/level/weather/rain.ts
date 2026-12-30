@@ -9,6 +9,7 @@ import {
   attribute,
   cameraPosition,
   float,
+  floor,
   fract,
   length,
   normalize,
@@ -18,7 +19,7 @@ import {
   vec3,
 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { axisBillboard, type FloatNode } from '../../../../engine/fx';
+import { axisBillboard, type Vec2Node } from '../../../../engine/fx';
 import { createAdditiveMaterial } from '../../../../engine/materials';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
@@ -28,6 +29,12 @@ import type { LevelUniforms } from '../uniforms';
 export interface WeatherPart {
   readonly mesh: THREE.Mesh;
   dispose(): void;
+}
+
+// Choose the closest copy of a fixed world point. The wrap seam is outside the visible disc.
+export function worldTile(point: Vec2Node, focus: Vec2Node, radius: number) {
+  const span = 2 * radius;
+  return point.add(floor(focus.sub(point).div(span).add(0.5)).mul(span));
 }
 
 export function createRain(count: number, u: LevelUniforms, seed: number): WeatherPart {
@@ -41,14 +48,15 @@ export function createRain(count: number, u: LevelUniforms, seed: number): Weath
   const H = WEATHER.rainHeight;
   const speed = float(WEATHER.rainSpeed).mul(s.w.mul(0.3).add(0.85));
   const t = u.time;
-  const fall = fract(s.z.add(t.mul(speed).div(H)));
+  const age = s.z.add(t.mul(speed).div(H));
+  const fall = fract(age);
   const y = float(H).mul(float(1).sub(fall)).add(0.05);
   const wind = vec2(WEATHER.wind.x, WEATHER.wind.z);
-  const drift = wind.mul(t);
-  const wrap = (base: FloatNode, d: FloatNode, f: FloatNode) =>
-    f.add(fract(base.mul(V).add(d).sub(f).div(V)).sub(0.5).mul(V));
-  const x = wrap(s.x, drift.x, u.focus.x);
-  const z = wrap(s.y, drift.y, u.focus.z);
+  const start = fract(vec2(s.x, s.y).add(vec2(0.618, 0.414).mul(floor(age))));
+  const drift = wind.mul(fall.mul(H).div(speed));
+  const point = worldTile(start.sub(0.5).mul(V).add(drift), vec2(u.focus.x, u.focus.z), WEATHER.rainRadius);
+  const x = point.x;
+  const z = point.y;
   const centre = vec3(x, y, z);
   const vel = vec3(wind.x, speed.negate(), wind.y);
   const axis = normalize(vel).negate();
@@ -58,7 +66,7 @@ export function createRain(count: number, u: LevelUniforms, seed: number): Weath
     axis,
     corner,
     float(WEATHER.rainWidth * 2),
-    float(WEATHER.rainLength),
+    float(WEATHER.rainLength).mul(s.w.mul(0.4).add(0.74)),
   );
   const dist = length(vec2(x, z).sub(vec2(u.focus.x, u.focus.z)));
   const fadeR = smoothstep(float(WEATHER.rainRadius * 0.55), float(WEATHER.rainRadius), dist).oneMinus();

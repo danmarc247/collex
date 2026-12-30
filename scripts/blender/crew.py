@@ -19,9 +19,6 @@ def crew(role,m,w,hem,lean,step,hood):
         tailor('Thigh',cloth,[(421,77,88,x*.94,z+19),(501,86,94,x*.92,z+34),(591,85,96,x*.9,z),(784,111,136,s*99,0),(913,109,118,s*95,0)],12,5)
         models[role][-2]['limb_end']=True
         models[role][-1]['limb_end']=True
-    tailor('Overshirt',m,[(hem,w+27,169,0,-13),(hem+36,w+19,165,0,-9),(922,w-12,145,0,0),(1021,w-39,124,0,5),(1170,w-17,145,0,lean*.33),(1296,w,153,0,lean*.65),(1394,w+12,120,0,lean),(1442,138,88,0,lean)],20,6)
-    tailor('Webbing',grip,[(947,w-1,151,0,0),(1014,w-25,141,0,0)])
-    block(tin,0,976,148,86,57,15,4)
     for s in [-1,1]:
         x=s*(w+38)
         d=93+s*31
@@ -32,6 +29,10 @@ def crew(role,m,w,hem,lean,step,hood):
         tailor('Glove',ink,[(697,37,42,x,d+32),(747,49,66,x,d+14),(803,52,67,x,d),(833,43,48,x,d)],8)
         for j in range(4):block(grip,x,709,d-21+j*29,68,71-j*3,26,6,s*.19)
         block(iron,x-34*s,769,d+58,41,85,36,8,s*.22)
+        models[role][-1]['limb_end']=True
+    tailor('Overshirt',m,[(hem,w+27,169,0,-13),(hem+36,w+19,165,0,-9),(922,w-12,145,0,0),(1021,w-39,124,0,5),(1170,w-17,145,0,lean*.33),(1296,w,153,0,lean*.65),(1394,w+12,120,0,lean),(1442,138,88,0,lean)],20,6)
+    tailor('Webbing',grip,[(947,w-1,151,0,0),(1014,w-25,141,0,0)])
+    block(tin,0,976,148,86,57,15,4)
     pin(grip,0,1471,lean,84,180)
     for y in range(1451,1517,16):pin(iron,0,y,lean,91,9)
     tailor('Cowl',hood,[(1503,70,72,0,lean+46),(1552,104,121,0,lean+36),(1644,121,134,0,lean+17),(1717,116,124,0,lean+9),(1760,99,106,0,lean+2),(1794,53,64,0,lean)],16)

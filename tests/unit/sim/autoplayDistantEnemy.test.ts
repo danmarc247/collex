@@ -125,3 +125,29 @@ test('switching distant targets immediately replaces the old route', () => {
   expect(bot.cachedGoalCell).toBe(bot.target?.cell);
   expect(south.moveZ).toBeGreaterThan(0);
 });
+
+test('a fork with tiny reversals commits before the detour can forget the target', () => {
+  const sim = makeSim({ scene: 'reference' });
+  const player = must(sim.player);
+  spawn(sim, 'runner', 20, 5).set(Enemy, { awake: false });
+  spawn(sim, 'runner', 5, 20).set(Enemy, { awake: false });
+  const bot = createAutoplayBotState();
+  const targets = [];
+  for (let tick = 0; tick < 95; tick++) {
+    player.set(Position, { x: tick % 8 < 4 ? 5.05 : 4.95, z: 5 });
+    stepAutoplayBot(sim, bot);
+    if (tick > 60) targets.push(bot.target?.pursuit?.id);
+  }
+  expect(bot.blacklistedCells.size).toBe(0);
+  expect(targets[0]).toBeDefined();
+  expect(new Set(targets).size).toBe(1);
+});
+
+test('a genuine stall against one target still tries a detour', () => {
+  const sim = makeSim({ scene: 'reference' });
+  must(sim.player).set(Position, { x: 5, z: 5 });
+  spawn(sim, 'runner', 20, 5).set(Enemy, { awake: false });
+  const bot = createAutoplayBotState();
+  for (let tick = 0; tick < 65; tick++) stepAutoplayBot(sim, bot);
+  expect(bot.mode).toBe('BACKTRACK');
+});

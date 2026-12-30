@@ -83,3 +83,16 @@ describe('A held attack keeps its target', () => {
     expect(lock.update(frame(onFar))).toEqual({ kind: 'approach', target: far });
   });
 });
+
+test('a live lock stops the search before scanning the rest of the crowd', () => {
+  const target = foe(13, 1);
+  function* crowd() {
+    yield foe(12, 1.3);
+    yield target;
+    throw Error('scanned beyond the live lock');
+  }
+  expect(createAttackLock().update(frame({ pressed: true, hover: target, enemies: crowd() }))).toEqual({
+    kind: 'attack',
+    target,
+  });
+});

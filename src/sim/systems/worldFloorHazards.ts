@@ -69,6 +69,7 @@ function blast(sim: SimInternal, at: { x: number; z: number; radius: number; dam
       const hit = hits[i] as { entity: Entity; dx: number; dz: number; d: number };
       const len = hit.d || 1;
       damageEnemy(sim, hit.entity, damage, {
+        environment: true,
         dirX: hit.dx / len,
         dirZ: hit.dz / len,
         knockback: 1.5,

@@ -50,3 +50,15 @@ export const controlsHelp = {
   wheel: 'Wheel',
   zoom: 'Zoom',
 } as const;
+
+export const actionCombat = {
+  chain: 'Chain',
+  surge: 'Surge',
+  rupture: 'Rupture',
+  blackout: 'Blackout',
+  wreckage: 'Wreckage',
+  backfire: 'Backfire',
+  kills: 'Kill chain',
+  props: 'Objects broken',
+  trap: 'Hazard kills',
+} as const;

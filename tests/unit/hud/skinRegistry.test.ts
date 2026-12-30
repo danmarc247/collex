@@ -452,6 +452,7 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
       'play.proving',
       'play.point',
       'play.status',
+      'play.action-combat',
     ]);
     const widgetEl = new StubElement('div', doc);
     widgetEl.setAttribute('data-testid', 'custom-telemetry-widget');
@@ -482,7 +483,11 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
     });
 
     try {
-      expect(hud.listWidgets()).toEqual([...builtins, { id: 'custom-telemetry', slot: 'br', order: 10 }]);
+      expect(hud.listWidgets()).toEqual([
+        ...builtins.slice(0, -1),
+        { id: 'custom-telemetry', slot: 'br', order: 10 },
+        builtins.at(-1),
+      ]);
       expect(host.querySelector('[data-testid=custom-telemetry-widget]')).not.toBeNull();
       expect(listOptionsTabs().some((t) => t.id === 'telemetry-ext')).toBe(true);
       expect(host.querySelector('[data-testid=options-tab-telemetry-ext]')).not.toBeNull();

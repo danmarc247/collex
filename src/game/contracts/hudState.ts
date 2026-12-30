@@ -314,6 +314,7 @@ export interface HudState {
   compliance: number;
   friction: number;
   streak: number;
+  actionStamp?: ActionStamp | null;
   stims: number;
   currencies: Currencies;
   kills: number;
@@ -411,4 +412,10 @@ export interface HudState {
   onboardingStage?: 0 | 1 | 2 | 3;
   /** Frames per second, dev only (0 hides it). */
   fps: number;
+}
+
+export interface ActionStamp {
+  readonly kind: 'chain' | 'surge' | 'rupture' | 'blackout' | 'wreckage' | 'backfire';
+  readonly count: number;
+  readonly remaining: number;
 }

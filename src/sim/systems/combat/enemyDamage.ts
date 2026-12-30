@@ -201,6 +201,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     crit,
     player: false,
     killed,
+    dirX: o.dirX,
+    dirZ: o.dirZ,
+    ...(o.environment ? { environment: true as const } : {}),
   });
   if (shieldAbsorbed > 0) {
     emitAudioEvent(sim, {

@@ -10,6 +10,7 @@ import {
   DEFAULT_CHASSIS_PROFILE_ID,
   type SkillSlotIndex,
 } from '../../sim/systems';
+import { catalogue, skillBadge } from './skillCatalogue';
 import './skillLoadoutPanel.css';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
 import {
@@ -67,6 +68,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   let open = false;
   let selectedSlot: SkillSlotIndex = 0;
   let swapSourceSlot: SkillSlotIndex | null = null;
+  let showAll = false;
   let activeCategoryId: string | null = null;
   let selectedSkillId: string | null = null;
   let lastCategories: readonly ResolvedSkillCategory[] = [];
@@ -429,6 +431,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       tabBtn.addEventListener('click', () => {
         if (disposed) return;
         activeCategoryId = cat.id;
+        showAll = false;
         onUiSound?.('tab');
         renderCategoryTabsAndGrid();
       });
@@ -442,19 +445,15 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       return;
     }
 
-    for (const skill of activeCat.skills) {
+    const { visible, next } = catalogue(activeCat, tabsEl, showAll, () => {
+      showAll = !showAll;
+      onUiSound?.('tab');
+      renderCategoryTabsAndGrid();
+    });
+    for (const skill of visible) {
       const boundIdx = lastBoundSlots.indexOf(skill.skillId);
       const isSelected = selectedSkillId === skill.skillId;
-      const badgeEl =
-        boundIdx >= 0
-          ? h('span', { class: 'slc-badge is-bound', text: `SLOT ${boundIdx + 1}` })
-          : !skill.eligible
-            ? h('span', {
-                class: 'slc-badge is-locked',
-                text: skill.unlockLevel ? `LV ${skill.unlockLevel}` : 'LOCKED',
-              })
-            : null;
-
+      const badgeEl = skillBadge(skill, boundIdx, next);
       const card = h(
         'button',
         {

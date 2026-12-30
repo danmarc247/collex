@@ -42,8 +42,17 @@ export function pickVents(level: Level, max: number): { x: number; z: number }[]
   return out;
 }
 
-export function createSteam(level: Level, vents: number, u: LevelUniforms): AirPart {
-  const cells = pickVents(level, vents);
+export function createSteam(
+  level: Level,
+  vents: number,
+  u: LevelUniforms,
+  outlets: readonly { x: number; z: number }[] = [],
+): AirPart {
+  if (vents <= 0) return NO_AIR;
+  // Share the tier's particle budget between intact grates and damaged pipes.
+  const leaks = Math.min(outlets.length, Math.ceil(vents / 2));
+  const cells = pickVents(level, vents - leaks);
+  cells.push(...outlets.slice(0, vents - cells.length));
   if (cells.length === 0) return NO_AIR;
   const n = cells.length * PUFFS;
   const batch = new QuadBatch(n, [{ name: 'aVent', size: 4 }]);

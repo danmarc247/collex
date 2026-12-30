@@ -53,6 +53,7 @@ for v in [0,1]:
         for i in range(8):block(grip,0,1177,-449+128*i,1797,61,119,8)
     block(ochre,-292,728,481,189,102,12)
     ribs(ink,-362,728,490,17,94,6,5,34,-.24)
+    refit('dumpster',v)
     begin('telescreen'+str(v))
     block(iron,0,41,0,619,82,512,13)
     for x in [-146,146]:pin(ink,x,787,0,42,1543)

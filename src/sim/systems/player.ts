@@ -48,6 +48,7 @@ import {
   dodgeStarts,
   setAttackCooldown,
   stepAttackTap,
+  takeAttackAim,
 } from './swingInput';
 import { strikeWithSwingWeapon } from './swingWeapon';
 import { weaponDamage } from './weaponDamage';
@@ -93,9 +94,9 @@ function startAttack(
   sim.p.swing = null;
   P.state = 'attack';
   P.stateSteps = 0;
-  clearAttackTap(sim);
-  const ax = actions.aimX - pos.x;
-  const az = actions.aimZ - pos.z;
+  const aim = takeAttackAim(sim, actions);
+  const ax = aim.aimX - pos.x;
+  const az = aim.aimZ - pos.z;
   sim.p.attackAngle = Math.hypot(ax, az) > 1e-4 ? Math.atan2(ax, az) : facing;
 }
 
@@ -289,7 +290,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   }
   const stats = sim.p.stats;
   P.stateSteps++;
-  stepAttackTap(sim, actions.attack, P.state === 'attack' || P.state === 'dodge');
+  stepAttackTap(sim, actions, P.state === 'attack' || P.state === 'dodge');
   if (sim.p.sinceDodge >= 0) sim.p.sinceDodge++;
   if (P.iframes > 0) P.iframes--;
   if (P.dodgeCooldown > 0) P.dodgeCooldown--;

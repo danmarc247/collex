@@ -1,0 +1,35 @@
+.slc-catalogue {
+  margin-left: auto;
+  border: 1px solid var(--ui-border-subtle);
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--ui-accent-primary);
+  font: 500 12px var(--ui-font-mono);
+  cursor: pointer;
+}
+.slc-catalogue:is(:focus-visible, :hover) {
+  border-color: currentColor;
+}
+/* A short landscape window still needs enough room to select a skill and reach its actions. */
+@media (min-width: 620px) and (max-width: 780px) and (max-height: 510px) {
+  .hud .slc-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-xs);
+  }
+  .hud .slc-dialog {
+    max-height: 97dvh;
+    padding: var(--sp-sm);
+    gap: var(--sp-xs);
+  }
+  .hud .slc-active-bar,
+  .hud .slc-inspector-pane,
+  .hud .slc-pool-pane {
+    padding: var(--sp-xs);
+  }
+  .hud .slc-tab {
+    padding: var(--sp-xs);
+  }
+  .hud .slc-actions {
+    flex-wrap: wrap;
+  }
+}

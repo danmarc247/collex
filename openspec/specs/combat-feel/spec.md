@@ -39,3 +39,59 @@ With *Reduced motion* or *Reduce flashing* on, the floor marks of enemies and th
 #### Scenario: Attack marks move without the settings
 - **WHEN** both settings are off
 - **THEN** the stripes crawl, the lines of a boss move and an enemy mark flashes on the strike
+
+### Requirement: Action Combat announcements
+Collex SHALL show one dimensional count and title for a run of at least three kills, at least three broken props within a chain, or a lethal environmental hit. The remaining time SHALL follow simulation steps. These announcements SHALL confer no new rewards, bonuses or changes to combat.
+
+#### Scenario: Growing streak
+- **WHEN** a player reaches a kill milestone and keeps killing
+- **THEN** the count grows and the meter follows the existing streak window
+
+#### Scenario: Wreckage
+- **WHEN** a player breaks three objects no more than two seconds apart
+- **THEN** a wreckage count appears without a speed or resource bonus
+
+#### Scenario: Backfire
+- **WHEN** a barrel or a floor hazard deals a killing blow
+- **THEN** the environmental kill takes priority without counting nonlethal hits
+
+#### Scenario: Quiet and bounded
+- **WHEN** motion or flashing is reduced
+- **THEN** one static, noninteractive announcement shows and clears on expiry or travel
+
+### Requirement: Preserve brief attack inputs
+A quick attack SHALL survive render-only frames and a cancelled backswing's remaining cooldown within the existing twelve-step tap window. It SHALL retain the press aim without increasing attack rate.
+
+#### Scenario: Released between simulation steps
+- **WHEN** a player taps attack and releases before a fixed step
+- **THEN** the next step sees one attack at the pressed location
+
+#### Scenario: Reattack while walking
+- **WHEN** a player moves out of recovery and taps attack shortly before the next swing is legal
+- **THEN** the swing starts at the legal step, once
+
+### Requirement: One aimed skill follow-up
+A skill pressed up to eight steps before recovery or recharge completes SHALL be remembered once. A newer press replaces it. Starting a weapon swing, losing the binding, dodging, dying or changing place SHALL discard it. Charge and energy SHALL be checked again when it fires.
+
+#### Scenario: Deliberate skill chain
+- **WHEN** a second usable skill is tapped in the last eight steps of recovery
+- **THEN** it starts on the first legal step aimed at the requested point
+
+#### Scenario: Early recharge press
+- **WHEN** a tap is more than eight steps early
+- **THEN** it expires without spending energy or charges
+
+#### Scenario: Interrupted intent
+- **WHEN** a dodge interrupts a pending follow-up
+- **THEN** the pending skill does not fire afterwards
+
+#### Scenario: Weapon priority
+- **WHEN** a weapon swing starts while a skill is pending
+- **THEN** the buffered skill is discarded without interrupting the swing
+
+### Requirement: Directional contact
+Surviving enemies SHALL recoil along the impact in local pose space without changing navigation or damage. Reduced motion SHALL suppress that recoil.
+
+#### Scenario: Side strike
+- **WHEN** a hit crosses an enemy from its left
+- **THEN** it leans to its right and settles

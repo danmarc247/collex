@@ -72,6 +72,10 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       crit: boolean;
       player: boolean;
       killed: boolean;
+      /** Presentation only. Direct contact with exploding cover or a floor hazard. */
+      environment?: true;
+      dirX?: number;
+      dirZ?: number;
     }
   | {
       type: 'death';
