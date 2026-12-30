@@ -1,10 +1,10 @@
 /**
  * The bodies of the walking crew, read once from their files (`crew_*.glb`, scripts/forge-people.mjs) and cut
- * where the limbs turn: hips, knees and shoulders.
+ * where they turn: hips, knees, shoulders, elbows, the neck, and the gear that hangs from the suit.
  */
 import * as THREE from 'three/webgpu';
 import { HUB_CREW_IDS, type HubCrewId } from '../../../../sim/npc/crewCast';
-import { loadPerson, type PersonFile } from '../people/personFile';
+import { loadPerson, type PersonArm, type PersonFile } from '../people/personFile';
 import { PIECE } from '../pieceSurface';
 import { LAYERS } from '../skin/library';
 import type { FigureSkin } from '../skin/maps';
@@ -18,16 +18,23 @@ const PIECES: readonly (readonly string[])[] = [
   ['UpLeg_R'],
   ['Leg_L'],
   ['UpLeg_L'],
-  ['Arm_R', 'ForeArm_R'],
-  ['Arm_L', 'ForeArm_L'],
+  ['Arm_R'],
+  ['Arm_L'],
+  ['ForeArm_R'],
+  ['ForeArm_L'],
+  ['Head'],
+  ['Gear'],
 ];
 export const CREW_PIECES = PIECES.length;
 
-/** Heights in metres at which the limbs turn. */
+/** Where a person turns, in metres: heights of the leg joints, both arms as built, top of the neck, hook of the gear. */
 export interface CrewPivots {
-  readonly shoulder: number;
   readonly hip: number;
   readonly knee: number;
+  readonly right: PersonArm;
+  readonly left: PersonArm;
+  readonly neck: THREE.Vector3;
+  readonly gear: THREE.Vector3;
 }
 
 export interface CrewBody {
@@ -93,17 +100,28 @@ function pieceOf(
   return out;
 }
 
-function cut({ geometry, joints }: PersonFile, sheet: number | null): Omit<CrewBody, 'far'> {
+function cut({ geometry, joints, arms }: PersonFile, sheet: number | null): Omit<CrewBody, 'far'> {
   const jointsOf = PIECES.map((names) => new Set(names.map((n) => joints.findIndex((j) => j.name === n))));
   const limbs = new Set(jointsOf.flatMap((set) => [...set]));
-  const height = (name: string) => joints.find((j) => j.name === name)?.at.y ?? 0;
+  const place = (name: string) => {
+    const joint = joints.find((j) => j.name === name);
+    if (!joint) throw new Error(`A person needs the joint ${name}`);
+    return joint.at;
+  };
   const pieces = jointsOf.map((set, i) =>
     pieceOf(geometry, (joint) => (i ? set.has(joint) : !limbs.has(joint)), sheet),
   );
   geometry.dispose();
   return {
     pieces,
-    pivots: { shoulder: height('Arm_L'), hip: height('UpLeg_L'), knee: height('Leg_L') },
+    pivots: {
+      hip: place('UpLeg_L').y,
+      knee: place('Leg_L').y,
+      right: arms.right,
+      left: arms.left,
+      neck: place('Head'),
+      gear: place('Gear'),
+    },
   };
 }
 

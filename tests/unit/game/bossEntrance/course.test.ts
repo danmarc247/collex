@@ -114,8 +114,14 @@ function play(settings = { reducedMotion: false, reduceFlashing: false }) {
     audio: { entrance: (name) => void sounds.push(name) },
     settings: () => settings,
     playing: () => flow.state === 'playing' && !panel.open,
+    wanted: true,
     releaseControls: release,
-    nameplate: { write() {}, show: (opacity) => void names.push(opacity), dispose() {} },
+    nameplate: {
+      write() {},
+      rehearse: () => true,
+      show: (opacity) => void names.push(opacity),
+      dispose() {},
+    },
   });
   const loop = createLoop({
     sim,
@@ -226,6 +232,19 @@ describe('the entrance in the running game', () => {
   });
 
   // Scenario: Attack in the air
+  // Scenario: First boss of a session
+  test('the places drawn behind the loading screen end where the camera will stand', () => {
+    const game = play();
+    const places = game.entrance.closeUps(who().hero);
+    expect(places).toHaveLength(3);
+    game.stand();
+    const last = places[2] as CloseView;
+    const { boss } = who();
+    expect(Math.hypot(last.x - boss.x, last.z - boss.z)).toBeLessThan(0.01);
+    expect(last.pitch).toBeLessThan(0.2);
+    expect(last.distance).toBeLessThan(PLAY.distance);
+  });
+
   test('what flies stands still and goes on from the same place', () => {
     const { entrance, until, frame } = play();
     until(() => entrance.running);

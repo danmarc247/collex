@@ -64,8 +64,9 @@ import { createNeonPictures } from './pictures';
 import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { fieldFurniture } from './props/fieldFurniture';
-import { dressProp } from './props/propSurface';
-import { createProps, type PropOverride, type PropsPart } from './props/propsView';
+import { createFurniture, type Furniture } from './props/furniture';
+import { dressProp, prepareSubpixel } from './props/propSurface';
+import type { PropOverride } from './props/propsView';
 import { withVariety } from './props/propVariety';
 import { makeExhibit } from './reliquary';
 import { growAtWalls } from './roots/dress';
@@ -219,7 +220,7 @@ export function createLevelView(
   // Textured parts arrive asynchronously.
   let floor: FloorPart | null = null;
   let walls: WallPart | null = null;
-  let props: PropsPart | null = null;
+  let props: Furniture | null = null;
   let stations: StationsPart | null = null;
   let landmarkAnchor: FadingLandmark | null = null;
   let lightWalls: LightWallsPart | null = null;
@@ -291,7 +292,7 @@ export function createLevelView(
   const prepareProps = async () => {
     if (!sector) throw new Error(`No sector for ${tileset.id}`);
     sectors.unloadExcept(sector.id);
-    const bundle = await sectors.load(sector.id);
+    const [bundle] = await Promise.all([sectors.load(sector.id), prepareSubpixel()]);
     const rows = bundle.props[tileset.id];
     if (!rows) throw new Error(`No prop mapping for ${tileset.id}`);
     const specs = withVariety(tileset.id, rows);
@@ -323,7 +324,7 @@ export function createLevelView(
       dressed.push(prop);
       propOverrides[kind] = [...(propOverrides[kind] ?? []), prop];
     });
-    props = createProps(level, kitMat, propOverrides, !tier.detail, palette);
+    props = createFurniture(level, kitMat, propOverrides, !tier.detail, palette);
     if (props.contact) group.add(props.contact);
     stations = createStations(level, kitMat, tier.detail);
     fittings = growAtWalls(sim, sites, landmarkAnchor, palette).concat(mountFittings(sites, kitMat, palette));
@@ -347,7 +348,7 @@ export function createLevelView(
       freezeStatic(m);
       group.add(m);
     }
-    props.meshes.forEach(place);
+    for (const m of [...props.meshes, props.pieces]) if (m) place(m);
     if (stations.mesh) place(stations.mesh);
     if (landmarkAnchor?.root) group.add(landmarkAnchor.root);
     for (const m of lightWalls?.meshes ?? []) {
@@ -425,6 +426,7 @@ export function createLevelView(
       walls?.update(camera.position, frame.focus, ctx.reducedMotion);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
+      props?.fly(events, frame, ctx);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;

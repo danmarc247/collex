@@ -12,7 +12,9 @@ import { HERO_BODY } from './tuning';
 const slots = ['head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
 type Slot = (typeof slots)[number];
 type Equipment = Partial<Record<ItemSlot, { readonly tier: Tier } | null>>;
-type Part = Slot | ChassisProfileId;
+type Part = Slot | `${Slot}_rare` | ChassisProfileId;
+/** From this tier on, a piece changes the outline as well (scripts/blender/kit/gear_rare.py). */
+const RARE = 3;
 
 const yAxis = new THREE.Vector3(0, 1, 0);
 
@@ -40,28 +42,30 @@ export function createHeroLoadout(hero: HeroJoints) {
     mount('head', 'rangefinder', 0.168, helmet.y + 0.016, helmet.z + 0.058);
     mount('chest', 'antenna', -0.185, 1.48, -0.105, 0.22);
   });
-  part('head', () => mount('head', 'head', helmet.x, helmet.y, helmet.z));
-  part('chest', () => mount('chest', 'chest', 0, 0, 0));
-  part('gloves', () => {
+  /** The piece of a slot, and what better ones add at the same place. */
+  const piece = (slot: Slot, build: (name: string) => void) => {
+    part(slot, () => build(slot));
+    part(`${slot}_rare`, () => build(`${slot}_rare`));
+  };
+  piece('head', (name) => mount('head', name, helmet.x, helmet.y, helmet.z));
+  piece('chest', (name) => mount('chest', name, 0, 0, 0));
+  piece('gloves', (name) => {
     for (const side of ['l', 'r'] as const) {
       const wrist = point(`wrist${side}`);
       const elbow = point(`lowerarm${side}`);
       const axis = elbow.sub(wrist).normalize();
       const rot = new THREE.Quaternion().setFromUnitVectors(yAxis, axis);
       const center = wrist.addScaledVector(axis, 0.06);
-      add(
-        `lowerarm${side}`,
-        castModel('gloves').applyQuaternion(rot).translate(center.x, center.y, center.z),
-      );
+      add(`lowerarm${side}`, castModel(name).applyQuaternion(rot).translate(center.x, center.y, center.z));
     }
   });
-  part('boots', () => {
+  piece('boots', (name) => {
     for (const side of ['l', 'r'] as const) {
       const shin = point(`lowerleg${side}`);
-      mount(`lowerleg${side}`, 'boots', shin.x, shin.y - 0.158, shin.z);
+      mount(`lowerleg${side}`, name, shin.x, shin.y - 0.158, shin.z);
     }
   });
-  part('lanyard', () => mount('spine', 'lanyard', 0.065, 1.093, 0.16));
+  piece('lanyard', (name) => mount('spine', name, 0.065, 1.093, 0.16));
   const geometry = b.build();
   millUV(geometry);
   const buffer = geometry.getIndex();
@@ -105,7 +109,9 @@ export function createHeroLoadout(hero: HeroJoints) {
     let offset = show(next, 0);
     for (let i = 0; i < slots.length; i++) {
       const tier = tiers[i] as Tier | 0;
-      if (tier) offset = show(slots[i] as Slot, offset, tier);
+      const slot = slots[i] as Slot;
+      if (tier) offset = show(slot, offset, tier);
+      if (tier >= RARE) offset = show(`${slot}_rare`, offset, tier as Tier);
     }
     geometry.setDrawRange(0, offset);
     index.needsUpdate = true;

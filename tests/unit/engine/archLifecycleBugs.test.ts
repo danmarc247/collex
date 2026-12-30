@@ -526,8 +526,7 @@ describe('P0 #5 & P1 #6: GLTF source disposal, boss residency eviction, and ligh
       ['position', 3],
       ['normal', 3],
       ['color', 3],
-      ['_finish', 3],
-      ['_dye', 1],
+      ['_finish', 4],
       ['skinWeight', 4],
     ] as const)
       source.setAttribute(name, floats(size));

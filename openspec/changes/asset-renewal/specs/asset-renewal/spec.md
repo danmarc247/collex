@@ -40,3 +40,28 @@ Each rebuilt model SHALL stay within the limits in `GAME.md`, and a full fight o
 #### Scenario: Full fight
 - **WHEN** the crowded benchmark scene runs on `mid`
 - **THEN** the triangle count is at most 500,000 and the draw calls are no higher than before
+
+### Requirement: Objects share one wear sheet
+Furniture, landmarks and street gear SHALL take chipped paint, grime, scratches and print from one sheet that holds no colour. Bare metal, dirt and ink SHALL come from the palette of the Zone. In a dark Zone a few long edges of an object SHALL shine in the colour of its lamps. It SHALL add no draw call.
+
+#### Scenario: Print on a face
+- **WHEN** a street object is built
+- **THEN** at most three of its flat, open faces carry a print, upright and inside the face
+
+#### Scenario: Lit edges
+- **WHEN** an object with several long worn edges is dressed for its Zone
+- **THEN** some of these edges are marked to shine, and fewer than a third of them
+
+### Requirement: Low tier shows the same objects
+On the lower quality levels crates, barrels, skips, cooling units, terminals and floodlights SHALL be cut down from the models of the higher levels, near and far, and SHALL keep their outline and their lights.
+
+#### Scenario: Same outline far away
+- **WHEN** the far version of one of these objects is compared with its near version
+- **THEN** it fills the same space in width, height and depth with at most 132 triangles, and it glows if the near one glows
+
+### Requirement: Flooded slabs of Corroded Noir are broken plates
+In Corroded Noir a flooded slab SHALL look like cold grey plates that cracked and sank, with water only on the low ones. It SHALL NOT mirror its surroundings as one closed sheet.
+
+#### Scenario: Flooded slab beside a dry one
+- **WHEN** the floor of Corroded Noir is built with a flooded slab
+- **THEN** the slab reads its plates from the shared wear picture, and flooded slabs of the other Zones keep their closed sheet of water

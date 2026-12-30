@@ -23,6 +23,8 @@ OPEN = 1.0  # half the angle that is missing from the front of the column
 INTAKE, IR = (.2, -.16, 2.64), .46
 FAN = [i for i in range(11) if i not in (3, 4)]  # two blades are gone
 LINTEL = [(-.96, 2.3), (.98, 2.3), (.98, 2.62), (.72, 2.84), (-.5, 2.84), (-.96, 2.66)]
+CRACK = [(-.7, 2.84), (-.76, 2.72), (-.71, 2.58), (-.78, 2.46), (-.73, 2.3)]  # x and z on the front of the lintel
+SHIFTED = [(-.93, -.775, 2.43), (-.725, -.3, 2.355)]  # the light line: ends and height on both sides of the crack
 SLATS = [(i, .12 if i != 5 else .5) for i in range(9)]
 HOSES = [([(-.4, .22, 2.4), (-.3, .3, 1.7), (-.38, .32, .8), (-.5, .26, .1)], .05), ([(.6, .3, 2.7), (.2, .47, 2.9), (-.2, .42, 2.8), (-.55, .25, 2.5)], .055),
          ([(1.0, .1, 2.5), (1.03, .2, 1.9), (.98, .28, 1.2), (.9, .34, .1)], .035)]
@@ -124,6 +126,12 @@ def assemble(run, seed, modules, image):
         done(kit.box((-.6 + i * .07, -.27, 2.55), (.03, .03, .22), (0, .2, 0), bottom=True), ink, .003)
     b.panels(1.1, .4, 12, 5, .003, .035, lambda x, y, z: Vector((.1 + x, y, 2.838 + z)), (second, ink, metal))
     b.panels(1.0, .36, 10, 4, .003, .03, lambda x, y, z: Vector((x, y, 2.302 - z)), (second, ink, metal))
+
+    # A crack through the lintel, and the one light line that no longer meets across it.
+    for path, r in ((CRACK, .013), ([CRACK[2], (CRACK[2][0] + .07, 2.6), (CRACK[2][0] + .1, 2.66)], .007)):
+        done(kit.tube([(x, -.247, z) for x, z in path], lambda t, r=r: r * (.6 + .5 * abs(cos(t * 9))), 6), ink)
+    for x0, x1, z in SHIFTED:
+        done(kit.box(((x0 + x1) / 2, -.25, z), (x1 - x0, .014, .026), bottom=True), light)
 
     # Intake: drum, liner, fan, a light ring of which a third still burns.
     turned(done(kit.lathe([(-.4, .36), (-.34, IR - .03), (.12, IR), (.2, IR), (.24, IR - .03), (.22, IR - .06), (.02, IR - .075)], 96, top=False), hull, .005), TO_FRONT)

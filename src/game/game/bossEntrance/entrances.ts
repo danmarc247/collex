@@ -39,16 +39,28 @@ const ROWS: Readonly<Record<string, Row>> = {
   subdeck_media: {
     line: 'Owns this deck. Has the paperwork.',
     sound: 'entrance_deck',
-    // Arm up, then down on the deck.
-    pose: through('Attack', [0, 0.1], [0.92, 0.42], [1.15, 0.6], [1.5, 0.56], [3.2, 0.58]),
-    shot: shot(-0.5, 0.08, 0.64),
+    // Heaves the slab arm back, then plants it in front of the claw.
+    pose: posed(
+      [0, 'Hit_A', 0.02, 'Walk', 0.4],
+      [0.84, 'Hit_A', 0.3, 'Run', 0.12],
+      [1.15, 'Attack', 0.66, 'Walk', 0.04],
+      [1.55, 'Attack', 0.6, 'Walk', 0],
+      [3.2, 'Attack', 0.63, 'Walk', 0.02],
+    ),
+    shot: shot(-0.5, 0.05, 0.64),
   },
   cyanotype_vault: {
     line: 'Drew this building. You are not on the plan.',
     sound: 'entrance_architect',
-    // Draws the arm back and keeps it there.
-    pose: through('Attack', [0, 0], [0.7, 0.04], [1.15, 0.42], [1.55, 0.37], [3.2, 0.39]),
-    shot: shot(0.62, 0.05, 0.64),
+    // Throws its arms open, then rises over you with every plate on end.
+    pose: posed(
+      [0, 'Death_A', 0.9, 'Death_A', 0.5],
+      [0.82, 'Hit_A', 0.34, 'Death_A', 0.3],
+      [1.15, 'Death_A', 0.2, 'Run', 0.32],
+      [1.6, 'Death_A', 0.28, 'Run', 0.27],
+      [3.2, 'Death_A', 0.25, 'Run', 0.29],
+    ),
+    shot: shot(0.55, 0.04, 0.66),
   },
   // Sector II: cobalt press
   sodium_lightbox: {
@@ -67,23 +79,41 @@ const ROWS: Readonly<Record<string, Row>> = {
   ferrofluid_forge: {
     line: 'Rust, promoted.',
     sound: 'entrance_copper',
-    // Rears back and leans in again.
-    pose: through('Hit_A', [0, 0.98], [0.7, 0.9], [1.15, 0.3], [1.7, 0.46], [3.2, 0.5]),
-    shot: shot(-0.36, 0.07, 0.64),
+    // Hangs its head, then tears one sickle out to the side.
+    pose: posed(
+      [0, 'Death_A', 0.1, 'Walk', 0],
+      [0.82, 'Death_A', 0.52, 'Walk', 0.02],
+      [1.15, 'Hit_A', 0.26, 'Run', 0.52],
+      [1.6, 'Hit_A', 0.36, 'Run', 0.47],
+      [3.2, 'Hit_A', 0.32, 'Run', 0.5],
+    ),
+    shot: shot(-0.5, 0.05, 0.64),
   },
   amber_dew: {
     line: 'Slow to pour. Quick to set.',
     sound: 'entrance_amber',
-    // Sinks, then stands half way up and stays low.
-    pose: through('Death_A', [0, 0.1], [0.76, 0.36], [1.15, 0.12], [1.6, 0.19], [3.2, 0.16]),
-    shot: shot(0.52, 0.09, 0.64),
+    // Stands tall, then pours down until the arms lie wide.
+    pose: posed(
+      [0, 'Death_A', 0.12, 'Death_A', 0.1],
+      [0.86, 'Death_A', 0.2, 'Death_A', 0.14],
+      [1.15, 'Death_A', 0.77, 'Death_A', 0.64],
+      [1.7, 'Death_A', 0.7, 'Death_A', 0.56],
+      [3.2, 'Death_A', 0.74, 'Death_A', 0.6],
+    ),
+    shot: shot(0.5, 0.08, 0.6),
   },
   cobalt_leviathan: {
     line: 'Runs the foundry. Weighs about as much.',
     sound: 'entrance_cobalt',
-    // Holds the press up, then lets it fall all the way.
-    pose: through('Attack', [0, 0.36], [0.98, 0.43], [1.15, 0.63], [1.4, 0.58], [3.2, 0.61]),
-    shot: shot(0.18, 0.04, 0.68),
+    // One leg up like a press, then the whole weight comes down on it.
+    pose: posed(
+      [0, 'Attack', 0.36, 'Run', 0.1],
+      [0.98, 'Attack', 0.43, 'Run', 0.3],
+      [1.15, 'Attack', 0.76, 'Run', 0.98],
+      [1.5, 'Attack', 0.7, 'Run', 0.9],
+      [3.2, 'Attack', 0.72, 'Run', 0.94],
+    ),
+    shot: shot(-0.42, 0.04, 0.68),
   },
   // Sector III: chrome
   bloom_gallery: {
@@ -102,16 +132,28 @@ const ROWS: Readonly<Record<string, Row>> = {
   triptych_monolith: {
     line: 'Watches the left, the right and you.',
     sound: 'entrance_warden',
-    // Steps out of line.
-    pose: through('Walk', [0, 0.45], [0.8, 0.55], [1.15, 0.98], [1.6, 0.94], [3.2, 0.96]),
-    shot: shot(0.02, 0.05, 0.67),
+    // Looks away, then opens both arms and steps out of line.
+    pose: posed(
+      [0, 'Walk', 0.45, 'Walk', 0.1],
+      [0.82, 'Attack', 0.82, 'Walk', 0.2],
+      [1.15, 'Hit_A', 0.36, 'Walk', 0.06],
+      [1.6, 'Hit_A', 0.46, 'Walk', 0],
+      [3.2, 'Hit_A', 0.42, 'Walk', 0.02],
+    ),
+    shot: shot(-0.45, 0.04, 0.67),
   },
   polarized_prism: {
     line: 'Outranks everyone who is still standing.',
     sound: 'entrance_ruby',
-    // Breaks into a lunge and holds it.
-    pose: through('Run', [0, 0.02], [0.82, 0.08], [1.15, 0.5], [1.45, 0.55], [3.2, 0.53]),
-    shot: shot(0.7, 0.05, 0.62),
+    // Draws the claw behind its back and brings it round in one stroke.
+    pose: posed(
+      [0, 'Hit_A', 0.04, 'Run', 0.1],
+      [0.88, 'Hit_A', 0.32, 'Run', 0.12],
+      [1.15, 'Attack', 0.67, 'Walk', 0.05],
+      [1.5, 'Attack', 0.6, 'Walk', 0],
+      [3.2, 'Attack', 0.63, 'Walk', 0.02],
+    ),
+    shot: shot(-0.5, 0.04, 0.64),
   },
   // Sector IV: ink on white
   white_void: {
@@ -130,16 +172,28 @@ const ROWS: Readonly<Record<string, Row>> = {
   schematic_vellum: {
     line: 'Every line here ends at you.',
     sound: 'entrance_compass',
-    // One full stroke without a pause, held at its far end.
-    pose: through('Attack', [0, 0.3], [0.84, 0.34], [1.15, 0.72], [1.55, 0.68], [3.2, 0.7]),
-    shot: shot(-0.72, 0.05, 0.62),
+    // Draws one arm back like a needle, then strikes a line with it; the face follows the blade.
+    pose: posed(
+      [0, 'Attack', 0.08, 'Walk', 0],
+      [0.84, 'Attack', 0.34, 'Walk', 0.02],
+      [1.15, 'Attack', 0.64, 'Run', 0.54],
+      [1.55, 'Attack', 0.58, 'Run', 0.48],
+      [3.2, 'Attack', 0.6, 'Run', 0.5],
+    ),
+    shot: shot(0.5, 0.05, 0.62),
   },
   frost_monolith: {
     line: 'Cracked once. Billed for it.',
     sound: 'entrance_gold',
-    // Drops to one knee.
-    pose: through('Death_A', [0, 0], [0.88, 0.05], [1.15, 0.42], [1.4, 0.38], [3.2, 0.4]),
-    shot: shot(0.34, 0.1, 0.6),
+    // Stands like the block it was, then breaks at the knee and catches itself.
+    pose: posed(
+      [0, 'Death_A', 0.02, 'Death_A', 0.02],
+      [1.0, 'Death_A', 0.08, 'Death_A', 0.04],
+      [1.15, 'Death_A', 0.56, 'Death_A', 0.62],
+      [1.38, 'Death_A', 0.42, 'Death_A', 0.5],
+      [3.2, 'Death_A', 0.46, 'Death_A', 0.54],
+    ),
+    shot: shot(0.5, 0.07, 0.6),
   },
   // Sector V: torn coat over a frame
   splintered_web: {
@@ -158,16 +212,28 @@ const ROWS: Readonly<Record<string, Row>> = {
   astrolabe_abyss: {
     line: 'Never quite where it stands.',
     sound: 'entrance_parallax',
-    // Leans away and comes back past the middle.
-    pose: through('Hit_A', [0, 0.02], [0.86, 0.26], [1.15, 0.66], [1.6, 0.56], [3.2, 0.6]),
-    shot: shot(0.56, 0.06, 0.64),
+    // Steps to one side, and leans out of the other.
+    pose: posed(
+      [0, 'Hit_A', 0.02, 'Run', 0.1],
+      [0.84, 'Attack', 0.6, 'Run', 0.3],
+      [1.15, 'Death_A', 0.79, 'Death_A', 0.64],
+      [1.65, 'Death_A', 0.7, 'Death_A', 0.56],
+      [3.2, 'Death_A', 0.74, 'Death_A', 0.6],
+    ),
+    shot: shot(-0.5, 0.05, 0.62),
   },
   synaptic_cortex: {
     line: 'Had this thought before you did.',
     sound: 'entrance_cortex',
-    // The blow runs backwards.
-    pose: through('Attack', [0, 0.8], [0.78, 0.7], [1.15, 0.45], [1.6, 0.5], [3.2, 0.48]),
-    shot: shot(-0.2, 0.06, 0.66),
+    // The blow runs backwards, until the claw is where it began.
+    pose: posed(
+      [0, 'Attack', 0.85, 'Run', 0.1],
+      [0.8, 'Attack', 0.7, 'Run', 0.12],
+      [1.15, 'Hit_A', 0.26, 'Run', 0.54],
+      [1.6, 'Hit_A', 0.36, 'Run', 0.47],
+      [3.2, 'Hit_A', 0.31, 'Run', 0.5],
+    ),
+    shot: shot(0.5, 0.05, 0.64),
   },
   wet_room_finale: {
     line: 'Delighted that you could make it.',

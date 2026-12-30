@@ -27,10 +27,14 @@ const ZONES = [
   'synaptic_cortex',
 ] as const;
 
+/** Zones whose first landmark carries baked pictures. */
+const BAKED = ['corroded_noir', 'subdeck_media', 'sodium_lightbox'] as const;
+
 const PLACES: readonly (readonly [TilesetId, string])[] = [
   ...HUBS.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
   ...ZONES.map((id) => [id, SECONDARY_LANDMARKS[id] ?? ''] as const),
   ['wet_room_finale', TILESET_LANDMARKS.wet_room_finale.landmarkGlb],
+  ...BAKED.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
 ];
 
 /** Floor on which an enemy would be completely behind the landmark, seen by the play camera. */
@@ -70,8 +74,8 @@ function hiddenArea(mesh: THREE.Mesh, azimuth: number): number {
   return hidden;
 }
 
-describe('landmarks of Sectors II to V', () => {
-  test('there are 17', () => expect(new Set(PLACES.map(([, glb]) => glb)).size).toBe(17));
+describe('landmarks', () => {
+  test('there are 20', () => expect(new Set(PLACES.map(([, glb]) => glb)).size).toBe(20));
 
   test.each(PLACES)(
     '%s: loads, is one draw call, stays off the start and hides no enemy group',
@@ -105,21 +109,34 @@ describe('landmarks of Sectors II to V', () => {
   );
 });
 
-test('the corroded pylon retains its distinct materials in a single draw', async () => {
-  const id = 'corroded_noir';
-  const glb = TILESET_LANDMARKS[id].landmarkGlb;
-  const level = levelWith(id, glb);
-  const part = await createLandmarkAnchor(level, TILESETS[id]);
+/** Lightest minus darkest value of each channel of a picture. */
+function spread(map: THREE.Texture | null): number[] {
+  if (!map) throw new Error('missing picture');
+  const side = 64;
+  const canvas = new OffscreenCanvas(side, side);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  ctx.drawImage(map.image as CanvasImageSource, 0, 0, side, side);
+  const { data } = ctx.getImageData(0, 0, side, side);
+  return [0, 1, 2].map((k) => {
+    const channel = data.filter((_, i) => i % 4 === k);
+    return Math.max(...channel) - Math.min(...channel);
+  });
+}
+
+test.each(BAKED)('the centrepiece of %s keeps distinct materials in a single draw', async (id) => {
+  const part = await createLandmarkAnchor(levelWith(id, TILESET_LANDMARKS[id].landmarkGlb), TILESETS[id]);
   try {
     const mesh = part.mesh;
-    if (!mesh) throw new Error('missing pylon');
+    if (!mesh) throw new Error('missing landmark');
     expect(Array.isArray(mesh.material)).toBe(false);
-    for (const name of ['color', 'aEmissive', 'aPbr']) {
-      const attribute = mesh.geometry.getAttribute(name);
-      const values = new Set<number>();
-      for (let i = 0; i < attribute.count; i++) values.add(attribute.getX(i));
-      expect(values.size, name).toBeGreaterThan(1);
-    }
+    const { map, roughnessMap, metalnessMap, emissiveMap, normalMap } =
+      mesh.material as THREE.MeshStandardNodeMaterial;
+    expect(Math.max(...spread(map)), 'colour').toBeGreaterThan(60);
+    expect(spread(roughnessMap)[1], 'roughness').toBeGreaterThan(60);
+    expect(spread(metalnessMap)[2], 'metalness').toBeGreaterThan(120);
+    expect(Math.max(...spread(emissiveMap)), 'light').toBeGreaterThan(60);
+    expect(spread(normalMap)[0], 'relief').toBeGreaterThan(60);
   } finally {
     part.dispose();
   }

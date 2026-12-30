@@ -37,7 +37,7 @@ describe('propsView BatchedMesh draw-call collapse', () => {
     ]);
     const props = createProps(level, kitMat);
     try {
-      const propMeshes = props.meshes.filter((m) => m.name !== 'prop-rubble-overlay');
+      const propMeshes = props.meshes;
       expect(propMeshes).toHaveLength(1);
       const batched = propMeshes[0];
       expect(batched).toBeInstanceOf(THREE.BatchedMesh);
@@ -111,24 +111,19 @@ describe('propsView BatchedMesh draw-call collapse', () => {
     const props = createProps(level, kitMat);
     try {
       const batched = props.meshes.find((m) => m.name === 'props-kit-batched') as THREE.BatchedMesh;
-      const overlay = props.meshes.find((m) => m.name === 'prop-rubble-overlay') as THREE.InstancedMesh;
       expect(props.drawn).toBe(3);
 
       expect(props.hide(0)).toBe(true);
       expect(props.drawn).toBe(2);
       expect(batched.getVisibleAt(0)).toBe(false);
-      expect(overlay.count).toBe(1);
-      expect(overlay.visible).toBe(true);
 
       // Idempotent repeat hide
       expect(props.hide(0)).toBe(true);
       expect(props.drawn).toBe(2);
-      expect(overlay.count).toBe(1);
 
       expect(props.breakByTag('crate#1')).toBe(true);
       expect(props.drawn).toBe(1);
       expect(batched.getVisibleAt(1)).toBe(false);
-      expect(overlay.count).toBe(2);
 
       // Culling never resurrects broken props.
       props.cull(camera, 0, 0, keyShadowReach());
@@ -188,7 +183,7 @@ describe('propsView BatchedMesh draw-call collapse', () => {
     const hasRubble = level.props.some((p) => p.kind === 'rubble');
     const props = createProps(level, kitMat);
     try {
-      const drawMeshes = props.meshes.filter((m) => m.name !== 'prop-rubble-overlay');
+      const drawMeshes = props.meshes;
       expect(uniqueShadowKitKinds.size).toBeGreaterThanOrEqual(2);
       expect(drawMeshes).toHaveLength(hasRubble ? 2 : 1);
       expect(drawMeshes.find((m) => m.name === 'props-kit-batched')).toBeInstanceOf(THREE.BatchedMesh);

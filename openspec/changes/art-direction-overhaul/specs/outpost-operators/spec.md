@@ -16,7 +16,7 @@ Each named operator and each of the six who walk about in Outpost-04 SHALL have 
 - **THEN** they take two draw calls
 
 ### Requirement: One family of deck suits
-Pell Hargreave, Maren Solis, Vesper Kroll and the walking crew SHALL wear one family of worn, sealed suits without a visible face, with baked maps beside the file. The job of each SHALL show through one large tool or outline. People far from the player SHALL cost less.
+The five operators and the walking crew SHALL wear one family of worn, sealed suits without a visible face, with baked maps beside the file. The job of each SHALL show through one large shape that nobody else has, with one lamp and one colour of its own. Two or three hard shells per person SHALL be polished, so that lamps travel over them. People far from the player SHALL cost less.
 
 #### Scenario: Maps of the suits
 - **WHEN** the files of the people in deck suits are read
@@ -25,6 +25,21 @@ Pell Hargreave, Maren Solis, Vesper Kroll and the walking crew SHALL wear one fa
 #### Scenario: Far people cost less
 - **WHEN** a person of the walking crew is more than 13 m from the player, or the quality tier draws no detail
 - **THEN** a version of at most 700 triangles without a place on the maps is drawn, in the same drawing as the others
+
+### Requirement: The crew works, looks up and trails its lines
+While a person of the walking crew stands, it SHALL do its work: the sweeper sweeps, the courier heaves the load, the runner reads the left wrist, Pell checks the vessels, Solis reads through the lens, Kroll listens. Work SHALL fade in and out and SHALL stop while the person walks, is startled or has the player within 2.2 m. A head SHALL turn to a player who is near. Hoses, straps and loose lines SHALL follow the body a little late. With reduced motion nobody works and nothing swings. No clip is downloaded for this.
+
+#### Scenario: The crew works while it stands
+- **WHEN** a person of the crew stands and the player is far away
+- **THEN** its work begins from rest, moves trunk, head or hands without a jump, and the feet stay where they are
+
+#### Scenario: Heads turn to the player
+- **WHEN** the player comes within 3.6 m of a person of the crew and does not stand behind it
+- **THEN** its head turns to the player by at most one radian, and turns back when the player is gone
+
+#### Scenario: Loose ends follow late
+- **WHEN** a person sets off, turns or stops
+- **THEN** what hangs from the suit lags behind, swings past its rest at most half a radian and comes to rest
 
 ### Requirement: Each post has its person
 Pell Hargreave SHALL have the shop of every outpost. Maren Solis SHALL have the bench of Outposts I, III and V and Marguerite Okonkwo-Bell that of II and IV. Vesper Kroll SHALL have the records desk of Outpost I and Philippa Marrow that of II to V.

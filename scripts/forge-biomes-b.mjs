@@ -2,7 +2,7 @@
 /**
  * Deterministic Sector IV-V & Outpost Hub Landmark GLB Forge for Collex.
  *
- * Generates 7 validated, Meshopt-compressed architectural landmark GLBs
+ * Generates 6 validated, Meshopt-compressed architectural landmark GLBs
  * (<= 3,000 tris each, ground-centered pivot) using Three.js GLTFExporter
  * and gltf-transform optimize + validate:
  *  - biome_vellum_totem.glb         (ref-28: pure-white drafting monolith + black/crimson/cyan compass rings)
@@ -10,7 +10,6 @@
  *  - biome_tensile_web_pylon.glb    (ref-14/23: charcoal brutalist pylon + taut white tensile wireframe struts)
  *  - biome_astrolabe_arch.glb       (ref-25/63: obsidian polygonal arch + concentric hairline white rings)
  *  - biome_synaptic_node_pylon.glb  (ref-27: glossy dark folded organic spire + warm gold node beacons)
- *  - biome_finale_water_curb.glb    (ref-71: crisp brutalist stepped concrete water-channel curb & crimson trim)
  *  - biome_hub_projection_frame.glb (ref-16: tall thin-mullioned Outpost-04 projection wall frame)
  */
 import { execFileSync } from 'node:child_process';
@@ -78,7 +77,6 @@ const MATERIAL_SPECS = {
   goldTrim: { hex: '#A88444', roughness: 0.44, metalness: 0.8 },
   crimsonTrim: { hex: '#9E1A2C', roughness: 0.62, metalness: 0.14 },
   cyanPaint: { hex: '#187B74', roughness: 0.64, metalness: 0.14 },
-  waterGlass: { hex: '#10242D', roughness: 0.08, metalness: 0.24 },
   emCyan: { hex: '#18C8BA', roughness: 0.3, metalness: 0.1, emissive: '#18C8BA', emissiveIntensity: 1.35 },
   emIce: { hex: '#C8DCE8', roughness: 0.32, metalness: 0.06, emissive: '#C8DCE8', emissiveIntensity: 1.2 },
   emWhite: { hex: '#E4E6EA', roughness: 0.28, metalness: 0.05, emissive: '#E4E6EA', emissiveIntensity: 1.3 },
@@ -717,42 +715,7 @@ function buildSynapticNodePylon() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. biome_finale_water_curb (ref-71: brutalist stepped concrete water-channel curb & steel grate)
-// ---------------------------------------------------------------------------
-function buildFinaleWaterCurb() {
-  const f = new PartForge('biome_finale_water_curb');
-  // Recessed wet stained concrete channel base slab + calm reflective water ribbon + iron drainage grates
-  f.box('channel_bed', 'weatheredConcrete', 4.2, 0.14, 2.2, { p: [0, 0.07, 0] });
-  f.box('water_channel', 'waterGlass', 3.96, 0.04, 0.72, { p: [0, 0.16, 0] });
-  f.box('waterline_grime', 'sootStain', 3.98, 0.03, 0.78, { p: [0, 0.145, 0] });
-  for (const gx of [-1.4, -0.7, 0.7, 1.4]) {
-    f.box('drain_grate_bars', 'darkIron', 0.045, 0.03, 0.74, { p: [gx, 0.18, 0] });
-  }
-
-  // Stepped brutalist concrete interlocking curb walls flanking the water channel (ref-71)
-  for (const sz of [-1, 1]) {
-    f.chamferBox('curb_outer', 'concretePale', 4.2, 0.38, 0.62, 0.015, { p: [0, 0.33, sz * 0.78] });
-    f.chamferBox('curb_inner_step', 'concreteLight', 3.6, 0.22, 0.32, 0.012, { p: [0, 0.25, sz * 0.44] });
-    f.box('curb_bay_blocks', 'concretePale', 0.96, 0.56, 0.52, { p: [-1.52, 0.42, sz * 0.78] });
-    f.box('curb_bay_blocks', 'concretePale', 0.96, 0.56, 0.52, { p: [1.52, 0.42, sz * 0.78] });
-    // Matte architectural crimson reveal trim (replaces long glowing neon bar)
-    f.box('crimson_channel_trim', 'crimsonTrim', 3.92, 0.036, 0.04, { p: [0, 0.355, sz * 0.36] });
-    f.box('crimson_step_trim', 'crimsonTrim', 0.98, 0.035, 0.54, { p: [-1.52, 0.69, sz * 0.78] });
-    f.box('crimson_step_trim', 'crimsonTrim', 0.98, 0.035, 0.54, { p: [1.52, 0.69, sz * 0.78] });
-  }
-
-  // Twin low brutalist concrete channel piers with recessed crimson threshold slits
-  for (const sx of [-1.05, 1.05]) {
-    f.chamferBox('channel_piers', 'concretePale', 0.36, 0.88, 0.36, 0.018, { p: [sx, 0.58, -0.78] });
-    f.box('pier_crimson_inlay', 'emCrimson', 0.28, 0.032, 0.38, { p: [sx, 0.86, -0.78] });
-  }
-  f.box('channel_bridge_step', 'concreteLight', 0.68, 0.18, 0.92, { p: [0, 0.21, 0] });
-  f.box('bridge_crimson_seam', 'crimsonTrim', 0.05, 0.025, 0.92, { p: [0, 0.305, 0] });
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 7. biome_hub_projection_frame (ref-16: heavy dark-steel Outpost-04 projection rig, zero neon ribbons)
+// 6. biome_hub_projection_frame (ref-16: heavy dark-steel Outpost-04 projection rig, zero neon ribbons)
 // ---------------------------------------------------------------------------
 function buildHubProjectionFrame() {
   const f = new PartForge('biome_hub_projection_frame');
@@ -828,7 +791,6 @@ const CATALOG = [
   { id: 'biome_tensile_web_pylon', build: buildTensileWebPylon },
   { id: 'biome_astrolabe_arch', build: buildAstrolabeArch },
   { id: 'biome_synaptic_node_pylon', build: buildSynapticNodePylon },
-  { id: 'biome_finale_water_curb', build: buildFinaleWaterCurb },
   { id: 'biome_hub_projection_frame', build: buildHubProjectionFrame },
 ];
 

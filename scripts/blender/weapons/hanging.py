@@ -1,6 +1,6 @@
 """Two shells that hang from the ceiling of the Sanctuary and the Outposts, where a recorded person was: nobody is inside.
 
-`witness`: a blank closed shell whose recording slipped, so it hangs in shifted slices. `trace`: the same shell burst
+`witness`: a blank shell whose recording slipped, so it hangs in three slices far out of line, with nothing between. `trace`: the same shell burst
 open round a stack of dark slats. No face, no bone. Origin in the middle, front towards +z, 1.7 m high.
 """
 import bmesh
@@ -18,23 +18,30 @@ def girth(y):
     return 246 * r * chin + 8, 334 * r * (1 - .2 * max(0, -t)) + 8, 60 * (1 - t) * .5
 
 
-def panel(b, paint, rows, thick, n=5, move=(0, 0, 0), turn=(0, 0, 0), grow=1.0, cuts=(), bevel=0.0):
+def panel(b, paint, rows, thick, n=5, move=(0, 0, 0), turn=(0, 0, 0), grow=1.0, cuts=(), bevel=0.0, rims=None):
     """A shard of the shell. rows: (height, first and last angle in degrees; 0 is the front, 90 the right side).
-    Both versions run through the same rows, so the broken outline is the same."""
+    Both versions run through the same rows, so the broken outline is the same.
+    rims: heights that the foot and the head are off at n + 1 places along the slice, for a slanted, broken edge."""
     between = 7 if b.hi else 1
     lines = [tuple(u + (v - u) * k / between for u, v in zip(p, q)) for p, q in zip(rows, rows[1:]) for k in range(between)] + [rows[-1]]
     m = n * (6 if b.hi else 1)
     bm, loops = bmesh.new(), []
     middle = Vector(move) + Vector((0, MID, 0))
     spin = Matrix.Rotation(turn[1], 3, "Y") @ Matrix.Rotation(turn[0], 3, "X") @ Matrix.Rotation(turn[2], 3, "Z")
-    for y, a0, a1 in lines:
+    for row, (y, a0, a1) in enumerate(lines):
+        up = row / max(1, len(lines) - 1)
         rx, rz, lean = girth(y)
         ring = []
         for d in (0, thick):
             line = []
             for i in range(m + 1):
                 a = (a0 + (a1 - a0) * i / m) * pi / 180
-                p = Vector((max(4, rx * grow - d) * sin(a), y - MID, max(4, rz * grow - d) * cos(a) + lean))
+                off = 0
+                if rims:
+                    at = min(i / m * n, n - 1e-6)
+                    foot, head = (r[int(at)] + (r[int(at) + 1] - r[int(at)]) * (at % 1) for r in rims)
+                    off = foot * (1 - up) + head * up
+                p = Vector((max(4, rx * grow - d) * sin(a), y + off - MID, max(4, rz * grow - d) * cos(a) + lean))
                 line.append(bm.verts.new(middle + spin @ p))
             ring += line if d == 0 else line[::-1]
         loops.append(ring)
@@ -72,32 +79,37 @@ def neck(b, y0, lean=0.0):
 
 def witness(b, plug):
     mount(b)
-    # Slices from below: height, height of the slice, how far it slipped to the side and to the front.
-    slices = [(-566, 262, 0, 0), (-294, 40, 96, 22), (-246, 58, -30, 6), (-180, 176, 0, 0), (4, 34, -88, 16), (46, 262, 14, 0)]
-    for k, (y, high, dx, dz) in enumerate(slices):
-        steps = 4 if high > 100 else 1
-        rows = [(y + high * i / steps, -180, 180) for i in range(steps + 1)]
-        if k == 0:  # the lower rim is bitten off on one side, so one looks into the dark inside
-            rows = [(row[0], *bite) for row, bite in zip(rows, ((96, 372), (74, 384), (88, 402), (70, 418), (84, 424)))]
-        if k == 5:
-            rows = [(row[0], *bite) for row, bite in zip(rows, ((-180, 180), (-180, 180), (-178, 150), (-196, 124), (-184, 112)))]
-        cuts = []
-        if high > 100:
-            cuts = b.cutter(lambda: b.box("rubber", (dx - 90, y + high * .62, 330), (190, 15, 260), 1, (0, 0, .22 - k * .1)))  # noqa: B023
-            cuts += b.cutter(lambda: b.box("rubber", (dx + 40, y + high * .5, 360), (13, high * .8, 200), 1, (0, 0, .08)))  # noqa: B023
-        panel(b, "bone" if high > 100 or k == 2 else "plate", rows, 30 if high > 100 else 150, 14, (dx, 0, dz), grow=1 - .02 * (k == 2), cuts=cuts, bevel=5)
-    # The dark core shows in the gaps.
-    b.loft("rib", [(-530, 0, 40, 60, 90, 2.2), (-380, 0, 36, 150, 220, 2.2), (-60, 0, 24, 196, 276, 2.2), (160, 0, 14, 176, 232, 2.2), (270, 0, 4, 60, 90, 2.2)], 10, 6, axis="y")
-    # What is left of the recording: one slit, torn in three, out of line like the slices.
-    for x, y, high in ((92, -274, 34), (-34, -217, 50), (4, -112, 120)):
-        rx, rz, lean = girth(y)
-        slipped = 24 if x == 92 else 6 if x < 0 else 0
-        b.box("seam", (x, y, rz + lean + slipped - 1), (13, high, 14), 1)
-    neck(b, -560)
-    for path in ([(-250, 770, 0), (-300, 560, -60), (-170, 380, -90), (-90, 280, -40)], [(-190, 770, 40), (-150, 560, 60), (-60, 420, 20), (-30, 300, 10)], [(330, 775, 0), (330, 560, -40), (190, 400, -60), (80, 290, -30)]):
-        hang(b, path)
-    hang(b, [(420, 800, 0), (590, 520, -40), (560, 60, -90), (380, -380, -120), (120, -700, -40)], 17, ribbed=20)
-    hang(b, [(-420, 800, -30), (-600, 460, -110), (-520, -40, -190), (-330, -240, -210)], 14, "rubber", 16)
+    # Three thick slices of one shell, slipped far apart; between them is nothing. Each is open behind and on one side.
+    # From below: height, thickness of the slice, first and last angle at its foot and head, how far it slipped, tilt.
+    slices = [("husk", -560, 262, (-96, 150), (-120, 128), (-120, -120, 26), (.05, 0, .07)),
+              ("plate", -210, 196, (-150, 92), (-134, 104), (214, 0, -34), (-.03, 0, -.05)),
+              ("husk", 74, 268, (-88, 158), (-104, 96), (-76, 130, 52), (.04, 0, -.1))]
+    # The broken edges run aslant: foot and head of each slice at ten places round it.
+    rims = [((30, 0, 44, 10, -30, 20, -16, -40, 0, -20), (70, 66, 20, 34, 6, -44, -40, -74, -60, -90)),
+            ((64, 20, 40, 6, 12, -30, -26, -60, -44, -80), (-66, -60, -16, -30, 14, 20, 62, 50, 84, 80)),
+            ((-60, -70, -20, -34, 0, 30, 24, 70, 58, 80), (0, 10, -10, 0, 0, 10, -10, 0, 0, 0))]
+    for k, (paint, y, high, foot, head, slip, tilt) in enumerate(slices):
+        rows = [(y + high * i / 3, foot[0] + (head[0] - foot[0]) * i / 3 + (0, 16, -12, 0)[i], foot[1] + (head[1] - foot[1]) * i / 3 + (0, -22, 14, 0)[i]) for i in range(4)]
+        # One upright split and one panel gap each, no holes.
+        cuts = b.cutter(lambda: b.box("rubber", (30 - 80 * k, y + high * .5 - MID, 360), (15, high * .7, 200), 1, (0, 0, .1 - k * .12)))  # noqa: B023
+        cuts += b.cutter(lambda: b.box("rubber", (-120 + 120 * k, y + high * .62 - MID, 340), (230, 14, 260), 1, (0, 0, .16 - k * .14)))  # noqa: B023
+        panel(b, paint, rows, 58, 9, slip, tilt, bevel=7, rims=rims[k])
+        for c in cuts:
+            c.data.transform(Matrix.Translation(Vector(slip) + Vector((0, MID, 0))) @ Matrix.Rotation(tilt[0], 4, "X") @ Matrix.Rotation(tilt[2], 4, "Z"))
+            m = b.parts[-1].modifiers.new("cut", "BOOLEAN")
+            m.operation, m.object, m.solver = "DIFFERENCE", c, b.solver
+        # Inside each slice its own block of dark slats, cut off where the slice ends.
+        for i in range(4):
+            b.box("rib", (slip[0] - 96 + i * 62, y + high * .5 + slip[1], slip[2] - 20), (17, high * (.92 - .08 * (i % 2)), 230 - 26 * abs(i - 1.5)), 3, (0, 0, tilt[2]))
+    # What is left of the recording: one slit in three lengths, as far out of line as the slices.
+    for x, y, z, high in ((-98, -540, 318, 150), (234, -112, 306, 92), (-50, 326, 330, 120)):
+        b.box("seam", (x, y, z), (15, high, 16), 1, (0, 0, .06))
+    # Two taut cables hold the lower slices; everything else hangs from the beam.
+    for path in ([(-250, 770, 0), (-130, 470, -60)], [(330, 775, 0), (50, 460, -60)], [(-190, 220, -110), (70, -20, -120)], [(320, -200, -120), (10, -430, -100)]):
+        b.tube("rubber", path, 12, 4, 1)
+    hang(b, [(420, 800, 0), (600, 520, -60), (560, 160, -150), (330, -60, -170)], 17, ribbed=20)
+    hang(b, [(-180, -640, -20), (-230, -790, -40), (-140, -880, -30)], 20, ribbed=20)
+    b.torn((-140, -880, -30), (.5, -1, 0), 18)
 
 
 def trace(b, plug):

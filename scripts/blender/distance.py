@@ -24,21 +24,3 @@ begin('small_runnerCowl')
 for j in [-1,1]:panel('Fin',iron,j*71,0,0,[(-49,-141),(41,-153),(9,214)],77,0,-j*.16)
 begin('small_bossCrown')
 for s in [-1,1]:panel('Fin',iron,0,0,0,[(s*32,0),(s*231,341),(s*111,41)][::-s],71)
-begin('small_elite')
-for j in range(6):
-    a=j*pi/3
-    x,z=577*cos(a),577*sin(a)
-    h=517+141*(j%3)
-    dx,dz=-sin(a)*223,cos(a)*223
-    tailor('Quill',ink if j%2 else porcelain,[(h,7,9,x,z),(h+218,56,41,x+dx*.61,z+dz*.61),(h+567,4,4,x+dx,z+dz)],4)
-    hose(trim,[(614*cos(t),1141+217*sin(t),614*sin(t)) for t in [a+n*.263 for n in range(4)]],12,3)
-begin('small_medusa')
-tailor('Umbrella',milk,[(16,391,387,0,0),(52,432,416,0,0),(209,288,277,0,0),(299,57,51,0,0)],12,9)
-for i in range(6):
-    x,z=cos(pi*i/3),sin(pi*i/3)
-    hose(cord,[(x*79,104,z*79),(197*x,-93,197*z),(106*x,-304,106*z),(169*x,-528+42*sin(6*i),186*z)],17,3)
-pin(spark,0,97,46,87,193,'z',7)
-for x in [-462,462]:
-    for y in [-342,342]:
-        block(alarm,x*.81,y,200,189,9,9)
-        block(alarm,x,y*.81,200,9,132,9)

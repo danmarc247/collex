@@ -2,7 +2,9 @@
  * Machines grow into the walls and the floor: ribbed hoses, clasped by ribs like a spine, with tendons
  * strung beside them. Drawing only: nobody bumps into them, and they stay clear of everything that counts.
  */
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { subpixel } from '../../detail/subpixel';
 import { withContour } from '../../ink/edges';
 import { inked } from '../../ink/hatch';
 import { contoursOn } from '../../ink/look';
@@ -120,7 +122,7 @@ export function wallGrowth(palette: ZonePalette): THREE.BufferGeometry {
 /** The growth of all faces in one drawing. Its material goes with it, its geometry is the caller's. */
 export function mountGrowth(faces: readonly Face[], palette: ZonePalette): THREE.InstancedMesh | null {
   if (faces.length === 0) return null;
-  const geometry = wallGrowth(palette);
+  const geometry = subpixel(mergeVertices(wallGrowth(palette)));
   if (contoursOn()) withContour(geometry, { crowd: true });
   const material = fieldSurface('wall-growth', palette);
   inked(material);

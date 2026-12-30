@@ -27,6 +27,21 @@ export const arsenalReviews = [
       'The four support machines stand still in a row: shield plate, gun, antenna, stack of cracked slats. Zoom out: you must know each by its outline alone. How they act: `support-roles`.',
   },
   {
+    ...jump,
+    id: 'gear-rare',
+    weapon: 'rifle',
+    wears: 4,
+    check:
+      'K-04 wears head, chest, gloves and boots of the epic tier. Compare with `gear-common`: every slot changes the outline once, the visor stays free, nothing is bulky. Run past a lamp: one or two parts catch its light.',
+  },
+  {
+    ...jump,
+    id: 'gear-common',
+    weapon: 'rifle',
+    wears: 1,
+    check: 'The same slots with common pieces. Each must look plainer than in `gear-rare`.',
+  },
+  {
     ...outpost,
     id: 'arsenal-floor',
     issue: 'asset-renewal',

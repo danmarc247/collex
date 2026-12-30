@@ -13,7 +13,6 @@ export const SURFACE_MEAN_COLORS: Readonly<Record<SurfaceId, readonly [number, n
   metal_floor: [0.96942, 0.95305, 0.91455],
   rust: [0.20611, 0.39478, 0.46357],
   linoleum: [0.63575, 0.58125, 0.5286],
-  plywood: [0.62361, 0.37547, 0.16306],
   plastic_dark: [0.004, 0.004, 0.004],
   ph_antiskid: [0.22947, 0.14187, 0.08423],
   ph_metal_plate: [0.02102, 0.04694, 0.07033],

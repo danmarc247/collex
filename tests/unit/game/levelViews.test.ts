@@ -28,8 +28,9 @@ describe('level change', () => {
   const say = (name: string) => () => void log.push(name);
 
   const setup = (
-    warm: () => Promise<void> = async () => void log.push('warm'),
+    warm: (stands?: readonly (() => void)[]) => Promise<void> = async () => void log.push('warm'),
     persist: () => Promise<void> = async () => void log.push('save'),
+    more: object = {},
   ) => {
     const scene = new THREE.Scene();
     const onFatal = vi.fn();
@@ -67,6 +68,7 @@ describe('level change', () => {
       downloads: null,
       persist,
       onFatal,
+      ...more,
     } as unknown as Deps);
     return { levels, onFatal, ctx, play, show };
   };
@@ -205,6 +207,33 @@ describe('level change', () => {
     await levels.travel('Outpost');
     expect(log).toContain('fly-by');
     expect(play).not.toHaveBeenCalled();
+  });
+
+  test('places of a later close view are drawn during the warm-up, and the camera comes back', async () => {
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9);
+    camera.position.set(3, 9, 5);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const before = camera.matrixWorld.toArray();
+    const eyes: number[] = [];
+    const { levels } = setup(
+      async (stands = []) => {
+        for (const stand of stands) {
+          stand();
+          eyes.push(camera.position.y);
+        }
+      },
+      undefined,
+      {
+        rig: { camera, snap: vi.fn(), startFlyby: vi.fn() },
+        closeUps: () => [{ x: 20, y: 1, z: 20, azimuth: 0.4, pitch: 0.1, distance: 5 }],
+      },
+    );
+    await levels.build();
+    expect(eyes).toEqual([5 * Math.sin(0.1)]);
+    for (const [i, value] of camera.matrixWorld.toArray().entries())
+      expect(value).toBeCloseTo(before[i] as number, 9);
+    levels.dispose();
   });
 
   test('the save runs in parallel with view building and completes before the loading screen finishes', async () => {

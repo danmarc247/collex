@@ -1,13 +1,15 @@
 /** openspec: impossible-arsenal, "Same item, same model": on the floor, and whole in the portrait. */
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
+import { modelReader } from '../../../scripts/asset-lint.mjs';
 import { impossibleOf } from '../../../src/game/contracts/impossibleArsenal';
 import { reviews } from '../../../src/game/contracts/reviews';
 import { prepareReview } from '../../../src/game/game/reviewStart';
 import { layUncanny } from '../../../src/game/game/reviewUncanny';
-import { createRigViewport } from '../../../src/game/hud/character/rigViewport';
+import { frameFor } from '../../../src/game/hud/character/rigViewport/framing';
 import { FloorFigures, MOST_ON_FLOOR } from '../../../src/game/view/actors/arsenal/impossible/floor';
 import type { Figure } from '../../../src/game/view/actors/arsenal/impossible/holder';
+import { standingAt } from '../../../src/game/view/actors/heroStance';
 import { DecalBatch } from '../../../src/game/view/fx/decals';
 import { Drops } from '../../../src/game/view/fx/drops';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -146,19 +148,38 @@ test('the jumps start in the open, between the rows of lamps', () => {
   expect(open.z - 67.43).toBeCloseTo(-1.4, 1);
 });
 
-test('the portrait steps back for a pole with an own head, and only for that', () => {
-  const viewport = createRigViewport({ scheduleFrame: () => 0, cancelFrame: () => {} });
-  const look = (item: Item) => {
-    viewport.sync({ equipped: { weapon: item } } as unknown as Parameters<typeof viewport.sync>[0]);
-    viewport.setActive(true);
-    viewport.tick(1 / 60);
-    return viewport.camera.zoom;
+test('the portrait steps back for a pole with an own head, and nothing of it is cut off', async () => {
+  const io = await modelReader();
+  /** The corners of the real file, standing in the hand. */
+  const inHand = async (id: string) => {
+    const root = (await io.read(`public/assets/arsenal/${id}.glb`)).getRoot();
+    const at = root.listMeshes()[0]?.listPrimitives()[0]?.getAttribute('POSITION');
+    const bind = root.listSkins()[0]?.getInverseBindMatrices()?.getElement(0, []);
+    if (!at || !bind) throw Error('no mesh with bones');
+    const real = new THREE.Matrix4().fromArray(bind).setPosition(bind[12] ?? 0, bind[13] ?? 0, bind[14] ?? 0);
+    const [min, max] = [at.getMinNormalized([]), at.getMaxNormalized([])];
+    return Array.from({ length: 8 }, (_, i) =>
+      new THREE.Vector3(...[0, 1, 2].map((k) => ((i >> k) & 1 ? max : min)[k] as number))
+        .applyMatrix4(real)
+        .add(standingAt('handslotr')),
+    );
   };
-  try {
-    expect(look(weapon(4, 6, 'rifle'))).toBe(1);
-    expect(look(weapon(4, 6, 'halberd'))).toBeLessThan(0.9);
-    expect(look(weapon(4, 3, 'halberd'))).toBe(1);
-  } finally {
-    viewport.dispose();
+  const view = { yaw: 0.4, pitch: 0.12, distance: 3.6, turn: 0.3, fov: 34, aspect: 0.82 };
+  const bare = frameFor([], view).zoom;
+  for (const id of ['halberd_quarry', 'halberd_undertow']) {
+    const corners = await inHand(id);
+    const { x, y, zoom } = frameFor(corners, view);
+    expect(zoom).toBeLessThan(bare * 0.95);
+    const camera = new THREE.PerspectiveCamera(view.fov, view.aspect, 0.1, 20);
+    const target = new THREE.Vector3(x * Math.cos(view.yaw), y, -x * Math.sin(view.yaw));
+    camera.position.setFromSphericalCoords(view.distance, Math.PI / 2 - view.pitch, view.yaw).add(target);
+    camera.lookAt(target);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    for (const c of corners) {
+      const seen = c.clone().project(camera);
+      expect(Math.max(Math.abs(seen.x), Math.abs(seen.y))).toBeLessThanOrEqual(1);
+    }
   }
 });

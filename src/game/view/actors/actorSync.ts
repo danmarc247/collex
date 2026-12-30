@@ -283,10 +283,10 @@ export function createActorSync({
         a.size = row.size;
         reacts.arrived(a, !!row.enemy.awake, row.position.x ?? 0, row.position.z ?? 0, frame.focus);
         if (sk === 'understudy') {
-          a.ornament = ornaments.bossCrown();
+          a.ornament = ornaments.leader();
           a.rig.root.add(a.ornament);
         } else if (elite) {
-          a.ornament = ornaments.eliteFiligree();
+          a.ornament = ornaments.elite();
           a.rig.root.add(a.ornament);
         }
         actors.set(ent, a);
@@ -296,20 +296,17 @@ export function createActorSync({
         syncBossVisual(a, roster.activeBossSpec);
       }
       if (a.elite !== elite) {
-        // Promoted on wake (Friction): grow and take the rim + calligraphic filigree.
+        // Promoted on wake (Friction): grow and take the mark of an elite.
         a.elite = elite;
         a.rig.root.scale.setScalar(figureScale(a.meshId, figureSize(sk, elite) * a.size));
         a.weaponKey = '';
         if (elite && !a.ornament && sk !== 'understudy') {
-          a.ornament = ornaments.eliteFiligree();
+          a.ornament = ornaments.elite();
           a.rig.root.add(a.ornament);
         }
       }
       if (row.support) supportGear.sync(a, row.support);
       else if (ent === rival) inspectorGear.sync(a);
-      else if (a.ornament && sk !== 'understudy') {
-        a.ornament.rotation.y = frame.time * 0.9 + a.seed * 6.28;
-      }
       a.seen = roster.frameNo;
       a.corpse = false;
       a.ailments = row.ailments;
@@ -319,7 +316,7 @@ export function createActorSync({
       a.rig.root.visible = true;
       if (a.ornament) {
         a.ornament.visible = true;
-        a.ornament.scale.setScalar(1);
+        if (!row.support && ent !== rival) ornaments.sway(a, frame.time, !!ctx.reducedMotion);
       }
       const x1 = row.position.x ?? 0;
       const z1 = row.position.z ?? 0;

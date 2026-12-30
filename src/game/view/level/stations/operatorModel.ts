@@ -28,19 +28,12 @@ export interface OperatorTemplate {
   readonly skin?: FigureSkin | null;
 }
 
-/** People in the deck suit: they have maps (`<id>_maps.webp`) and a version for tiers without detail (`far/<id>`). */
-export const SUITED: ReadonlySet<HubOperatorGlbId> = new Set([
-  'op_quartermaster',
-  'op_optics_tech',
-  'op_telemetry_archivist',
-]);
 type ModelId = HubOperatorGlbId | `far/${HubOperatorGlbId}`;
 
 const mapsOf = (id: ModelId) => `assets/characters/${id}_maps.webp`;
 
-/** What an outpost downloads for one operator. */
+/** What an outpost downloads for one operator: the simple version (`far/<id>`) for tiers without detail, which needs no maps. */
 export function operatorFiles(id: HubOperatorGlbId, detail: boolean): readonly string[] {
-  if (!SUITED.has(id)) return [`assets/characters/${id}.glb`];
   return detail
     ? [`assets/characters/${id}.glb`, mapsOf(id), LIBRARY_FILE]
     : [`assets/characters/far/${id}.glb`];
@@ -67,4 +60,4 @@ const load = createTemplateCache<ModelId, OperatorTemplate>(
 export const loadHubOperatorTemplate = (
   id: HubOperatorGlbId,
   detail = true,
-): Promise<OperatorTemplate | null> => load(detail || !SUITED.has(id) ? id : `far/${id}`);
+): Promise<OperatorTemplate | null> => load(detail ? id : `far/${id}`);

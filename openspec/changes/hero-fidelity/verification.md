@@ -31,3 +31,6 @@
 | Materials lie apart | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
 | Alive at rest | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
 | Still with reduced motion | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Values in sight | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 with `column.build` in `panel.ts` |
+| Order for keys and screen readers | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 with `column.build` in `panel.ts` |
+| Largest size and touch width | `tests/browser/characterSheetFit.browser.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 with `column.build` in `panel.ts` |

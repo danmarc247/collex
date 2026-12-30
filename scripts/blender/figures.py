@@ -20,6 +20,7 @@ bodies={}
 crowd=False
 small=False
 needed=False
+lag=None
 
 def seg(n,least=4):
     """Corners of a round piece. The crowd version has about half."""
@@ -42,6 +43,19 @@ class fine:
     def __exit__(self,*error):
         global small
         small=self.before
+
+class late:
+    """Pieces made inside follow the body a little late (secondary/weights.ts). `kind`: soft, stiff or arm. `share`: how far,
+    from 0 to 1, or (share at the height `top`, share at `low`) for a piece that hangs. One share keeps a piece rigid."""
+    def __init__(self,kind,share,top=1,low=0):
+        a,b=share if isinstance(share,(tuple,list)) else (share,share)
+        self.now=(kind,a,b,top*.001,low*.001)
+    def __enter__(self):
+        global lag
+        self.before,lag=lag,self.now
+    def __exit__(self,*error):
+        global lag
+        lag=self.before
 
 def rig_places(rig):
     """Bone places of a source file, for bodies that keep its short skeleton."""
@@ -106,6 +120,7 @@ def part(name,mat,pos,verts,faces,rot=0,closed=True):
     mesh.update()
     obj=bpy.data.objects.new(name,mesh)
     bpy.context.scene.collection.objects.link(obj)
+    if lag: obj['sway']=[dict(soft=0,stiff=1,arm=3 if flip else 2)[lag[0]],*lag[1:]]
     body['pieces'].append((obj,mat,joint,needed or mat['light']>0))
 
 def loft(m,rows,n=12,fold=0,waves=7,box=1,name='Hull'):
@@ -274,7 +289,7 @@ def cast(key,limit):
         grime=[max(0,1-p[1]/.62)*.55 if dirty else 0 for p in points]
         pieces.append(dict(joint=joint_name,paint=mat.name,rough=mat.roughness,metal=mat.metallic,light=mat['light'],
             color=[round(c,5) for c in mat.diffuse_color[:3]],pos=[round(c,5) for p in points for c in p],
-            tri=[i for t in tris for i in t],ao=[round(1-.05*d,3) for d in dark],grime=[round(g,3) for g in grime]))
+            tri=[i for t in tris for i in t],ao=[round(1-.05*d,3) for d in dark],grime=[round(g,3) for g in grime],**{k:list(o[k]) for k in ('sway','bow') if k in o}))
     print(key[0],'crowd' if key[1] else 'full',count,'triangles',len(pieces),'pieces',f'decimated to {ratio:.2f}, smallest {least:.3f}')
     for o in objects: bpy.data.objects.remove(o,do_unlink=True)
     return dict(flies=made['flies'],short=made['short'],joints=made['joints'],pieces=pieces)

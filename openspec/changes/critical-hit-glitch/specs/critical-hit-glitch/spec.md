@@ -71,3 +71,14 @@ While no disturbance runs, the picture chain SHALL have the same passes and text
 #### Scenario: At rest
 - **WHEN** the steps of the picture chain are compared at rest
 - **THEN** no pass and no texture read has been added
+
+### Requirement: Red of a hit stays at the rim
+The red that answers a hit on the player, or the death of the player, SHALL be drawn only at the rim of the picture and in torn rows that reach in from its sides. It SHALL cover less than 20 % of the picture and leave the middle 56 % of its width unchanged. It SHALL start at most once in any second, stand still while it fades, and be gone within 0.6 seconds. With Reduce flashing it SHALL NOT appear.
+
+#### Scenario: Heavy hit
+- **WHEN** the player takes a heavy hit on a dark and on a white Zone
+- **THEN** red covers less than 20 % of the picture and no pixel of the middle changes because of it
+
+#### Scenario: Hits in every step
+- **WHEN** the player is hit in every step for 10 seconds
+- **THEN** no two starts of the red lie within one second

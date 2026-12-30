@@ -3,7 +3,7 @@
  * Deterministic Hard-Surface Sci-Fi GLB Forge for Collex.
  *
  * Generates multi-part, PBR-authored, meshopt-compressed GLB assets:
- *  - 3 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
+ *  - 2 Architectural Landmarks -> public/assets/landmarks/*.glb (<= 3,000 tris each)
  *
  * Use --only=studies to rebuild two unused landmark studies under assets-src/raw/.
  *
@@ -579,59 +579,12 @@ function buildVoronoiCoralColumn() {
   return f;
 }
 
-function buildSubdeckNumberedColumn() {
-  const f = new PartForge('subdeck_numbered_column');
-  // Chamfered brutalist parking-deck column with weathered hazard band, soot base & rusted conduits (4.0m tall)
-  f.chamferBox('footing', 'weatheredConcrete', 1.16, 0.24, 1.16, 0.04, { p: [0, 0.12, 0] });
-  f.chamferBox('oil_stain_skirt', 'sootStain', 0.94, 0.36, 0.94, 0.04, { p: [0, 0.4, 0] });
-  for (const cx of [-0.46, 0.46]) {
-    for (const cz of [-0.46, 0.46]) {
-      f.box('impact_bumpers', 'rust', 0.14, 0.52, 0.14, { p: [cx, 0.36, cz] });
-    }
-  }
-  f.chamferBox('concrete_pillar', 'concrete', 0.84, 3.64, 0.84, 0.09, { p: [0, 2.06, 0] });
-  f.box('capital_soot_collar', 'sootStain', 0.88, 0.14, 0.88, { p: [0, 3.82, 0] });
-  f.chamferBox('capital', 'concreteLight', 1.04, 0.22, 1.04, 0.03, { p: [0, 3.98, 0] });
-
-  // Weathered chalky yellow hazard band + soot-black diagonal chevrons around lower-mid waist
-  f.chamferBox('hazard_band', 'hazardYellow', 0.88, 0.44, 0.88, 0.08, { p: [0, 1.24, 0] });
-  for (const faceRot of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    for (let i = -1; i <= 1; i++) {
-      f.box('hazard_stripes', 'sootStain', 0.07, 0.44, 0.02, {
-        p: [
-          Math.sin(faceRot) * 0.445 + Math.cos(faceRot) * (i * 0.2),
-          1.24,
-          Math.cos(faceRot) * 0.445 - Math.sin(faceRot) * (i * 0.2),
-        ],
-        r: [0, faceRot, 0.42],
-      });
-    }
-  }
-
-  // Exposed rusted & oxidized steel conduit pipes + dark-iron mounting brackets
-  for (const [px, pz, mat] of [
-    [-0.45, 0.16, 'rust'],
-    [-0.45, -0.16, 'oxidizedSteel'],
-    [0.45, 0.12, 'rust'],
-  ]) {
-    f.cyl('conduit_pipes', mat, 0.032, 0.032, 3.68, 8, { p: [px, 2.06, pz] });
-    for (const by of [0.65, 1.85, 3.1]) {
-      f.box('conduit_brackets', 'darkIron', 0.09, 0.04, 0.09, { p: [px * 0.96, by, pz] });
-    }
-  }
-  // Recessed dark-iron sub-deck junction box + restrained pinpoint cyan telemetry slit
-  f.chamferBox('junction_box', 'darkIron', 0.28, 0.36, 0.1, 0.01, { p: [0, 1.72, 0.43] });
-  f.box('junction_bezel', 'sootStain', 0.18, 0.06, 0.02, { p: [0, 1.8, 0.48] });
-  f.box('telemetry_strip', 'emCyan', 0.1, 0.02, 0.02, { p: [0, 1.8, 0.49] });
-  return f;
-}
-
 // ---------------------------------------------------------------------------
 // Asset Catalog
 // ---------------------------------------------------------------------------
 const CATALOG = [
   // 6 Boss Archetypes (consolidated <= 2 PBR atlas materials, <= 4,000 tris)
-  // Three packaged landmarks and two authoring studies
+  // Two packaged landmarks and two authoring studies
   {
     category: 'landmarks',
     id: 'patch_bay_console',
@@ -642,7 +595,6 @@ const CATALOG = [
   { category: 'landmarks', id: 'triptych_monolith', build: buildTriptychMonolith, standing: true },
   { category: 'landmarks', id: 'bloom_panel_wall', study: true, build: buildBloomPanelWall, standing: true },
   { category: 'landmarks', id: 'voronoi_coral_column', build: buildVoronoiCoralColumn, standing: true },
-  { category: 'landmarks', id: 'subdeck_numbered_column', build: buildSubdeckNumberedColumn, standing: true },
 ];
 
 // ---------------------------------------------------------------------------

@@ -58,6 +58,7 @@ test('every boss has a jump where it waits out of sight and is met on the way to
         if (boss.enemy.awake && apart <= SIGHT && lineIsOpen(sim.level, a, b)) seenAt = i;
       }
       expect(seenAt, `${review.id} met`).toBeGreaterThan(0);
+      expect(observeWorld(sim).enemies.filter((row) => row.boss).length, `${review.id} alone`).toBe(1);
     } finally {
       destroySim(sim);
     }

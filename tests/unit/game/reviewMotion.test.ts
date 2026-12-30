@@ -1,6 +1,7 @@
 /** The jumps to the motion of the figures: K-04 alone, against one standin, and among six. */
 import { expect, test } from 'vitest';
 import { reviews } from '../../../src/game/contracts/reviews';
+import { motionCastReviews } from '../../../src/game/contracts/reviewsMotionCast';
 import { localSession } from '../../../src/game/contracts/simTransport';
 import { prepareReview } from '../../../src/game/game/reviewStart';
 import { createStartState } from '../../../src/game/game/startState';
@@ -9,6 +10,8 @@ import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
 import { destroySim } from '../../../src/sim/create';
 import { noActions } from '../../../src/sim/world/actions';
 import { Enemy, Health, Player, Position } from '../../../src/sim/world/traits';
+
+const CAST = motionCastReviews.map((r) => r.id);
 
 const jump = (id: string) => {
   const opts = {
@@ -30,25 +33,31 @@ test.each([
   ['motion-baton', 0],
   ['motion-shotgun', 0],
   ['motion-rifle', 0],
+  ...CAST.map((id) => [id, 1] as const),
 ] as const)('%s has %i attackers', (id, count) => {
   const sim = jump(id);
   expect([...sim.world.query(Enemy)].length).toBe(count);
   destroySim(sim);
 });
 
-test.each(['motion-hero', 'motion-duel', 'motion-boss', 'motion-baton', 'motion-shotgun', 'motion-rifle'])(
-  '%s stands in the open, away from lamps and furniture',
-  (id) => {
-    const sim = jump(id);
-    const at = sim.world.queryFirst(Player, Position)?.get(Position);
-    if (!at) throw Error('no hero');
-    for (const t of [...sim.level.props, ...sim.level.lights])
-      expect(Math.hypot(t.x - at.x, t.z - at.z)).toBeGreaterThan(3);
-    const { exit } = sim.level;
-    expect(Math.hypot(exit.x - at.x, exit.z - at.z)).toBeGreaterThan(12);
-    destroySim(sim);
-  },
-);
+test.each([
+  'motion-hero',
+  'motion-duel',
+  'motion-boss',
+  'motion-baton',
+  'motion-shotgun',
+  'motion-rifle',
+  ...CAST,
+])('%s stands in the open, away from lamps and furniture', (id) => {
+  const sim = jump(id);
+  const at = sim.world.queryFirst(Player, Position)?.get(Position);
+  if (!at) throw Error('no hero');
+  for (const t of [...sim.level.props, ...sim.level.lights])
+    expect(Math.hypot(t.x - at.x, t.z - at.z)).toBeGreaterThan(3);
+  const { exit } = sim.level;
+  expect(Math.hypot(exit.x - at.x, exit.z - at.z)).toBeGreaterThan(12);
+  destroySim(sim);
+});
 
 test('the enemy of the duel falls to the third blow', () => {
   const sim = jump('motion-duel');

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { castArsenal } from '../../../src/game/view/actors/arsenal/arsenal';
 import { ENEMY_WEAPONS, PLAYER_WEAPONS } from '../../../src/game/view/actors/weapons';
 import { FINISH, finishesOf, twoFinishes } from '../../../src/game/view/ink/finishes';
+import { readBakedFinish } from '../fixtures/propFiles';
 
 /** Every triangle of a file with the numbers its material or its corners give it. */
 async function shapes(path: string): Promise<THREE.Mesh[]> {
@@ -50,13 +51,15 @@ async function listed(path: string): Promise<THREE.BufferGeometry> {
   return out;
 }
 
-const both = (g: THREE.BufferGeometry, name: string, skip: (i: number) => boolean) => {
-  const { polished, matt } = finishesOf(twoFinishes(g, { name, skip }), { name, skip });
-  // Seen, but never chrome everywhere.
+/** Seen, but never chrome everywhere. */
+const holds = ({ polished, matt }: { polished: number; matt: number }) => {
   expect(polished).toBeGreaterThanOrEqual(FINISH.least);
   expect(polished).toBeLessThan(0.5);
   expect(matt).toBeGreaterThanOrEqual(FINISH.least);
 };
+
+const both = (g: THREE.BufferGeometry, name: string, skip: (i: number) => boolean) =>
+  holds(finishesOf(twoFinishes(g, { name, skip }), { name, skip }));
 
 describe('two finishes', () => {
   // Scenario: Two finishes
@@ -72,6 +75,15 @@ describe('two finishes', () => {
     ...files('public/assets/bosses'),
     ...files('public/assets/landmarks'),
   ])('%s', async (path) => {
+    const baked = await readBakedFinish(path.replace('public/assets/', ''));
+    if (baked) {
+      // The game draws the picture as it is, so nothing puts it right on the way.
+      const lamp = (i: number) => baked.getAttribute('finish').getX(i) < 0;
+      const found = finishesOf(baked, { name: 'finish', skip: lamp });
+      holds(found);
+      expect(1 - found.polished - found.matt).toBeLessThan(0.5);
+      return;
+    }
     const g = await listed(path);
     both(g, 'finish', (i) => g.getAttribute('finish').getX(i) < 0);
   });

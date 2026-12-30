@@ -15,8 +15,18 @@ export interface BossNameplate {
   write(text: { readonly name: string; readonly line: string }, palette: ZonePalette | undefined): void;
   /** `since`: seconds since the hit, negative before it. `calm`: no slipping. */
   show(opacity: number, since: number, calm: boolean): void;
+  /**
+   * Draws the name once behind the arrival, as good as transparent. The first letters of this size and this cut make
+   * the browser compile their paint programs, and that held the page for 70 to 120 ms. Call it in each frame until
+   * it returns true.
+   */
+  rehearse(text: { readonly name: string; readonly line: string }, palette: ZonePalette | undefined): boolean;
   dispose(): void;
 }
+
+/** Fully transparent paint is skipped, this is not; it changes no colour by more than one step of 255. */
+const UNSEEN = 0.004;
+const REHEARSAL = 16;
 
 /** How far the strips have slipped, in letter heights. Steady, so that nothing flickers. */
 export function slipAt(since: number, opacity: number, calm: boolean): number {
@@ -63,8 +73,9 @@ export function createBossNameplate(root: HTMLElement): BossNameplate {
   root.append(box);
   let strips: { el: HTMLElement; way: number }[] = [];
   let shown = 0;
+  let rehearsed = 0;
 
-  return {
+  const plate: BossNameplate = {
     write(text, palette) {
       const part = (className: string, hidden: boolean) => {
         const el = document.createElement('span');
@@ -87,7 +98,12 @@ export function createBossNameplate(root: HTMLElement): BossNameplate {
       const size = part('boss-name-size', false);
       word.replaceChildren(size, ...strips.map((s) => s.el));
       word.style.setProperty('--letters', String(text.name.length));
+      // The interface keeps its size on its own element, next to this one.
+      const hud = root.querySelector<HTMLElement>('[data-hud]');
+      box.style.setProperty('--hud-scale', hud?.style.getPropertyValue('--hud-scale') || '1');
       line.textContent = text.line;
+      box.ariaHidden = null;
+      rehearsed = 0;
       box.style.setProperty('--name-accent', css(palette?.accent ?? 0x8b9096));
       box.style.setProperty('--name-text', palette?.pale ? css(palette.ink) : '');
       box.style.setProperty('--name-ground', palette?.pale ? '236, 237, 240' : '');
@@ -103,8 +119,18 @@ export function createBossNameplate(root: HTMLElement): BossNameplate {
       word.style.transform = `scale(${grown.toFixed(4)})`;
       line.style.opacity = String(Math.min(1, Math.max(0, (since - 0.12) / 0.2)));
     },
+    rehearse(text, palette) {
+      if (rehearsed === 0) plate.write(text, palette);
+      // Nobody reads it yet, so it is not announced either.
+      box.ariaHidden = 'true';
+      const over = ++rehearsed > REHEARSAL;
+      plate.show(over ? 0 : UNSEEN, (rehearsed / REHEARSAL) * 0.8 - 0.35, false);
+      if (over) rehearsed = 0;
+      return over;
+    },
     dispose() {
       box.remove();
     },
   };
+  return plate;
 }

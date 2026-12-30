@@ -73,7 +73,6 @@ export const EXTRA_CHARACTERS: readonly {
 ];
 
 export const EXTRA_LANDMARKS: readonly string[] = [
-  'biome_finale_water_curb.glb',
   'grit_arch_drain_culvert.glb',
   'grit_concrete_sluice.glb',
   'grit_ventilation_shaft.glb',

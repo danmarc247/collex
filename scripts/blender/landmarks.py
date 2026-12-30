@@ -1,27 +1,4 @@
 """Architecture for an audience of one. Keep an opening through tall work at eye level."""
-begin('biome_corroded_pylon')
-plinth(1161,939)
-for s in [-1,1]:
-    block(iron,s*348,1434,-163,176,2614,459,27)
-    for j in range(5):block(bronze,s*348,381+j*518,83,192,87,54,8)
-block(concrete,0,1749,-98,578,2891,412,49)
-flange(bronze,0,2314,185,328,262)
-ribs(iron,-193,2314,348,24,354,38,10,43)
-block(amber,0,2668,128,389,17,28)
-tag(-17,1821,121,334)
-cable(-292,1533,164,897,6)
-
-begin('subdeck_numbered_column')
-plinth(963,919)
-block(concrete,0,1614,0,769,3017,642,27)
-for s in [-1,1]:block(ink,s*331,1650,331,54,2942,41)
-for y in [296,544,2622,2921]:block(iron,0,y,0,813,104,688,13)
-for x in [-139,139]:block(bone,x,1978,354,57,482,14)
-for y in [1734,2221]:block(bone,0,y,353,331,47,14)
-block(milk,0,2553,357,401,21,27)
-ribs(ink,-201,1061,328,14,543,32,14,31)
-tag(0,1490,343,277)
-
 begin('grit_ventilation_shaft')
 plinth(1553,944)
 block(ink,0,1560,-90,1180,2760,520,20)
@@ -83,7 +60,7 @@ block(iron,0,2534,0,1693,181,855,31)
 ring(red,0,2781,344,309,39,tilt=pi/2)
 for i in range(3):tube(iron,(-291*cos(i*pi/3),2781,344-291*sin(i*pi/3)),(291*cos(i*pi/3),2781,344+291*sin(i*pi/3)),18)
 
-for i,key in enumerate(['biome_hub_projection_frame','biome_cyanotype_arch','void_door_frame','biome_astrolabe_arch']):
+for i,key in ((0,'biome_hub_projection_frame'),(2,'void_door_frame'),(3,'biome_astrolabe_arch')):
     begin(key)
     m=[iron,blue,pearl,bronze][i]
     light=[teal,milk,alarm,ice][i]
@@ -98,11 +75,6 @@ for i,key in enumerate(['biome_hub_projection_frame','biome_cyanotype_arch','voi
         for j in range(9):block(iron,167*(j-4),2802,0,122,192,474,13)
         cable(-739,2731,283,1486)
         block(teal,0,2947,304,917,31,31)
-    elif i==1:
-        for j in range(4):block(blue,0,2531+j*124,j*87,1656,29,55)
-        for j in range(8):block(pearl,737,1361+88*j,285,156,15,32,0,-.24)
-        block(blue,0,1532,-174,47,2814,51)
-        ring(ice,0,1967,-143,524,12,.3,5.51)
     elif i==2:
         for j in range(3):block(grip,0,2761-j*159,-143-j*111,1393-j*137,138,169,17)
         block(alarm,0,1576,17,12,2616,32)
@@ -112,7 +84,7 @@ for i,key in enumerate(['biome_hub_projection_frame','biome_cyanotype_arch','voi
         pin(iron,0,2497,0,34,994)
         pin(ice,0,1952,0,65,191,'z')
 
-for j,key in enumerate(['biome_amber_resin_pillar','biome_frost_gold_spire','biome_prism_spire','prism_tower','frost_fracture_cluster']):
+for j,key in ((0,'biome_amber_resin_pillar'),(1,'biome_frost_gold_spire'),(3,'prism_tower'),(4,'frost_fracture_cluster')):
     begin(key)
     m=[ochre,pearl,slate,blue,pearl][j]
     edge=[amber,gold,ice,violet,milk][j]
@@ -122,16 +94,13 @@ for j,key in enumerate(['biome_amber_resin_pillar','biome_frost_gold_spire','bio
         x=147*cos(a)*math.sqrt(i)
         z=143*sin(a)*math.sqrt(i)
         h=3033-i*(189 if j!=4 else 211)
-        if j==2:vane(m,x,162+h/2,z,289,h,.119*sin(a))
-        else:spike(m if i%3 else tin,x,153,z,219-i*7,h,48 if not i else (133+69*j)*cos(a))
+        spike(m if i%3 else tin,x,153,z,219-i*7,h,48 if not i else (133+69*j)*cos(a))
     if j==0:
         for i in range(5):ring(bronze,0,524+i*449,0,523,29,tilt=pi/2)
         cable(-266,2118,467,1534)
     elif j==1:
         for s in [-1,1]:beam_x=s*297;block(gold,beam_x,1641,329,72,2321,69,11,-s*.134)
         ring(gold,0,2341,82,639,24,-.31,4.24)
-    elif j==2:
-        for i in range(7):block(ice,83*i-252,1537,433-26*i,13,1744+131*i,28,0,.117)
     elif j==3:
         for i in range(5):
             ring(violet if i==3 else ink,0,679+i*396,0,614-39*i,19,n=6,tilt=pi/2-.08*i)
@@ -149,14 +118,6 @@ for i in range(4):
         pin(amber if (j*5+i)%7==1 else grip,x,y,109,187,21,'z',6)
         pin(gold,x,y,123,97,11,'z',6)
 
-begin('biome_ferrofluid_vat')
-plinth(1511,1511)
-turned('Vacuum tank',slate,0,0,0,[(149,668),(347,701),(612,588),(1999,588),(2246,632),(2415,473)],'y',24)
-for h in [611,1597,2025,2194]:pin(ink,0,h,0,646,73,'y',20)
-flange(bronze,0,1226,604,327,246)
-for i in range(11):spike(grip,277*cos(i*2.4),2381,277*sin(i*2.4),103,531+248*sin(i*.8),81*cos(i))
-for s in [-1,1]:hose(iron,[(s*171,2281,148),(s*916,2031,118),(s*833,399,113),(s*516,358,34)],82,8)
-
 begin('ferrofluid_poles')
 plinth(1712,1014)
 for s in [-1,1]:
@@ -166,20 +127,15 @@ for s in [-1,1]:
     block(ice,609*s,2716,157,31,299,24)
 ring(grip,0,1679,0,287,59)
 
-for j,key in enumerate(['biome_sodium_pa_stack','sodium_lamp_rack']):
-    begin(key)
-    plinth(1324,1052)
-    for s in [-1,1]:pin(ink,462*s,1612,-137,58,3062)
-    for i in range(3+j):
-        y=631+i*951 if j==0 else 569+i*713
-        block(iron,0,y,-73,1062,889-j*272,426,32)
-        if not j:
-            flange(bronze,0,y,163,397,156)
-            pin(ink,0,y,252,159,61,'z')
-        else:
-            for k in range(5):block(amber if (i+k)%7 else grip,0,y+(k-2)*88,148,867,47,42,12)
-            block(ink,0,y+271,218,1019,41,306)
-    cable(-549,2544,191,1864,3)
+begin('sodium_lamp_rack')
+plinth(1324,1052)
+for s in [-1,1]:pin(ink,462*s,1612,-137,58,3062)
+for i in range(4):
+    y=569+i*713
+    block(iron,0,y,-73,1062,617,426,32)
+    for k in range(5):block(amber if (i+k)%7 else grip,0,y+(k-2)*88,148,867,47,42,12)
+    block(ink,0,y+271,218,1019,41,306)
+cable(-549,2544,191,1864,3)
 
 for j,key in enumerate(['outpost_gallery_iris','biome_armillary_ring','astrolabe_dial_stand','web_tension_ring']):
     begin(key)
@@ -293,12 +249,6 @@ turned('Crucible',bronze,0,0,0,[(837,413),(1012,511),(1967,656),(2117,701)],'y',
 pin(amber,0,2121,0,614,17,'y',24)
 ring(ink,0,2212,0,771,74,0,pi)
 for j in range(4):pin(iron,0,1129+249*j,0,557+j*43,55,'y',20)
-
-begin('biome_finale_water_curb')
-for j in range(3):block(concrete,0,151+j*261,-j*314,2263-j*179,301,1177,29)
-for s in [-1,1]:hose(iron,[(s*764,199,0),(s*764,1945,0),(s*701,2051,-113),(s*701,1976,-771),(s*701,769,-841)],53,9)
-block(ink,0,1781,-811,1486,167,122,12)
-block(milk,0,1781,-738,1378,17,21)
 
 begin('wet_room_chair')
 for x in [-372,372]:

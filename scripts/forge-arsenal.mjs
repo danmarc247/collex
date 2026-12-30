@@ -10,7 +10,7 @@ import sharp from 'sharp';
 const FROM = `${process.env.HOME}/.cache/collex/arsenal`;
 const KIT = 'src/game/view/actors/arsenal/arsenal.kit';
 const FIELD = 'public/assets/field';
-/** Place of every recipe on the sheet, in tiles. `held` holds what enemies carry, `rig` the machines of support enemies. */
+/** Place of every recipe on the sheet, in tiles. `held` holds what enemies carry, `rig` the machines of support enemies, `marks` the marks of rank. */
 const TILE = 448;
 const SHEET = {
   rifle: [0, 0],
@@ -20,6 +20,7 @@ const SHEET = {
   proptool: [1, 1],
   held: [2, 1],
   rig: [3, 0],
+  marks: [3, 1],
 };
 const [WIDE, HIGH] = [4, 2];
 
@@ -73,8 +74,21 @@ for (const [recipe, [left, top]] of Object.entries(SHEET)) {
   }
   const at = { left: left * TILE, top: top * TILE };
   const small = (file) => sharp(`${dir}/${file}.png`).resize(TILE, TILE, { kernel: 'cubic' }).removeAlpha();
-  tiles.color.push({ input: await small('color').png().toBuffer(), ...at });
-  const [relief, rough] = await Promise.all(['relief', 'rough'].map((f) => small(f).raw().toBuffer()));
+  // Marks of rank are never seen from close up. Half the detail costs a third of the download.
+  const plainer = async (file) =>
+    recipe === 'marks'
+      ? sharp(
+          await sharp(`${dir}/${file}.png`)
+            .resize(TILE / 2)
+            .toBuffer(),
+        )
+          .resize(TILE, TILE)
+          .removeAlpha()
+      : small(file);
+  tiles.color.push({ input: await (await plainer('color')).png().toBuffer(), ...at });
+  const [relief, rough] = await Promise.all(
+    ['relief', 'rough'].map(async (f) => (await plainer(f)).raw().toBuffer()),
+  );
   // Red and green: tangent normal, blue: roughness.
   for (let i = 2; i < relief.length; i += 3) relief[i] = rough[i];
   tiles.relief.push({ input: relief, raw: { width: TILE, height: TILE, channels: 3 }, ...at });
@@ -95,7 +109,7 @@ for (const [kind, input] of Object.entries(tiles)) {
     const file = `${FIELD}/arsenal_${kind}${suffix}.webp`;
     await sharp(sheet, { raw: { width: WIDE * TILE, height: HIGH * TILE, channels: 3 } })
       .resize(WIDE * TILE * share)
-      .webp({ quality: kind === 'color' ? 58 : 44, effort: 6, smartSubsample: true })
+      .webp({ quality: kind === 'color' ? 49 : 34, effort: 6, smartSubsample: true })
       .toFile(file);
     console.log(file, `${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
   }

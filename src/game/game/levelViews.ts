@@ -14,6 +14,7 @@ import type { HudSync } from '../hudSync';
 import type { OrbitalTransitionOverlay } from '../overlays/orbitalTransitionOverlay';
 import type { ZonePreloadOverlay } from '../overlays/zonePreloadOverlay';
 import type { FrameInfo, View, ViewContext } from '../view/types';
+import { type CloseView, standAt } from './bossEntrance/view';
 import type { HeroPosition } from './heroPosition';
 import type { GameModules, ViewFactory } from './modules';
 import type { PlaceDownloads } from './placeDownloads';
@@ -57,6 +58,8 @@ export function createLevelViews(deps: {
   overlay: Pick<OrbitalTransitionOverlay, 'play' | 'stop'> | null;
   previousOpening?: boolean;
   downloads: PlaceDownloads | null;
+  /** Where the camera will stand in this level besides the view of play. */
+  closeUps?(): readonly CloseView[];
   persist(): Promise<void>;
   onFatal(reason: unknown): void;
 }): LevelViews {
@@ -121,10 +124,15 @@ export function createLevelViews(deps: {
     // Only pale Zones have enough light from their surroundings for a shade in it to show.
     pipeline.useContactShade?.(resolveTileset(sim.level).whiteMode);
     const restore = revealForWarmup(scene);
+    const { camera } = rig;
+    const closeUps = deps.closeUps?.() ?? [];
+    const back = closeUps.length ? camera.matrixWorld.clone() : null;
     try {
-      await pipeline.warm();
+      await pipeline.warm(closeUps.map((view) => () => standAt(camera, view)));
     } finally {
       restore();
+      if (back) back.decompose(camera.position, camera.quaternion, camera.scale);
+      if (back) camera.updateMatrixWorld();
       warming = false;
     }
   };

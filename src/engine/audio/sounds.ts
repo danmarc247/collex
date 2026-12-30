@@ -9,6 +9,7 @@ import { SET_EVENT_SOUNDS, SET_SOUNDS } from './soundSets';
 import { COMBAT_SOUNDS } from './sounds/combat';
 import { ENTRANCE_SOUNDS } from './sounds/entrances';
 import { FINALE_SILENCE_EVENT_SOUNDS, FINALE_SILENCE_SOUNDS } from './sounds/finaleSilence';
+import { LANDING_SOUNDS } from './sounds/landing';
 import { LOOT_SOUNDS } from './sounds/loot';
 import { MOVEMENT_SOUNDS } from './sounds/movement';
 import { type AudioRoutingEvent, eventKeys } from './sounds/routing';
@@ -82,6 +83,7 @@ export const SOUNDS: Record<string, SoundDef> = {
     ),
   ),
   ...MOVEMENT_SOUNDS,
+  ...LANDING_SOUNDS,
   ...LOOT_SOUNDS,
   ...SERVICES_SOUNDS,
   ...WORLD_SOUNDS,

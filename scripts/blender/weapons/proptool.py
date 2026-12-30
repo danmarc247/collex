@@ -38,7 +38,7 @@ def proptool(b, plug):
     b.plate("steel", [(22, 316, 4), (58, 306, 8), (66, 330, 10), (54, 340, 6), (24, 336, 4)], -7, 7, edge=2.5, both=True)
     # Second sleeve with a control box, a crooked repair around it.
     b.loft("rubber", [(396, 0, 0, 22, 22, 2.8), (412, 0, 0, 27, 26, 2.8), (510, 0, 0, 26, 25, 2.8), (526, 0, 0, 21, 21, 2.8)], 8, 3, axis="y", cuts=[c for i in range(5) for c in b.cutter(lambda: b.box("rubber", (0, 424 + i * 18, 0), (80, 4, 80), 0, (0, 0, -.2)))])
-    b.loft("shell", [(196, 26, 0, 14, 19, 3.6), (208, 30, 0, 21, 25, 4), (282, 30, 0, 21, 25, 4), (296, 25, 0, 12, 18, 3.6)], 8, 3, axis="y", bevel=1.6, cuts=b.cutter(lambda: b.box("rubber", (54, 246, 0), (18, 56, 34), 2)))
+    b.loft("gloss", [(196, 26, 0, 14, 19, 3.6), (208, 30, 0, 21, 25, 4), (282, 30, 0, 21, 25, 4), (296, 25, 0, 12, 18, 3.6)], 8, 3, axis="y", bevel=1.6, cuts=b.cutter(lambda: b.box("rubber", (54, 246, 0), (18, 56, 34), 2)))
     b.box("rib", (36, 246, 0), (20, 60, 38), 1)
     b.box("pale", (46.5, 262, 0), (4, 8, 22), 1)
     # Yoke: two uneven arms that carry the lamp by its axles.
@@ -52,7 +52,7 @@ def proptool(b, plug):
     for i in range(5):
         b.lathe("rib" if i != 2 else "steel", (0, 762 + i * 13, 0), [(-3.5, 40 + i * 4), (-2, 57 + i * 7), (2, 58 + i * 7), (3.5, 40 + i * 4)], 12, axis="y", bevel=.8)
     vents = [c for i in range(8) for c in b.cutter(lambda: b.box("rubber", (95 * cos(i * tau / 8 + .4), 890, 95 * sin(i * tau / 8 + .4)), (30, 26, 9), 2, (0, -(i * tau / 8 + .4), 0)))]
-    b.lathe("shell", (0, 0, 0), [(822, 66), (830, 82), (868, 91), (912, 92), (924, 88)], 14, axis="y", bevel=1.6, cuts=vents)
+    b.lathe("gloss", (0, 0, 0), [(822, 66), (830, 82), (868, 91), (912, 92), (924, 88)], 14, axis="y", bevel=1.6, cuts=vents)
     b.lathe("steel", (0, 0, 0), [(908, 90), (914, 108), (946, 110), (960, 104), (962, 88), (934, 78)], 14, axis="y", bevel=1.4)
     # The mark of the class: a lit ring behind the rim, seen from every side.
     b.lathe("pale", (0, 0, 0), [(888, 92), (890, 101), (906, 101), (908, 92)], 14, axis="y")

@@ -5,7 +5,7 @@ Replace each planned check with a real test before closing its bead.
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
 | First sight | `course.test.ts`, `timeline.test.ts` (a second body of the same boss starts nothing) in `tests/unit/game/bossEntrance/`; films of six bosses | open | Passed; `review/2026-12-30/boss-entrance/` |
-| All bosses | `entrances.test.ts`, `jumps.test.ts` in the same folder | open | Names, lines, poses and jumps passed for 17; recorded sound for 6 of 17, so one test is red |
+| All bosses | `entrances.test.ts`, `jumps.test.ts` in the same folder | open | Passed: names, lines, poses, jumps and a recorded sound for 17 of 17. The jump into the finale shows exactly one Sovereign |
 | Attack in the air | `tests/unit/game/bossEntrance/course.test.ts` | open | Passed |
 | Same run | `tests/unit/game/bossEntrance/course.test.ts` | open | Passed |
 | Skip | `tests/unit/game/bossEntrance/course.test.ts`, `timeline.test.ts` | open | Passed for mouse, keyboard and gamepad |

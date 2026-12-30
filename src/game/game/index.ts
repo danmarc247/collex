@@ -297,8 +297,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     loadingScreen: zonePreload,
     overlay: orbitalTransition,
     previousOpening: opts.review?.id === 'arrival-before',
-    downloads: placeDownloads,
-    persist,
+    ...{ persist, downloads: placeDownloads, closeUps: () => entrance.closeUps(hero.at(1)) },
     onFatal: (reason) => opts.onFatal(reason),
   });
 

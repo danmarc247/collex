@@ -36,7 +36,7 @@ export const figureReviews = [
     level: 14,
     look: 'bloom_gallery',
     check:
-      'You cannot die. The five roles of Sector III stand around you: the usher without a face, with a mantle in shreds and a glass blade for a forearm, the stalker with a beak, quills and one mantis blade, the warden with broken slabs on its back and a saw-edged wall on its arm, the sentinel with long shards standing out of its back, the prism, a burst pane around a black heart. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+      'You cannot die. The five roles of Sector III stand around you: the usher, a figure of upright black panes that is solid from the front and only slices from the side, with a hole where the face should be and one long glass blade for a forearm, the stalker with a beak, quills and one mantis blade, the warden with broken slabs on its back and a saw-edged wall on its arm, the sentinel with long shards standing out of its back, the prism, a pillar of black glass that snapped and never fell. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
   },
   {
     ...outpost,
@@ -63,7 +63,7 @@ export const figureReviews = [
     level: 25,
     look: 'astrolabe_abyss',
     check:
-      'You cannot die. The five roles of Sector V stand around you: the torn trooper with bare sinews and a long splinter for an arm, the hound with broken edges along its back, the enforcer with pieces of a ring on its back and a cleaver on its arm, the arbiter that hangs on a bare spine between ring blades, the weaver with an ember in a cage of ribs and six saws for legs. Judge whether each looks dangerous and never funny, whether the two arbiters can be told apart at once, and whether they look as well made as a boss.',
+      'You cannot die. The five roles of Sector V stand around you: the torn trooper with bare sinews and a long splinter for an arm, the hound with broken edges along its back, the enforcer with pieces of a ring on its back and a cleaver on its arm, the arbiter with a girder rammed through its chest, the weaver, a torn cage of ribs around a cracked kernel. Judge whether each looks dangerous and never funny, whether the two arbiters can be told apart at once, and whether they look as well made as a boss.',
   },
   {
     ...outpost,
@@ -80,14 +80,14 @@ export const figureReviews = [
     id: 'people-outpost-one',
     issue: 'art-direction-overhaul',
     check:
-      'You stand before the supply post of Outpost-04. Pell Hargreave compares two slates: sealed helmet with two filters, a rack of pressure vessels on the back. Go on to Maren Solis at the bench (a blank split face, a lens on an arm over the head) and Vesper Kroll at the records desk (no eyes, large ear housings, a split aerial). Judge whether they look like people who live in worn suits, calm and a little wrong, and whether the job shows without a joke.',
+      'You stand before the supply post of Outpost-04. Pell Hargreave compares two slates: flat sealed helmet with two filters, three thick pressure vessels on the back. Go on to Maren Solis at the bench (a blank split face, a lens on an arm over the head) and Vesper Kroll at the records desk (no eyes, large ear housings, a crossbar with one dead half). Judge whether they look like people who live in worn suits, calm and a little wrong, and whether the job shows without a joke.',
   },
   {
     ...outpost,
     id: 'people-crew',
     issue: 'Collex-xohe.6',
     check:
-      'You stand among the crew that walks about in Outpost-04. All wear the same worn deck suit. The sweeper has a drum across the back and a suction lance, the courier sealed cases, the runner a breathing bag on one hip. Pell, Solis and Kroll walk near their stations. Judge whether you know each from above by outline alone, whether nobody looks funny, and whether they read as people and not as enemies. Walk away about 13 m and watch whether you notice the change to the simpler body.',
+      'You stand among the crew that walks about in Outpost-04. All wear the same worn deck suit, and each has one shape nobody else has: the sweeper a drum across the back, the courier a slab like a door, the runner three broken plates behind the head; near their stations Pell with three thick vessels, Solis with the great lens, Kroll with the crossbar. Stand still: the sweeper sweeps, the courier heaves the load, the runner reads the left wrist. Go nearer than 4 m and their heads turn to you. Watch the hose and the loose ends swing late when they set off, stop and turn. Judge whether you know each from above by outline alone, whether nobody looks funny, and whether they read as people and not as enemies. Walk away about 13 m and watch whether you notice the change to the simpler body.',
   },
   {
     ...outpost,
@@ -95,7 +95,7 @@ export const figureReviews = [
     issue: 'art-direction-overhaul',
     depth: 1,
     check:
-      'You stand before the bench of Outpost II. Marguerite Okonkwo-Bell has it here: head wrap with goggles, rigging harness, a coil of cable over the shoulder, steel knees, a lamp head open in her hand. Philippa Marrow has the records desk. Judge whether both read against the hot floor, and whether the coats fit the Foundry.',
+      'You stand before the bench of Outpost II. Marguerite Okonkwo-Bell has it here: a coil of cable as thick as an arm around the body, a dead floodlight on a mast, braces on both legs, a lamp head open in her hand. Philippa Marrow has the records desk. Judge whether both read against the hot floor, whether they belong to the same family as Pell, and whether each has an outline of her own.',
   },
   {
     ...outpost,
@@ -111,7 +111,7 @@ export const figureReviews = [
     issue: 'art-direction-overhaul',
     depth: 3,
     check:
-      'You stand before the records desk of the white Outpost IV. Philippa Marrow stamps a ledger: hair pinned up with a pencil, straight coat, files strapped to the back. Judge whether she keeps her inner shapes on the pale floor instead of turning into a black cut-out. Marguerite is at the bench.',
+      'You stand before the records desk of the white Outpost IV. Philippa Marrow stamps a ledger: a pane of black glass instead of a face, a stiff long skirt, thin plates that stand out of the back like files in an uneven fan. Judge whether she keeps her inner shapes on the pale floor instead of turning into a black cut-out. Marguerite is at the bench.',
   },
   {
     ...outpost,

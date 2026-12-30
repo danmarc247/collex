@@ -22,7 +22,7 @@ def halberd(b, plug):
     # Between the grips: a sleeve with a split.
     b.loft("shell", [(140, 0, 0, 20, 20, 3), (166, 4, 0, 26, 22, 3), (220, 3, 0, 25, 22, 3), (240, 0, 0, 20, 20, 3)], 8, 3, axis="y", bevel=1.2, cuts=b.slots(4, 172, 1, 1, (8, 5, 70), 0) + b.slots(4, 190, 1, 1, (18, 5, 70), 0) + b.slots(4, 208, 1, 1, (12, 5, 70), 0))
     # Counterweight: a hooked shell with a coil inside.
-    b.loft("shell", [(-320, 10, 0, 16, 19, 3), (-300, 6, 0, 37, 35, 3.4), (-236, 0, 0, 40, 38, 3.6), (-150, 0, 0, 24, 25, 3), (-122, 0, 0, 18, 18, 3)], 8, 4, axis="y", bevel=1.8, cuts=b.cutter(lambda: b.plate("rubber", [(-14, -290, 8), (16, -290, 8), (16, -186, 10), (-8, -178, 8)], -60, 60, edge=1)) + b.groove([(-40, -168), (40, -156)], 30) + b.groove([(-40, -168), (40, -156)], -30))
+    b.loft("gloss", [(-320, 10, 0, 16, 19, 3), (-300, 6, 0, 37, 35, 3.4), (-236, 0, 0, 40, 38, 3.6), (-150, 0, 0, 24, 25, 3), (-122, 0, 0, 18, 18, 3)], 8, 4, axis="y", bevel=1.8, cuts=b.cutter(lambda: b.plate("rubber", [(-14, -290, 8), (16, -290, 8), (16, -186, 10), (-8, -178, 8)], -60, 60, edge=1)) + b.groove([(-40, -168), (40, -156)], 30) + b.groove([(-40, -168), (40, -156)], -30))
     b.tube("rib", [(1, -296, 0), (3, -240, 0), (3, -172, 0)], 28, 6, 2, ribbed=9)
     b.plate("bone", [(24, -296, 8), (42, -286, 8), (48, -226, 14), (34, -168, 8), (26, -178, 6), (34, -230, 10)], -18, 18, edge=4, both=True)
     # Two struts that wind around each other up to the head, a torn cable between them.
@@ -39,7 +39,7 @@ def halberd(b, plug):
     # Neck: narrow, so that the head stands off the pole.
     b.loft("shell", [(822, 2, 0, 24, 25, 3), (862, 5, 0, 36, 34, 3.4), (930, CX, 0, 44, 42, 3.8), (978, CX, 0, 40, 40, 3.8)], 8, 3, axis="y", bevel=1.8, cuts=b.slots(-10, 900, 3, 22, (9, 46, 110), 0, .12))
     # Head: a sledge twice as wide as tall. The front face is whole, the back face is split.
-    b.loft("shell", [(-70, CY, 0, 46, 44, 4), (-46, CY, 0, 57, 55, 4.4), (74, CY, 0, 57, 55, 4.4), (100, CY, 0, 46, 44, 4)], 10, 3, bevel=2.4,
+    b.loft("gloss", [(-70, CY, 0, 46, 44, 4), (-46, CY, 0, 57, 55, 4.4), (74, CY, 0, 57, 55, 4.4), (100, CY, 0, 46, 44, 4)], 10, 3, bevel=2.4,
            cuts=b.groove([(-30, CY + 60), (-14, CY - 4), (-26, CY - 60)], 55, 4, 4) + b.groove([(-30, CY + 60), (-14, CY - 4), (-26, CY - 60)], -55, 4, 4))
     b.loft("steel", [(98, CY, 0, 52, 50, 4.6), (110, CY, 0, 68, 66, 5), (138, CY, 0, 68, 66, 5), (149, CY, 0, 60, 58, 5)], 10, 3, bevel=2.4)
     bite = b.cutter(lambda: b.plate("rubber", [(-140, CY + 90), (-90, CY + 90), (-98, CY + 50), (-86, CY + 34), (-102, CY + 14), (-140, CY + 22)], -90, 14, edge=1))

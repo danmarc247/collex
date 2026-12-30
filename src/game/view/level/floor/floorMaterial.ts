@@ -42,6 +42,7 @@ import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
+import { brokenPlates, PLATES } from './brokenPlates';
 import { type ScanSampler, sampleScan } from './floorDetail';
 import { getPuddleNoiseLut, PUDDLE_LUT_PERIOD_M, sampleFloorMask } from './floorMask';
 import type { TilesetFloorLook } from './floorSurfaces';
@@ -164,13 +165,16 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const sharp = row && o.surface ? sampleScan(maps, uvT, hex.hash, o.surface.mean, row.detail) : null;
   const orm = sharp ? sharp.read(maps.orm) : texture(maps.orm, uvT);
   const g = ground(o, uvT, orm, sharp);
-  const nScale = t ? t.normalScale * (o.flooded ? 0.5 : 1) : look.normalScale;
+  const broken = o.flooded && !inTestMode && t?.brokenFlood === true;
+  const plates = broken && o.detail ? brokenPlates() : null;
+  const sheet = o.flooded && !broken;
+  const nScale = t ? t.normalScale * (sheet ? 0.5 : 1) : look.normalScale;
   const nt = (sharp ? sharp.read(maps.normal) : texture(maps.normal, uvT)).xyz.mul(2).sub(1);
   const slope = sharp ? nt.xy.add(sharp.slope) : nt.xy;
   const groundN = vec3(slope.x.mul(nScale), slope.y.mul(nScale), nt.z);
 
   // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation & static macro grime.
-  const hexGroove = hex.edge.mul(o.flooded ? 0.2 : 0.62);
+  const hexGroove = hex.edge.mul(sheet ? 0.2 : 0.62);
   const hexVar = hex.hash.mul(white ? 0.05 : 0.2).add(white ? 0.96 : 0.85);
 
   let grime: FloatNode;
@@ -187,7 +191,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     const puddleLut = texture(getPuddleNoiseLut(), p.div(PUDDLE_LUT_PERIOD_M));
     grime = white ? float(1) : puddleLut.b.mul(2).sub(1).mul(0.18).add(0.91);
     if (o.flooded) {
-      wet = float(0.88);
+      wet = plates?.wet ?? float(broken ? PLATES.plain : 0.88);
     } else if (o.mask && o.level && !t?.wet) {
       wet = sampleFloorMask(o.mask, o.level, p).b as unknown as FloatNode;
     } else {
@@ -279,6 +283,11 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     rough = worn.rough.clamp(dryMinimum(o), 1);
   }
 
+  if (plates) {
+    albedo = albedo.mul(plates.height.mul(0.7).add(0.65)).mul(plates.crack.mul(-0.8).add(1));
+    rough = mix(rough, float(0.95), plates.crack);
+  }
+
   const color = mix(albedo.mul(mix(vec3(1), pigment.stain, lying)), pigment.color, floorCoverage);
   const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
   let roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25))).clamp(
@@ -334,7 +343,7 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
 
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
-  mat.envMapIntensity = white ? 0.65 : FLOOR_ENV_MAP_INTENSITY;
+  mat.envMapIntensity = white ? 0.65 : FLOOR_ENV_MAP_INTENSITY * (broken ? PLATES.mirror : 1);
   mat.colorNode = vec4(foundryAlbedo, 1);
   mat.roughnessNode = mix(roughWet, pigment.roughness, floorCoverage).clamp(PUDDLE_MIN_ROUGHNESS, 1);
   const flatMix = wetSpec.mul(0.75);

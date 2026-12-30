@@ -1,7 +1,7 @@
 /** openspec: art-direction-overhaul, outpost-operators. The cloth of the people in the colours of a Sector. */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createPersonMaterial, DYE } from '../../src/game/view/actors/people/personSurface';
+import { createPersonMaterial } from '../../src/game/view/actors/people/personSurface';
 import { PIECE } from '../../src/game/view/actors/pieceSurface';
 import { STATION_PALETTES } from '../../src/game/view/level/stations/stationPalette';
 
@@ -18,9 +18,8 @@ test.each([-0.01, 0, 0.2])('cloth of brightness %f gives a finite colour', async
   const fill = (name: string, size: number, value: number) =>
     geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(4 * size).fill(value), size));
   fill(PIECE.color, 3, level);
-  fill(PIECE.finish, 3, 0);
+  fill(PIECE.finish, 4, 1);
   for (let i = 0; i < 4; i++) geometry.getAttribute(PIECE.finish).setXYZ(i, 0.8, 0, 0);
-  fill(DYE, 1, 1);
   const material = createPersonMaterial(STATION_PALETTES.hub_gallery);
   const scene = new THREE.Scene();
   scene.add(new THREE.Mesh(geometry, material), new THREE.HemisphereLight(0xffffff, 0xffffff, 1));

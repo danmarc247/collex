@@ -92,7 +92,7 @@ export const serviceReviews = [
     id: 'service-centre-prism',
     look: 'polarized_prism',
     check:
-      'The mast of the Polarized Prism stands beside you: dark crystal slabs, split and shifted, in a machine frame. Judge the breaks and the few edges that split the light into red and teal.',
+      'The mast of the Polarized Prism stands beside you: dark crystal slabs, split and shifted, in a machine frame. A torn strip of teal signal runs down through the split. Judge whether you find the mast at once from the play camera, then the breaks and the lit edges.',
   },
   {
     ...centre,

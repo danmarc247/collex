@@ -1,15 +1,16 @@
 /**
  * Packs a baked machine (scripts/blender/machine_bake.py) as one GLB: one mesh, one material, Meshopt and WebP.
- * node scripts/forge-machine.mjs <id> <public/assets/... .glb> [picture size, 1024]
+ * node scripts/forge-machine.mjs <id> <public/assets/... .glb> [picture size, 1024] [strength of its light, 1]
  */
 import fs from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { twoEnds } from './machine-finish.mjs';
 
-const [id, target, size] = process.argv.slice(2);
+const [id, target, size, strength] = process.argv.slice(2);
 if (!target) throw Error('usage: forge-machine.mjs <id> <file.glb>');
 const from = `${process.env.HOME}/.cache/collex/machines/${id}`;
 const SIZE = Number(size ?? 1024);
@@ -29,6 +30,7 @@ const read = (name) =>
 const [color, rough, metal, normal, glow, ao] = await Promise.all(
   ['color', 'rough', 'metal', 'normal', 'glow', 'ao'].map(read),
 );
+twoEnds(rough, SIZE);
 const pigment = Buffer.alloc(SIZE * SIZE * 3);
 const finish = Buffer.alloc(SIZE * SIZE * 3);
 for (let i = 0; i < SIZE * SIZE * 3; i += 3) {
@@ -61,6 +63,14 @@ const surface = doc
   .setEmissiveFactor([1, 1, 1])
   .setMetallicFactor(1)
   .setRoughnessFactor(1);
+if (Number(strength ?? 1) !== 1)
+  surface.setExtension(
+    'KHR_materials_emissive_strength',
+    doc
+      .createExtension(KHRMaterialsEmissiveStrength)
+      .createEmissiveStrength()
+      .setEmissiveStrength(Number(strength)),
+  );
 let triangles = 0;
 for (const mesh of doc.getRoot().listMeshes())
   for (const p of mesh.listPrimitives()) {

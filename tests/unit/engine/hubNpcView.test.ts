@@ -9,6 +9,7 @@ import {
   HUB_NPC_PROFILES,
   type HubNpcPose,
 } from '../../../src/game/view/actors/hubNpcView';
+import { CREW_PIECES } from '../../../src/game/view/actors/hubNpcView/crewBodies';
 import { AMBIENT_CREW_IDS, HUB_CREW_CAST, HUB_CREW_IDS } from '../../../src/sim/npc/crewCast';
 import { HUB_NPC_ROLES } from '../../../src/sim/npc/hubNpcs';
 import {
@@ -109,7 +110,7 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     expect(view.silhouetteBatch.name).toBe('hub_npc_silhouettes_batch');
     expect(view.silhouetteBatch.castShadow).toBe(true);
     expect(view.silhouetteBatch.material).toBe(cache.materials.silhouette);
-    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * 7);
+    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * CREW_PIECES);
 
     expect(view.beaconMesh).toBeInstanceOf(THREE.InstancedMesh);
     expect(view.beaconMesh.name).toBe('hub_npc_beacons_instanced');
@@ -215,7 +216,7 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
     view.sync(there, null, 1 / 60);
     const left = new THREE.Matrix4(),
       right = new THREE.Matrix4();
-    const first = HUB_CREW_CAST.findIndex((n) => n.npcId === 'quartermaster') * 7;
+    const first = HUB_CREW_CAST.findIndex((n) => n.npcId === 'quartermaster') * CREW_PIECES;
     view.silhouetteBatch.getMatrixAt(first + 1, left);
     view.silhouetteBatch.getMatrixAt(first + 3, right);
     expect(left.equals(right)).toBe(false);

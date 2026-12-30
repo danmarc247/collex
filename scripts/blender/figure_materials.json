@@ -1,6 +1,12 @@
 {
   "layers": ["forged", "brushed", "painted", "ceramic", "bone", "rubber", "cloth", "oxide", "slag", "sinew"],
   "paints": {
+    "Black pane": ["bone"],
+    "Violet pane": ["bone"],
+    "Blank pane": ["bone"],
+    "Smoked pane": ["bone"],
+    "Broken edge": ["bone"],
+    "Pane wire": ["forged"],
     "Sooted shell": ["painted"],
     "Sooted plate": ["oxide"],
     "Sooted slag": ["forged"],
@@ -94,7 +100,13 @@
     "Violet slate": ["painted", "forged"],
     "Worn steel": ["brushed", "forged"]
   },
+  "smooth": ["Black pane", "Violet pane", "Blank pane", "Smoked pane", "Broken edge"],
   "recipes": {
+    "Black pane": "pane",
+    "Violet pane": "pane",
+    "Broken edge": "shell_break",
+    "Blank pane": "pane",
+    "Smoked pane": "pane",
     "Sooted shell": "patina",
     "Sooted plate": "patina",
     "Sooted slag": "molten",

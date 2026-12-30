@@ -156,6 +156,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         frame.dt,
         frame.closeUp ? scratchPlayerPos : null,
         scratchPlayerPos,
+        ctx.reducedMotion,
       );
       copyCrew();
     },

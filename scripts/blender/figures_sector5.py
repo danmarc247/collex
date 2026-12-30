@@ -1,6 +1,6 @@
 """Sector V: what is left when an orbit breaks. Run blender -b -t 2 -P
 scripts/blender/figures_sector5.py, then node scripts/forge-figures.mjs splinter_standin meridian_enforcer
-astrolabe_arbiter synaptic_weaver void_fracture_hound. One body only: add -- synaptic_weaver to the first command.
+void_fracture_hound. One body only: add -- void_fracture_hound to the first command.
 
 Black rubber and blue steel, torn open. The theme is one shape, a piece of a broken ring with raw ends, and
 bare white sinews that hold the rest together. Edges of bright steel hold the outline on dark, warm floors.
@@ -165,46 +165,6 @@ def enforcer(key):
         boot(soot,slate,66,176,-92,70)
         for x in (-38,0,38): blade(steel,[(x,-70,110),(x*1.1,-84,176),(x*1.2,-132,214)],[34,32,8],40,(1,0,0),'Toe')
 
-def arbiter(key):
-    """It hangs from its own spine. Ribs around a dark heart, cords for a belly, broken ring behind the shoulders."""
-    figure(key,True)
-    body['joints'].clear()
-    def side_blades(name,s,speed):
-        on_node(name,(s*110,1560,-110),0,dict(type='swing',axis=[0,0,1],speed=speed,amplitude=.11))
-        for r,a0,a1,w,m in (((560,.62,1.72,120,slate),(420,.1,1.0,84,steel),(660,1.25,1.95,74,midnight)) if s>0 else ((500,-1.62,-.72,104,slate),(390,-.9,-.18,66,steel))):
-            orbit(m,steel if m is not steel else slate,r,a0,a1,w,(-s*110,-60,-30-(r%7)*8),'z',34)
-        for a,l in ((1.15,470),(.6,360)) if s>0 else ((-1.1,430),): rod(slate,(0,0,0),(l*sin(a)-s*60,l*cos(a)-40,-40),16,8,5)
-    side_blades('outer',1,1.5)
-    side_blades('middle',-1,1.27)
-    on_node('body',(0,0,0),0,dict(type='slide',axis=[0,1,0],speed=1.1,amplitude=.035))
-    # The rib cage. The heart is black.
-    with core(): loft(soot,[(1300,40,40,0,-30),(1400,74,56,0,-26),(1560,104,70,0,-30),(1660,80,56,0,-40)],8,name='Heart')
-    cage(steel,[(1330,1372,104,96,-14),(1392,1440,128,112,-16),(1456,1508,144,118,-20),(1520,1572,146,112,-24),(1584,1630,130,98,-28)],14,.14,2.7,skip=((1,-1),))
-    for s in (-1,1): shard(slate,[(s*16,1560,104),(s*30,1690,66),(s*150,1700,6),(s*184,1610,14),(s*100,1540,80)],(s*.4,.2,.9),20,18,'Breast')
-    backbone(slate,steel,[(1300,-92,70),(1400,-104,110),(1500,-112,150),(1600,-108,130),(1690,-96,100)],32)
-    # Belly of cords, then the spine alone, ending in a sting.
-    sinews([((s*x,1330,20),(s*8,1040,-20),(s*b,0,30)) for s in (-1,1) for x,b in ((70,34),(38,8))]+[((0,1330,60),(0,1060,0),(14,0,36))],12)
-    for i in range(6):
-        with core() if i%2==0 else fine(): lathe(slate if i%2 else steel,(0,1250-i*66,-44+i*6),(0,-1,0),[(0,30-i*2),(12,44-i*3),(32,44-i*3),(44,28-i*2)],7,'Tail')
-        blade(slate,[(0,1236-i*66,-70+i*5),(0,1216-i*66,-150+i*12)],[36,3],16,(0,1,0),'Thorn')
-    with core():
-        blade(steel,[(0,900,-10),(0,720,6),(0,400,40)],[60,74,3],44,(1,0,0),'Sting')
-        blade(slate,[(40,1000,10),(74,840,20),(60,640,50)],[40,36,3],20,(1,0,0),'Hook')
-    pauldron(slate,1,268,1712,70,120,110,70)
-    pauldron(slate,-1,240,1704,70,108,110,26)
-    # Arms folded forward: two sickles.
-    for s,l in ((1,1),(-1,.82)):
-        rod(soot,(s*204,1660,-10),(s*270,1430,60),30,22,7)
-        lathe(steel,(s*270,1430,60),(s,0,0),[(-26,22),(-14,34),(14,34),(26,22)],7,'Elbow')
-        with core(): blade(steel if s>0 else ceramic,[(s*286,1500,20),(s*264,1340,150),(s*210,1130,240*l+30),(s*130,1240-330*l,230*l+20)],[8,64,58,3],24,(0,.7,-.7),'Sickle')
-    gorget(slate,midnight,1806,130,1670,34,20)
-    skull=[(1690,10,180,60),(1740,44,184,-10),(1816,64,164,-70),(1896,56,116,-96),(1960,30,50,-90),(1986,8,0,-80)]
-    with core(): wedge(soot,skull,'Skull')
-    mask(ceramic,skull,[(1704,.14),(1744,.96),(1784,.5),(1816,.6),(1846,1.05),(1930,.9),(1950,.2),(1800,.12)],10,16)
-    mask(slate,skull,[(1720,-.14),(1756,-.98),(1840,-1.05),(1920,-.92),(1940,-.2),(1800,-.12)],9,14)
-    slit(cerulean,skull,1826,0,120,11)
-    for s in (-1,1): blade(slate,[(s*40,1900,-30),(s*62,1950,-110),(s*70,2010+s*40,-260)],[56,48,3],20,(0,1,0),'Swept thorn')
-
 def along(m,rows,n=10,box=1,name='Skull'):
     """A body that points forward: rows of (z, half width, half height, height), for the head of a hound."""
     n=seg(n,5)
@@ -282,37 +242,4 @@ def hound(key):
             block(slate,0,-262,22,106,60,136,16,0,'Hind paw')
             for x in (-34,0,34): rod(steel,(x,-262,76),(x*1.2,-286,140),16,4,5)
 
-def weaver(key):
-    """A cage of ribs that closes on one amber. The legs are saws."""
-    figure(key,True)
-    with core(): loft(soot,[(1240,20,24,0,0),(1320,120,116,0,0),(1430,136,130,0,-10),(1530,92,92,0,-20),(1580,30,34,0,-26)],7,name='Dark core')
-    # Ribs from the back over the core, not two alike, open at the front like a jaw.
-    for j,(a,up,out,low) in enumerate(((.42,1660,250,1210),(1.0,1720,268,1170),(1.6,1690,262,1190),(2.3,1740,250,1230),(-.5,1700,256,1180),(-1.1,1670,270,1230),(-1.7,1740,262,1170),(-2.4,1680,248,1210))):
-        s,c=sin(a),cos(a)
-        with core(): blade(slate if j%3 else steel,[(s*40,up-60,-60+c*20),(s*out*.74,up-30,c*out*.74-20),(s*out,1470,c*out),(s*out*.86,1330,c*out*.86),(s*out*.36,low,c*out*.36+10)],[30,54,62,48,3],24,(c,0,-s),'Rib')
-    # Thorns sweep back from the crown, close to the body. None stands up like an ear.
-    for x,y,l,m in ((-90,1640,250,slate),(20,1690,430,steel),(110,1620,330,slate),(-30,1560,190,steel)):
-        with core() if l>300 else fine(): blade(m,[(x*.4,y,-60),(x,y+26,-170),(x*1.7,y-l*.12,-170-l)],[84,66,3],30,(0,1,0),'Thorn')
-    lathe(iron,(0,1230,0),(0,-1,0),[(-30,60),(0,86),(26,86),(44,50)],8,'Collar')
-    sinews([((60*sin(a),1250,60*cos(a)),(150*sin(a+.5),1520,150*cos(a+.5)),(60*sin(a),0,60*cos(a))) for a in (.2,1.5,2.8,4.1,5.4)],10)
-    # The amber lies deep between two ribs.
-    pin(amber,8,1420,140,17,26,'z',6,'Ember')
-    with core(): shard(soot,[(-40,1370,122),(50,1376,122),(62,1450,116),(10,1490,108),(-46,1456,116)],(0,0,1),14,16,'Socket')
-    on_node('cord',(0,1190,-20),0,dict(type='swing',axis=[1,0,0],speed=1.05,amplitude=.12))
-    for i in range(6):
-        with core() if i%2==0 else fine(): lathe(slate if i%2 else steel,(0,-20-i*72,0),(0,-1,0),[(0,24-i*2),(12,38-i*3),(34,38-i*3),(46,22-i*2)],6,'Vertebra')
-        blade(slate,[(0,-40-i*72,-24),(0,-70-i*72,-96+i*6)],[34,3],15,(0,1,0),'Thorn')
-    with core(): cable(sinew,[(0,40,0),(0,-200,-6),(0,-450,0)],13,4)
-    with core(): blade(ceramic,[(0,-430,0),(0,-560,16),(0,-760,60)],[44,52,3],30,(1,0,0),'Sting')
-    for j,(a,l) in enumerate(((.5,1),(1.35,.92),(2.5,1.04),(-.62,.95),(-1.5,1.06),(-2.45,.9))):
-        on_node(f'leg{j+1}',(150*sin(a),1300,150*cos(a)),a,dict(type='swing',axis=[1,0,0],speed=round(1.5+.19*j,2),amplitude=.1))
-        m=slate if j%3 else steel
-        with core():
-            blade(soot,[(0,0,-20),(0,120,130),(0,180*l,270)],[56,52,46],40,(1,0,0),'Haunch')
-            blade(m,[(0,250*l,250),(0,110,330),(0,-300*l,390),(0,-880*l,250)],[6,84,70,3],30,(0,.3,1),'Saw')
-        lathe(iron if j%2 else steel,(-24,176*l,276),(1,0,0),[(0,22),(10,34),(38,34),(48,22)],7,'Knee')
-        # Teeth on the outer edge, larger near the knee.
-        for i in range(5): blade(m,[(0,40-i*130*l,350+(i*8 if i<3 else 30-i*14)),(0,-10-i*130*l,440-i*18)],[60-i*7,3],16,(0,1,0),'Tooth')
-        if j%2==0: sinews([((0,20,40),(0,-240*l,360),(0,-60,40))],7)
-
-publish(dict(splinter_standin=standin,meridian_enforcer=enforcer,astrolabe_arbiter=arbiter,synaptic_weaver=weaver,void_fracture_hound=hound))
+publish(dict(splinter_standin=standin,meridian_enforcer=enforcer,void_fracture_hound=hound))

@@ -73,7 +73,7 @@ export function createPresent(deps: {
   const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, entrance, playerInput, levels } =
     deps;
   const { tension, particles } = deps;
-  const { flash } = deps.feedback;
+  const { flash, wound } = deps.feedback;
   const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
   const breakScreen = createScreenBreak(pipeline.controls, deps.review === 'heavy-hits');
   const showArrivalHud = createArrivalHud(deps.hudRoot);
@@ -97,6 +97,7 @@ export function createPresent(deps: {
   const updateScreen = (at: Point, friction: number, dt: number): void => {
     const settings = deps.settings.current;
     flash.update(dt, settings.reduceFlashing);
+    wound.update(dt, settings.reduceFlashing);
     const c = pipeline.controls;
     const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
     const rawShift = hitSplit(flash.pulse) + friction * 0.25 + tensionShift;
@@ -104,6 +105,7 @@ export function createPresent(deps: {
     c.shift = !still && rawShift * 0.012 > EFFECT_SHIFT_THRESHOLD ? Math.min(1, rawShift) : 0;
     c.flash = still ? 0 : flash.level;
     c.flashColor.setHex(flash.color);
+    c.wound = still ? undefined : wound.frame;
     c.focus = pictureFocus(rig.camera.position, at, entrance.view ?? terminal.framing);
   };
 

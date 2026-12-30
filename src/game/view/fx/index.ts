@@ -86,7 +86,7 @@ export class Fx {
   readonly quarks: QuarksFx;
   readonly sectors: SectorFx;
   private readonly ailments: AilmentFx;
-  private rng = new CosmeticRng(7);
+  readonly rng = new CosmeticRng(7);
   private countMul: number;
   private time = 0;
   /** Paint colour of the latest splat per position this frame (hit droplets match the floor). */
@@ -335,17 +335,15 @@ export class Fx {
           break;
         case 'propBreak': {
           const kind = e.kind.split('#')[0] ?? e.kind;
-          const mat = PROP_FX_MATERIAL[kind] ?? 'wood';
+          const mat = PROP_FX_MATERIAL[kind] ?? 'metal';
           if (mat === 'metal') {
             P.burst('debrisMetal', e.x, 0.5, e.z, 0, -1, m);
             P.burst('sparks', e.x, 0.55, e.z, 0, -1, m * 0.7);
           } else if (mat === 'electronic') {
             P.burst('debrisGlass', e.x, 0.65, e.z, 0, -1, m);
-            this.quarks.burst(e.x, 0.7, e.z, PAL.cyan, 10);
-          } else {
-            P.burst('debrisWood', e.x, 0.5, e.z, 0, -1, m);
-            P.burst('dust', e.x, 0.3, e.z, 0, -1, m);
+            this.quarks.burst(e.x, 0.7, e.z, 0xffe2b0, 10);
           }
+          P.burst('landDust', e.x, 0.1, e.z, 0, -1, m);
           this.traces.scuffs.add(e.x, e.z, mat, this.rng, this.time);
           break;
         }

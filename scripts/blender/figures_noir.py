@@ -208,8 +208,8 @@ def heretic_head():
     with core():
         # A long plate over one eye and the cheek, split along the nose.
         blade(chalk,[(12,1990,160),(18,1930,190),(12,1862,176),(6,1806,150)],[30,38,34,6],26,(1,0,0),'Nose')
-        shard(porcelain,[(16,1964,172),(70,1974,140),(104,1938,72),(114,1884,60),(56,1838,120),(20,1850,168)],(.45,0,.9),18,12,'Cheek plate')
-        for s in (-1,1): blade(graphite,[(s*8,1952,184),(s*54,1966,168),(s*94,1982,88)],[28,34,18],28,(0,1,-.35),'Brow')
+        shard(chalk,[(16,1964,172),(70,1974,140),(104,1938,72),(114,1884,60),(56,1838,120),(20,1850,168)],(.45,0,.9),18,12,'Cheek plate')
+        for s in (-1,1): blade(porcelain,[(s*8,1952,184),(s*54,1966,168),(s*94,1982,88)],[28,34,18],28,(0,1,-.35),'Brow')
         blade(chalk,[(-16,1892,172),(-66,1890,136),(-112,1908,56)],[26,44,38],20,(0,1,.25),'Cheekbone')
     optic(-1,True)
     # The throat: hoses that leave the skull where a jaw should hang.
@@ -257,7 +257,8 @@ def heretic(key):
     # It hangs on the chest, so the head turns inside it.
     on('chest')
     for i,(z,w,top,r) in enumerate(((-62,150,2172,22),(-104,176,2214,18),(-150,186,2190,20),(-198,172,2128,17))):
-        m=gunnickel if i==1 else ink
+        # The hoop in front and the one behind it are bare steel, or the hood is lost on a dark floor.
+        m=(nickel,gunnickel,ink,ink)[i]
         arc=[(-w*.80,1752,z+6),(-w*1.06,1880,z),(-w*.94,2030,z-6),(-w*.5,top-34,z-16),(w*.08,top,z-20),(w*.6,top-44,z-14),(w*1.0,2016,z-4),(w*1.1,1874,z),(w*.84,1744,z+6)]
         with core() if i!=3 else fine():
             if i==2: torn_cable(m,arc[:5],r); torn_cable(m,arc[:5:-1],r)
@@ -265,7 +266,7 @@ def heretic(key):
         if i==1: strip([Vector(q)+(Vector((q[0],q[1]-1900,0)).normalized()*(r+2)) for q in arc[2:8]],((0,.34),(.42,.47),(.60,1)),9)
     # Clamps hold the hoops together.
     for x,y,t in ((-96,2136,.62),(112,2112,-.66)):
-        with core(): blade(graphite,[(x*.8,y-40,-20),(x,y,-110),(x*.96,y-40,-226)],[52,62,40],22,(1,t,0),'Clamp')
+        with core(): blade(chalk,[(x*.8,y-40,-20),(x,y,-110),(x*.96,y-40,-226)],[52,62,40],22,(1,t,0),'Clamp')
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,40,0)
         shoulder(porcelain if side<0 else rust,.8,9)

@@ -69,6 +69,26 @@ hard=SimpleNamespace(**{k:_tools[k] for k in ('blade','shard','wedge','on_wedge'
     'piston','talons','raptor_leg','claw_foot','heavy_leg','ribbons','gorget','slit','pauldron')})
 exec((here/'figures_edge.py').read_text())
 
+# Calm shells, optics and cables of the sculpted family (figures_warden.py). Its hull() is another one than ours.
+exec((here/'figures_warden.py').read_text(),_tools)
+calm=SimpleNamespace(**{k:_tools[k] for k in ('hull','lens','loom','cord','breast','gauntlet','shoulder','thigh_shell','shin_shell')})
+
+def slices(m,rows,t=46,n=12,gap=16,name='Slice',lit=()):
+    """A tall curved wall cut across into slices that slid along the curve. rows, from below: (bottom, top, half width, half
+    depth, centre z, angle from, angle to, slide), angles as in shell(). `slide` turns a slice around the body. `m`: one
+    paint per slice. `lit`: (slice, from, to, paint), shares of its length where the cut above it still burns."""
+    for i,(low,high,w,d,z,a,b,slide) in enumerate(rows):
+        lean=.03*(-1 if i%2 else 1)
+        shell(m[i],[(low+gap/2,w,d,0,z,a+slide,b+slide+lean),((low+high)/2,w*1.012,d*1.012,0,z,a+slide+lean*.5,b+slide),(high-gap/2,w,d,0,z,a+slide-lean,b+slide-lean)],0,1,n,t,True,name)
+    for i,f,g,paint_ in lit:
+        low,high,w,d,z,a,b,slide=rows[i]
+        k=6
+        line=[]
+        for j in range(k+1):
+            q=a+slide+(b-a)*(f+(g-f)*j/k)
+            line.append((( w-t*.4)*sin(q),high,z+(d-t*.4)*cos(q)))
+        hose(paint_,line,gap*.42,4)
+
 def yoke(side,flesh,plate=None,r=58,inner=130,y=1640):
     """From the trunk to the shoulder joint, which stands far out on a boss: a tapered beam and a plate over it."""
     on('shoulder',side)
@@ -114,6 +134,8 @@ def publish(recipes):
         for obj,*_ in bodies[(key,False)]['pieces']: obj.location.x=0
         made=cast((key,False),LIMIT)
         k=SKELETON[key][0]
+        # In the units of the minor enemies, for figure_bake.py. Bodies without a bake keep their plain corners.
+        (cache/f'figure-{key}.json').write_text(json.dumps(dict(parts=made,scale=k),separators=(',',':')))
         for p in made['pieces']:
             bone,_,side=p['joint'].partition('.')
             p['joint']=BONES[bone]+({'l':'_L','r':'_R'}[side] if side else '')

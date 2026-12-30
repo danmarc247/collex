@@ -4,7 +4,7 @@
  * and the crowd version in `enemies/crowd/`.
  *
  *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector3.py
- *   node scripts/forge-figures.mjs gallery_usher ...
+ *   node scripts/forge-figures.mjs optic_stalker ...
  *
  * `--skin` also writes the maps that scripts/blender/figure_bake.py left in the cache (see figure-skin.mjs)
  * and lays the full body over them. `--out <dir>` writes elsewhere than `public/assets/enemies`.
@@ -116,9 +116,47 @@ function joined(pieces) {
   return out;
 }
 
+/**
+ * What the bench wrote with `late`, one number a corner: twice the class plus the share (secondary/weights.ts). `at`: from
+ * the joint to the figure. The share stays below 1, or it would count as the next class.
+ */
+function swayWritten(pieces, geometries, at) {
+  const p = new THREE.Vector3();
+  return pieces.flatMap(({ sway }, k) => {
+    const place = geometries[k].getAttribute('position');
+    return Array.from({ length: place.count }, (_, i) => {
+      if (!sway) return 0;
+      const [kind, from, to, top, low] = sway;
+      const down = unit((top - p.fromBufferAttribute(place, i).applyMatrix4(at).y) / (top - low));
+      return kind * 2 + Math.min(0.99, from + (to - from) * down ** 1.5);
+    });
+  });
+}
+
+/**
+ * A flat pane mirrors a lamp everywhere or nowhere. `bow` (axis through the pane, axis across it, middle, half its width)
+ * lets its normals lean outwards to both sides as if the glass were bent, so that one streak crosses it.
+ */
+const BOW = 0.5;
+function bowed(geo, bow, at) {
+  const [axis, across, middle] = [0, 3, 6].map((k) => new THREE.Vector3().fromArray(bow, k));
+  const back = at.clone().invert();
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const { position, normal } = geo.attributes;
+  for (let i = 0; i < position.count; i++) {
+    n.fromBufferAttribute(normal, i).transformDirection(at);
+    if (Math.abs(n.dot(axis)) < 0.9) continue;
+    p.fromBufferAttribute(position, i).applyMatrix4(at).sub(middle);
+    n.addScaledVector(across, BOW * Math.max(-1, Math.min(1, p.dot(across) / bow[9])));
+    normal.setXYZ(i, ...n.normalize().transformDirection(back));
+  }
+  return geo;
+}
+
 const unit = (v) => Math.min(1, Math.max(0, v));
 
-async function forge(id, body, version, bones, skin) {
+async function forge(id, body, version, bones, skin, trails) {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   const buffer = doc.createBuffer();
   const paints = new Map(body.pieces.map((p) => [p.paint, p]));
@@ -140,12 +178,12 @@ async function forge(id, body, version, bones, skin) {
     for (const lamp of [false, true]) {
       const pieces = body.pieces.filter((p) => p.joint === name && p.light > 0 === lamp && p.tri.length);
       if (!pieces.length) continue;
-      const geo = joined(
-        pieces.map((p) => {
-          const corners = skin?.pieces[body.pieces.indexOf(p)];
-          return corners ? skinnedPiece(p, corners, toJoint) : pieceGeometry(p, toJoint);
-        }),
-      );
+      const shapes = pieces.map((p) => {
+        const corners = skin?.pieces[body.pieces.indexOf(p)];
+        const shape = corners ? skinnedPiece(p, corners, toJoint) : pieceGeometry(p, toJoint);
+        return p.bow ? bowed(shape, p.bow, at) : shape;
+      });
+      const geo = joined(shapes);
       const accessor = (type, array, normalized = false) =>
         doc.createAccessor().setType(type).setArray(array).setNormalized(normalized).setBuffer(buffer);
       const primitive = doc.createPrimitive().setIndices(accessor('SCALAR', new Uint16Array(geo.index)));
@@ -163,6 +201,11 @@ async function forge(id, body, version, bones, skin) {
       // Written shares of the lag (secondary/weights.ts): all 0, so nothing on this node trails.
       if (node?.stiff)
         primitive.setAttribute('_SWAY', accessor('SCALAR', new Float32Array(geo.position.length / 3)));
+      else if (trails.has(`${name} ${lamp}`))
+        primitive.setAttribute(
+          '_SWAY',
+          accessor('SCALAR', Float32Array.from(swayWritten(pieces, shapes, at))),
+        );
       const mesh = doc.createMesh(lamp ? `${name}.lamp` : name).addPrimitive(
         primitive
           .setAttribute('POSITION', accessor('VEC3', new Float32Array(geo.position)))
@@ -231,6 +274,12 @@ for (const id of ids) {
   const skin = textured ? readSkin(CACHE, id, raw) : null;
   if (skin) await packMaps(CACHE, OUT, id);
   const bones = await bonesOf(cast.parts.short?.[0]);
+  // The game wants the same attributes in both versions, even where the crowd lost the only piece that trails.
+  const trails = new Set(
+    [...cast.parts.pieces, ...cast.crowd.pieces]
+      .filter((p) => p.sway)
+      .map((p) => `${p.joint} ${p.light > 0}`),
+  );
   for (const version of ['parts', 'crowd'])
-    await forge(id, cast[version], version, bones, version === 'parts' ? skin : null);
+    await forge(id, cast[version], version, bones, version === 'parts' ? skin : null, trails);
 }

@@ -19,8 +19,8 @@ WORN, EFFORT = .15, .5
 # Slabs: outline in x and z, middle depth, half thickness, turn and lean, tone. The largest has broken and its upper
 # half has jumped to the side and forward.
 SLABS = [
-    ([(-.3, .2), (.12, .2), (.2, .74), (.17, 1.28), (.02, 1.17), (-.08, 1.38), (-.2, 1.3), (-.4, 1.52), (-.37, .8)], -.05, .1, .2, 0, 0),
-    ([(-.17, 1.58), (.02, 1.45), (.1, 1.26), (.25, 1.36), (.36, 1.3), (.42, 2.0), (.36, 2.72), (-.1, 2.8), (-.2, 2.2)], -.1, .1, .28, .05, 1),
+    ([(-.3, .2), (-.12, .2), (-.105, .7), (-.13, 1.0), (-.12, 1.34), (-.2, 1.3), (-.4, 1.52), (-.37, .8)], -.05, .1, .2, 0, 0),
+    ([(-.17, 1.58), (.02, 1.45), (.095, 1.27), (.085, 1.7), (.03, 2.1), (.06, 2.45), (.03, 2.78), (-.1, 2.8), (-.2, 2.2)], -.1, .1, .28, .05, 1),
     ([(-.02, .2), (.36, .2), (.45, .9), (.38, 1.2), (.5, 1.62), (.3, 1.9), (.24, 2.28), (.08, 2.02), (.02, 1.1)], .16, .07, -.65, .15, 2),
     ([(-.42, .2), (-.2, .2), (-.18, .9), (-.3, 1.62), (-.36, 2.16), (-.47, 1.7), (-.5, .8)], .13, .06, .6, -.13, 1),
     ([(.12, .2), (.36, .2), (.4, .62), (.27, 1.06), (.2, .72)], -.23, .05, -.3, .16, 2),
@@ -28,9 +28,17 @@ SLABS = [
     ([(-.36, 1.68), (-.24, 1.6), (-.2, 1.86), (-.3, 2.12)], -.12, .04, .3, -.2, 2),
     ([(.27, 1.12), (.37, 1.08), (.36, 1.24), (.29, 1.21)], -.2, .035, -.4, .3, 0),
     ([(-.3, 1.44), (-.18, 1.4), (-.13, 1.5), (-.25, 1.6)], -.2, .035, .1, .5, 1),
+    # The other sides of the split that runs down through both halves.
+    ([(-.09, .2), (.12, .2), (.2, .74), (.17, 1.28), (.02, 1.17), (-.05, 1.32), (-.06, 1.0), (-.04, .7)], -.05, .1, .2, 0, 0),
+    ([(.17, 1.3), (.25, 1.36), (.36, 1.3), (.42, 2.0), (.36, 2.72), (.17, 2.76), (.19, 2.4), (.15, 2.05), (.18, 1.65)], -.1, .1, .28, .05, 1),
 ]
+# Both sides of the split turn about the foot of the whole slab, x and z.
+PIVOT = {0: (-.1, .2), 9: (-.1, .2), 1: (.1, 1.26), 10: (.1, 1.26)}
 # Edges that split the light: slab, first and last corner, colour.
-EDGES = [(0, 3, 7, "teal"), (1, 0, 3, "red"), (1, 5, 6, "teal"), (2, 4, 6, "red"), (4, 2, 3, "teal"), (3, 4, 5, "red")]
+EDGES = [(0, 4, 6, "teal"), (9, 3, 5, "teal"), (1, 0, 2, "red"), (10, 0, 2, "red"), (10, 3, 4, "teal"), (2, 4, 6, "red"), (4, 2, 3, "teal"), (3, 4, 5, "red")]
+# The broken signal in the split: slab whose frame it stands in, then height, middle and width at its lower and upper end.
+SIGNAL = [(0, (.5, -.07, .035), (1.24, -.09, .06)), (1, (1.36, .13, .07), (2.6, .115, .11))]
+SIGNAL_Y, LINE, PITCH = -.055, .032, .05
 FOOT = [(0, .5), (.07, .5), (.17, .42), (.24, .4)]
 # Clamps: height, middle, inner and outer radius, first and last angle. The upper one has lost half its ring.
 CLAMPS = [(.36, (0, 0), .4, .47, -2.5, 2.5)]
@@ -55,7 +63,7 @@ def prism(kit, inset=0.0, y=-.2, deep=.4):
 def place(k):
     """Where slab k stands: turn about the upright, then lean, about its own foot."""
     outline, y, _, turn, lean, _ = SLABS[k]
-    x, z = sum(p[0] for p in outline) / len(outline), min(p[1] for p in outline)
+    x, z = PIVOT.get(k) or (sum(p[0] for p in outline) / len(outline), min(p[1] for p in outline))
     return Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(lean, 4, "Y") @ Matrix.Translation((-x, 0, -z))
 
 
@@ -93,6 +101,29 @@ def crystal(kit, k, grow=0.0):
     return o
 
 
+def screen(kit, k, low, high):
+    """The dark strip in the split that carries the signal."""
+    (z0, x0, w0), (z1, x1, w1) = low, high
+    ring = [(x0 - w0 / 2 - .02, z0 - .03), (x0 + w0 / 2 + .02, z0 - .03), (x1 + w1 / 2 + .02, z1 + .03), (x1 - w1 / 2 - .02, z1 + .03)]
+    o = kit.shard([(x, SIGNAL_Y, z) for x, z in ring], .03)
+    o.matrix_world = place(k) @ o.matrix_world
+    return o
+
+
+def lines(low, high):
+    """The signal, line by line: middle, height and size. Some lines are missing, some have slipped, some are torn short."""
+    (z0, x0, w0), (z1, x1, w1) = low, high
+    n = round((z1 - z0) / PITCH)
+    for i in range(n + 1):
+        t = i / n
+        x, w = x0 + (x1 - x0) * t, w0 + (w1 - w0) * t
+        if i % 11 in (3, 4) or i % 7 == 6:
+            continue
+        slip = (.3 if i % 5 == 1 else -.32 if i % 5 == 3 else 0) * w
+        short = .5 if i % 6 == 2 else 1
+        yield x + slip, z0 + (z1 - z0) * t, w * short, PITCH + .002 if i % 9 == 0 else LINE
+
+
 def assemble(run, seed, modules, image):
     from master import Master
     b = Master(run, seed, modules)
@@ -119,7 +150,7 @@ def assemble(run, seed, modules, image):
                 p, q = Vector(face[i]), Vector(face[(i + 1) % len(face)])
                 o = done(kit.tube([p.lerp(q, .06), p.lerp(q, .5), p.lerp(q, .9)], lambda s: .0075 * (1 - .7 * abs(2 * s - .8)), 6), metal)
                 o.matrix_world = place(k)
-        for c in range(3 if k < 4 else 1):
+        for c in range(3 if k in (2, 3) else 2 if k in PIVOT else 1):
             p, q = Vector(face[(c * 2 + k) % len(face)]), Vector(face[(c * 2 + k + len(face) // 2) % len(face)])
             bend = Vector((.07 * sin(c * 5 + k), 0, .09 * cos(c * 3 + k)))
             path = [p.lerp(q, s) + bend * (1 if s == .34 else -.6 if s == .6 else 0) for s in (.02, .34, .6, .8)]
@@ -133,7 +164,7 @@ def assemble(run, seed, modules, image):
         face = [Vector(p) for p in rim(k)]
         for i in range(first, last):
             a, c = edge[i], edge[(i + 1) % len(edge)]
-            o = done(kit.tube([a, c], .009, 8), light if hue == "teal" else red)
+            o = done(kit.tube([a, c], .018, 8), light if hue == "teal" else red)
             o.matrix_world = place(k)
             # The light runs a little way into the facet beside the break.
             e, f = a.lerp(face[i], .9), c.lerp(face[(i + 1) % len(face)], .6)
@@ -141,6 +172,13 @@ def assemble(run, seed, modules, image):
             bm.faces.new([bm.verts.new(p + Vector((0, -.004, 0))) for p in (a, c, f, e)])
             o = done(kit.add(bm, smooth=False), dim[hue], solid=.003)
             o.matrix_world = place(k)
+
+    # The broken signal that stands in the split.
+    for k, low, high in SIGNAL:
+        done(screen(kit, k, low, high), crack)
+        for x, z, w, h in lines(low, high):
+            o = done(kit.box((x, SIGNAL_Y - .003, z), (w, .01, h), bottom=True), light)
+            o.matrix_world = place(k) @ o.matrix_world
 
     # Foot with a broken service well.
     done(kit.lathe(FOOT, 6, smooth=False, turn=pi / 6), hull, .012)
@@ -208,6 +246,8 @@ def game(kit):
     """The model the game draws, at most 3,000 triangles. The master is baked onto it."""
     for k in range(len(SLABS)):
         crystal(kit, k, .002)
+    for k, low, high in SIGNAL:
+        screen(kit, k, low, high)
     for h, x, y, turn in JAWS:
         kit.tube([(x * .25, .43, h), (x * .9, .36, h - .03), (x * 1.08, y + .12, h)], .037, 5)
         for s in (-1, 1):

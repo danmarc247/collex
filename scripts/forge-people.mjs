@@ -2,38 +2,36 @@
 /**
  * Writes the people of the Outposts: `public/assets/characters/<id>.glb`.
  *
- *   blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_people.py -- op_quartermaster
- *   node scripts/forge-people.mjs op_quartermaster
+ *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_deck.py -- crew_pell
+ *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figure_bake.py -- crew_pell
+ *   node scripts/forge-people.mjs crew_pell
  *
  * File layout: one skinned mesh `body` in metres, no texture, one material. Every vertex hangs on exactly one
  * joint and carries
  *   COLOR_0  linear colour with the shading of the whole figure baked in
- *   _FINISH  roughness, metal, light (0 to 1)
- *   _DYE     1 on cloth that takes the colour of the Sector (stationPalette.ts)
+ *   _FINISH  roughness, metal, light (0 to 1), and 1 on cloth that takes the colour of the Sector
+ *            (stationPalette.ts). Four in one: WebGPU binds at most eight vertex buffers to a drawing.
  * Scene extras: `arms`, for each side shoulder, elbow and hand as built, and `surfaces` and `lights`, the names
- * of the paints. Skeleton and clips are those of the first operators; only the limbs moved to where the new
- * bodies bend. The walking crew (`crew_*`) has the same skeleton and no clips.
+ * of the paints. Skeleton and idle loop are those of the first operators; only the limbs moved to where the new
+ * bodies bend, and `Gear` was added: what hangs from the suit and swings a little late (people/sway.ts). The walking
+ * crew (`crew_*`) has the same skeleton and no loop.
  *
- * Whoever wears the deck suit has baked maps and a second file for people far from the player:
- *
- *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_deck.py -- crew_pell
- *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figure_bake.py -- crew_pell
- *   node scripts/forge-people.mjs crew_pell
+ * Everybody wears the deck suit, with baked maps and a second file for people far from the player:
  *
  *   `crew_pell.glb`       also TEXCOORD_0 and _SKIN (figure-skin.mjs). Its shading lies in the maps.
  *   `far/crew_pell.glb`   at most 700 triangles, shading in the colours, no place on the maps
  *   `crew_maps.webp`      the maps of all six, written when all are baked (people/personMaps.ts reads it)
  *
- * Pell, Solis and Kroll at their stations (`STAFF`) are made the same way, each with maps of its own.
+ * The five at their stations (`STAFF`) are made the same way, each with maps of its own.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { prune, reorder } from '@gltf-transform/functions';
+import { dedup, prune, reorder, resample } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import * as THREE from 'three';
@@ -52,8 +50,6 @@ const OTHER = 'op_telemetry_archivist';
 const SCALE = 0.811;
 /** Edges sharper than this stay hard. */
 const CREASE = (44 * Math.PI) / 180;
-/** Street dirt, linear. */
-const GRIME = [0.058, 0.051, 0.043];
 const LIMIT = 3500;
 const FAR_LIMIT = 700;
 /** Dust of the deck on the crew, linear, and how much of it stays. */
@@ -62,12 +58,16 @@ const DUSTY = 0.55;
 /** The crew in the order of `HUB_CREW_IDS`, and the texels of one map on its sheet. */
 const CREW = ['pell', 'solis', 'kroll', 'sump_sweeper', 'offshift_runner', 'crate_courier'];
 const SHEET = 512;
-/** Operators in the deck suit. The other two still have a body of figures_people.py. */
-const STAFF = ['op_quartermaster', 'op_optics_tech', 'op_telemetry_archivist'];
-const SUITED = new Set([...STAFF, ...CREW.map((id) => `crew_${id}`)]);
+const STAFF = [
+  'op_quartermaster',
+  'op_optics_tech',
+  'op_telemetry_archivist',
+  'op_lamp_rigger',
+  'op_records_clerk',
+];
 const CACHE = path.join(os.homedir(), '.cache/collex/foundry');
 const OUT = path.join(ROOT, 'public/assets/characters');
-const JOINTS = { hips: 'Hips', spine: 'Spine', chest: 'Chest', head: 'Head' };
+const JOINTS = { hips: 'Hips', spine: 'Spine', chest: 'Chest', head: 'Head', gear: 'Gear' };
 const LIMBS = { upperarm: 'Arm', lowerarm: 'ForeArm', upperleg: 'UpLeg', lowerleg: 'Leg' };
 
 const ids = process.argv.slice(2);
@@ -121,7 +121,7 @@ function mappedGeometry(piece, corners, joint, dyed) {
 }
 
 /** One piece with normals, colour, finish and joint. */
-function pieceGeometry(piece, joint, dyed, dirt = GRIME, most = 1) {
+function pieceGeometry(piece, joint, dyed, dirt = DUST, most = DUSTY) {
   const n = piece.pos.length / 3;
   const color = new Float32Array(n * 3);
   const finish = new Float32Array(n * 3);
@@ -155,8 +155,8 @@ function joined(pieces) {
 }
 
 /** Moves the joints to where the body bends and writes the matrices of the skin again. */
-function placeJoints(skin, arms, buffer, doc) {
-  const at = new Map();
+function placeJoints(skin, arms, gear, buffer, doc) {
+  const at = new Map([['Gear', gear]]);
   for (const [bone, name] of Object.entries(LIMBS))
     for (const [side, sign, limb] of [
       ['L', 1, arms.left],
@@ -182,21 +182,16 @@ function placeJoints(skin, arms, buffer, doc) {
   );
 }
 
-/** An operator has one version, the crew a near one with maps and a far one. */
+/** A near version with maps and a far one. */
 async function forge(id) {
-  if (!SUITED.has(id)) {
-    const made = JSON.parse(fs.readFileSync(path.join(CACHE, `person-${id}.json`), 'utf8'));
-    return write(id, id, made, (p, joint, dyed) => pieceGeometry(p, joint, dyed), LIMIT);
-  }
   const raw = fs.readFileSync(path.join(CACHE, `figure-${id}.json`));
-  const { parts, crowd, arms, dyed } = JSON.parse(raw);
+  const { parts, crowd, arms, gear, dyed } = JSON.parse(raw);
   const skin = readSkin(CACHE, id, raw);
   if (!skin) throw new Error(`${id} has no maps. Run scripts/blender/figure_bake.py -- ${id}`);
   const corners = new Map(parts.pieces.map((p, i) => [p, skin.pieces[i]]));
   const near = (p, joint, dye) => mappedGeometry(p, corners.get(p), joint, dye);
-  const far = (p, joint, dye) => pieceGeometry(p, joint, dye, DUST, DUSTY);
-  await write(id, id, { pieces: parts.pieces, arms, dyed }, near, LIMIT);
-  await write(id, `far/${id}`, { pieces: crowd.pieces, arms, dyed }, far, FAR_LIMIT);
+  await write(id, id, { pieces: parts.pieces, arms, gear, dyed }, near, LIMIT);
+  await write(id, `far/${id}`, { pieces: crowd.pieces, arms, gear, dyed }, pieceGeometry, FAR_LIMIT);
 }
 
 /** One row per person: normal map with stencils, then light, wear and dirt. */
@@ -241,14 +236,21 @@ async function write(id, name, made, geometryOf, limit) {
   for (const mesh of root.listMeshes()) mesh.dispose();
   for (const material of root.listMaterials()) material.dispose();
   for (const texture of root.listTextures()) texture.dispose();
-  if (id.startsWith('crew_'))
-    for (const clip of root.listAnimations()) {
-      for (const part of [...clip.listChannels(), ...clip.listSamplers()]) part.dispose();
-      clip.dispose();
-    }
+  // Operators keep the clips of their skeleton. From far away they only stand and work (operatorMotion.ts).
+  const crew = id.startsWith('crew_');
+  for (const clip of root.listAnimations()) {
+    if (!crew && (name === id || clip.getName() === 'Idle')) continue;
+    for (const part of [...clip.listChannels(), ...clip.listSamplers()]) part.dispose();
+    clip.dispose();
+  }
 
   const arms = Object.fromEntries(Object.entries(made.arms).map(([side, pts]) => [side, pts.map(metres)]));
-  placeJoints(skin, arms, buffer, doc);
+  const parent = skin.listJoints().find((j) => j.getName() === JOINTS[made.gear.on]);
+  if (!parent) throw new Error(`${name}: no joint for its gear`);
+  const hung = doc.createNode('Gear');
+  parent.addChild(hung);
+  skin.addJoint(hung);
+  placeJoints(skin, arms, metres(made.gear.at), buffer, doc);
   const names = skin.listJoints().map((j) => j.getName());
   const dyed = new Set(made.dyed);
   const pieces = made.pieces.filter((p) => p.tri.length);
@@ -282,8 +284,14 @@ async function write(id, name, made, geometryOf, limit) {
         true,
       ),
     )
-    .setAttribute('_FINISH', input('VEC3', bytes(geo.finish), true))
-    .setAttribute('_DYE', input('SCALAR', bytes(geo.dye), true))
+    .setAttribute(
+      '_FINISH',
+      input(
+        'VEC4',
+        bytes(Array.from(geo.dye, (dye, i) => [...geo.finish.slice(i * 3, i * 3 + 3), dye]).flat()),
+        true,
+      ),
+    )
     .setAttribute(
       'JOINTS_0',
       input(
@@ -318,6 +326,8 @@ async function write(id, name, made, geometryOf, limit) {
     surfaces: [...new Set(pieces.filter((p) => !p.light).map((p) => p.paint))],
     lights: [...new Set(pieces.filter((p) => p.light).map((p) => p.paint))],
   });
+  // Keys that say nothing new go, and tracks with the same times share them.
+  await doc.transform(resample(), dedup({ propertyTypes: [PropertyType.ACCESSOR] }));
   // The clips that are gone leave their numbers behind.
   for (const accessor of root.listAccessors())
     if (accessor.listParents().every((p) => p === root)) accessor.dispose();

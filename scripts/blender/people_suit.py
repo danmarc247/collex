@@ -11,6 +11,7 @@ exec(Path(__file__).with_name('figures_warden.py').read_text())
 ink=paint('Suit rubber','2b3036',.8,.02)
 # At the stations of Outposts II to V the coverall takes the colour of the Sector.
 inkcloth=dye('Suit cloth','4a5157',.94,0)
+sector=dye('Sector plate','59626a',.5,.12)
 graphite=paint('Suit plate','4a5157',.5,.3)
 porcelain=paint('Suit shell','757e86',.44,.1)
 chalk=paint('Pale suit shell','9aa3ab',.5,.06)
@@ -19,6 +20,27 @@ nickel=paint('Chipped steel','9aa3ab',.34,.85)
 rosy=paint('Rose stencil','8a4459',.6,.05)
 visor=paint('Black visor','2b3036',.16,.1)
 teal=paint('Suit light','2fcabd',.3,0,.55)
+# One light per person, from the same palette: its lamp, its rose, its pale metal.
+roselight=paint('Rose light','a9506c',.3,0,.8)
+coldlight=paint('Pale light','9aa3ab',.3,0,.7)
+# Two or three hard shells per person are polished, so that a lamp travels over them when the person moves. The far version
+# has no maps that break the streak and stays a little rougher.
+def gloss(name,colour): return paint(name,colour,.135,0),paint(name+' far',colour,.32,0)
+def shine(pair): return pair[1 if crowd else 0]
+smooth=gloss('Polished suit plate','4a5157')
+smooth_shell=gloss('Polished suit shell','757e86')
+smooth_chalk=gloss('Polished pale shell','9aa3ab')
+
+def gear(at,parent='chest'):
+    """What is made next hangs from the point `at` and swings a little late (people/sway.ts). One such part per person."""
+    body['gear']=dict(at=list(at),on=parent)
+    on('gear')
+
+def strap(m,at,length,w=44,back=-30,t=12):
+    """A loose webbing end with a steel tongue."""
+    x,y,z=at
+    with core(): ribbon(m,[(x,y,z),(x+6,y-length*.5,z+back),(x-8,y-length,z+back*.6)],[w,w,w*.9],t,(1,0,0),'Loose strap')
+    with fine(): block(gunnickel,x-8,y-length-14,z+back*.6,w*1.1,34,t+8,4,0,'Tongue')
 
 def suit_leg(side,k=1,plate=graphite,cap=porcelain,patch=None):
     """Loose coverall, a bellows above and below the knee cap, a tall boot. Nothing crosses hip or knee."""
@@ -37,7 +59,7 @@ def suit_leg(side,k=1,plate=graphite,cap=porcelain,patch=None):
         shell(plate,[(-486,48*k,64*k,2,-14,-1.0,1.0),(-380,60*k,74*k,1,-18,-1.25,1.25),(-280,66*k,80*k,1,-18,-.9,.9)],0,0,6,13,name='Shin plate')
     with fine(): hull(plate,[(-572,48*k,46,3,112),(-540,44*k,42,3,106),(-520,28*k,26,3,92)],8,.8,'Toe cap')
 
-def suit_body(k=1,belly=0,front=porcelain,low=0):
+def suit_body(k=1,belly=0,front=porcelain,low=0,back=graphite):
     """Pelvis, a waist of rings, and the chest shell with the ring that holds the helmet."""
     on('hips')
     with core(): loft(inkcloth,[(968,84*k,74,0,0),(1020,132*k,104+belly*.4,0,0),(1090,162*k,126+belly*.7,0,belly*.2),(1190,136*k,106+belly*.8,0,belly*.3)],12,3,name='Seat')
@@ -49,7 +71,7 @@ def suit_body(k=1,belly=0,front=porcelain,low=0):
     with core(): loft(inkcloth,[(1392,138*k,98,0,0),(1500,166*k,114,0,-6),(1640,186*k,120,0,-14),(1726,160*k,100,0,-20),(1772,104*k,80,0,-18)],12,3,name='Coverall')
     # The shell is cut away under one arm, and its lower rim is not level.
     with core(): shell(front,[(1424+low,120*k,118+belly*.4,0,6,-.75,.85),(1500,166*k,136+belly*.3,0,4,-1.05,1.2),(1620,190*k,140,0,-6,-1.15,1.25),(1706,172*k,122,0,-14,-1.0,1.05),(1750,130*k,102,0,-14,-.8,.8)],0,0,9,20,name='Chest shell')
-    with core(): shell(graphite,[(1470,164*k,118,0,-10,2.05,4.23),(1610,190*k,132,0,-18,1.95,4.33),(1730,158*k,108,0,-22,2.1,4.18)],0,0,7,18,name='Back')
+    with core(): shell(back,[(1470,164*k,118,0,-10,2.05,4.23),(1610,190*k,132,0,-18,1.95,4.33),(1730,158*k,108,0,-22,2.1,4.18)],0,0,7,18,name='Back')
     with core(): lathe(gunnickel,(0,1748,-14),(0,1,.10),[(-10,112),(6,126),(34,126),(48,108)],14,'Neck ring')
     with core(): loft(ink,[(1756,92,88,0,-10),(1800,82,82,0,-4),(1850,74,78,0,2)],9,name='Neck bellows')
 
@@ -113,4 +135,5 @@ def publish_deck(recipes):
             recipes[key](key)
             arms={('left' if s>0 else 'right'):[[p.x*s,p.y,p.z] for p in pts] for s,pts in body['arms'].items()}
             made['crowd' if crowd else 'parts']=cast((key,crowd),700 if crowd else LIMIT)
-        (cache/f'figure-{key}.json').write_text(json.dumps(dict(made,arms=arms,dyed=sorted(dyed)),separators=(',',':')))
+            hung=body.get('gear')
+        (cache/f'figure-{key}.json').write_text(json.dumps(dict(made,arms=arms,gear=hung,dyed=sorted(dyed)),separators=(',',':')))

@@ -22,22 +22,39 @@ const ALONE: ReadonlySet<string> = new Set([
   'motion-shotgun',
   'motion-rifle',
 ]);
-type Crew = { kind: 'standin' | 'understudy'; count: number; radius: number };
+type Crew = { kind: 'standin' | 'understudy' | 'drone' | 'heretic'; count: number; radius: number };
+/** One boss or one body, in its own Zone (reviewsMotionCast.ts). */
+const isCast = (id: string) => /^motion-(boss|body)-/.test(id);
+const isBoss = (id: string) => id.startsWith('motion-boss');
+const BODY_KIND = {
+  'motion-body-hand': 'standin',
+  'motion-body-usher': 'standin',
+  'motion-body-fork': 'drone',
+  'motion-body-prism': 'drone',
+  'motion-body-weaver': 'drone',
+  'motion-body-arbiter': 'heretic',
+} as const satisfies Partial<Record<Review['id'], Crew['kind']>>;
+const crewOf = (id: Review['id']): Crew | undefined => {
+  if (isBoss(id)) return { kind: 'understudy', count: 1, radius: 5 };
+  const kind = BODY_KIND[id as keyof typeof BODY_KIND];
+  return kind ? { kind, count: 1, radius: 4 } : CREW[id];
+};
 const CREW: Partial<Record<Review['id'], Crew>> = {
-  'motion-boss': { kind: 'understudy', count: 1, radius: 5 },
   'motion-duel': { kind: 'standin', count: 1, radius: 4 },
   'motion-fight': { kind: 'standin', count: 6, radius: 5 },
 };
 /** The bare hammer of level 5 deals 38, 38 and 42: the enemy of the duel falls to the third blow. */
 const DUEL_HP = 100;
+/** A body of a later Zone survives a few blows, so that its hits are seen too. */
+const BODY_HP = 420;
 /** It comes from the right of the picture, so that neither figure hides the other. */
-const DUEL_FROM = { standin: [3.2, -3.2] } as const;
+const DUEL_FROM = { standin: [3.2, -3.2], drone: [3.2, -3.2], heretic: [3.2, -3.2] } as const;
 /** The boss is far taller, so it stands farther off. */
 const BOSS_FROM = { understudy: [3.9, -3.9] } as const;
 
 /** The best lit place with open floor all round and nothing between the figures and the camera. */
 export function spotInTheOpen(sim: Sim, id: Review['id']): Spot | undefined {
-  if (!ALONE.has(id) && id !== 'arsenal-support' && !id.startsWith('ranks-')) return;
+  if (!ALONE.has(id) && !isCast(id) && id !== 'arsenal-support' && !id.startsWith('ranks-')) return;
   const { level, nav } = sim;
   const landmark = resolveLandmarkPlacement(level);
   const things: Spot[] = [
@@ -82,17 +99,17 @@ export function spotInTheOpen(sim: Sim, id: Review['id']): Spot | undefined {
 
 /** The Zone is empty already: its gate opens beside whoever clears it, so K-04 moves here after that. */
 export function prepareMotionReview(sim: Sim, id: Review['id']): void {
-  const crew = CREW[id];
+  const crew = crewOf(id);
   if (!crew) return;
   localSession(sim).stepFrame({
     ...noActions(),
     commands: [{ type: 'spawn_enemy', ...crew }],
   });
-  if (id === 'motion-boss') {
+  if (isBoss(id)) {
     toughenEnemies(sim);
     lineUp(sim, BOSS_FROM);
+  } else if (id === 'motion-duel' || isCast(id)) {
+    toughenEnemies(sim, id === 'motion-duel' ? DUEL_HP : BODY_HP);
+    lineUp(sim, DUEL_FROM);
   }
-  if (id !== 'motion-duel') return;
-  toughenEnemies(sim, DUEL_HP);
-  lineUp(sim, DUEL_FROM);
 }

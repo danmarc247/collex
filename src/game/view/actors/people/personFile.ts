@@ -8,7 +8,6 @@ import * as THREE from 'three/webgpu';
 import { floatGeometry } from '../../../../engine/assets';
 import { PIECE } from '../pieceSurface';
 import { SKIN } from '../skin/surface';
-import { DYE } from './personSurface';
 
 /** One arm in the space of the figure. `hand` is where the model holds it. */
 export interface PersonArm {
@@ -25,8 +24,8 @@ export interface PersonJoint {
 
 export interface PersonFile {
   /**
-   * Position, normal, colour, finish, dye, joint and weight, and for a body with maps its place on them (`uv`)
-   * and its materials (`SKIN`). Belongs to the caller.
+   * Position, normal, colour, finish with the dye as its fourth number, joint and weight, and for a body with
+   * maps its place on them (`uv`) and its materials (`SKIN`): eight, the most WebGPU binds. Belongs to the caller.
    */
   readonly geometry: THREE.BufferGeometry;
   readonly joints: readonly PersonJoint[];
@@ -37,8 +36,7 @@ export interface PersonFile {
 /** Name in the file (three writes it in small letters), name for the shader, numbers per corner. */
 const ATTRIBUTES = [
   ['color', PIECE.color, 3],
-  ['_finish', PIECE.finish, 3],
-  ['_dye', DYE, 1],
+  ['_finish', PIECE.finish, 4],
 ] as const;
 
 /** Only bodies with maps have these. */
@@ -65,7 +63,7 @@ function personGeometry(source: THREE.BufferGeometry, id: string): THREE.BufferG
   const mapped = src.hasAttribute('_skin') ? ON_MAPS : [];
   for (const [from, to, size] of [...ATTRIBUTES, ...mapped]) {
     const packed = src.getAttribute(from);
-    if (!packed) throw new Error(`${id} has no ${from}`);
+    if (!packed || packed.itemSize < size) throw new Error(`${id} has no ${from} of ${size} numbers`);
     const values = new Float32Array(packed.count * size);
     for (let i = 0; i < packed.count; i++)
       for (let k = 0; k < size; k++) values[i * size + k] = packed.getComponent(i, k);

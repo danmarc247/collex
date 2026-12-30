@@ -85,6 +85,8 @@ export interface TilesetFloorLook {
   readonly motif: FloorMotif;
   /** Accent colour of the motif (honeycomb rim, chalk border). */
   readonly motifColor: number;
+  /** Flooded slabs are broken plates with water on the sunken ones, not one closed mirror (`brokenPlates.ts`). */
+  readonly brokenFlood: boolean;
 }
 
 const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tint'>): TilesetFloorLook => ({
@@ -98,6 +100,7 @@ const look = (o: Partial<TilesetFloorLook> & Pick<TilesetFloorLook, 'set' | 'tin
   seam: 0.7,
   motif: 'none',
   motifColor: 0xffffff,
+  brokenFlood: false,
   ...o,
 });
 
@@ -184,6 +187,7 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     normalScale: 1.35,
     motif: 'honeycomb',
     motifColor: 0x6c727a,
+    brokenFlood: true,
   }),
   // Sub-deck Media: damp dark hangar concrete (ref-31).
   subdeck_media: look({

@@ -11,7 +11,8 @@ import { CREW_MAPS_FILE, crewFiles } from '../../../src/game/view/actors/hubNpcV
 import { plainCorner, rowsOf, SHEET } from '../../../src/game/view/actors/people/personMaps';
 import { LAYERS, LIBRARY_FILE } from '../../../src/game/view/actors/skin/library';
 import { placeFiles } from '../../../src/game/view/level/placeFiles';
-import { operatorFiles, SUITED } from '../../../src/game/view/level/stations/operatorModel';
+import { operatorFiles } from '../../../src/game/view/level/stations/operatorModel';
+import { HUB_OPERATORS } from '../../../src/game/view/level/stations/stationModels';
 import { HUB_CREW_CAST, HUB_CREW_IDS } from '../../../src/sim/npc/crewCast';
 import { crewFromDisk } from '../fixtures/crewFiles';
 
@@ -132,7 +133,7 @@ test('people far from the player show the far version, still in one drawing', ()
 });
 
 // Scenario: Far people cost less
-test.each([...SUITED])('%s has a simple version for tiers without detail, and its own maps', async (id) => {
+test.each(HUB_OPERATORS)('%s has a simple version for tiers without detail, and its own maps', async (id) => {
   const [near, far] = await Promise.all([body(id), body(`far/${id}`)]);
   expect((far.getIndices()?.getCount() ?? 0) / 3).toBeLessThanOrEqual(700);
   expect(near.getAttribute('_SKIN')).not.toBeNull();
@@ -141,3 +142,36 @@ test.each([...SUITED])('%s has a simple version for tiers without detail, and it
     for (const file of operatorFiles(id, detail)) expect(existsSync(`public/${file}`), file).toBe(true);
   expect(operatorFiles(id, false)).toEqual([`assets/characters/far/${id}.glb`]);
 });
+
+// Scenario: Maps of the suits
+test.each([...HUB_CREW_IDS.map((id) => `crew_${id}`), ...HUB_OPERATORS])(
+  '%s has a few polished shells that catch the lamps, at most a third of the figure',
+  async (id) => {
+    const near = await body(id);
+    const at = near.getAttribute('POSITION');
+    const finish = near.getAttribute('_FINISH');
+    const index = near.getIndices();
+    if (!at || !finish || !index) throw new Error(`${id} is empty`);
+    const corner = (i: number) => {
+      const k = index.getScalar(i);
+      const [x = 0, y = 0, z = 0] = at.getElement(k, []);
+      return { x, y, z, rough: finish.getElement(k, [])[0] ?? 1 };
+    };
+    let all = 0;
+    let polished = 0;
+    for (let i = 0; i < index.getCount(); i += 3) {
+      const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
+      const u = [b.x - a.x, b.y - a.y, b.z - a.z] as const;
+      const v = [c.x - a.x, c.y - a.y, c.z - a.z] as const;
+      const area = Math.hypot(
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+      );
+      all += area;
+      if (a.rough < 0.18) polished += area;
+    }
+    expect(polished / all).toBeGreaterThan(0.02);
+    expect(polished / all).toBeLessThan(0.34);
+  },
+);

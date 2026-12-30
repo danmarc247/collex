@@ -421,3 +421,16 @@ def polished(p,dome=False):
 def polished_dome(p): polished(p,True)
 
 RECIPE.update(polished=polished,polished_dome=polished_dome)
+
+def pane(p):
+    """The face of a pane of black glass: nothing on it but a swell too slow to see, so that a lamp crosses it in one streak."""
+    p.h+=.0012*noise(p.p,4,141)
+
+def shell_break(p):
+    """Broken glass: ripples that run out from the blow, close together and fading, and a rim that is worn pale."""
+    c=p.p[int(p.rng.integers(len(p.p)))]+p.rng.normal(0,.02,3)
+    q=np.linalg.norm(p.p-c,axis=1)+.006*noise(p.p,24,142)
+    p.h+=.0011*np.sin(q*2*np.pi/.021)*(1-.5*np.clip(q/.25,0,1))
+    p.wear=np.maximum(p.wear,.72*(1-step(.002,.007,p.d)))
+
+RECIPE.update(pane=pane,shell_break=shell_break)

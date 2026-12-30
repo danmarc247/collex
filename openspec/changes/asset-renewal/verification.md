@@ -22,13 +22,36 @@ Replace each planned check with a real test before closing its bead.
 
 Open for the second delivery: shared furniture, service drops, training targets and the Zone centrepieces.
 
-## The player's five weapons (task 2.2, first delivery)
+## Centrepieces and furniture (task 2.4, second delivery)
 
 | What | Evidence |
 |---|---|
-| Reach, handles and triangle limit of every weapon, one shared sheet and material, size of the maps | `tests/unit/actors/arsenal.test.ts` |
+| Locker, office chair and cart keep their space and limits | `tests/unit/view/kit/equipmentParts.test.ts` |
+| Every jump stands beside its piece, the jump to the rack turns the camera | `tests/unit/game/reviewCentrepieces.test.ts` |
+| Download of the Zones with a new centrepiece | `tests/unit/content/sectorCompleteness.test.ts` |
+| Look | Debug → REVIEW `service-centre-*`, `service-locker`, `service-cart`, `service-rack`; pictures in `review/2026-12-30/stations/centre/{before,after}` |
+
+## Weapons in every hand and drops (task 2.2, three deliveries)
+
+| What | Evidence |
+|---|---|
+| Reach, handles and triangle limit of every weapon, reach of what enemies carry, lit part of every drop, one shared sheet, size of the maps | `tests/unit/actors/arsenal.test.ts` |
+| Size, triangle limit and lit part of the four support machines | `tests/unit/actors/arsenal.test.ts`, `tests/browser/supportRoles.browser.test.ts` |
 | Rack, mounts and finishes with the new models | `tests/unit/engine/{hubWeaponRack,weaponMounts,fieldAssets}.test.ts`, `tests/unit/ink/finishes.test.ts` |
 | Origin of every weapon | `tests/unit/content/modelOrigins.test.ts` |
-| Look | Debug → REVIEW `arsenal-*`, pictures in `review/2026-12-30/arsenal/{before,after}` |
+| Look | Debug → REVIEW `arsenal-*` (`-carried`: enemy weapons, `-floor`: drops), `service-rack`, `support-roles`; pictures in `review/2026-12-30/arsenal/{before,after,round2,round3}` |
 
-Open for the second delivery: what enemies carry, gear pieces, drops on the floor, support machines, and the measured full fight.
+The caller opens its stack of slats while it calls: `tests/unit/actors/supportGear.test.ts`, REVIEW `support-roles`; all four beside each other, standing still: REVIEW `arsenal-support`, `review/2026-12-30/arsenal/round4`.
+What the player wears (head, gloves, boots, lanyard, chassis pieces): `scripts/blender/kit/gear.py`, origins in `tests/unit/content/modelOrigins.test.ts`, REVIEW `vanguard`, `arc`, `optic`.
+
+Marks of rank (an elite has one tall sheared plate, the guard of a floor a wrecked antenna fan; elite drones have one too): `tests/unit/actors/ornaments.test.ts`, REVIEW `ranks-noir`, `ranks-foundry`, `ranks-gallery`, `ranks-white`, `ranks-abyss`, pictures in `review/2026-12-30/arsenal/round5/{before,after}`.
+What rare and better pieces add to K-04's outline: `scripts/blender/kit/gear_rare.py`, `tests/unit/actors/ornaments.test.ts`, REVIEW `gear-rare` against `gear-common`.
+
+## Hanging figures (task 2.5)
+
+| What | Evidence |
+|---|---|
+| Origin, no reconstruction left | `tests/unit/content/modelOrigins.test.ts` |
+| Look | Debug → REVIEW `hanging-slices`, `hanging-shards`; pictures in `review/2026-12-30/arsenal/round4/{before,after}` |
+
+Open: the measured full fight.

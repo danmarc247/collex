@@ -12,9 +12,6 @@ import type { FigureSkin } from '../skin/maps';
 type V = Node<'vec3'>;
 type F = Node<'float'>;
 
-/** Vertex attribute: 1 on cloth that takes the colour of the Sector. */
-export const DYE = 'aDye';
-
 export interface PersonColours {
   readonly jacket: number;
   readonly visor: number;
@@ -33,8 +30,10 @@ export function createPersonMaterial(
   material.name = 'person';
   let own = attribute<'vec3'>(PIECE.color, 'vec3') as unknown as V;
   if (colours) {
-    const dye = attribute<'float'>(DYE, 'float') as unknown as F;
-    const lamp = clamp((attribute<'vec3'>(PIECE.finish, 'vec3') as unknown as V).z, 0, 1) as F;
+    // The fourth number of a person's finish is 1 on cloth that takes the colour of the Sector.
+    const finish = attribute<'vec4'>(PIECE.finish, 'vec4') as unknown as Node<'vec4'>;
+    const dye = finish.w as unknown as F;
+    const lamp = clamp(finish.z, 0, 1) as F;
     // Outside of its corners a triangle may read a colour below black, and a power of that is no number.
     const depth = pow(max(luminance(own), 0).div(MIDDLE), 0.75) as unknown as F;
     own = mix(own, color(colours.jacket).mul(depth), dye) as unknown as V;

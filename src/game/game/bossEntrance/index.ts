@@ -28,6 +28,8 @@ const JOLT = 0.035;
 /** Seconds until the boss has left its place in the fight. */
 const POSE_IN = 0.45;
 const NEAR = 9;
+/** Places on the way in that are drawn once beforehand, 1 is the close view. */
+const PLACES = [0.45, 0.75, 1] as const;
 
 export interface EntranceSettings {
   readonly reducedMotion: boolean;
@@ -58,6 +60,8 @@ export function createBossEntrances(deps: {
   settings(): EntranceSettings;
   /** The game is being played, by a person, and nothing lies over it. */
   playing(): boolean;
+  /** False where no entrance will ever run. */
+  wanted?: boolean;
   releaseControls(): void;
   nameplate: BossNameplate;
 }) {
@@ -68,6 +72,37 @@ export function createBossEntrances(deps: {
   let posing: PosingBoss | null = null;
   let hud = 1;
   let zoom = 0;
+  let rehearsed: unknown = null;
+
+  /** Behind the arrival in a level, or in its first frames where there is none: what would cost a frame when the name appears. */
+  function rehearse(): void {
+    const { level } = sim;
+    const entrance = entranceOf(undefined, level.tilesetId);
+    if (!entrance || nameplate.rehearse(entrance, ZONE_PALETTES[level.tilesetId as TilesetId]))
+      rehearsed = level;
+  }
+
+  type Row = ReturnType<typeof observeWorld>['enemies'][number];
+  /** Where the camera goes for this boss. */
+  function approach(boss: Row, entrance: BossEntrance, hero: Point) {
+    const { level } = sim;
+    const at = { x: boss.position.x ?? 0, z: boss.position.z ?? 0 };
+    const height = drawnBossHeight(entrance.body, !!boss.enemy.elite) * boss.size;
+    const close = chooseView({
+      level,
+      boss: { ...at, facing: boss.facing?.angle ?? 0, height },
+      play: rig.view,
+      bystanders: [
+        hero,
+        ...observeWorld(sim)
+          .enemies.filter((row) => row.id !== boss.id)
+          .map((row) => ({ x: row.position.x ?? 0, z: row.position.z ?? 0 }))
+          .filter((p) => Math.hypot(p.x - at.x, p.z - at.z) < NEAR),
+      ],
+      shot: entrance.shot,
+    });
+    return { close, height, palette: ZONE_PALETTES[level.tilesetId as TilesetId] };
+  }
 
   function start(hero: Point): void {
     const { level } = sim;
@@ -85,26 +120,7 @@ export function createBossEntrances(deps: {
     const boss = enemies.find((row) => row.id === id);
     const entrance = boss && entranceOf(boss.live?.archetypeId, level.tilesetId);
     if (!boss || !entrance) return;
-    const at = { x: boss.position.x ?? 0, z: boss.position.z ?? 0 };
-    const height = drawnBossHeight(entrance.body, !!boss.enemy.elite) * boss.size;
-    const palette = ZONE_PALETTES[level.tilesetId as TilesetId];
-    const close = chooseView({
-      level,
-      boss: {
-        ...at,
-        facing: boss.facing?.angle ?? 0,
-        height,
-      },
-      play: rig.view,
-      bystanders: [
-        hero,
-        ...enemies
-          .filter((row) => row !== boss)
-          .map((row) => ({ x: row.position.x ?? 0, z: row.position.z ?? 0 }))
-          .filter((p) => Math.hypot(p.x - at.x, p.z - at.z) < NEAR),
-      ],
-      shot: entrance.shot,
-    });
+    const { close, height, palette } = approach(boss, entrance, hero);
     now = {
       level,
       id: boss.id,
@@ -177,8 +193,10 @@ export function createBossEntrances(deps: {
         // A dialogue that opens before anything was shown only delays the entrance.
         if (now && now.time < ENTRANCE.sound && now.skippedAt === null) rule.forget(now.entrance.sound);
         stop();
+        if (deps.wanted && rehearsed !== sim.level) rehearse();
         return;
       }
+      if (!now && deps.wanted && rehearsed !== sim.level) rehearse();
       if (now) now.time += dt;
       else start(hero);
       if (!now) return;
@@ -191,6 +209,20 @@ export function createBossEntrances(deps: {
         audio?.entrance?.(now.entrance.sound);
       }
       draw(now);
+    },
+    /** Places on the way to the first boss of this level, for a drawing behind the loading screen. */
+    closeUps(hero: Point): CloseView[] {
+      if (!deps.wanted) return [];
+      for (const row of observeWorld(sim).enemies) {
+        const entrance =
+          row.boss &&
+          row.enemy.kind === 'understudy' &&
+          entranceOf(row.live?.archetypeId, sim.level.tilesetId);
+        if (!entrance) continue;
+        const { close } = approach(row, entrance, hero);
+        return PLACES.map((t) => mixView(rig.view, close, t));
+      }
+      return [];
     },
     get running() {
       return now !== null;

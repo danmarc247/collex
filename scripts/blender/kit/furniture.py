@@ -35,7 +35,8 @@ def office_chair(v, far):
 
 def locker(v, far):
     rows = [[(x, y, z) for x, z in ((-735 * k, -243), (735 * k, -243), (735 * k, 150), (-735 * k, 150))][::-1] for y, k in ((0, 1), (1750, .98), (1840, .9))]
-    grid('ink', rows)
+    # Far away the ink stays small, so that a white Zone keeps it dark.
+    grid('cover' if far else 'ink', rows)
     for i, (x, w, y0, y1) in enumerate(((-490, 440, 60, 1700), (-20, 460, 130, 1790), (480, 450, 60, 1620))):
         if v and i == 1:
             # Forced open: the lid leans out, hoses and a rail inside.
@@ -50,6 +51,7 @@ def locker(v, far):
             if far:
                 part('shell', [(-w / 2, y0, 120), (w / 2, y0, 120), (w / 2, y1, 70), (-w / 2, y1, 70)], [(0, 1, 2, 3)])
                 part('shell', [(-w / 2, y1, 70), (w / 2, y1, 70), (w / 2, y1, 0), (-w / 2, y1, 0)], [(0, 1, 2, 3)])
+                part('ink', [(-w * .3, y1 - 370, 96), (w * .24, y1 - 370, 96), (w * .24, y1 - 170, 88), (-w * .3, y1 - 170, 88)], [(0, 1, 2, 3)])
             else:
                 m = y0 + (y1 - y0) * (.42 if i else .6)
                 bow = lambda a, b, w=w: 70 * (1 - (2 * a / w) ** 2)

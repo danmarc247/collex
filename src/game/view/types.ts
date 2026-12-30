@@ -29,6 +29,8 @@ export interface ViewContext {
   airSounds?: AirSound[];
   /** Feet of the player that came down since the last picture (hero-motion). The sound of the frame empties it. */
   footfalls?: Footfall[];
+  /** What breaking furniture asks of the effects, and what it has to keep clear. */
+  breakup?: import('./level/props/breakup/cues').BreakupLink;
   /** Effects the Debug menu asks for. */
   effectPreview?: import('./actors/effectPreview').EffectPreview;
 }

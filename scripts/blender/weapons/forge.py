@@ -170,7 +170,8 @@ def surface(key):
     ink, bare = (*lin(0x101215), 1), (*lin(0xB6BFCB), 1)
     col = (*lin(colour), 1)
     if tile is None:
-        value, r, edge, dirt = col, rough0, 0.0, 0.0 if light else math("MULTIPLY", dirt, .5)
+        # Lacquer is rubbed through along its edges only: scratches would break up the streak of a lamp.
+        value, r, edge, dirt = col, rough0, math("MULTIPLY", edge, .8) if key == "gloss" else 0.0, 0.0 if light else math("MULTIPLY", dirt, .5)
         grey = None
     else:
         grey = tex("grey")

@@ -53,6 +53,10 @@ export function skinnedPiece(piece, corners, toJoint) {
   return mergeVertices(geo, 1e-5);
 }
 
+/** The corner that the crowd version reads: flat and unprinted, open, neither worn nor dirty (figureSkins.test.ts). */
+const isClean = (name, [r, g, b]) =>
+  name === 'normal' ? Math.hypot(r - 128, g - 128) < 12 && b < 24 : r > 235 && Math.max(g, b) < 24;
+
 /** Writes both maps of a body as pictures that every browser reads. */
 export async function packMaps(cache, out, id) {
   const dir = path.join(out, 'maps');
@@ -60,16 +64,26 @@ export async function packMaps(cache, out, id) {
   // The five bodies of Sector I share a Zone of 10 MB, and so do those of Sector II. The error grows by a tenth, the files shrink by a quarter.
   const less = /^(noir_|foundry_|slag_|ferrofluid_|sodium_)/.test(id) ? 1 : 0;
   // Below 74 the clean corner that the crowd version reads turns grey on some bodies of Sector II.
-  const mask = !less ? 80 : /^(foundry_|slag_|ferrofluid_)/.test(id) ? 74 : 70;
-  for (const [name, quality] of [
-    ['normal', 88 - 8 * less],
+  const mask = !less ? 80 : /^(foundry_|slag_|ferrofluid_|sodium_)/.test(id) ? 74 : 70;
+  // The arc drone is mostly smooth glass and stands a stronger packing.
+  const normal = id === 'sodium_arc_drone' ? 72 : 88 - 8 * less;
+  for (const [name, least] of [
+    ['normal', normal],
     ['mask', mask],
   ]) {
     const to = path.join(dir, `${id}_${name}.webp`);
-    await sharp(path.join(cache, `skin-${id}_${name}.png`))
-      .removeAlpha()
-      .webp({ quality, smartSubsample: true, effort: 6 })
-      .toFile(to);
+    // Packing smears neighbours into the clean corner, a little differently for every picture: then take the next better quality.
+    for (let quality = least; quality <= 96; quality += 2) {
+      const packed = await sharp(path.join(cache, `skin-${id}_${name}.png`))
+        .removeAlpha()
+        .webp({ quality, smartSubsample: true, effort: 6 })
+        .toBuffer();
+      fs.writeFileSync(to, packed);
+      if (
+        isClean(name, await sharp(packed).extract({ left: 0, top: 0, width: 1, height: 1 }).raw().toBuffer())
+      )
+        break;
+    }
     console.log(`${id} ${name}: ${(fs.statSync(to).size / 1024).toFixed(0)} KB`);
   }
 }

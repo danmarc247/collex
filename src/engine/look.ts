@@ -20,6 +20,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { cardIdle } from './cardIdle';
 import { drawCollapse } from './collapseNode';
 import { createContactShade } from './contactShade';
 import { glowAbove } from './glow';
@@ -29,6 +30,8 @@ import type { BreakFrame } from './pictureBreak';
 import { createBreakNode } from './pictureBreakNode';
 import type { Quality, TierName } from './quality';
 import { createShaderKeeper } from './shaderKeeper';
+import type { WoundFrame } from './woundEdge';
+import { createWoundNode } from './woundEdgeNode';
 
 /**
  * Tone mapping, exposure, shadow type and the post stack (GAME.md, Quality bar, Look).
@@ -77,6 +80,8 @@ export interface PostControls {
   /** The whole picture torn by a critical hit on the player, and the colour of its seams. */
   pictureBreak?: Readonly<BreakFrame>;
   tornColor?: number;
+  /** Red rim after a hit on the player. */
+  wound?: Readonly<WoundFrame>;
   /** Extra colour-channel split, 0..1 (hits, Friction, interface decay). */
   shift: number;
   /** Additive screen flash 0..1 and its colour. */
@@ -104,7 +109,8 @@ export interface Pipeline {
    * Compiles every shader the frame can need: all materials now in the scene, for the target the
    * scene is really drawn to, and both output graphs. Call behind the loading screen.
    */
-  warm(): Promise<void>;
+  /** `stands` move the camera to other places that are drawn once too: the card is slow with what it never drew. */
+  warm(stands?: readonly (() => void)[]): Promise<void>;
   /** Frees internal render targets, post-pass materials, RTT nodes, and held shader references. Idempotent. */
   dispose(): void;
   /** Contact shade in this place, on tiers that have it. Off where no sky light falls. Call before `warm`. */
@@ -255,7 +261,8 @@ export function createPipeline(
   const vig = float(1).sub(smoothstep(0.38, edge ?? 0.88, d).mul(grade?.vignette ?? LOOK.vignette));
 
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
-  const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
+  const wound = createWoundNode();
+  const restPicture = vec4(wound.apply(restBase.rgb.mul(vig), uv()).add(uFlashColor.mul(uFlash)), 1);
 
   // On the standard production path (!dof && !flares), sample `sceneTex` (+ `bloomTex`)
   // inline at the 3 shifted UVs and apply `grade.apply` once on the combined RGB.
@@ -300,7 +307,8 @@ export function createPipeline(
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
   const effectPicture = Fn(() => {
-    const color = broken.tear(effectBase.rgb, uv()).mul(vig).add(uFlashColor.mul(uFlash)).toVar();
+    const torn = broken.tear(effectBase.rgb, uv()).mul(vig);
+    const color = wound.apply(torn, uv()).add(uFlashColor.mul(uFlash)).toVar();
 
     drawCollapse(color, centered, d, { uCollapse, uCollapseTime, uCollapseFade, uCollapseSnap });
 
@@ -366,7 +374,7 @@ export function createPipeline(
     get bloomResolutionScale() {
       return glowNode ? glowNode.getResolutionScale() : 0;
     },
-    async warm() {
+    async warm(stands = []) {
       if (disposed) return;
       // What is compiled here includes everything that waits hidden: nobody may see it. Not every
       // path to a level has a loading screen, so the canvas itself stays out of sight until `render`.
@@ -374,17 +382,14 @@ export function createPipeline(
       hidden = true;
       try {
         const isWebGL = Boolean((renderer.backend as { isWebGLBackend?: boolean }).isWebGLBackend);
-        // On WebGPU, `compileAsync` uses CompileScheduler (yielding a full rAF every 8 ms), stretching
-        // warmup by ~500 ms behind the opaque loading curtain. Rendering `restPipeline` directly compiles
-        // every revealed scenePass material in one pass without per-material rAF sleeps.
-        if (isWebGL) {
-          await (
-            scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }
-          ).compileAsync(renderer);
-          if (disposed) {
-            reveal();
-            return;
-          }
+        // The browser builds shaders asked for this way side by side. Asked for by a draw call it builds them one after
+        // the other, and the first seconds of play stood still behind them.
+        await (scenePass as unknown as { compileAsync(r: THREE.WebGPURenderer): Promise<void> }).compileAsync(
+          renderer,
+        );
+        if (disposed) {
+          reveal();
+          return;
         }
         // Post passes & shadow maps compile on draw (1 frame per render context; WebGPU settles bloom once).
         // Warm `effectPipeline` once per renderer (retained by ShaderKeeper); transitions only warm `restPipeline`.
@@ -398,6 +403,18 @@ export function createPipeline(
             return;
           }
           p.render();
+        }
+        for (const stand of stands) {
+          await new Promise(requestAnimationFrame);
+          if (disposed) break;
+          stand();
+          restPipeline.render();
+        }
+        // What only the draws above could ask for (shadows, the passes of the picture) is still being built.
+        await cardIdle(renderer);
+        if (disposed) {
+          reveal();
+          return;
         }
         if (warmEffect) warmedEffectRenderers.add(renderer);
         if (settle) settledBloomRenderers.add(renderer);
@@ -428,6 +445,7 @@ export function createPipeline(
         LOOK.rgbShiftBase + controls.shift * 0.012 + controls.collapse * controls.collapse * 0.42;
       uFlash.value = controls.flash;
       uFlashColor.value.copy(controls.flashColor);
+      wound.set(controls.wound, renderer.domElement.width / Math.max(1, renderer.domElement.height));
       uFocus.value = controls.focus;
       uCollapse.value = controls.collapse;
       uCollapseSnap.value = controls.collapseSnap;

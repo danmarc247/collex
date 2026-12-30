@@ -7,7 +7,6 @@ export type SurfaceId =
   | 'metal_floor'
   | 'rust'
   | 'linoleum'
-  | 'plywood'
   | 'plastic_dark'
   | 'ph_antiskid'
   | 'ph_metal_plate'
@@ -158,13 +157,6 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     orm: 'assets/textures/linoleum_orm.webp',
     bytes: 261084,
     tile: 2,
-  },
-  plywood: {
-    color: 'assets/textures/plywood_color.webp',
-    normal: 'assets/textures/plywood_normal.webp',
-    orm: 'assets/textures/plywood_orm.webp',
-    bytes: 744122,
-    tile: 1,
   },
   plastic_dark: {
     color: 'assets/textures/plastic_dark_color.webp',

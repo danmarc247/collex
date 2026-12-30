@@ -139,8 +139,9 @@ export const FLOOR: Record<number, FloorLook> = {
     grate: false,
   },
   [Surface.PLYWOOD]: {
-    set: 'plywood',
-    tint: 0x4a3a28,
+    // Boards of the simulation are drawn as cold slabs: no picture of wood is left.
+    set: 'concrete_floor',
+    tint: 0x3a3d40,
     contrast: 0.9,
     wet: -0.5,
     roughness: 0.85,

@@ -35,35 +35,12 @@ def refit(kind,v,low=False):
             block(ceramic,541,818,174,183,12,108)
             for k in range(4):block(ink,534,826,146+k*17,122-k*13,3,7)
             pin(zinc,541,826,71,22,187,'x')
-    elif kind=='crate':
-        x,y,w,d=0,763,476,731
+    elif kind=='vending':
         for s in [-1,1]:
-            rail(coat,x+s*w*.46,y+11,0,34,32,d)
-        for s in [-1,1]:rail(zinc,s*388,391,428,69,732,42)
-        mark(rubber,x,y+2,d*.28,w*.77,d*.27)
-        for k in range(4):mark(ochre,x+(k-1.5)*w*.17,y+4,d*.28,w*.08,d*.21,24)
+            rail(coat,s*418,986,356,68,1811,85)
+        mark(zinc,0,1928,0,826,688)
+        for k in range(5):mark(ink,-280+101*k,1930,-39,61,423,26)
         if not low:
-            for z in [-d*.37,d*.35]:
-                for s in [-1,1]:block(iron,x+s*w*.26,y+22,z,46,54,67,6)
-                pin(zinc,x,y+43,z,16,w*.55,'x')
-    elif kind in ('vending','terminal'):
-        vend=kind=='vending'
-        for s in [-1,1]:
-            rail(coat,s*(418 if vend else 242),986 if vend else 473,356 if vend else 113,68,1811 if vend else 783,85)
-        if vend:
-            mark(zinc,0,1928,0,826,688)
-            for k in range(5):mark(ink,-280+101*k,1930,-39,61,423,26)
-            if not low:
-                for k in range(5):rail(rubber,-284+101*k,1940,-39,43,23,401)
-                pin(iron,287,1942,122,91,36)
-                pin(oxide,287,1962,122,65,16)
-        else:
-            rail(coat,0,1390 if low else 1426,-11,702,38,227)
-            if not low:
-                for k in range(6):rail(zinc,-197+k*78,1450,-49,42,19,122)
-    elif kind=='dumpster':
-        for s in [-1,1]:
-            rail(coat,s*684,1169 if low or v else 1214,0,91,44,1013)
-            if not low:
-                pin(iron,s*684,1217,421,44,269,'x')
-                for k in range(6):block(zinc,s*684,1240,-382+k*110,74,15,29)
+            for k in range(5):rail(rubber,-284+101*k,1940,-39,43,23,401)
+            pin(iron,287,1942,122,91,36)
+            pin(oxide,287,1962,122,65,16)

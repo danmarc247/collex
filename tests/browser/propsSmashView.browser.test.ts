@@ -6,9 +6,12 @@ import { QUALITY } from '../../src/engine/quality';
 import { createDropMaterial, createEnemyArsenalMaterial } from '../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { CameraBasis } from '../../src/game/view/fx/shared';
+import { ZONE_PALETTES } from '../../src/game/view/level/harmony/zonePalettes';
 import { createKitMaterial } from '../../src/game/view/level/kit/kitMaterial';
+import { createFurniture } from '../../src/game/view/level/props/furniture';
 import { createProps } from '../../src/game/view/level/props/propsView';
 import { createLevelUniforms } from '../../src/game/view/level/uniforms';
+import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { Level, PropKind } from '../../src/sim/level/schema';
 import type { SimEvent } from '../../src/sim/world/events';
 import type { Sim } from '../../src/sim/world/sim';
@@ -114,7 +117,7 @@ async function renderFrame(): Promise<void> {
 }
 
 describe('propsSmashView', () => {
-  test('dispatches wood, metal, and electronic propBreak VFX with cyan quarks pop and floor scuff decal', async () => {
+  test('dispatches metal and electronic propBreak VFX without wood splinters or cyan squares, with a floor scuff decal', async () => {
     const propMaterial = createEnemyArsenalMaterial();
     const tinted: THREE.Material[] = [];
     const fx = new Fx(QUALITY.mid, propMaterial, (t) => {
@@ -149,17 +152,13 @@ describe('propsSmashView', () => {
       const presetCalls = (preset: string) =>
         particleSpy.mock.calls.filter((call) => call[0] === preset).length;
 
-      expect(presetCalls('debrisWood')).toBe(5);
-      expect(presetCalls('dust')).toBe(5);
-      expect(presetCalls('debrisMetal')).toBe(4);
-      expect(presetCalls('sparks')).toBe(4);
+      expect(presetCalls('landDust')).toBe(13);
+      expect(presetCalls('debrisMetal')).toBe(9);
+      expect(presetCalls('sparks')).toBe(9);
       expect(presetCalls('debrisGlass')).toBe(4);
 
-      expect(quarksSpy).toHaveBeenCalledTimes(4);
-      expect(quarksSpy).toHaveBeenNthCalledWith(1, 2, 0.7, 6, 0x18e0d0, 10);
-      expect(quarksSpy).toHaveBeenNthCalledWith(2, 3, 0.7, 6, 0x18e0d0, 10);
-      expect(quarksSpy).toHaveBeenNthCalledWith(3, 4, 0.7, 6, 0x18e0d0, 10);
-      expect(quarksSpy).toHaveBeenNthCalledWith(4, 5, 0.7, 6, 0x18e0d0, 10);
+      // The colour of sparks, not of the cyan signals.
+      expect(quarksSpy.mock.calls.map((call) => call.slice(3))).toEqual(Array(4).fill([0xffe2b0, 10]));
 
       const cam = new CameraBasis();
       cam.update(camera);
@@ -182,7 +181,8 @@ describe('propsSmashView', () => {
     }
   });
 
-  test('stamps 256-slot ring-buffered rubble overlay without altering props.drawn and leaks zero GPU resources', async () => {
+  // Scenario: Ready before the first break
+  test('breaks fly as one drawn object, build nothing at the break and leak zero GPU resources', async () => {
     // Warm up renderer baseline (standard lit mesh + point light + DataTexture path).
     const warmMaps = makeDummyMaps();
     const warmUni = createLevelUniforms();
@@ -211,51 +211,55 @@ describe('propsSmashView', () => {
         uniforms,
       );
       const level = makePropLevel(270);
-      const props = createProps(level, kitMat);
+      const props = createFurniture(level, kitMat, {}, false, ZONE_PALETTES.corroded_noir);
       for (const m of props.meshes) scene.add(m);
-
-      const overlay = props.meshes.find((m) => m.name === 'prop-rubble-overlay') as
-        | THREE.InstancedMesh
-        | undefined;
-      expect(overlay).toBeDefined();
-      expect(overlay?.count).toBe(0);
-      expect(overlay?.visible).toBe(false);
-      expect(overlay?.instanceMatrix.count).toBe(256);
+      const pieces = props.pieces as THREE.Mesh;
+      scene.add(pieces);
+      const ctx = { reducedMotion: false } as ViewContext;
+      let time = 0;
+      const show = async (events: SimEvent[]) => {
+        time += 1 / 30;
+        for (const e of events) if (e.type === 'propBreak') expect(props.breakByTag(e.kind)).toBe(true);
+        props.fly(events, { time, focus: { x: 12, z: 12 } } as FrameInfo, ctx);
+        await renderFrame();
+      };
+      const breakOf = (i: number): SimEvent => {
+        const p = level.props[i] as Level['props'][number];
+        return { type: 'propBreak', kind: `${p.kind}#${i}`, x: p.x, z: p.z };
+      };
+      const drawn = () => pieces.geometry.drawRange.count / 3;
+      expect(pieces).toBeDefined();
       expect(props.count).toBe(270);
       expect(props.drawn).toBe(270);
 
-      await renderFrame();
-      const callsBeforeBreak = renderer.info.render.drawCalls;
+      await show([]);
+      const calls = renderer.info.render.drawCalls;
+      const ready = { ...renderer.info.memory };
+      // One empty block keeps its program ready.
+      expect(drawn()).toBe(24);
 
-      // Break one prop: drawn drops by 1, overlay increments to 1 (+1 draw call max).
-      expect(props.breakByTag('crate#0')).toBe(true);
+      await show([breakOf(0)]);
       expect(props.drawn).toBe(269);
-      expect(overlay?.count).toBe(1);
-      expect(overlay?.visible).toBe(true);
-      await renderFrame();
-      expect(renderer.info.render.drawCalls).toBe(callsBeforeBreak + 1);
+      expect(drawn()).toBeGreaterThan(100);
+      expect(drawn()).toBeLessThan(1300);
+      expect(renderer.info.render.drawCalls).toBeLessThanOrEqual(calls);
+      expect(renderer.info.memory.geometries).toBe(ready.geometries);
+      expect(renderer.info.memory.textures).toBe(ready.textures);
+      expect(renderer.info.memory.programs).toBe(ready.programs);
 
-      // Duplicate break on same index is idempotent and does not double-stamp.
+      // A second hide of the same object changes nothing.
       expect(props.hide(0)).toBe(true);
       expect(props.drawn).toBe(269);
-      expect(overlay?.count).toBe(1);
-
-      // Culling keeps props.drawn counting unbroken visible/shadow props only.
       props.cull(camera, 12, 8, 50);
       expect(props.drawn).toBe(269);
 
-      // Break all remaining props (270 total > 256): ring buffer caps count at 256 and props.drawn reaches 0.
-      for (let i = 1; i < 270; i++) {
-        const p = level.props[i];
-        expect(p).toBeDefined();
-        expect(props.breakByTag(`${p?.kind}#${i}`)).toBe(true);
-      }
+      await show(level.props.slice(1).map((_, i) => breakOf(i + 1)));
       expect(props.drawn).toBe(0);
-      expect(overlay?.count).toBe(256);
-      expect(overlay?.visible).toBe(true);
-      expect(props.meshes.filter((m) => m.visible)).toEqual([overlay]);
-      await renderFrame();
-      expect(renderer.info.render.drawCalls).toBeLessThanOrEqual(callsBeforeBreak);
+      expect(drawn()).toBeLessThan(150 * 130);
+      expect(props.meshes.filter((m) => m.visible)).toEqual([]);
+      expect(pieces.visible).toBe(true);
+      expect(renderer.info.render.drawCalls).toBeLessThanOrEqual(calls);
+      expect(renderer.info.memory.programs).toBe(ready.programs);
 
       // Also exercise Fx propBreak + render in the same cycle for combined leak coverage.
       const propMaterial = createEnemyArsenalMaterial();

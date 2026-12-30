@@ -1,6 +1,8 @@
 /** One operator on the floor: joints of its own, geometry and material shared with the others. */
 import * as THREE from 'three/webgpu';
+import { solveArm } from '../../actors/people/arm';
 import type { PersonArm } from '../../actors/people/personFile';
+import { createSway, swing } from '../../actors/people/sway';
 import { lerpAngle } from '../../fx/shared';
 import { addContour } from '../../ink/contour';
 import { frustumOf } from './frustumOf';
@@ -28,33 +30,13 @@ type PlayableTrack = THREE.KeyframeTrack & { createInterpolant(): THREE.Interpol
 
 /** Round the whole figure with outstretched arms. */
 const BODY = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.1), 1.2);
+/** Height at which the trunk bends, in metres. */
+const HIP = 0.9;
 const M = OPERATOR_MOTION;
 
 const _euler = new THREE.Euler();
 const _turn = new THREE.Quaternion();
-const _upper = new THREE.Quaternion();
-const _aim = new THREE.Vector3();
-const _elbow = new THREE.Vector3();
-const _hand = new THREE.Vector3();
 const _sphere = new THREE.Sphere();
-
-/** Upper arm and forearm that bring the hand `shift` away from where the model holds it. */
-function solveArm(
-  arm: PersonArm,
-  shift: Readonly<{ x: number; y: number; z: number }>,
-  upper: THREE.Quaternion,
-  lower: THREE.Quaternion,
-): void {
-  // The upper arm goes a third of the way, the forearm points at the rest of it.
-  _elbow.subVectors(arm.elbow, arm.shoulder);
-  _aim.set(_elbow.x + shift.x * 0.2, _elbow.y + shift.y * 0.2, _elbow.z + shift.z * 0.4).normalize();
-  const length = _elbow.length();
-  upper.setFromUnitVectors(_elbow.divideScalar(length), _aim);
-  _aim.multiplyScalar(length).add(arm.shoulder);
-  _hand.subVectors(arm.hand, arm.elbow).normalize();
-  _aim.set(arm.hand.x + shift.x - _aim.x, arm.hand.y + shift.y - _aim.y, arm.hand.z + shift.z - _aim.z);
-  lower.setFromUnitVectors(_hand, _aim.normalize()).premultiply(_upper.copy(upper).invert());
-}
 
 export class OperatorFigure {
   readonly root = new THREE.Group();
@@ -73,6 +55,11 @@ export class OperatorFigure {
   /** 0: nobody there. 1: work stopped, turned to the player. */
   private attention = 0;
   private headYaw = 0;
+  private readonly sway = createSway();
+  /** Where the gear hangs, and how the trunk that carries it was turned in the frame before. */
+  private readonly hook: THREE.Vector3 | null;
+  private trunkYaw = 0;
+  private trunkBend = 0;
 
   constructor(
     private readonly template: OperatorTemplate,
@@ -99,6 +86,7 @@ export class OperatorFigure {
       return bone.position.clone();
     });
     this.byName = new Map(this.bones.map((b) => [b.name, b]));
+    this.hook = joints.find((j) => j.name === 'Gear')?.at ?? null;
     const offsets = joints.map(({ at }) => new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
     this.skeleton = new THREE.Skeleton([...this.bones], offsets);
     const mesh = new THREE.SkinnedMesh(geometry, material);
@@ -154,6 +142,21 @@ export class OperatorFigure {
     else this.play(time + this.phase, work);
     const head = this.byName.get('Head');
     head?.quaternion.premultiply(_turn.setFromEuler(_euler.set(0, this.headYaw, 0)));
+    if (!reducedMotion) this.trail(dt, work);
+  }
+
+  /** Hoses and straps follow the trunk a little late. */
+  private trail(dt: number, work: number): void {
+    const { hook, sway } = this;
+    if (!hook || dt <= 0) return;
+    const yaw = this.root.rotation.y + this.pose.twist * work;
+    const bend = this.pose.bend * work;
+    const turning = lerpAngle(0, yaw - this.trunkYaw, 1) / dt;
+    const bending = (bend - this.trunkBend) / dt;
+    this.trunkYaw = yaw;
+    this.trunkBend = bend;
+    swing(sway, turning * hook.z, bending * (hook.y - HIP) - turning * hook.x, dt);
+    this.byName.get('Gear')?.quaternion.setFromEuler(_euler.set(sway.back, 0, sway.side));
   }
 
   /** The idle loop with `work` (0 to 1) of the work on top. */

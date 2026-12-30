@@ -3,8 +3,7 @@
  * keeping GLB-overridden kinds and non-shadow-casting rubble on per-kind InstancedMeshes.
  *
  * Instance transform: position (x, 0, z), rotation `rot` quarter turns about y. A broken prop
- * (`propBreak` event, kind `${kind}#${index}`) is dropped from its mesh; nothing is spawned
- * here (debris belongs to the effects view).
+ * (`propBreak` event, kind `${kind}#${index}`) is dropped from its mesh; its pieces are in `breakup/`.
  *
  * A sector holds several hundred props, but the camera sees a few dozen. `cull()` toggles
  * BatchedMesh per-instance visibility (zero matrix buffer repacking) and keeps InstancedMesh
@@ -14,6 +13,7 @@
 import * as THREE from 'three/webgpu';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, PropKind } from '../../../../sim/level';
+import { castWith } from '../../detail/subpixel';
 import { instanceCapacity } from '../../instances';
 import { type HarmonyRole, recolour } from '../harmony/finishes';
 import { createGroundContact, type Footprint, footprintOf, scaled } from '../harmony/groundContact';
@@ -25,7 +25,7 @@ import {
   isBatchCompatible,
   type KitEntry,
 } from './kitBatch';
-import { buildPropGeometry, castKit } from './propBuilders';
+import { buildPropGeometry } from './propBuilders';
 import { MOST_SCALE, scaleOf } from './propVariety';
 
 export interface PropsPart {
@@ -40,6 +40,8 @@ export interface PropsPart {
   hide(index: number): boolean;
   /** Hides a prop by a propBreak kind string `${kind}#${index}`. */
   breakByTag(tag: string): boolean;
+  /** The model prop `index` is drawn with, and its size. */
+  modelOf(index: number): { readonly geometry: THREE.BufferGeometry; readonly scale: number } | undefined;
   /**
    * Keeps only the props the camera can see or that stand within `shadowRadius` metres of the
    * focus. Cheap enough for every frame; GPU buffers upload only when the visible set changes.
@@ -57,6 +59,8 @@ export interface PropsPart {
 export interface PropOverride {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
+  /** Fewer faces for the shadow pass, without the contour. */
+  shadow?: THREE.BufferAttribute;
 }
 
 /** The red barrel explodes, so it stays red in every Zone. */
@@ -72,11 +76,6 @@ const SHADOW_CAST_MARGIN = 1.8;
  * Props beyond this radius are still kept whenever they (or their shadow) intersect the frustum.
  */
 const MAX_FOCUS_SHADOW_RADIUS = 16;
-const RUBBLE_OVERLAY_CAPACITY = 256;
-
-function buildRubbleOverlayGeometry(): THREE.BufferGeometry {
-  return castKit('detail_debris', 0);
-}
 
 /** One prop kind on InstancedMesh: its mesh and the level props it draws, in `level.props` order. */
 interface KindBatch {
@@ -117,6 +116,7 @@ export function createProps(
   const size = new THREE.Vector3();
   const kinds = [...byKind.keys()].sort();
   const ownedGeos: THREE.BufferGeometry[] = [];
+  const models: { geometry: THREE.BufferGeometry; scale: number }[] = [];
   const footprints = new Map<string, Footprint | null>();
 
   // Partition kit prop kinds: shadow-casting non-overridden kinds collapse into ONE BatchedMesh.
@@ -128,20 +128,22 @@ export function createProps(
     geo: THREE.BufferGeometry;
     mat: THREE.Material;
     varied?: boolean;
+    shadow?: THREE.BufferAttribute;
   }[] = [];
 
   for (const kind of kinds) {
     const list = byKind.get(kind) ?? [];
-    const models = [overrides[kind] ?? []].flat();
-    if (models.length) {
-      const varied = models.length > 1;
-      models.forEach(({ geometry: geo, material: mat }, k) => {
+    const files = [overrides[kind] ?? []].flat();
+    if (files.length) {
+      const varied = files.length > 1;
+      files.forEach(({ geometry: geo, material: mat, shadow }, k) => {
         // Neighbours follow each other in the list, so they get different models.
-        const own = list.filter((_, j) => j % models.length === k);
+        const own = list.filter((_, j) => j % files.length === k);
         const foot = footprintOf(geo);
+        for (const i of own) models[i] = { geometry: geo, scale: varied ? scaleOf(i) : 1 };
         if (varied) for (const index of own) footprints.set(`${kind}#${index}`, scaled(foot, scaleOf(index)));
         else footprints.set(kind, foot);
-        if (own.length) instancedEntries.push({ kind, list: own, geo, mat, varied });
+        if (own.length) instancedEntries.push({ kind, list: own, geo, mat, varied, shadow });
       });
       continue;
     }
@@ -153,6 +155,7 @@ export function createProps(
       if (!indices.length) continue;
       const geo = buildPropGeometry(kind, variant, compact);
       ownedGeos.push(geo);
+      for (const i of indices) models[i] = { geometry: geo, scale: 1 };
       if (palette) recolour(geo, palette, roleOf(kind));
       footprints.set(kind, footprintOf(geo));
       if (kind === 'rubble') {
@@ -199,12 +202,13 @@ export function createProps(
     }
   }
 
-  for (const { kind, list, geo, mat, varied } of instancedEntries) {
+  for (const { kind, list, geo, mat, varied, shadow } of instancedEntries) {
     const mesh = new THREE.InstancedMesh(geo, mat, instanceCapacity(list.length));
     mesh.count = list.length;
     mesh.name = `prop-${kind}`;
     mesh.castShadow = kind !== 'rubble';
     mesh.receiveShadow = true;
+    if (shadow) castWith(mesh, shadow);
     const home = new Float32Array(list.length * 16);
     list.forEach((propIndex, slot) => {
       const p = level.props[propIndex];
@@ -234,44 +238,9 @@ export function createProps(
 
   let drawn = level.props.length;
 
-  const rubbleGeo = buildRubbleOverlayGeometry();
-  if (palette) recolour(rubbleGeo, palette);
-  ownedGeos.push(rubbleGeo);
-  const rubbleOverlay = new THREE.InstancedMesh(rubbleGeo, material, RUBBLE_OVERLAY_CAPACITY);
-  rubbleOverlay.name = 'prop-rubble-overlay';
-  rubbleOverlay.castShadow = false;
-  rubbleOverlay.receiveShadow = true;
-  rubbleOverlay.frustumCulled = false;
-  rubbleOverlay.count = 0;
-  rubbleOverlay.visible = false;
-  meshes.push(rubbleOverlay);
   for (const mesh of meshes) freezeStaticSubtree(mesh);
-  let rubbleWriteCursor = 0;
-  let rubbleCount = 0;
 
   const contact = palette ? createGroundContact(level, footprints, palette) : null;
-
-  const stampRubble = (propIndex: number) => {
-    contact?.hide(propIndex);
-    const p = level.props[propIndex];
-    if (!p) return;
-    const slot = rubbleWriteCursor;
-    rubbleWriteCursor = (rubbleWriteCursor + 1) % RUBBLE_OVERLAY_CAPACITY;
-    rubbleCount = Math.min(RUBBLE_OVERLAY_CAPACITY, rubbleCount + 1);
-    const yaw = (p.rot * Math.PI) / 2 + ((propIndex % 7) - 3) * 0.27;
-    const scaleXZ = 0.88 + (propIndex % 5) * 0.06;
-    q.setFromAxisAngle(up, yaw);
-    pos.set(p.x, 0.005, p.z);
-    one.set(scaleXZ, 1, scaleXZ);
-    m.compose(pos, q, one);
-    one.set(1, 1, 1);
-    rubbleOverlay.setMatrixAt(slot, m);
-    rubbleOverlay.count = rubbleCount;
-    rubbleOverlay.visible = rubbleCount > 0;
-    rubbleOverlay.instanceMatrix.clearUpdateRanges();
-    rubbleOverlay.instanceMatrix.addUpdateRange(0, rubbleCount * 16);
-    rubbleOverlay.instanceMatrix.needsUpdate = true;
-  };
 
   /** Writes the shown slots of a batch into its instance buffer, front-packed. */
   const write = (b: KindBatch) => {
@@ -304,7 +273,7 @@ export function createProps(
         batchedKit.mesh.visible = batchedKit.visibleCount > 0;
         drawn--;
       }
-      stampRubble(index);
+      contact?.hide(index);
       return true;
     }
     const b = batchOf[index];
@@ -318,7 +287,7 @@ export function createProps(
       drawn--;
       write(b);
     }
-    stampRubble(index);
+    contact?.hide(index);
     return true;
   };
 
@@ -335,6 +304,7 @@ export function createProps(
       return drawn;
     },
     hide,
+    modelOf: (index) => models[index],
     breakByTag(tag) {
       const hashAt = tag.lastIndexOf('#');
       if (hashAt < 0) return false;

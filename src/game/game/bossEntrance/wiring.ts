@@ -12,6 +12,7 @@ const wanted = ({ testMode, review }: GameOptions) =>
 export const bossEntrances = (opts: GameOptions, deps: Deps) =>
   createBossEntrances({
     ...deps,
+    wanted: wanted(opts),
     playing: () => wanted(opts) && deps.rig.arrivalProgress === 1 && deps.playing(),
     nameplate: createBossNameplate(opts.hudRoot),
   });

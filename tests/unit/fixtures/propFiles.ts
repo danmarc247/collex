@@ -55,12 +55,85 @@ async function readBaked(prim: Primitive, out: Record<string, number[]>): Promis
   }
 }
 
-export async function readFinishes(file: string): Promise<THREE.BufferGeometry> {
+/** Sides of a triangle are cut into this many parts to read its picture. */
+const CUTS = 6;
+
+/**
+ * The finish of a baked model as the player sees it: its triangles cut small, each piece with the roughness its
+ * picture shows there as `finish`, and -1 where it glows. Undefined for a model without pictures.
+ */
+export async function readBakedFinish(file: string): Promise<THREE.BufferGeometry | undefined> {
+  const doc = await open(file);
+  const position: number[] = [];
+  const finish: number[] = [];
+  for (const prim of doc
+    .getRoot()
+    .listMeshes()
+    .flatMap((m) => m.listPrimitives())) {
+    const material = prim.getMaterial();
+    const [at, uv, index] = [
+      prim.getAttribute('POSITION'),
+      prim.getAttribute('TEXCOORD_0'),
+      prim.getIndices(),
+    ];
+    const picture = material?.getMetallicRoughnessTexture();
+    if (!picture || !at || !uv || !index) return undefined;
+    const [rough, light] = await Promise.all([
+      sampler(picture),
+      sampler(material?.getEmissiveTexture() ?? null),
+    ]);
+    for (let i = 0; i + 2 < index.getCount(); i += 3) {
+      const corners = [0, 1, 2].map((k) => index.getScalar(i + k));
+      const [p, t] = [at, uv].map((a) => corners.map((c) => a.getElement(c, [])));
+      /** A point given in cuts along two sides. */
+      const mix = (of: number[][] | undefined, a: number, b: number) =>
+        (of?.[0] ?? []).map(
+          (v, k) => v + (((of?.[1]?.[k] ?? 0) - v) * a) / CUTS + (((of?.[2]?.[k] ?? 0) - v) * b) / CUTS,
+        );
+      for (let a = 0; a < CUTS; a++)
+        for (let b = 0; b < CUTS - a; b++)
+          for (const piece of [
+            [
+              [a, b],
+              [a + 1, b],
+              [a, b + 1],
+            ],
+            ...(a + b < CUTS - 1
+              ? [
+                  [
+                    [a + 1, b],
+                    [a + 1, b + 1],
+                    [a, b + 1],
+                  ],
+                ]
+              : []),
+          ]) {
+            const middle = [0, 1].map((k) => piece.reduce((sum, c) => sum + (c[k] ?? 0), 0) / 3);
+            const [u = 0, v = 0] = mix(t, middle[0] ?? 0, middle[1] ?? 0);
+            const glows = light(u, v).reduce((sum, x) => sum + x, 0) > 0.35;
+            for (const [x = 0, y = 0] of piece) {
+              position.push(...mix(p, x, y));
+              finish.push(glows ? -1 : (rough(u, v)[1] ?? 0));
+            }
+          }
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  out.setAttribute('finish', new THREE.Float32BufferAttribute(finish, 1));
+  return out;
+}
+
+async function open(file: string) {
   await MeshoptDecoder.ready;
   io ??= new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-  const doc = await io.read(join(ASSETS, file));
+  return io.read(join(ASSETS, file));
+}
+
+export async function readFinishes(file: string): Promise<THREE.BufferGeometry> {
+  const doc = await open(file);
   const out: Record<string, number[]> = { position: [], color: [], aPbr: [], aEmissive: [] };
   const size: Record<string, number> = { position: 3, color: 3, aPbr: 2, aEmissive: 3 };
   for (const node of doc.getRoot().listNodes())

@@ -7,6 +7,7 @@
 import type { TierName } from '../../../engine/quality';
 import type { EnemyKind } from '../../../sim/level';
 import { Paint, type PaintId } from '../../../sim/world/events';
+import { BREAKUP_PARTICLES } from './breakupParticles.data';
 import { SHAPE } from './sprites';
 
 export const PAL = {
@@ -278,22 +279,10 @@ export const PARTICLES = {
     drag: 0.4,
     hot: 1,
   }),
-  /** Breaking wood props: warm plywood/timber splinters. */
-  debrisWood: P({
-    count: 14,
-    shape: SHAPE.streak,
-    color: 0x9a7648,
-    colorJitter: 0.25,
-    speed: [1.8, 5.4],
-    up: [2.2, 5.2],
-    jitter: 0.2,
-    life: [0.45, 0.85],
-    size: [0.05, 0.11],
-    gravity: 18,
-    drag: 0.5,
-    stretch: 0.025,
-    hot: 1,
-  }),
+  // Broken furniture: `breakupParticles.data.ts`.
+  landDust: P(BREAKUP_PARTICLES.landDust),
+  ventSteam: P(BREAKUP_PARTICLES.ventSteam),
+  dyingLamp: P(BREAKUP_PARTICLES.dyingLamp),
   /** Breaking metal props: dark steel shards. */
   debrisMetal: P({
     count: 12,

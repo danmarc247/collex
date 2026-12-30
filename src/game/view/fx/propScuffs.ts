@@ -1,4 +1,4 @@
-/** Scorch marks that stay where a prop broke, for a few seconds. */
+/** Marks that stay for a few seconds where a prop broke and where its heavy parts came down. */
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import type { PropFxMaterial } from './propFxMaterial';
 import type { CosmeticRng } from './shared';
@@ -35,7 +35,7 @@ export class PropScuffs {
     }
   }
 
-  add(x: number, z: number, mat: PropFxMaterial, rng: CosmeticRng, time: number): void {
+  add(x: number, z: number, mat: PropFxMaterial, rng: CosmeticRng, time: number, size = 1): void {
     const slot = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % MAX_PROP_SCUFFS;
     if (!slot) return;
@@ -43,8 +43,8 @@ export class PropScuffs {
     slot.x = x;
     slot.z = z;
     slot.angle = rng.next() * Math.PI * 2;
-    slot.radius = 0.65 + rng.next() * 0.25;
-    slot.color = mat === 'electronic' ? 0x13282a : mat === 'metal' ? 0x181a1e : 0x221d17;
+    slot.radius = (0.65 + rng.next() * 0.25) * size;
+    slot.color = mat === 'electronic' ? 0x13282a : 0x181a1e;
     slot.t0 = time;
   }
 

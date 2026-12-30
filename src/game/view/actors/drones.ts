@@ -44,6 +44,7 @@ export function dyingDroneFlash(f: number, elapsed: number, calm: boolean): numb
 import type { CloakView } from './cloak';
 import { castModel } from './foundry';
 import type { EnemyKits, FlyingKitOutline } from './kits';
+import { type FlyingMarks, markSlip } from './ornaments';
 import { DroneHits } from './reactions/droneHits';
 import { type DroneTilt, droneStance, Turns } from './stance/droneStance';
 import { strikeInto } from './stance/rhythm';
@@ -90,6 +91,8 @@ export class Drones {
   count = 0;
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
+  /** Draws the mark of rank of an elite that flies. */
+  marks: FlyingMarks | null = null;
   private readonly tilt: DroneTilt = { pitch: 0, roll: 0, lift: 0 };
   private readonly turns = new Turns();
   readonly hits = new DroneHits();
@@ -112,7 +115,7 @@ export class Drones {
     private readonly cloaks?: Pick<CloakView, 'hidden'>,
     compact = false,
   ) {
-    const geo = castModel(compact ? 'small_medusa' : 'medusa');
+    const geo = castModel(compact ? 'small_stray' : 'stray');
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     const param = instancedBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
     const coreGlow = param.x as unknown as F;
@@ -331,6 +334,16 @@ export class Drones {
         )
       ) {
         if (droneCastShadow) dressedShadows++;
+        if (row.enemy.elite && this.at.hidden < 0.5)
+          this.marks?.push(
+            this.at.x,
+            y,
+            this.at.z,
+            this.q,
+            elite,
+            markSlip(time, seed, still),
+            droneCastShadow,
+          );
         dressed++;
         continue;
       }

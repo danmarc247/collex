@@ -70,7 +70,8 @@ export function createActorLifecycle({
       a.sciFiChassis.dispose();
       a.sciFiChassis = null;
     }
-    if (a.ornament) {
+    // The boss of a Zone is known by its own body. The guard of a floor wears the same body and needs the mark.
+    if (a.ornament && !a.elite) {
       dropDrawn(a.ornament);
       a.ornament = null;
     }
@@ -128,7 +129,7 @@ export function createActorLifecycle({
         a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy', zoneLook());
       }
       if (!a.ornament && !a.corpse) {
-        a.ornament = ornaments.bossCrown();
+        a.ornament = ornaments.leader();
         a.rig.root.add(a.ornament);
       }
     }

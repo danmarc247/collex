@@ -1,4 +1,7 @@
-/** Left column: rig preview, level and XP, chassis profile, core stats and the detailed stats drawer. */
+/**
+ * K-04 on the left, and `build`: level and XP, chassis profile, core stats and the detailed stats drawer. The sheet may
+ * move `build` below the gear, where wide screens have room; the figure then takes the whole column.
+ */
 
 import { fmt1, formatChassisProfileLabel, xpProgress } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
@@ -141,6 +144,16 @@ export function createCharacterColumn(ui: Ui) {
 
   const extDrawerHost = h('div', { class: 'ucs-ext-drawers', 'data-testid': 'sheet-ext-drawers' });
 
+  const build = h(
+    'div',
+    { class: 'ucs-build', 'data-testid': 'ucs-build', role: 'group', 'aria-label': 'Level & Stats' },
+    progressionBox,
+    coreStatsGrid,
+    detailedToggleBtn,
+    detailedDrawer,
+    extDrawerHost,
+  );
+
   const leftCol = h(
     'section',
     { class: 'inv-col-character', 'data-testid': 'inv-col-character', 'aria-label': 'Character & Stats' },
@@ -151,17 +164,14 @@ export function createCharacterColumn(ui: Ui) {
       h('span', { class: 'ucs-col-code', text: 'K-04' }),
     ),
     rigBox,
-    progressionBox,
-    coreStatsGrid,
-    detailedToggleBtn,
-    detailedDrawer,
-    extDrawerHost,
+    build,
   );
 
   const xpRoll = createRollingText(xpTextEl);
 
   return {
     el: leftCol,
+    build,
     detailedDrawer,
     rigBox,
     rigMetaEl,

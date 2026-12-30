@@ -2,7 +2,9 @@
 import type * as THREE from 'three/webgpu';
 import type { HubCrewId, HubNpcCategory } from '../../../../sim/npc/crewCast';
 import type { DebriefBeaconsSnapshot } from '../../../../sim/npc/hubProgression';
+import type { Sway } from '../people/sway';
 import type { FigureSkin } from '../skin/maps';
+import type { CrewPose } from './crewWork';
 
 export type HubNpcSharedMaterialKey = 'silhouette';
 
@@ -58,6 +60,18 @@ export interface HubNpcRuntimeSlot extends HubNpcSlot {
   batchVisible: boolean;
   /** Shows the far version. */
   far: boolean;
+  /** Seconds this person has stood, how much of the work shows (0 to 1), its time and its pose (attention.ts). */
+  stood: number;
+  work: number;
+  workTime: number;
+  readonly pose: CrewPose;
+  /** The player is near enough to be looked at. */
+  noticed: boolean;
+  headYaw: number;
+  headNod: number;
+  /** Swing of what hangs from the suit, and how much of it this gear shows. */
+  readonly sway: Sway;
+  readonly slack: number;
 }
 
 export interface HubNpcView {
@@ -75,6 +89,8 @@ export interface HubNpcView {
     closeUpAt?: { readonly x: number; readonly z: number } | null,
     /** Where the player is: people far from there show their far version. Without it everybody is near. */
     playerAt?: { readonly x: number; readonly z: number } | null,
+    /** Reduced motion: nobody works, nothing swings. */
+    still?: boolean,
   ): void;
   visibleCount(): number;
   activeBeaconCount(): number;

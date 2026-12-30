@@ -5,6 +5,7 @@ import { prepareReview } from '../../../src/game/game/reviewStart';
 import { createStartState } from '../../../src/game/game/startState';
 import type { GameOptions } from '../../../src/game/game/types';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';
+import { ATTENTION } from '../../../src/game/view/actors/hubNpcView/attention';
 import { OPERATOR_MOTION } from '../../../src/game/view/level/stations/operatorMotion';
 import { destroySim } from '../../../src/sim/create';
 import { observeWorld } from '../../../src/sim/observations';
@@ -57,7 +58,10 @@ test('people-crew starts among the crew that walks', () => {
     expect(walkable(sim.nav, hero.x, hero.z)).toBe(true);
     step(sim, noActions());
     const near = observeWorld(sim).npcs.filter((n) => Math.hypot(n.x - hero.x, n.z - hero.z) < 7);
-    expect(near.map((n) => n.id)).toEqual(expect.arrayContaining(['sweeper_0', 'courier_1']));
+    expect(near.map((n) => n.id)).toEqual(expect.arrayContaining(['sweeper_0', 'courier_1', 'smoker_2']));
+    // Nobody stands so near that the hero keeps them from their work.
+    for (const n of near)
+      expect(Math.hypot(n.x - hero.x, n.z - hero.z), n.id).toBeGreaterThan(ATTENTION.stop);
   } finally {
     destroySim(sim);
   }

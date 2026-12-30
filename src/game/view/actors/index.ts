@@ -6,6 +6,7 @@ import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import type { FeedbackOptions, FloatTextEntry, LootLabelEntry, PoseLamp } from '../../contracts';
 import { type ActorLookup, Fx } from '../fx';
+import { showBreakup } from '../fx/breakupCues';
 import type { BossDeathArchetype } from '../fx/deathChoreography';
 import { CameraBasis, viewTime } from '../fx/shared';
 import { inked } from '../ink/hatch';
@@ -41,7 +42,7 @@ import { EnemyKits } from './kits';
 import { lookOf } from './kits/look';
 import { Labels } from './labels';
 import { prepareRigs, prewarmRigs } from './minorRigs';
-import { addOrnamentBatches, createOrnamentLibrary } from './ornaments';
+import { createOrnamentLibrary, FlyingMarks } from './ornaments';
 import { createPlayerGlowRig } from './playerGlow';
 import { createProvingDisplay } from './provingDisplay';
 import type { RigTemplate } from './rig';
@@ -156,7 +157,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const weapons = new WeaponLibrary(carried, arsenal);
   const uncanny = uncannyHand(ctx, group);
   fx.drops.own = uncanny.floor;
-  const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
   group.add(batches.group);
   const chassis = addChassisBatches(batches, FIGURE_CAP, compact);
@@ -171,9 +171,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       castShadow: true,
     });
   }
-  addOrnamentBatches(batches, ornaments, FIGURE_CAP);
+  const ornaments = createOrnamentLibrary(batches, FIGURE_CAP);
+  drones.marks = new FlyingMarks(batches);
   const supportGear = createSupportGear(batches, thrown, FIGURE_CAP);
-  const inspectorGear = createInspectorGear(batches, ornaments.material);
+  const inspectorGear = createInspectorGear(batches);
   const outlines = new WallOutlines(group, {
     batches,
     compactOutlines: compact,
@@ -380,6 +381,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       lookup.stations = s.level.stations;
       fx.onEvents(events, frame.time, lookup, frame.damagePrefix);
+      showBreakup(fx, ctx.breakup, frame.time);
       ctx.effectPreview?.draw(fx, { tick: frame.tick, time: frame.time, lookup });
       fx.syncLiveBossState(s, frame.time);
       fx.lights.hold(frame.posing?.lamps ?? NO_LAMPS, frame.time);

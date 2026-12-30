@@ -11,7 +11,7 @@ def baton(b, plug):
     b.lathe("steel", (0, 104, 0), [(-8, 22), (-4, 27), (5, 27), (9, 22)], 8, axis="y", bevel=1)
     # Transformer above the hand: a hunched shell, open at one side.
     window = b.cutter(lambda: b.plate("rubber", [(-20, 134, 6), (14, 128, 6), (22, 178, 10), (-14, 190, 8)], -70, 70, edge=1))
-    b.loft("shell", [(110, 0, 0, 24, 24, 3), (126, 0, 0, 38, 36, 3.4), (164, 2, 0, 44, 40, 3.8), (200, 2, 0, 38, 36, 3.6), (216, 2, 0, 28, 28, 3)], 8, 4, axis="y", bevel=1.8, cuts=window + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], 38) + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], -38))
+    b.loft("gloss", [(110, 0, 0, 24, 24, 3), (126, 0, 0, 38, 36, 3.4), (164, 2, 0, 44, 40, 3.8), (200, 2, 0, 38, 36, 3.6), (216, 2, 0, 28, 28, 3)], 8, 4, axis="y", bevel=1.8, cuts=window + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], 38) + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], -38))
     b.box("rib", (0, 160, 0), (46, 66, 56), 2)
     b.box("ice", (6, 158, 28.5), (6, 32, 4), 1, (0, 0, -.12))
     # Coil: a lit core in ribs of steel, wound tighter towards the tip.
@@ -32,7 +32,7 @@ def baton(b, plug):
     b.plate("bone", [(56, 178, 8), (68, 150, 16), (70, 104, 12), (63, 74, 6), (60, 104, 10), (60, 146, 12)], -13, 13, edge=4, both=True)
     # Neck: a dark ceramic insulator, then the head.
     b.lathe("glass", (2, 0, 0), [(478, 22), (484, 31), (491, 22), (497, 30), (504, 22)], 9, axis="y")
-    b.loft("shell", [(500, 2, 0, 26, 26, 3), (512, 2, 0, 40, 36, 3.6), (536, 2, 0, 43, 39, 3.8), (552, 2, 0, 30, 30, 3)], 9, 3, axis="y", bevel=1.8, cuts=b.slots(-22, 524, 3, 24, (12, 6, 100), 0))
+    b.loft("gloss", [(500, 2, 0, 26, 26, 3), (512, 2, 0, 40, 36, 3.6), (536, 2, 0, 43, 39, 3.8), (552, 2, 0, 30, 30, 3)], 9, 3, axis="y", bevel=1.8, cuts=b.slots(-22, 524, 3, 24, (12, 6, 100), 0))
     # Three tines around the arc. The front one is broken off.
     for k, a in enumerate((.3, 2.45, 4.45)):
         top = (651, 638, 584)[k]

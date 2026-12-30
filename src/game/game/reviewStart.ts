@@ -1,6 +1,7 @@
 import { createRng, hexToWorld } from '../../sim/core';
 import { askReviewInspector, spotBeforeInspector } from '../../sim/debugInspectors';
 import { askReviewPartner, stagePartnerReview } from '../../sim/debugPartners';
+import { lineUpRanks } from '../../sim/debugRankMarks';
 import { signReviewReplay, stageReplayReview } from '../../sim/debugReplays';
 import { lineUpSupport, placeSupportReview } from '../../sim/debugSupportRoles';
 import { debugTravel } from '../../sim/debugTravel';
@@ -30,6 +31,7 @@ import { deployZoneById, jumpToZone } from '../deployZone';
 import { spotBeforeFault } from './reviewAir';
 import { carriedReviewFight, layFloorReview, spotBeforeExhibit } from './reviewArsenal';
 import { prepareBossReview } from './reviewBosses';
+import { prepareBreakupReview } from './reviewBreakup';
 import { prepareComboReview } from './reviewCombos';
 import { prepareCrossfadeReview } from './reviewCrossfade';
 import { prepareEntranceReview } from './reviewEntrance';
@@ -94,7 +96,7 @@ const isReplayReview = ({ id }: Review): boolean =>
   id === 'replay-board' || id === 'side-room' || id.startsWith('contract-');
 
 export function prepareReview(sim: Sim, review: Review) {
-  if (prepareCrossfadeReview(sim, review)) return;
+  if (prepareCrossfadeReview(sim, review) || prepareBreakupReview(sim, review)) return;
   if (review.id === 'dialogue-room') {
     const b = new LevelBuilder(26, 26);
     const room = { x: 1, y: 1, w: 24, h: 24 };
@@ -223,7 +225,9 @@ export function prepareReview(sim: Sim, review: Review) {
   )
     actions.commands.push({ type: 'god_mode', on: true });
   if (
-    /^(hero-play|arsenal-|air-|heavy-hits|motion-(hero|duel|fight|boss|baton|shotgun|rifle))/.test(review.id)
+    /^(hero-play|arsenal-|gear-|ranks-|air-|heavy-hits|motion-(hero|duel|fight|boss|body|baton|shotgun|rifle))/.test(
+      review.id,
+    )
   )
     actions.commands.push({ type: 'clear_enemies' }, { type: 'god_mode', on: true });
   if (review.id === 'burst' || review.id.startsWith('floor-paint')) {
@@ -306,6 +310,7 @@ export function prepareReview(sim: Sim, review: Review) {
     hero?.set(PrevPosition, spot);
   }
   if (review.id === 'arsenal-support') lineUpSupport(sim);
+  if (review.id.startsWith('ranks-')) lineUpRanks(sim);
   prepareInkReview(sim, review.id);
   layUncanny(sim, sim.world.get(Inventory), review);
   layFloorReview(sim, sim.world.get(Inventory), review);

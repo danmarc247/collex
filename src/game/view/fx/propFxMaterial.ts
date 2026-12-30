@@ -1,12 +1,12 @@
 /** What a destructible prop is made of, for the scuff it leaves and the debris of its break. */
-export type PropFxMaterial = 'wood' | 'metal' | 'electronic';
+export type PropFxMaterial = 'metal' | 'electronic';
 
 export const PROP_FX_MATERIAL: Record<string, PropFxMaterial> = {
-  crate: 'wood',
-  table: 'wood',
-  chair: 'wood',
-  office_chair: 'wood',
-  plywood_flat: 'wood',
+  crate: 'metal',
+  table: 'metal',
+  chair: 'metal',
+  office_chair: 'metal',
+  plywood_flat: 'metal',
   locker: 'metal',
   cart: 'metal',
   cable_spool: 'metal',

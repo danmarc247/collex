@@ -19,6 +19,12 @@ const PEOPLE: Partial<Record<Review['id'], StationKind>> = {
 const DISTANCES = [5, 5.5, 6, 4.7, 6.5] as const;
 /** The way from the picture's middle to the camera, on the ground (CAMERA.azimuth). */
 const TO_CAMERA = Math.PI / 4;
+/**
+ * From the entrance, around which the crew strolls (createCrew), towards the runner: a terminal stands behind that place,
+ * and only near the middle of the picture it does not lean over the runner. Far enough from all of them that they go on
+ * walking and working.
+ */
+const AMONG_CREW = { x: 1.25, z: 0.35 } as const;
 /** How far the hero may stand to the side of the straight line, the smallest first. */
 const TURNS = Array.from({ length: 32 }, (_, i) => (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 16);
 /** How far a wall between hero and camera reaches over the floor behind it, in metres. */
@@ -48,8 +54,8 @@ function taken(sim: Sim, from: Spot, to: Spot): number {
 
 /** Below the operator in the picture where there is room, and never behind a wall. null for other reviews. */
 export function spotBeforePeople(sim: Sim, id: Review['id']): Spot | null {
-  // The crew strolls around the entrance (createCrew).
-  if (id === 'people-crew') return { x: sim.level.start.x, z: sim.level.start.z };
+  if (id === 'people-crew')
+    return { x: sim.level.start.x + AMONG_CREW.x, z: sim.level.start.z + AMONG_CREW.z };
   const kind = PEOPLE[id];
   if (!kind) return null;
   const who = operatorPlace(sim, kind);

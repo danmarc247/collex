@@ -47,7 +47,7 @@ blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/look.py -- src/game/
 
 The four counters of the outposts have a detailed master with Blender plug-ins and one baked picture for all: `assets-src/machines/counters.py` has the three commands.
 
-The centrepieces of the Ferrofluid Forge, the Polarized Prism and the Cyanotype Vault are built the same way: `assets-src/machines/{ferrofluid_vat,prism_spire,cyanotype_arch}.py`, on the shared helpers `master.py` and `grown.py`. The computed liquid is described in `assets-src/machines/shapes/README.md`.
+The centrepieces of the Ferrofluid Forge, the Polarized Prism and the Cyanotype Vault are built the same way: `assets-src/machines/{ferrofluid_vat,prism_spire,cyanotype_arch}.py`, on the shared helpers `master.py` and `grown.py`. The computed liquid is described in `assets-src/machines/shapes/README.md`. `node scripts/forge-machine.mjs <id> <file.glb> [picture size] [strength of its light]` packs a bake; `scripts/machine-finish.mjs` makes sure that polished and matt parts stand clearly apart.
 
 ## Loose parts on the floor
 
@@ -71,8 +71,8 @@ The bodies of the minor enemies are built like the bosses: closed pieces in Blen
 
 ```bash
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector3.py            # all of the Sector
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector3.py -- gallery_usher
-node scripts/forge-figures.mjs gallery_usher
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector3.py -- optic_stalker
+node scripts/forge-figures.mjs optic_stalker
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_noir.py             # a body with baked maps
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figure_bake.py -- noir_runner noir_standin noir_drone
 node scripts/forge-figures.mjs --skin noir_runner noir_standin noir_drone
@@ -87,7 +87,8 @@ node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 | `figures_drones.py`                         | The four flying machines of Sectors II, III and V. Bake them, then export with `--skin`.              |
 | `figures_noir.py`                           | The four soldiers and the drone of Sector I in midnight paint. Baked, export with `--skin`.           |
 | `figures_slag.py`                           | The four walkers of Sector II, fused by frozen metal. Bake, then export with `--skin`.                |
-| `figures_sector3.py`                        | The four walkers of Sector III: black lacquer, broken slabs, shards with a ground edge.               |
+| `figures_sector3.py`                        | Three walkers of Sector III: black lacquer, broken slabs, shards with a ground edge.                  |
+| `figures_panes.py`                          | Sector III in stacked glass, so far the usher. `pane` cuts a slice, `late` lets it trail. With `--skin`. |
 | `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.  |
 | `figures_limbs.py`                          | Boots, legs and arms that several Sectors share.                                                      |
 | `figures_blades.py`                         | Hard heads, masks, slits, torn plates, ribs, claws and blades for Sectors IV, V and the finale.       |

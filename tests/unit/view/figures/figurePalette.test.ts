@@ -155,6 +155,7 @@ test.each([
   'slag_brute',
   'foundry_smelter',
   'ferrofluid_hound',
+  'gallery_usher',
 ])('%s: thin strips of light', async (id) => {
   const patches = await patchesOf(id);
   const area = (some: readonly Patch[]) => some.reduce((sum, p) => sum + p.area, 0);

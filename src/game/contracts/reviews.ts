@@ -1,6 +1,7 @@
 import { debugViewAvailable } from './debugAccess';
 import { airReviews } from './reviewsAir';
 import { arsenalReviews } from './reviewsArsenal';
+import { breakupReviews } from './reviewsBreakup';
 import { characterReviews } from './reviewsCharacter';
 import { combatReviews, outpost } from './reviewsCombat';
 import { comfortReviews } from './reviewsComfort';
@@ -16,11 +17,13 @@ import { lightReviews } from './reviewsLight';
 import { lowWallReviews } from './reviewsLowWalls';
 import { mediaReviews } from './reviewsMedia';
 import { motionReviews } from './reviewsMotion';
+import { motionCastReviews } from './reviewsMotionCast';
 import { objectReviews } from './reviewsObjects';
 import { openingReviews } from './reviewsOpening';
 import { operatorReviews } from './reviewsOperators';
 import { patternReviews } from './reviewsPatterns';
 import { pictureReviews } from './reviewsPictures';
+import { rankReviews } from './reviewsRanks';
 import { reactionReviews } from './reviewsReactions';
 import { screenReviews } from './reviewsScreens';
 import { serviceReviews } from './reviewsService';
@@ -44,13 +47,16 @@ export const reviews = [
   ...figureReviews,
   ...heroReviews,
   ...arsenalReviews,
+  ...rankReviews,
   ...uncannyReviews,
   ...allBossReviews,
   ...objectReviews,
   ...landmarkReviews,
+  ...breakupReviews,
   ...crossfadeReviews,
   ...reactionReviews,
   ...motionReviews,
+  ...motionCastReviews,
   ...inkReviews,
   ...lightReviews,
   ...mediaReviews,

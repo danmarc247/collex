@@ -161,13 +161,6 @@
   gap: var(--sp-sm);
 }
 
-/* Level, stats and drawers: one group. The sheet may put it below the gear. */
-.hud .ucs-build {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-sm);
-  min-width: 0;
-}
 .hud .ucs-stat-tile {
   display: flex;
   flex-direction: column;
@@ -190,18 +183,6 @@
   font-size: 1.25em;
   font-weight: 500;
   color: var(--ucs-ink);
-}
-
-/* Below the gear the tiles stand in one row, each as wide as its value needs. */
-.hud .inv-col-paperdoll .ucs-core-stats {
-  display: flex;
-  flex-wrap: wrap;
-}
-.hud .inv-col-paperdoll .ucs-stat-tile {
-  flex: 1 1 auto;
-}
-.hud .inv-col-paperdoll .ucs-stat-value {
-  white-space: nowrap;
 }
 
 .hud .ucs-drawer-toggle {
@@ -654,8 +635,4 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-sm);
-}
-/* Without a drawer to show, its place takes no gap. */
-.hud .ucs-ext-drawers:not(:has(section:not([hidden]))) {
-  display: none;
 }

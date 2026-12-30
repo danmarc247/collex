@@ -8,7 +8,7 @@ def shotgun(b, plug):
     # Receiver: a hunched shell with a breech window.
     gap = [(-70, 66), (-18, 60), (-4, 108), (40, 122)]
     window = b.cutter(lambda: b.plate("rubber", [(8, 58, 6), (112, 58, 6), (128, 98, 10), (22, 98, 8)], -46.5, -97, edge=1))
-    b.loft("shell", [(-116, 70, 0, 26, 28, 3), (-78, 68, 0, 42, 46, 3.4), (0, 72, 0, 53, 58, 3.6), (100, 74, 0, 54, 62, 4), (168, 74, 0, 46, 58, 3.6)], 10, 5, bevel=1.8, cuts=window + b.groove(gap, 58) + b.groove(gap, -58))
+    b.loft("gloss", [(-116, 70, 0, 26, 28, 3), (-78, 68, 0, 42, 46, 3.4), (0, 72, 0, 53, 58, 3.6), (100, 74, 0, 54, 62, 4), (168, 74, 0, 46, 58, 3.6)], 10, 5, bevel=1.8, cuts=window + b.groove(gap, 58) + b.groove(gap, -58))
     b.box("rib", (66, 76, 0), (116, 44, 96), 2)
     # Left: an open breech in a steel frame. Right: a closed hatch with a lit slit.
     b.plate("steel", [(0, 50, 8), (118, 50, 8), (138, 105, 12), (16, 105, 10)], -54, -68, edge=4, cuts=b.cutter(lambda: b.plate("rubber", [(12, 60, 5), (108, 60, 5), (122, 95, 8), (26, 95, 6)], -45, -99, edge=1)))
@@ -30,7 +30,7 @@ def shotgun(b, plug):
     # Two pressure flasks below.
     for s in (1, -1):
         z = s * 34
-        b.lathe("plate", (0, 34, z), [(150, 20), (162, 30), (182, 34), (398, 34), (424, 27), (438, 13)], 10, bevel=1.4, cuts=b.cutter(lambda: b.box("rubber", (386, 34, z + s * 32), (52, 13, 24), 2)))
+        b.lathe("gloss", (0, 34, z), [(150, 20), (162, 30), (182, 34), (398, 34), (424, 27), (438, 13)], 10, bevel=1.4, cuts=b.cutter(lambda: b.box("rubber", (386, 34, z + s * 32), (52, 13, 24), 2)))
         b.box("pale", (386, 34, z + s * 29.5), (48, 10, 12), 1)
         b.lathe("steel", (438, 34, z), [(0, 14), (18, 14), (22, 9), (32, 9)], 6, bevel=1)
         for x in (170, 412):

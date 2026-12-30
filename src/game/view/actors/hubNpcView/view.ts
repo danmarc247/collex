@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { HUB_CREW_CAST, HUB_CREW_IDS, type HubCrewId, type HubTriadId } from '../../../../sim/npc/crewCast';
 import { withContour } from '../../ink/edges';
 import { PIECE } from '../pieceSurface';
+import { attend } from './attention';
 import { getSharedHubNpcCache } from './cache';
 import { CREW_PIECES, crewBody } from './crewBodies';
 import { createInstancedBeaconMaterial } from './materials';
@@ -202,7 +203,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       if (!slot) throw new Error(`No figure for ${npcId}`);
       return slot;
     },
-    sync(npcs, debriefsSnap, dtS = 1 / 60, closeUpAt = null, playerAt = null) {
+    sync(npcs, debriefsSnap, dtS = 1 / 60, closeUpAt = null, playerAt = null, still = false) {
       if (disposed) return;
 
       const safeDt = typeof dtS === 'number' && Number.isFinite(dtS) && dtS > 0 ? dtS : 0;
@@ -249,6 +250,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         const dz = npc.z - slot.currentZ;
         const dist = Math.hypot(dx, dz);
 
+        const yawBefore = slot.currentYaw;
         const snap = !slot.initialized || safeDt >= 0.5 || dist > TELEPORT_SNAP_DISTANCE;
         if (snap) {
           slot.currentX = npc.x;
@@ -266,7 +268,10 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         slot.root.position.set(slot.currentX, 0, slot.currentZ);
         slot.root.rotation.y = slot.currentYaw;
 
-        pose(slot, npc, snap ? 0 : dist * posAlpha, safeDt);
+        const moved = snap ? 0 : dist * posAlpha;
+        pose(slot, npc, moved, safeDt);
+        const turned = snap ? 0 : shortestAngleDelta(yawBefore, slot.currentYaw);
+        attend(slot, npc, playerAt, moved, turned, safeDt, still);
 
         if (shown) {
           tmpRootPos.set(slot.currentX, 0, slot.currentZ);
@@ -280,7 +285,6 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
           tmpBodyMat.compose(tmpBodyPos, tmpBodyQuat, slot.bodyGroup.scale);
 
           tmpCombinedMat.multiplyMatrices(tmpRootMat, tmpBodyMat);
-          silhouetteBatch.setMatrixAt(slot.silhouetteInstanceId, tmpCombinedMat);
           stride(silhouetteBatch, slot, tmpCombinedMat);
         }
 

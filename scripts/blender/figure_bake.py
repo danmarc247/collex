@@ -242,7 +242,8 @@ def write(key,body,pieces,charts,shown,index,stamp):
         for i,c in enumerate(charts):
             if c['piece'] is not p: continue
             uvs[c['faces']]=c['uv']; no[c['faces']]=i
-            k=c['size']/GRAIN; grain[c['faces']]=[k*math.cos(c['turn']),k*math.sin(c['turn'])]
+            # Paints without grain look at one spot of the library, stretched until it is even.
+            k=c['size']/GRAIN*(.02 if p.paint in MATERIALS.get('smooth',()) else 1); grain[c['faces']]=[k*math.cos(c['turn']),k*math.sin(c['turn'])]
         for t in range(len(p.f)): normal[t]=shown[index[p.k,t]]
         uvs[...,1]=1-uvs[...,1]
         corners[p.k]=dict(layer=MATERIALS['layers'].index(kind_of(p)),uv=np.round(uvs,5).ravel().tolist(),

@@ -136,7 +136,7 @@ The character screen SHALL light K-04 with one hard cold key from the side, one 
 - **THEN** the key stays beside the camera and the streak of the bar moves across helmet, shoulders and knees
 
 ### Requirement: Figure fills the frame
-K-04 with the weapon in hand SHALL fill at least 85 % of the height of the frame in the view that opens. Helmet, soles and weapon SHALL NOT be cut off at any angle the player can choose. A weapon that needs the width of the frame when it is seen from the side MAY make the figure smaller there.
+K-04 with the weapon in hand SHALL fill at least 85 % of the height of the frame in the view that opens. Helmet, soles and weapon SHALL NOT be cut off at any angle the player can choose; the own models of the two highest tiers count where their bones hold them. A weapon that needs the width of the frame when it is seen from the side MAY make the figure smaller there.
 
 #### Scenario: Figure fills the frame
 - **WHEN** each weapon class is held, in a tall and in a nearly square frame, from eight sides and at both ends of the pitch
@@ -159,3 +159,18 @@ On the character screen K-04 SHALL breathe, shift the weight slowly from leg to 
 #### Scenario: Still with reduced motion
 - **WHEN** reduced motion is on and nine seconds pass
 - **THEN** camera, figure and weapon have not moved
+
+### Requirement: Values below the gear
+The character screen SHALL show level, experience, chassis profile, integrity, stamina, average hit, armour and the switch for detailed stats below the equipped gear, and K-04 SHALL take the whole left column. At 1920×1080 and 1366×768 none of these SHALL need scrolling. Keys and screen readers SHALL meet figure, gear, values and bag in this order.
+
+#### Scenario: Values in sight
+- **WHEN** the character screen opens at 1920×1080 and at 1366×768 with six pieces of gear
+- **THEN** every one of these values is inside its column without scrolling
+
+#### Scenario: Order for keys and screen readers
+- **WHEN** the screen is read from top to bottom
+- **THEN** figure, gear, values and bag follow each other, and the values are a named group
+
+#### Scenario: Largest size and touch width
+- **WHEN** the interface has its largest size, or the window is 390 pixels wide
+- **THEN** every value can be scrolled to, and none is cut off at the side

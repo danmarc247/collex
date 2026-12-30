@@ -46,7 +46,6 @@
     "metal_floor": { "ambientcg": "Metal049A", "tile": 1 },
     "rust": { "ambientcg": "CorrugatedSteel007A", "tile": 1 },
     "linoleum": { "ambientcg": "Tiles141", "tile": 2 },
-    "plywood": { "ambientcg": "Chipboard004", "tile": 1 },
     "plastic_dark": { "ambientcg": "Plastic006", "tile": 0.5 }
   },
   "ambientcgResolution": "1K-JPG",

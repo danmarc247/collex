@@ -1,6 +1,8 @@
 /** Builds one person: body and beacon (standalone for dialogueRoom, or transform-only for BatchedMesh view). */
 import * as THREE from 'three/webgpu';
 import type { HubCrewId } from '../../../../sim/npc/crewCast';
+import { createSway } from '../people/sway';
+import { createCrewPose } from './crewWork';
 import { BEACON_BASE_Y, BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE, HUB_NPC_PROFILES } from './profiles.data';
 import type { HubNpcRuntimeSlot, SharedHubNpcCache } from './types';
 
@@ -108,5 +110,15 @@ export function createNpcSlot(
     silhouetteInstanceId: -1,
     batchVisible: false,
     far: false,
+    stood: 0,
+    work: 0,
+    workTime: 0,
+    pose: createCrewPose(),
+    noticed: false,
+    headYaw: 0,
+    headNod: 0,
+    sway: createSway(),
+    // The courier's load is heavy and held with both hands.
+    slack: id === 'crate_courier' ? 0.22 : 1,
   };
 }

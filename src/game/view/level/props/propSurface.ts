@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { PropTemplate } from '../../../../engine/assets/loader';
 import type { PropKind } from '../../../../sim/level';
+import { shadowFaces, subpixel } from '../../detail/subpixel';
 import { withContour } from '../../ink/edges';
 import { twoFinishes } from '../../ink/finishes';
 import { inked } from '../../ink/hatch';
@@ -14,6 +15,8 @@ import type { TilesetId } from '../tilesets';
 import { fieldSurface } from './fieldSurface';
 import { type PropOverride, roleOf } from './propsView';
 
+export { prepareSubpixel } from '../../detail/subpixel';
+
 /** One prop model in the colours of its Zone. The caller owns geometry and material. */
 export function dressProp(
   kind: PropKind,
@@ -21,7 +24,8 @@ export function dressProp(
   palette: ZonePalette,
   tilesetId?: TilesetId,
 ): PropOverride {
-  const geometry = tpl.geometry.clone();
+  const geometry = subpixel(tpl.geometry.clone());
+  const shadow = shadowFaces(geometry) ?? undefined;
   const finished = hasFinishes(geometry);
   if (finished) {
     recolour(gradeObject(geometry), palette, roleOf(kind));
@@ -35,7 +39,7 @@ export function dressProp(
   if (finished) inked(material);
   // Streaming completes behind the loading screen, so warm the final solid variant.
   applyDitherReveal(material, 1, { solidWhenComplete: true });
-  return { geometry, material };
+  return { geometry, material, shadow };
 }
 
 function mappedSurface(kind: string, tpl: PropTemplate) {

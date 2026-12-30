@@ -13,6 +13,7 @@ import type { Sim } from '../../../../sim/world/sim';
 import { bandProgress } from '../../detail/crossfade';
 import { CROWD_DETAIL_BAND } from '../../detail/crowdDetail';
 import { simplifyCrowdGeometry } from '../../detail/crowdGeometry';
+import { prepareSubpixel, subpixel } from '../../detail/subpixel';
 import { hash01 } from '../../fx/shared';
 import type { TilesetId } from '../../level/tilesets';
 import type { EnemyAnimStyle } from '../anim-table';
@@ -145,6 +146,8 @@ export class EnemyKits {
               crowd?.skin?.dispose();
             }
           }
+          await prepareSubpixel();
+          for (const geometry of kit.geometries) subpixel(geometry);
           if (!kit.pieced) liftColors(kit.parts, look);
           await this.readClips(kit);
           if (turn !== this.wanted || this.kits.has(id)) {

@@ -1,6 +1,7 @@
 """Sector III: what guards the gallery. Run blender -b -t 2 -P scripts/blender/figures_sector3.py, then
-node scripts/forge-figures.mjs gallery_usher optic_stalker monolith_warden refractive_sentinel prism_caster.
+node scripts/forge-figures.mjs optic_stalker monolith_warden refractive_sentinel.
 One body only: add -- optic_stalker to the first command. README.md explains the bench.
+The usher is built in figures_panes.py.
 
 Black glass, broken. Lacquer and smoked glass carry the figure; ground glass is pale only along its cutting edge. The floors
 are nearly black: upper sides are violet slate, and every blade has a bright edge, so that the outline stays readable.
@@ -22,62 +23,6 @@ smoked=paint('Smoked glass','2b283a',.08,.4)
 ground=paint('Ground glass','b4b6bc',.42,.1)
 violet=paint('Violet seam','7f62ab',.3,0,1)
 azure=paint('Azure seam','5a7ac4',.3,0,1)
-
-def usher(key):
-    """The usher: no face, only black glass with one crack of light. Half a mantle in shreds. One forearm is a blade."""
-    figure(key)
-    carcass(rubber,lacquer,sinew,.94,.95,5)
-    on('hips')
-    with fine(): shell(lacquer,[(1096,114,92,0,-4),(1150,100,82,0,-6)],-3.1,3.1,9,13,name='Belt')
-    rags(pitch,[(2.2,760,170,None),(3.0,900,190,None),(3.8,820,180,None),(4.6,560,150,None)],9)
-    with fine(): rags(pitch,[(1.5,430,120,None),(5.4,330,110,None),(.3,260,80,sinew)],9)
-    on('chest')
-    # The breast is one pane that has been hit: five pieces around the hole.
-    shard(lacquer,[(12,1750,58),(150,1776,14),(206,1690,8),(60,1636,88)],16,'Breast pane')
-    shard(smoked,[(206,1680,10),(176,1560,40),(40,1540,104),(56,1626,92)],16,'Breast pane')
-    shard(slate,[(-10,1754,60),(-20,1650,94),(-120,1600,72),(-206,1700,6),(-140,1782,14)],16,'Breast pane')
-    shard(lacquer,[(-30,1640,98),(-20,1500,108),(-104,1450,84),(-180,1570,38),(-124,1592,72)],16,'Breast pane')
-    with core(): pauldron(-1,(slate,lacquer),120,1866,260,190,160,(-10,84),120,nickel)
-    with core(): pauldron(1,(lacquer,),110,1850,196,190,150,edge=nickel)
-    # Three panes stand out of the heavy shoulder.
-    with core():
-        for x,z,l,a in ((-210,-60,330,-.5),(-280,-20,240,-.85),(-150,-110,300,-.2)): fragment(smoked,(x,1780,z),(sin(a),cos(a),-.42),l,110,22,(0,.35,1),int(l/10),ground)
-    # The mantle hangs from the other side only and is torn to the hip.
-    with core():
-        for a,l,w in ((1.0,430,110),(1.6,820,120),(2.25,560,110),(2.75,1040,130),(3.35,660,110)):
-            s,c=sin(a),cos(a)
-            blade(pitch,[(150*s+30,1800,96*c-50),(256*s+20,1690,150*c-60),(284*s+10,1800-l*.56,190*c-90),(300*s+10,1800-l,214*c-130)],[w*1.25,w*1.1,w*.62,4],10,(c,0,-s),'Mantle')
-    for s,h in ((1,1950),(-1,1920)): shard(lacquer,[(s*40,1800,96),(s*120,1800,40),(s*150,h,-10),(s*112,1880,66)],14,'Collar pane')
-    column(slate,[(0,1500,-128),(0,1600,-138),(0,1700,-140)],(30,34),nickel,120)
-    on('head')
-    sink(56,36)
-    with core(): prow(rubber,[(1800,30,96,-20),(1880,66,126,-70),(1960,80,120,-96),(2060,62,80,-104),(2100,24,20,-80)],'Skull')
-    # Two plates of black glass meet in a keel; the crack runs from brow to chin.
-    with core():
-        shard(lacquer,[(16,1764,164),(66,1866,128),(90,1960,66),(70,2064,44),(16,2098,60),(-2,1990,166),(14,1890,190)],15,'Visor half')
-        shard(smoked,[(4,1790,166),(0,1890,190),(-18,1990,164),(-10,2110,52),(-66,2070,44),(-88,1970,66),(-60,1870,126)],15,'Visor half')
-    seam(violet,[(12,1790,172),(8,1886,200),(-8,1980,178),(-12,2070,96)],22,18)
-    with fine():
-        blade(nickel,[(8,1900,170),(44,1930,136),(80,1920,80)],[2,7,3],10,(0,1,0),'Crack')
-        blade(nickel,[(-6,1970,152),(-48,1984,112),(-80,2010,40)],[2,7,3],10,(0,1,0),'Crack')
-    limb_arm(1,rubber,lacquer,sinew,44)
-    shell(lacquer,[(-290,40,50,0,0,.6,2.5),(-130,60,72,0,0,.1,3.0),(40,62,78,0,0,.7,2.3)],0,1,5,15,True,'Vambrace')
-    talons(slate,rubber,length=270,w=19)
-    limb_arm(-1,rubber,slate,sinew,46)
-    # The blade grows out of the elbow, takes the place of the hand and ends above the floor.
-    with core():
-        blade(smoked,[(0,150,-150),(0,-40,-60),(0,-330,30),(0,-660,70),(0,-930,20)],[8,120,170,120,3],30,(0,.12,1),'Forearm blade',-.35)
-        blade(ground,[(0,-60,16),(0,-330,116),(0,-660,132),(0,-936,24)],[8,26,22,3],20,(0,.12,1),'Ground edge')
-    blade(nickel,[(-26,30,30),(-34,-140,40),(-26,-330,50)],[30,46,14],16,(0,.1,1),'Blade clamp')
-    blade(nickel,[(28,30,30),(36,-120,40),(26,-280,50)],[30,42,12],16,(0,.1,1),'Blade clamp')
-    fragment(smoked,(-30,-20,-70),(-.2,.62,-.76),260,80,16,(1,0,0),1)
-    for side in (1,-1):
-        limb_leg(side,pitch,rubber,nickel,70,45,1)
-        with fine(): cuisse(lacquer,71)
-        on('lowerleg',side)
-        greave(lacquer,nickel if side<0 else slate,44,130)
-        on('foot',side)
-        sabaton(lacquer,nickel,43)
 
 def stalker(key):
     """The stalker: thin and bent, a beak without a face, quills down the back, one mantis blade longer than its leg."""
@@ -248,39 +193,4 @@ def sentinel(key):
         on('foot',side)
         sabaton(lacquer,nickel,39,180)
 
-def prism(key):
-    """The prism: a pane that burst and never fell. Shards point away from one black heart; three hooks hang below it."""
-    figure(key,True)
-    c=1350
-    on_node('body',(0,c,0))
-    # The heart, wedge forward, with one vertical slit.
-    with core(): prow(lacquer,[(-230,20,130,-40),(-110,120,220,-130),(40,150,250,-170),(170,100,170,-150),(270,16,40,-90)],'Heart',.5)
-    seam(violet,[(0,-190,168),(6,-70,236),(-4,60,256),(4,180,180)],34,24)
-    with fine():
-        for s in (-1,1):
-            blade(nickel,[(s*24,-160,170),(s*46,0,228),(s*24,170,166)],[4,16,4],14,(1,0,-s*.5),'Torn rim')
-            for j in range(3): horn(nickel,[(s*44,-90+j*80,214),(s*22,-84+j*84,258)],[11,1.5],4,'Rim tooth')
-    # The burst: long behind and above, short in front, heavier on one side.
-    burst=((-.9,.7,-.5,640,170,smoked),(-.3,1,-.4,520,150,lacquer),(-1,.05,-.55,560,150,smoked),(.35,.9,-.7,480,130,smoked),(.9,-.4,-.6,440,140,lacquer),(.05,.3,-1,640,150,slate),
-        (-.7,-.6,-.5,330,120,slate),(1,.35,-.3,300,110,slate),(-.8,.5,.25,300,100,slate),(.1,-.4,-1,420,120,lacquer))
-    with core():
-        for i,(x,y,z,l,w,m) in enumerate(burst[:6 if crowd else 10]):
-            d=Vector((x,y,z)).normalized()
-            fragment(m,tuple(d*70),tuple(d),l,w,30,tuple(Vector((z,.3,-x))),i,ground if i<6 else None)
-    cable(sinew,[(60,-140,60),(90,-240,-20),(20,-280,-100)],15,5)
-    cable(sinew,[(-70,-120,80),(-110,-250,0),(-30,-260,-120)],12,4)
-    for j,(x,z,a,l,m) in enumerate(((110,60,.6,520,lacquer),(-120,50,-.75,450,slate),(0,-120,3.0,400,lacquer))):
-        on_node(f'hook{j+1}',(x,c-130,z),a,dict(type='swing',axis=[1,0,0],speed=round(1.2+.27*j,2),amplitude=.18))
-        with core():
-            horn(m,[(0,30,-20),(0,-l*.2,90),(0,-l*.46,110)],[32,28,20],5,'Upper hook')
-            blade(smoked,[(0,-l*.4,112),(0,-l*.7,80),(0,-l*.9,0),(0,-l,-130)],[66,64,44,3],24,(0,.3,1),'Hook')
-        with fine(): blade(ground,[(0,-l*.42,144),(0,-l*.72,112),(0,-l*.92,20),(0,-l,-126)],[8,16,14,2],16,(0,.3,1),'Ground edge')
-        pin(nickel,0,0,0,28,80,'x',7,'Hinge')
-    # Splinters that still circle the heart. No two of one size.
-    on_node('splinters',(0,c,0),0,dict(type='spin',axis=[0,1,0],speed=-1.1,amplitude=0))
-    with core():
-        for a,r,y,h,w in ((.2,430,60,220,52),(2.2,400,-90,150,40),(3.9,450,150,290,60),(5.1,380,-160,110,34)):
-            s,k=sin(a),cos(a)
-            blade(ground if h<160 else smoked,[(r*s-30*k,y-h*.5,r*k),(r*s,y,r*k+10),(r*s+40*k,y+h*.6,r*k-10)],[2,w,2],18,(k,.3,-s),'Loose splinter')
-
-publish(dict(gallery_usher=usher,optic_stalker=stalker,monolith_warden=warden,refractive_sentinel=sentinel,prism_caster=prism))
+publish(dict(optic_stalker=stalker,monolith_warden=warden,refractive_sentinel=sentinel))
