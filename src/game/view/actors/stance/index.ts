@@ -130,7 +130,9 @@ export class Stance {
   update(dt: number, speed: number): void {
     if (speed > 0) this.advance(dt * speed);
     const p = this.drawn;
-    this.solver.read();
+    this.solver.read(
+      (p[AT.torso] as number) >= 1 && (p[AT.armR] as number) >= 1 && (p[AT.armL] as number) >= 1,
+    );
     if ((p[AT.torso] as number) < 1e-3 && (p[AT.armR] as number) < 1e-3) this.solver.plain();
     else this.solver.write(p, this.heavy, this.steps.feet, this.calm() ? 0 : this.steps.bob);
     this.written = true;

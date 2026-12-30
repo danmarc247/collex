@@ -72,6 +72,18 @@ function way(out: THREE.Vector3, p: Pose, i: number, side: number, sin: number, 
   out.z = z * cos - x * sin;
 }
 
+/** The turn that leads from `up` to `to`, of unit length. */
+function between(out: THREE.Quaternion, up: THREE.Quaternion, to: THREE.Quaternion): void {
+  const { x: a, y: b, z: c, w: d } = up;
+  const { x, y, z, w } = to;
+  const i = d * x - a * w - b * z + c * y;
+  const j = d * y - b * w - c * x + a * z;
+  const k = d * z - c * w - a * y + b * x;
+  const r = d * w + a * x + b * y + c * z;
+  const f = 1 / (Math.sqrt(i * i + j * j + k * k + r * r) || 1);
+  out.set(i * f, j * f, k * f, r * f);
+}
+
 export class PoseSolver {
   private readonly bones: THREE.Object3D[];
   /** Turns of the joints in the T-pose, in the space of the figure. */
@@ -125,13 +137,17 @@ export class PoseSolver {
       .multiply(this.rest[i] as THREE.Quaternion);
   }
 
-  /** Reads the pose of the clip. The mixer leaves a bone alone while its value stays: then the last reading holds. */
-  read(): void {
+  /**
+   * Reads the pose of the clip. The mixer leaves a bone alone while its value stays: then the last reading holds.
+   * `covered`: the pose that `write` gets leaves nothing of the clip, so where its joints and feet are is not asked.
+   */
+  read(covered = false): void {
     const { bones, raw, wrote, from } = this;
     for (let i = 0; i < bones.length; i++) {
       const now = (bones[i] as THREE.Object3D).quaternion;
       const own = raw[i] as THREE.Quaternion;
       if (!now.equals(wrote[i] as THREE.Quaternion)) own.copy(now);
+      if (covered && i > 0) continue;
       const up = PARENT[i] as number;
       const q = from[i] as THREE.Quaternion;
       if (up < 0) q.copy(own);
@@ -140,6 +156,7 @@ export class PoseSolver {
     const root = bones[0] as THREE.Object3D;
     const hips = bones[HIPS] as THREE.Object3D;
     if (!hips.position.equals(this.wroteHips)) this.rawHips.copy(hips.position);
+    if (covered) return;
     this.hipsAt
       .copy(this.rawHips)
       .applyQuaternion(from[0] as THREE.Quaternion)
@@ -196,12 +213,8 @@ export class PoseSolver {
     this.legs(p, feet, bob, mirror);
     const { bones, to } = this;
     for (let i = 1; i < bones.length; i++) {
-      const own = (bones[i] as THREE.Object3D).quaternion;
-      own
-        .copy((PARENT[i] ? to[PARENT[i] as number] : this.from[0]) as THREE.Quaternion)
-        .invert()
-        .multiply(to[i] as THREE.Quaternion)
-        .normalize();
+      const up = (PARENT[i] ? to[PARENT[i] as number] : this.from[0]) as THREE.Quaternion;
+      between((bones[i] as THREE.Object3D).quaternion, up, to[i] as THREE.Quaternion);
     }
     const root = bones[0] as THREE.Object3D;
     const hips = (bones[HIPS] as THREE.Object3D).position;
@@ -266,7 +279,8 @@ export class PoseSolver {
       this.restHips - (p[AT.sink] as number) + bob,
       p[AT.ahead] as number,
     );
-    hipsAt.lerp(_a, hold);
+    if (hold < 1) hipsAt.lerp(_a, hold);
+    else hipsAt.copy(_a);
     const longest = (this.thigh + this.shin) * REACH;
     for (let k = 0; k < 2; k++) {
       const leg = LEGS[k] as number;
@@ -277,7 +291,8 @@ export class PoseSolver {
       this.blend(leg + 2, foot, hold);
       const goal = goals[k] as THREE.Vector3;
       _a.set(feet[at] as number, feet[at + 1] as number, feet[at + 2] as number);
-      goal.copy(this.ankles[k] as THREE.Vector3).lerp(_a, hold);
+      if (hold < 1) goal.copy(this.ankles[k] as THREE.Vector3).lerp(_a, hold);
+      else goal.copy(_a);
       const turn = _q.copy(foot).multiply(_r.copy(own).invert());
       let low = Number.POSITIVE_INFINITY;
       for (let i = 0; i < 2; i++)
@@ -301,20 +316,17 @@ export class PoseSolver {
         .sub(hips[k] as THREE.Vector3);
       const reach = THREE.MathUtils.clamp(line.length(), Math.abs(this.thigh - this.shin) + 0.02, longest);
       line.normalize();
-      // The knee bends to the front of the thigh, as in the clip.
-      _pole
-        .copy(AHEAD)
-        .applyQuaternion(
-          _q
-            .copy(this.from[leg] as THREE.Quaternion)
-            .multiply(_r.copy(this.rest[leg] as THREE.Quaternion).invert()),
-        );
       // Held, it points ahead and a little out, as far as the feet are apart.
       _a.set((k ? 1 : -1) * (0.1 + (p[AT.wide] as number) * 2.2), 0, 1).applyAxisAngle(
         UP,
         this.hipsYaw * 0.5,
       );
-      _pole.lerp(_a, hold);
+      if (hold < 1) {
+        // The knee bends to the front of the thigh, as in the clip.
+        _q.copy(this.from[leg] as THREE.Quaternion);
+        _pole.copy(AHEAD).applyQuaternion(_q.multiply(_r.copy(this.rest[leg] as THREE.Quaternion).invert()));
+        _pole.lerp(_a, hold);
+      } else _pole.copy(_a);
       _pole.addScaledVector(line, -_pole.dot(line));
       if (_pole.lengthSq() < 1e-6) _pole.copy(AHEAD).addScaledVector(line, -line.z);
       _pole.normalize();

@@ -39,9 +39,15 @@ export class FlatPose {
 function place(o: THREE.Object3D): void {
   if (o.pivot !== null) o.updateMatrix();
   else if (o.matrixAutoUpdate) compose(o);
-  const a = (o.parent as THREE.Object3D).matrixWorld.elements;
-  const b = o.matrix.elements;
-  const out = o.matrixWorld.elements;
+  affine(o.matrixWorld, (o.parent as THREE.Object3D).matrixWorld, o.matrix);
+  o.matrixWorldNeedsUpdate = false;
+}
+
+/** `to` = `up` times `own`, all three without perspective. `to` must be neither of them. */
+export function affine(to: THREE.Matrix4, up: THREE.Matrix4, own: THREE.Matrix4): void {
+  const a = up.elements;
+  const b = own.elements;
+  const out = to.elements;
   const a0 = a[0] as number;
   const a1 = a[1] as number;
   const a2 = a[2] as number;
@@ -64,7 +70,6 @@ function place(o: THREE.Object3D): void {
   out[13] = (out[13] as number) + (a[13] as number);
   out[14] = (out[14] as number) + (a[14] as number);
   out[15] = 1;
-  o.matrixWorldNeedsUpdate = false;
 }
 
 function compose(o: THREE.Object3D): void {

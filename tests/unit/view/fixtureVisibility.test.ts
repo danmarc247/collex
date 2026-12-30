@@ -37,8 +37,11 @@ test('fixture visibility keeps the right tint and flicker without uploading stab
     expect(mesh.instanceMatrix.version).toBe(version);
     look(50);
     expect(mesh.count).toBe(0);
+    // An empty kind costs no draw call.
+    expect(mesh.visible).toBe(false);
     look(100);
     expect(mesh.count).toBe(1);
+    expect(mesh.visible).toBe(true);
     expect(mesh.instanceMatrix.getX(0)).toBe(1);
     expect(mesh.instanceMatrix.array[12]).toBe(100);
     expect(mesh.geometry.getAttribute('aTint').getX(0)).toBe(1);

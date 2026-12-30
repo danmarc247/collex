@@ -249,6 +249,8 @@ export function createFixtures(
           n++;
         }
         b.mesh.count = n;
+        // Without a copy on screen it would still pass through the renderer, and once more for its shadow.
+        b.mesh.visible = n > 0;
         if (changed && n > 0) {
           b.mesh.instanceMatrix.clearUpdateRanges();
           b.mesh.instanceMatrix.addUpdateRange(0, n * 16);

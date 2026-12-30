@@ -9,6 +9,7 @@
  * `root.updateMatrixWorld(true)` over all 40+ skeleton bones.
  */
 import * as THREE from 'three/webgpu';
+import { affine } from './flatPose';
 
 const _invLean = new THREE.Matrix4();
 
@@ -132,7 +133,7 @@ export function createJointPoseCache(): JointPoseCache {
         }
       }
       for (let i = 0; i < count; i++) {
-        (nodes[i] as THREE.Object3D).matrixWorld.multiplyMatrices(leanWorld, rel[i] as THREE.Matrix4);
+        affine((nodes[i] as THREE.Object3D).matrixWorld, leanWorld, rel[i] as THREE.Matrix4);
       }
       return true;
     },

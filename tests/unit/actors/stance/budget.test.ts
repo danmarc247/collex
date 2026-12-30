@@ -30,6 +30,15 @@ describe('the pose of one figure', () => {
     expect(turns.mock.calls.length / 10).toBeLessThanOrEqual(8);
   });
 
+  test('does not ask where the clip has its joints while the stance covers it whole', async () => {
+    const p = await puppet('standin');
+    p.play('chase', 60, { speed: 3 });
+    const joined = vi.spyOn(THREE.Quaternion.prototype, 'multiplyQuaternions');
+    p.stance.update(1 / 60, 1);
+    // The torso, the limbs and the feet of the stance itself. The 14 joints of the clip would come on top.
+    expect(joined.mock.calls.length).toBeLessThanOrEqual(20);
+  });
+
   test('pays for the cache of its joints only when a frame uses it', () => {
     const lean = new THREE.Group();
     const bone = new THREE.Bone();
