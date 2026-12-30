@@ -12,10 +12,12 @@ import { listUiSkins, resolveSkinId } from '../contracts/skinRegistry';
 import { createControls } from './controlsScreen';
 import { createDialog, type Dialog } from './dialog';
 import { h, setAttr, setHidden } from './dom';
+import { spotOf, switchTab, tintChanges } from './menuMotion';
 import { createQualityReload } from './qualityReload';
 import { clamp, syncSettingsFields } from './settingsFields';
 import type { HudIntents, HudState, Settings } from './state';
 import { STR } from './strings';
+import { tabIndexFor } from './tabKeys';
 import type { Ui } from './ui';
 import { interfaceScales } from './viewportScale';
 
@@ -173,6 +175,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     'data-testid': 'options-tablist',
   });
   const panelsHost = h('div', { class: 'opt-panels' });
+  tintChanges(panelsHost, '.set-row');
 
   const inputs: Record<string, HTMLInputElement | HTMLSelectElement> = {};
   const outputs: Record<string, HTMLElement> = {};
@@ -255,12 +258,15 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   };
 
   const selectTab = (id: string): boolean => {
-    if (!tabs.some((t) => t.id === id)) return false;
+    const next = tabs.find((t) => t.id === id);
+    if (!next) return false;
     if (activeTabId !== id) {
+      const from = spotOf(tabs.find((t) => t.id === activeTabId)?.button);
       cancelCapture();
       activeTabId = id;
       controls.show(dialog.isOpen() && id === 'controls');
       syncTabVisibility();
+      switchTab(from, next.button, next.panel);
     }
     return true;
   };
@@ -351,20 +357,12 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
     if (controls.busy()) return;
     if (tabs.length === 0) return;
     const currentIdx = tabs.findIndex((t) => t.id === activeTabId);
-    let nextIdx = -1;
-    if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabs.length;
-    else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
-    else if (e.key === 'Home') nextIdx = 0;
-    else if (e.key === 'End') nextIdx = tabs.length - 1;
-    if (nextIdx >= 0) {
-      const target = tabs[nextIdx];
-      if (target) {
-        e.preventDefault();
-        ui.sound('tab');
-        selectTab(target.id);
-        if (typeof target.button.focus === 'function') target.button.focus({ preventScroll: true });
-      }
-    }
+    const target = tabs[tabIndexFor(e.key, currentIdx, tabs.length)];
+    if (!target) return;
+    e.preventDefault();
+    ui.sound('tab');
+    selectTab(target.id);
+    if (typeof target.button.focus === 'function') target.button.focus({ preventScroll: true });
   });
 
   // 1. Display & Skin tab

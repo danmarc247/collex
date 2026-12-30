@@ -1,4 +1,3 @@
-import gsap from 'gsap';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { StoreApi } from 'zustand/vanilla';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
@@ -53,40 +52,23 @@ const settled = (el: HTMLElement) =>
   Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)));
 
 describe('screen motion', () => {
-  test('a menu unfolds within 160 ms and is focusable from the first frame', async () => {
+  test('a menu comes in within 200 ms and is focusable from the first frame', async () => {
     hud.toggleInventory(true);
-    expect(cssAnimations(inventory())).toEqual(['collex-screen-in']);
-    expect(duration(inventory(), 'collex-screen-in')).toBe(160);
+    expect(cssAnimations(inventory())).toEqual(['collex-edge-in']);
+    expect(duration(inventory(), 'collex-edge-in')).toBe(200);
     expect(inventory().contains(document.activeElement)).toBe(true);
     await settled(inventory());
     expect(cssAnimations(inventory())).toEqual([]);
-    expect(getComputedStyle(inventory(), '::after').opacity).toBe('0');
   });
 
-  test('the light is out before the line opens into a panel, so nothing large flashes', () => {
-    hud.toggleInventory(true);
-    const all = inventory()
-      .getAnimations({ subtree: true })
-      .filter((a) => a instanceof CSSAnimation);
-    const light = all.filter((a) => a.animationName === 'collex-screen-light-in');
-    expect(light).toHaveLength(1);
-    for (const a of all) a.pause();
-    const at = (ms: number) => {
-      for (const a of all) a.currentTime = ms;
-      return Number(getComputedStyle(inventory(), '::after').opacity);
-    };
-    expect(at(30)).toBe(1);
-    for (const ms of [64, 70, 80, 120, 159]) expect(at(ms)).toBe(0);
-  });
-
-  test('a closing menu is closed at once, collapses without pointer input and is then gone', async () => {
+  test('a closing menu is closed at once, goes back without pointer input and is then gone', async () => {
     hud.toggleInventory(true);
     await settled(inventory());
     hud.toggleInventory(false);
     expect(inventory().hidden).toBe(true);
     expect(display(inventory())).not.toBe('none');
-    expect(cssAnimations(inventory())).toEqual(['collex-screen-out']);
-    expect(duration(inventory(), 'collex-screen-out')).toBe(110);
+    expect(cssAnimations(inventory())).toEqual(['collex-edge-out']);
+    expect(duration(inventory(), 'collex-edge-out')).toBe(120);
     expect(getComputedStyle(inventory()).pointerEvents).toBe('none');
     const button = inventory().querySelector('button') as HTMLElement;
     expect(getComputedStyle(button).pointerEvents).toBe('none');
@@ -96,14 +78,14 @@ describe('screen motion', () => {
     await expect.poll(() => display(inventory())).toBe('none');
   });
 
-  test('reopening during the collapse shows the menu at once with only the opening motion', async () => {
+  test('reopening while it closes shows the menu at once with only the opening motion', async () => {
     hud.toggleInventory(true);
     await settled(inventory());
     hud.toggleInventory(false);
-    expect(cssAnimations(inventory())).toEqual(['collex-screen-out']);
+    expect(cssAnimations(inventory())).toEqual(['collex-edge-out']);
     hud.toggleInventory(true);
     expect(display(inventory())).not.toBe('none');
-    expect(cssAnimations(inventory())).toEqual(['collex-screen-in']);
+    expect(cssAnimations(inventory())).toEqual(['collex-edge-in']);
     expect(getComputedStyle(inventory()).pointerEvents).toBe('auto');
   });
 
@@ -118,9 +100,9 @@ describe('screen motion', () => {
     const inline = new Set(panels.filter((panel) => panel.style.display !== ''));
     for (const panel of panels) {
       show(panel, true);
-      expect(cssAnimations(panel), panel.className).toEqual(['collex-screen-in']);
+      expect(cssAnimations(panel), panel.className).toEqual(['collex-edge-in']);
       show(panel, false);
-      expect(cssAnimations(panel), panel.className).toEqual(['collex-screen-out']);
+      expect(cssAnimations(panel), panel.className).toEqual(['collex-edge-out']);
       expect(display(panel), panel.className).not.toBe('none');
     }
     await Promise.all(panels.map(settled));
@@ -133,23 +115,24 @@ describe('screen motion', () => {
     const dialog = layer.querySelector<HTMLElement>('.slc-dialog') as HTMLElement;
     layer.hidden = false;
     expect(cssAnimations(layer)).toEqual(['collex-screen-shade-in']);
-    expect(cssAnimations(dialog)).toEqual(['collex-screen-in']);
+    expect(cssAnimations(dialog)).toEqual(['collex-edge-in']);
     layer.hidden = true;
     expect(cssAnimations(layer)).toEqual(['collex-screen-shade-out']);
-    expect(cssAnimations(dialog)).toEqual(['collex-screen-out']);
+    expect(cssAnimations(dialog)).toEqual(['collex-edge-out']);
   });
 
-  test('the title screen keeps its own entrance and only collapses', async () => {
+  test('the title screen keeps its own entrance and only closes with the shared motion', async () => {
     store.setState({ flow: 'title' });
     await expect.poll(() => host.querySelector('.dlg-title-screen')).toBeTruthy();
     const title = host.querySelector<HTMLElement>('.dlg-title-screen') as HTMLElement;
-    title.hidden = false;
-    expect(cssAnimations(title)).not.toContain('collex-screen-in');
-    title.hidden = true;
-    expect(cssAnimations(title)).toEqual(['collex-screen-out']);
+    expect(title.hidden).toBe(false);
+    expect(cssAnimations(title)).not.toContain('collex-edge-in');
+    store.setState({ flow: 'playing' });
+    expect(title.hidden).toBe(true);
+    expect(cssAnimations(title)).toEqual(['collex-edge-out']);
   });
 
-  test('another style replaces the motion of every panel, without the line of light', async () => {
+  test('another style replaces the motion of every panel, and nothing travels', async () => {
     host.querySelector('.hud')?.setAttribute('data-screen-style', 'fade');
     for (const selector of PANELS) {
       const panel = host.querySelector<HTMLElement>(selector) as HTMLElement;
@@ -157,7 +140,7 @@ describe('screen motion', () => {
       panel.hidden = false;
       if (inline) panel.style.display = 'flex';
       expect(cssAnimations(panel), selector).toEqual(['collex-screen-fade-in']);
-      expect(getComputedStyle(panel, '::after').animationName, selector).toBe('none');
+      expect(getComputedStyle(panel).translate, selector).toBe('none');
       panel.hidden = true;
       if (inline) panel.style.display = 'none';
       expect(cssAnimations(panel), selector).toEqual(['collex-screen-fade-out']);
@@ -184,20 +167,20 @@ describe('screen motion', () => {
   });
 
   test('the address can try a style; unknown names keep the default', () => {
-    expect(['?motion=fade', '?motion=nope', ''].map(screenMotionStyle)).toEqual(['fade', 'line', 'line']);
+    expect(['?motion=fade', '?motion=nope', ''].map(screenMotionStyle)).toEqual(['fade', 'edge', 'edge']);
   });
 
-  test('Reduce flashing replaces the line of light by a plain fade at once, and back', () => {
+  test('Reduce flashing replaces the movement by a plain fade at once, and back', () => {
     const root = host.querySelector('.hud') as HTMLElement;
     const set = (reduceFlashing: boolean) =>
       store.setState({ settings: { ...store.getState().settings, reduceFlashing } });
-    expect(root.dataset.screenStyle).toBe('line');
+    expect(root.dataset.screenStyle).toBe('edge');
     set(true);
     expect(root.dataset.screenStyle).toBe('fade');
     hud.toggleInventory(true);
     expect(cssAnimations(inventory())).toEqual(['collex-screen-fade-in']);
     set(false);
-    expect(root.dataset.screenStyle).toBe('line');
+    expect(root.dataset.screenStyle).toBe('edge');
   });
 
   test('the options menu has the Reduce flashing switch and stores it', () => {
@@ -222,20 +205,17 @@ describe('screen motion', () => {
   });
 });
 
-test('normal menu entrances finish within 190 ms including staggered buttons', () => {
+/** The one idle mark a panel may have. */
+const endless = (a: Animation) => a.effect?.getComputedTiming().iterations === Infinity;
+
+test('normal menu entrances finish within 280 ms including the blocks that follow each other', () => {
   const check = (id: string) => {
     const panel = host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
     if (!panel) throw new Error(id);
     expect(panel.contains(document.activeElement), id).toBe(true);
-    const animations = panel.getAnimations();
-    expect(animations.length).toBeGreaterThan(0);
-    for (const a of animations) expect(a.effect?.getComputedTiming().endTime, id).toBeLessThanOrEqual(190);
-    const tweens = gsap.getTweensOf([
-      panel,
-      ...panel.querySelectorAll('.dlg-body,.dlg-title,.menu-buttons > button'),
-    ]);
-    expect(tweens.length).toBeGreaterThan(0);
-    for (const t of tweens) expect(t.totalDuration() + t.delay(), id).toBeLessThanOrEqual(0.19);
+    const animations = panel.getAnimations({ subtree: true }).filter((a) => !endless(a));
+    expect(animations.length).toBeGreaterThan(1);
+    for (const a of animations) expect(a.effect?.getComputedTiming().endTime, id).toBeLessThanOrEqual(280);
   };
   store.setState({ flow: 'paused' });
   check('pause-screen');

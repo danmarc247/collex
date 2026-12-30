@@ -35,6 +35,7 @@ import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
 import { hitLight, hitSurface, whiteHit } from './hitTone';
 import { press } from './patina';
+import { PIECE, pieceSurface } from './pieceSurface';
 
 export interface Joint {
   readonly key: string;
@@ -51,11 +52,17 @@ const TEXELS = 4;
 /** Initial DataTexture row capacity; grows dynamically (doubling up to `maxCapacity`) on demand. */
 const INITIAL_ROWS = 16;
 
+/** Whether the pieces carry their own finish (pieceSurface.ts). Then `finishes` says nothing about them. */
+const pieced = (joints: readonly Joint[]) => joints.every((j) => j.geometry.hasAttribute(PIECE.finish));
+
 /** Joins the geometries. The attribute `joint` holds: number of the joint, finish, casts a shadow. */
 function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const cavity: number[] = [];
+  const color: number[] = [];
+  const surface: number[] = [];
+  const own = pieced(joints);
   const joint: number[] = [];
   const index: number[] = [];
   let slot = 0;
@@ -63,12 +70,17 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
     const p = geometry.getAttribute('position');
     const n = geometry.getAttribute('normal');
     const ao = geometry.getAttribute('cavity');
+    const rgb = geometry.getAttribute(PIECE.color);
+    const pbr = geometry.getAttribute(PIECE.finish);
     for (let c = 0; c < copies; c++, slot++) {
       const first = position.length / 3;
       for (let i = 0; i < p.count; i++) {
         position.push(p.getX(i), p.getY(i), p.getZ(i));
         normal.push(n.getX(i), n.getY(i), n.getZ(i));
-        cavity.push(ao?.getX(i) ?? 1);
+        if (own) {
+          color.push(rgb.getX(i), rgb.getY(i), rgb.getZ(i));
+          surface.push(pbr.getX(i), pbr.getY(i), pbr.getZ(i));
+        } else cavity.push(ao?.getX(i) ?? 1);
         joint.push(slot, FINISH[finish], castShadow ? 1 : 0);
       }
       const corners = geometry.index?.count ?? p.count;
@@ -78,16 +90,23 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
   const out = new THREE.InstancedBufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  out.setAttribute('cavity', new THREE.Float32BufferAttribute(cavity, 1));
+  if (own) {
+    out.setAttribute(PIECE.color, new THREE.Float32BufferAttribute(color, 3));
+    out.setAttribute(PIECE.finish, new THREE.Float32BufferAttribute(surface, 3));
+  } else out.setAttribute('cavity', new THREE.Float32BufferAttribute(cavity, 1));
   out.setAttribute('joint', new THREE.Float32BufferAttribute(joint, 3));
   out.setIndex(index);
   return out;
 }
 
-/** One material for the three finishes. It follows `finishes`, which are never drawn themselves. */
+/**
+ * One material for a whole body: pieces with their own finish, or the three finishes of the older bodies.
+ * It follows `finishes`, which are never drawn themselves.
+ */
 function createMaterial(
   tableNode: ReturnType<typeof uniformTexture>,
   painted: boolean,
+  own: boolean,
   finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
 ): THREE.MeshStandardNodeMaterial {
   const joint = attribute<'vec3'>('joint', 'vec3');
@@ -117,6 +136,16 @@ function createMaterial(
   // The joints are shifted against each other, so a pattern does not repeat on both arms.
   const around = varying(positionGeometry.x.add(positionGeometry.z.mul(0.7)).add(joint.x.mul(0.13)));
   const body = ailmentSurface(varying(ailmentFlags(ailments)), around, varying(place.y));
+  const mask = whiteHit(struck);
+  const flash = hitLight(vec3(...HIT_FLASH.color), struck);
+  if (own) {
+    const piece = pieceSurface(m, tint);
+    m.colorNode = hitSurface(body.tint(piece.color), struck, 0);
+    m.emissiveNode = piece.light.mul(mask.oneMinus()).add(flash).add(body.light);
+    m.roughnessNode = mix(piece.roughness, 0.4, body.ice);
+    m.metalnessNode = mix(piece.metalness, 0, body.ice.max(mask));
+    return m;
+  }
   const optic = finish.greaterThan(1.5);
   const plate = finish.greaterThan(0.5);
   const value = (name: 'roughness' | 'metalness') => {
@@ -138,11 +167,7 @@ function createMaterial(
     tint.mul(OPTIC_GLOW),
     select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
   ) as unknown as ReturnType<typeof vec3>;
-  const mask = whiteHit(struck);
-  m.emissiveNode = glow
-    .mul(mask.oneMinus())
-    .add(hitLight(vec3(...HIT_FLASH.color), struck))
-    .add(body.light);
+  m.emissiveNode = glow.mul(mask.oneMinus()).add(flash).add(body.light);
   m.roughnessNode = mix(value('roughness'), 0.4, body.ice);
   m.metalnessNode = mix(value('metalness'), 0, body.ice.max(mask));
   return m;
@@ -207,6 +232,7 @@ export class JointedBatch {
       createMaterial(
         this.tableNode,
         joints.some((j) => j.geometry.hasAttribute('cavity') || j.geometry.hasAttribute('pbr')),
+        pieced(joints),
         finishes,
       ),
     );

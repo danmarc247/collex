@@ -1,6 +1,4 @@
-/** Focus and reveal helpers that also work with the small DOM stubs of the unit tests. */
-
-import { animateDialogReveal, cancelDialogReveal } from '../../../engine/gsapUi';
+/** Focus helpers that also work with the small DOM stubs of the unit tests. */
 
 export function safeFocus(el: HTMLElement | null | undefined): void {
   if (!el || typeof el.focus !== 'function') return;
@@ -30,29 +28,5 @@ export function restoreFocusKey(rootEl: HTMLElement, key: string | null): void {
       safeFocus(node as HTMLElement);
       return;
     }
-  }
-}
-
-export function maybeAnimateReveal(el: HTMLElement): void {
-  if (
-    typeof window === 'undefined' ||
-    window.location == null ||
-    typeof document === 'undefined' ||
-    typeof el.querySelector !== 'function'
-  ) {
-    return;
-  }
-  try {
-    animateDialogReveal(el);
-  } catch {
-    // Graceful no-op under minimal DOM stubs.
-  }
-}
-
-export function maybeCancelReveal(el: HTMLElement): void {
-  try {
-    cancelDialogReveal(el);
-  } catch {
-    // Graceful no-op under minimal DOM stubs.
   }
 }

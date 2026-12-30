@@ -134,7 +134,7 @@ export const Player = trait({
   stillSteps: 0,
   /** Current move speed in m/s, for locomotion animation speed. */
   speed: 0,
-  /** Baton Static Debt, 0..100. */
+  /** Baton Static Charge, 0..100. */
   staticDebt: 0,
 });
 
@@ -147,7 +147,7 @@ export const Enemy = trait({
   elite: false,
   level: 1,
   awake: false,
-  /** Austerity: armour replaced by painted cardboard. */
+  /** Cardboard Pack Cue: armour replaced by painted cardboard. */
   fragile: false,
   /** Stagger build-up, 0..100. */
   stagger: 0,
@@ -206,5 +206,5 @@ export const Drop = trait({
 export const PropEntity = trait({ index: 0, kind: 'crate', hp: 1 });
 
 /** Cardboard decoy left by a dodge (relic effect). */
-/** `bursts`: a Afterimage, which ends in a splash of paint. */
-export const Decoy = trait({ steps: 0, bursts: false });
+/** `bursts`: a Exploding Decoy Cue, which ends in a splash of paint. `ailments`: AILMENT_BIT sum it carries. */
+export const Decoy = trait({ steps: 0, bursts: false, ailments: 0 });

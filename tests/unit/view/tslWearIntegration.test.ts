@@ -1,14 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { SurfaceMaps } from '../../../src/engine/assets/loader';
-import type { Vec2Node } from '../../../src/engine/fx';
 import { usageCount } from '../../../src/engine/libraryRegistry';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { FLOOR } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
@@ -44,14 +42,6 @@ function makeDummyMaps(tile = 3): SurfaceMaps {
   normal.needsUpdate = true;
   orm.needsUpdate = true;
   return { color, normal, orm, tile };
-}
-
-function makeDummyPaint(): PaintLayer {
-  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
-  tex.needsUpdate = true;
-  return {
-    sample: (world: Vec2Node) => texture(tex, world),
-  } as unknown as PaintLayer;
 }
 
 function collectNodeConstructors(root: unknown): string[] {
@@ -91,7 +81,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
 
   test('fires markUsed("tsl-textures") for Sector 1 floor materials when detail is enabled', () => {
     const maps = makeDummyMaps();
-    const paint = makeDummyPaint();
+    const paint = new PaintLayer(8, 8, 'low');
     const uniforms = createLevelUniforms();
     const look = FLOOR[Surface.CONCRETE];
     expect(look).toBeDefined();
@@ -142,7 +132,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
 
   test('skips procedural wear when detail is false or whiteMode is active', () => {
     const maps = makeDummyMaps();
-    const paint = makeDummyPaint();
+    const paint = new PaintLayer(8, 8, 'low');
     const uniforms = createLevelUniforms();
     const look = FLOOR[Surface.CONCRETE];
     expect(look).toBeDefined();
@@ -202,7 +192,7 @@ describe('Sector 1 procedural tsl-textures wear integration', () => {
     }
 
     const maps = makeDummyMaps();
-    const paint = makeDummyPaint();
+    const paint = new PaintLayer(8, 8, 'low');
     const uniforms = createLevelUniforms();
     const look = FLOOR[Surface.CONCRETE];
     if (!look) return;

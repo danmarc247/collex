@@ -67,7 +67,7 @@
 | Mechanic | Collex Hard Sci-Fi Name | Placement | Core Loop / Value |
 |---|---|---|---|
 | Spirit Reservation | **Auxiliary Bus Load (`Bus Capacity`)** | Mid/Late Campaign (Lv 12+) → Endgame | Persistent Cue Core daemons/drones reserve a separate Bus pool instead of draining active Stamina/Energy. |
-| Weapon-Swap Auto-Trigger + Dual Passives | **Dual-Rack Hot-Swap & Split Firmware Allocation** | Mid/Late Campaign → Endgame | Bind `1–4` skills to auto-swap Rack A (ranged Rail-Rifle) vs. Rack B (melee Pole-Cannon) with split passive points per Rack. |
+| Weapon-Swap Auto-Trigger + Dual Passives | **Dual-Rack Hot-Swap & Split Firmware Allocation** | Mid/Late Campaign → Endgame | Bind `1–4` skills to auto-swap Rack A (ranged Rail-Rifle) vs. Rack B (melee Hammer) with split passive points per Rack. |
 | Heavy Stun / "Primed for Stun" Bar | **Boss Stability Meter ("Breach-Ready" Window)** | Early/Mid Campaign → Endgame | Visible Stability meter on elites/bosses; pushing to Breach-Ready rewards a heavy finisher for full Chassis Lockout burst DPS. |
 | Uncut Gems + 1-Per-Character Support Rule | **Unprogrammed Optic Lenses & Unique-Instance Bus Rule** | Mid Campaign → Endgame | Flash dropped blank Lenses into any modifier at Dr. Solis's bench, capped at 1 copy per rig to encourage diverse `1–4` skill synergies. |
 | Trial of the Sekhemas (Honour Attrition) | **Telemetry Integrity Audit** | Post-Campaign (optional Sector IV/V) | Secondary Audit Integrity pool docked by stray hits; draft Boons vs. Systemic Glitches between rooms. |

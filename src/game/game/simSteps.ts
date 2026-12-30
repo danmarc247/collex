@@ -64,6 +64,7 @@ export function createSimSteps(deps: {
         if (!e) continue;
         fresh.push(e);
         if (e.type === 'playerDeath') deps.persist(); // closing the game now must not undo the death
+        if (e.type === 'outpost_repair') deps.persist(); // a repair is chosen once and cannot be undone
         if (e.type === 'level') onLevel(e);
       }
       a.dodge = false;

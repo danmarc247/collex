@@ -18,12 +18,14 @@ export interface HitOpts {
   armorShare?: number;
   /** Heal the player by leechPct of the damage. */
   leech?: boolean;
-  /** A delayed Chromatic Shearing hit: never crits and never causes a kill shockwave. */
+  /** A delayed Triple Strike Lens hit: never crits and never causes a kill shockwave. */
   delayed?: boolean;
   /** Secondary perk/splash hit (seismic shockwave, arc chain, harmonic burst): never recurses. */
   secondary?: boolean;
   /** Optional elemental ailment buildup values to apply on hit. */
   ailments?: Partial<Record<EnemyAilmentId, number>>;
+  /** Set on a melee finisher: any object that stands for the attack, the same one for all its hits. */
+  finisher?: object;
   /** Optional tileset ID override for Sector 2+ combo gate resolution. */
   tilesetId?: string;
 }

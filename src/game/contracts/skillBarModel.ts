@@ -1,5 +1,5 @@
 /** Shared slot and eligibility data for the action dock and loadout panel. */
-import type { ItemSlot } from '../../sim/items';
+import type { Item, ItemSlot } from '../../sim/items';
 import type {
   ChassisProfileId,
   SkillEligibilityResult,
@@ -12,6 +12,7 @@ import type {
 export interface SkillBarEquippedItemRef {
   readonly id: number;
   readonly name?: string;
+  readonly skillChange?: Item['skillChange'];
   readonly sockets?: {
     readonly lens?: { readonly id: number; readonly name?: string } | null;
     readonly cue?: { readonly id: number; readonly name?: string } | null;

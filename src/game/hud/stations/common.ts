@@ -10,12 +10,16 @@ import { buyOffer, type Cost, costText, emptyStockText, type Offer } from '../pr
 import type { HudIntents, HudState } from '../state';
 import { STR, stationGreeting } from '../strings';
 import type { ButtonOpts, Ui } from '../ui';
+import type { WorkshopPick } from './workshop/pick';
 
 /** Local selections of the panels (frame, gem, item to dub). */
 export interface StationLocal {
   frameId: number | null;
   gemId: number | null;
   dubId: number | null;
+  workshop?: WorkshopPick | undefined;
+  /** Zone picked on the replay board; undefined shows the suggested one. */
+  replayZoneId?: string | undefined;
   expandedStock?: boolean;
 }
 

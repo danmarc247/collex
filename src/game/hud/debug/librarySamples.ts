@@ -12,7 +12,6 @@ import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/b
 import { createDebugBus } from '../../../engine/bus';
 import { rendererRevision, sampleBvh, sampleHitSquash } from '../../../engine/debug/threeSamples';
 import { animateStreakPulse } from '../../../engine/gsapUi';
-import { animatePanelIn } from '../../../engine/motion';
 import { evaluateTacticalIntent, YukaSteering } from '../../../sim/ai';
 import { createRng } from '../../../sim/core';
 import { createSimplexNoise2D, generateRotCaveMask, LABYRINTH, ThemeSchema } from '../../../sim/level';
@@ -260,11 +259,10 @@ export const SAMPLES: Record<string, Sample> = {
 
   gsap: async ({ demo }) => {
     animateStreakPulse(demo);
-    animatePanelIn(demo);
     sampleHitSquash();
     return {
       ok: true,
-      text: 'GSAP unified adapter ran animateStreakPulse, animatePanelIn & pulseHitSquash (skipped if reduced motion is on).',
+      text: 'GSAP unified adapter ran animateStreakPulse & pulseHitSquash (skipped if reduced motion is on).',
     };
   },
 

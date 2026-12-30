@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
 import type { SimInternal } from '../../../src/sim/create';
-import { applyEconomyCommand, type EconomyCtx, scrapValue } from '../../../src/sim/economy';
+import { applyEconomyCommand, type EconomyCtx, previewWorkshop, scrapValue } from '../../../src/sim/economy';
 import {
   affixPool,
   calibratedStats,
@@ -269,7 +269,7 @@ describe('base stats, equipment and worth', () => {
       friction: 0,
     }) as EconomyCtx;
 
-  test('Scaled and fixed stats: a level 10 tier 3 Telephoto Rifle', () => {
+  test('Scaled and fixed stats: a level 10 tier 3 Scoped Rifle', () => {
     const rifle = generateItem(createRng(1), starterInventory(createRng(1)), {
       tier: 3,
       level: 10,
@@ -315,19 +315,23 @@ describe('base stats, equipment and worth', () => {
     expect(scrapValue(blank({ tier: 3, level: 10, calibration: 4 }))).toBe(72);
   });
 
-  test('Value recomputed after changes: calibrate, reroll and socket', () => {
+  test('Value recomputed after changes: calibrate, overclock and socket', () => {
     const sim = refSim();
     const bag = inv(sim);
     bag.currencies.tape = 1e6;
     bag.currencies.scrip = 1e6;
     const frame = generateItem(createRng(4), bag, { tier: 5, level: 10, kind: 'chest' });
     bag.items.push(frame, blank({ id: 903, kind: 'lens' }));
+    const order = { op: 'overclock', itemId: frame.id } as const;
+    bag.currencies.redactions = 1;
+    const forced = () => ({ type: 'workshop', order, token: previewWorkshop(bag, order).token }) as const;
     const commands = [
       [{ type: 'calibrate', itemId: frame.id }, 'proptable'],
-      [{ type: 'reroll', itemId: frame.id, affixIndex: 0 }, 'dubbing'],
+      [forced, 'dubbing'],
       [{ type: 'socket', frameId: frame.id, gemId: 903 }, 'proptable'],
     ] as const;
-    for (const [cmd, near] of commands) {
+    for (const [given, near] of commands) {
+      const cmd = typeof given === 'function' ? given() : given;
       expect(applyEconomyCommand(cmd, ctx(sim, near)), cmd.type).toBe(true);
       expect(frame.value, cmd.type).toBe(computeValue(frame));
     }

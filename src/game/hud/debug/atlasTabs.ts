@@ -171,7 +171,7 @@ function renderAssetsTab(): HTMLElement {
     ['Regional Hex Wall Projection & Wireframe Shaders (14 modes)', 'LIVE'],
     ['Portal Concentric Grainy Vortex Shader', 'LIVE'],
     ['Enemy Horizontal Scan-Band Shear + Filigree + Medusa Drones', 'LIVE'],
-    ['Couture-Sci-Fi Unit K-04 + Acoustic Sonic Pole-Cannon', 'LIVE'],
+    ['Couture-Sci-Fi Unit K-04 + Acoustic Sonic Hammer', 'LIVE'],
     ['BVH Accelerated Mesh Collisions (three-mesh-bvh)', 'LIVE'],
     ['WebGPU Batched Particles (three.quarks/webgpu)', 'LIVE'],
     ['Physical WebGPU Daylight Atmosphere (native r187)', 'LIVE'],

@@ -1,0 +1,5 @@
+/* The resting place of the selection mark: a thin frame inside the cell, apart from the focus ring. */
+.hud .dlg-inventory .cell[aria-current="true"]:not(:focus-visible) {
+  outline: 1px solid var(--ui-primary-ink);
+  outline-offset: -4px;
+}

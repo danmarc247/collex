@@ -1,5 +1,6 @@
 /**
- * The locked store and the rigged offer of a floor (`level/pointsOfInterest.ts` places them).
+ * The locked store and the rigged offer of a floor (`level/pointsOfInterest.ts` places them), and the side
+ * room of a replay, whose rules are in `sideRoom.ts`.
  * A store opens when its guards are dead. An offer costs Friction and wakes an ambush that is not on the
  * floor before, so walking past it changes nothing. Each pays once per run of its Zone.
  */
@@ -16,6 +17,7 @@ import { setSpecies } from './enemies/species';
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
 import { addFriction } from './rating';
+import { isSideRoom, type SideRoomState, sideRoomProgress, sideRoomReach, sideRoomStep } from './sideRoom';
 import { setSupportRole } from './supportRoles';
 
 /** How strong the enemies of this floor are. */
@@ -25,16 +27,14 @@ interface FloorStrength {
   readonly damageMult?: number;
 }
 
-interface PointState {
+interface PointState extends SideRoomState {
   /** The state is valid while this level is loaded. */
   readonly level: Level;
-  readonly spec: PointOfInterest;
   readonly strength: FloorStrength;
   readonly guards: readonly Entity[];
   /** What an offer shows. Rolled in the first step, at the level the character then has. */
   item: Item | null;
   seen: boolean;
-  used: boolean;
 }
 
 export interface ObservedPoint {
@@ -45,7 +45,10 @@ export interface ObservedPoint {
   readonly used: boolean;
   /** The player stands close enough to take the offer or read the store. */
   readonly near: boolean;
-  /** Living guards of a closed store. */
+  /** Share of the work of a side room that is done, 0 to 1. */
+  readonly progress: number;
+  readonly started: boolean;
+  /** Living guards of a closed store or breach. */
   readonly guards: readonly { readonly id: number; readonly x: number; readonly z: number }[];
   readonly item: Item | null;
   /** Size of the ambush an offer triggers. */
@@ -82,15 +85,16 @@ export function beginPoint(sim: SimInternal, strength: FloorStrength): void {
     return;
   }
   const used = isCampaignContainerPaid(sim, spec.prop);
-  const store = spec.kind === 'store';
+  const guarded = spec.kind === 'store' || spec.kind === 'breach';
   s.point = {
     level: sim.level,
     spec,
     strength,
-    guards: store ? [...sim.world.query(Enemy)].filter((e) => e.get(Enemy)?.pack === spec.pack) : [],
+    guards: guarded ? [...sim.world.query(Enemy)].filter((e) => e.get(Enemy)?.pack === spec.pack) : [],
     item: null,
     seen: used,
     used,
+    held: null,
   };
 }
 
@@ -150,14 +154,21 @@ export function pointStep(sim: SimInternal, interactPressed: boolean): boolean {
   const d = Math.hypot(at.x - spec.x, at.z - spec.z);
   if (!point.seen) point.seen = d <= POINT.discover || (d <= POINT.sight && lineOfSight(sim.level, at, spec));
   if (point.used) return false;
+  const guarded = point.guards.some((e) => isAlive(sim, e));
   if (spec.kind === 'store') {
-    if (!point.guards.some((e) => isAlive(sim, e))) openStore(sim, point);
+    if (!guarded) openStore(sim, point);
     return false;
   }
-  point.item ??= rollItem(sim, spec, zoneLevelOf(sim, point.strength));
   const r = run(sim.world);
-  if (!interactPressed || d > POINT.reach || r.flow !== 'playing') return false;
-  if (must(pe.get(Player)).state === 'dead' || (r.nearStation === 'exit' && r.exitOpen)) return false;
+  const able = r.flow === 'playing' && must(pe.get(Player)).state !== 'dead';
+  const meant = interactPressed && d <= POINT.reach && able && !(r.nearStation === 'exit' && r.exitOpen);
+  if (isSideRoom(spec.kind)) {
+    const start = meant && spec.kind !== 'breach' && point.held === null;
+    if (able) sideRoomStep(sim, point, { distance: d, start, guarded });
+    return start;
+  }
+  point.item ??= rollItem(sim, spec, zoneLevelOf(sim, point.strength));
+  if (!meant) return false;
   takeOffer(sim, point, point.item);
   return true;
 }
@@ -173,12 +184,14 @@ export function readPoint(sim: Sim): ObservedPoint | null {
     z: spec.z,
     seen,
     used,
-    near: !!at && Math.hypot(at.x - spec.x, at.z - spec.z) <= POINT.reach,
+    near: !!at && Math.hypot(at.x - spec.x, at.z - spec.z) <= sideRoomReach(point, POINT.reach),
     guards: used
       ? []
       : point.guards.filter((e) => isAlive(sim, e)).map((e) => ({ id: Number(e), ...must(e.get(Position)) })),
     item: used ? null : item,
     ambush: spec.kind === 'offer' ? sim.level.spawns.filter((s) => isAmbush(sim.level, s)).length : 0,
     friction: POINT.friction,
+    progress: sideRoomProgress(point),
+    started: point.held !== null,
   };
 }

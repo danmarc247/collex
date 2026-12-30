@@ -2,16 +2,14 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { meanOf, seamOf } from '../../../scripts/lib/surface-forge.mjs';
 import { SURFACES } from '../../../src/engine/assets/manifest';
-import type { Vec2Node } from '../../../src/engine/fx';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { FLOOR_SETS, floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
 import { neededSets } from '../../../src/game/view/level/index';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { TILESET_IDS, TILESETS } from '../../../src/game/view/level/tilesets';
 import { FLOOR } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
@@ -102,7 +100,7 @@ describe('resin of Amber Dew', () => {
       const mat = createFloorMaterial({
         maps: { color: pixel(), normal: pixel(), orm: pixel(), tile: 4 },
         look,
-        paint: { sample: (world: Vec2Node) => texture(pixel(), world) } as unknown as PaintLayer,
+        paint: new PaintLayer(8, 8, 'low'),
         uniforms,
         detail: true,
         flooded: false,

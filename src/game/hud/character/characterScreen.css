@@ -310,7 +310,7 @@
   border-top: 2px solid var(--ucs-accent-primary);
 }
 
-.hud .ucs-socket-drawer[hidden] {
+.hud .ucs-socket-drawer:is([hidden], :empty) {
   display: none;
 }
 

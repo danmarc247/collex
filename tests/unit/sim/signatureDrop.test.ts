@@ -15,6 +15,11 @@ import { deployZone, descend, descentOf, killAll, summonBoss } from '../fixtures
 import { must } from './helpers';
 
 const OWN = new Map<string, string>(SIGNATURE_RELICS.map((r) => [r.effect, r.zone]));
+const TROPHIES: Readonly<Record<string, string>> = {
+  splintered_web: 'Splintered Weaver\u2019s Badge',
+  astrolabe_abyss: 'Celestial Parallax Visor',
+  synaptic_cortex: 'Cortex Node Zero Coat',
+};
 const sims: Sim[] = [];
 afterEach(() => {
   for (const s of sims.splice(0)) destroySim(s);
@@ -77,6 +82,7 @@ test('Below level 12: the kill only counts; at level 12 a full chance pays, at t
   expect(rarityPacingOf(hub(saved)).signatures.corroded_noir).toEqual(record);
 });
 
+// Scenario: Trophy and relic
 test.each(SIGNATURE_RELICS.slice(6).map((r) => [r.zone, r] as const))(
   'the boss of %s pays its own relic at a full chance',
   (zone, own) => {
@@ -88,6 +94,10 @@ test.each(SIGNATURE_RELICS.slice(6).map((r) => [r.zone, r] as const))(
     const { relics } = beatBoss(sim, 30, zone);
     expect(relics).toHaveLength(1);
     expect(relics[0]).toMatchObject({ tier: 4, name: own.name, effects: [own.effect] });
+    // The trophy of a Sector V boss drops beside it.
+    const names = [...sim.world.query(Drop)].map((e) => e.get(Drop)?.item?.name);
+    const trophy = TROPHIES[zone];
+    if (trophy) expect(names).toContain(trophy);
     expect(rarityPacingOf(sim).signatures[zone]).toEqual({ kills: 11, misses: 0, found: [own.id] });
   },
 );

@@ -122,7 +122,7 @@ export function packItemTexts(inv: InventoryState, seed: number, level: number):
 export function packSectorRelics(inv: InventoryState, seed: number, level: number): void {
   const rng = createRng(seed);
   const worn = new Set<string>(['weapon']);
-  for (const relic of SIGNATURE_RELICS.slice(6)) {
+  for (const relic of SIGNATURE_RELICS.slice(6, 15)) {
     const kind = BASE_BY_ID.get(relic.base)?.kind;
     if (!kind) throw Error(relic.base);
     const item = generateItem(rng, inv, { kind, tier: 4, level, relic });

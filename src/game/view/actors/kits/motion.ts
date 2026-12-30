@@ -15,6 +15,8 @@ export interface KitPart {
   readonly bone: string;
   readonly local: THREE.Matrix4;
   readonly color: THREE.Color;
+  /** Glows: it stays visible on a cloaked figure. */
+  readonly lamp?: boolean;
   readonly motion: (Omit<Motion, 'axis'> & { readonly axis: THREE.Vector3 }) | null;
 }
 

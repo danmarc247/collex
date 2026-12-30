@@ -53,6 +53,10 @@ export function createStackView(
       const nextRoot = flow === 'playing' ? undefined : flow === 'paused' ? 'pause' : flow;
       const nextPanel = overlay === 'none' ? undefined : overlay;
       if (root === nextRoot && panel === nextPanel) return;
+      // A panel plays its closing motion only when it goes back to what lies below. Once another one
+      // opens, the first is gone at once: two panels never cross (`../screenMotion.css`).
+      const opens = nextPanel ? nextPanel !== panel : nextRoot && nextRoot !== root;
+      setAttr(el, 'data-screen-leave', opens ? 'off' : 'on');
       if (root !== nextRoot) {
         if (root) {
           setAttr(roots[root].el, 'inert', null);

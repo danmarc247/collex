@@ -55,6 +55,8 @@ interface Stage {
   draw(...struck: Entity[]): Promise<Picture>;
   /** The mean colour of `picture` where a body stands. */
   body(picture: Picture): Tone;
+  /** Share of the body that is nearly white in `picture`, 0 to 1. */
+  blown(picture: Picture): number;
   /** The strongest hit any figure shows now, 0 to 1. */
   flash(): number;
   /** The mean colour of `picture` where no body stands. */
@@ -153,6 +155,16 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
         return picture;
       },
       body: (px) => tone(px, bodyAt),
+      blown(px) {
+        let all = 0;
+        let white = 0;
+        for (let i = 0; i < W * H; i++) {
+          if (!bodyAt(i)) continue;
+          all++;
+          if (Math.min(px[i * 4] ?? 0, px[i * 4 + 1] ?? 0, px[i * 4 + 2] ?? 0) > 215) white++;
+        }
+        return white / Math.max(1, all);
+      },
       flash() {
         let most = 0;
         scene.traverse((o) => {
@@ -212,6 +224,16 @@ test('Struck on dark: hero, enemies and boss light up and do not turn red', asyn
       await check(kind, e);
       e.destroy();
     }
+  });
+});
+
+// Scenario: The struck hero keeps its shape
+test('Struck on dark: the hero lights up at the outline and is no white cut-out', async () => {
+  await stage('corroded_noir', async (s) => {
+    await s.draw();
+    const calm = s.blown(await s.draw());
+    const struck = s.blown(await s.draw(s.hero));
+    expect(struck - calm).toBeLessThan(0.2);
   });
 });
 

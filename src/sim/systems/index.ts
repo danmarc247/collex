@@ -52,9 +52,10 @@ export {
   type Sector2CapstonePatternId,
 } from './bossChoreography';
 export { equipmentSheet } from './buildSheet';
+export * from './campaignExtras';
 export { type FinaleStory, finaleMissing, isOutpostOpen } from './campaignGate';
 export { isPostFinaleFreeroam } from './campaignOver';
-export { applyPaidEnemies, clearedCampaignZones } from './campaignXp';
+export { applyPaidEnemies, clearedCampaignZones, isReplayableZone } from './campaignXp';
 export {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
@@ -258,6 +259,7 @@ export {
   stepProvingBay,
 } from './provingBay';
 export { preserveTrainingStim } from './provingBay/playerSafety';
+export * from './provingBay/trials';
 export { initRarityPacing } from './rarityProgress';
 export { addFriction, grantXp, maxHpFor, ratingStep, xpForLevel } from './rating';
 export { inventoryWithRecovery } from './recovery';
@@ -399,6 +401,7 @@ export {
   dropForeignChassisSkills,
   type EquippedItemsMap,
   getSkillLoadout,
+  isStarterPairSkill,
   listSkillPool,
   type ObservedSkillEffect,
   observeLastingEffects,
@@ -416,11 +419,13 @@ export {
   type SkillSourceSlot,
   serializeSkillLoadout,
   skillsStep,
+  skillWith,
   swapSkillSlots,
   syncGrantedSkills,
 } from './skills';
 export { isSkillId } from './skills/isSkillId';
 export { assignSkill, createSkillLoadout } from './skills/loadout';
+export * from './skills/starterPair';
 export { readSupport, type SupportView, setSupportRole } from './supportRoles';
 export {
   getPassiveSkillsState,
@@ -434,6 +439,7 @@ export {
 export type { ArcPylon, CoolantPool, PressureVent } from './trapsAndDestructibles';
 export { cancelTravel, checkTravel } from './waypointTravel';
 export { stepFloorHazards } from './worldFloorHazards';
+export { isZoneRunOpen, runContracts, setRunContracts } from './zoneRuns';
 export { applyZoneFields, zoneFieldsToSave, zoneSaveShape } from './zoneSave';
 export { isFoundryGround } from './zones/foundryGround';
 export {

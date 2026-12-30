@@ -7,7 +7,6 @@ import { EFFECT_TEXT } from '../../../src/sim/items/flavor';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import type { EffectId } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
-import { step } from '../../../src/sim/step';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import { splatBlob } from '../../../src/sim/systems/paint';
 import { lineStep } from '../../../src/sim/systems/relics/loadBearingLine';
@@ -136,9 +135,10 @@ const TRIGGER: Partial<Record<EffectId, (sim: Sim) => Logged[]>> = {
     return dodge(sim);
   },
   feedback_loop: (sim) => castAt(sim, 4),
+  // The shot meets the wall and turns. More in tradeoffRelics.test.ts.
   dead_channel: (sim) => {
-    run(sim, actions(), 61);
-    return castAt(sim, 1);
+    const aim = { aimX: HOME.x, aimZ: HOME.z + 9 };
+    return [...run(sim, actions({ attack: true, ...aim }), 1), ...run(sim, actions(aim), 90)];
   },
   load_bearing_line: (sim) => fireAt(sim, dummy(sim, HOME.x, HOME.z + 5)),
   blueprint_harness: (sim) => {
@@ -160,13 +160,14 @@ describe('Every relic acts', () => {
   test.each(Object.entries(TRIGGER) as [EffectId, (sim: Sim) => Logged[]][])(
     '%s: its event appears with it and not without it',
     (effect, trigger) => {
-      const weapon = effect === 'load_bearing_line' ? 'rifle' : 'halberd';
+      const shoots = effect === 'load_bearing_line' || effect === 'dead_channel';
+      const weapon = shoots ? 'rifle' : 'halberd';
       expect(relicEvents(trigger(arena(null, weapon)), effect)).toEqual([]);
       expect(relicEvents(trigger(arena(effect, weapon)), effect).length).toBeGreaterThan(0);
     },
   );
 
-  // Those of Sectors II to IV: sectorRelics.test.ts.
+  // Those of Sectors II to IV: sectorRelics.test.ts, of Sector V: tradeoffRelics.test.ts.
   test('the table covers all signature relics of Sector I', () => {
     for (const r of SIGNATURE_RELICS.slice(0, 6)) expect(TRIGGER[r.effect], r.id).toBeDefined();
   });
@@ -182,7 +183,7 @@ test('No empty promise: combat, skills or relic code reads every effect id', () 
   expect(unread).toEqual([]);
 });
 
-test('Mirror Clause: the third hit strikes in front and behind, the repeat for half damage', () => {
+test('Mirror Strike Hammer: the third hit strikes in front and behind, the repeat for half damage', () => {
   const sim = arena('mirror_clause');
   invulnerable(sim);
   sim.p.stats.critPct = -1000;
@@ -207,7 +208,7 @@ test('Mirror Clause: the third hit strikes in front and behind, the repeat for h
   }
 });
 
-describe('Blot Treads', () => {
+describe('Paint Shock Boots', () => {
   const setup = (paint: boolean) => {
     const sim = arena('blot_treads');
     if (paint) splatBlob(sim, HOME.x, HOME.z + 1, 1, Paint.CRIMSON);
@@ -232,7 +233,7 @@ describe('Blot Treads', () => {
   });
 });
 
-test('Feedback Loop: only a cast that hits 4 enemies halves the remaining cooldown', () => {
+test('Quick Recharge Gloves: only a cast that hits 4 enemies halves the remaining cooldown', () => {
   const remaining = (effect: EffectId | null, enemies: number) => {
     const sim = arena(effect);
     invulnerable(sim);
@@ -243,31 +244,7 @@ test('Feedback Loop: only a cast that hits 4 enemies halves the remaining cooldo
   expect(remaining('feedback_loop', 4)).toBeLessThan(remaining(null, 4) * 0.7);
 });
 
-test('Dead Channel: pulls normal enemies within 5 m by 2 m, only after 60 still steps', () => {
-  const moved = (stillFor: number) => {
-    const sim = arena('dead_channel');
-    invulnerable(sim);
-    run(sim, actions(), stillFor);
-    const spots = [dummy(sim, HOME.x + 4, HOME.z), dummy(sim, HOME.x - 7, HOME.z)];
-    const elite = dummy(sim, HOME.x, HOME.z - 4, { elite: true });
-    const all = [...spots, elite];
-    const before = all.map((e) => must(e.get(Position)));
-    step(sim, actions({ skill1: true }));
-    return all.map((e, i) => {
-      const a = must(e.get(Position));
-      const b = must(before[i]);
-      return Math.hypot(a.x - b.x, a.z - b.z);
-    });
-  };
-  const [near, far, elite] = moved(61);
-  expect(near).toBeGreaterThan(1.8);
-  expect(near).toBeLessThan(2.2);
-  expect(far).toBeLessThan(0.2);
-  expect(elite).toBeLessThan(0.2);
-  expect(Math.max(...moved(20))).toBeLessThan(0.2);
-});
-
-test('Load-Bearing Line: staggers each normal enemy that crosses it once, for 120 steps', () => {
+test('Tripwire Rifle: staggers each normal enemy that crosses it once, for 120 steps', () => {
   const sim = arena('load_bearing_line', 'rifle');
   invulnerable(sim);
   fireAt(sim, dummy(sim, HOME.x, HOME.z + 8, { elite: true }));
@@ -278,8 +255,10 @@ test('Load-Bearing Line: staggers each normal enemy that crosses it once, for 12
     return log.filter(({ ev }) => ev.type === 'relic' && !ev.line).length;
   };
   const walker = dummy(sim, HOME.x - 0.3, HOME.z + 4);
-  expect(chase(5, 40)).toBe(1);
+  let steps = 1;
+  while (chase(5, 1) === 0 && steps < 40) steps++;
   expect(stateOf(walker)).toBe('stagger');
+  expect(chase(5, 40 - steps)).toBe(0);
   const elite = dummy(sim, HOME.x + 0.1, HOME.z + 2.5, { elite: true });
   elite.set(PrevPosition, { x: HOME.x - 0.1, z: HOME.z + 2.5 });
   lineStep(sim);
@@ -295,7 +274,7 @@ test('Load-Bearing Line: staggers each normal enemy that crosses it once, for 12
   expect(must(late.get(Position)).x).toBeLessThan(HOME.x);
 });
 
-describe('Blueprint Harness', () => {
+describe('Emergency Shield Vest', () => {
   test('blocks shots for 90 steps after the first heavy loss, not after one 300 steps later', () => {
     const sim = arena('blueprint_harness');
     run(sim, actions(), 1);
@@ -327,7 +306,7 @@ describe('Blueprint Harness', () => {
 });
 
 describe('Effects that were only promised', () => {
-  test('Static Debt charges any weapon and speeds up a baton', () => {
+  test('Static Charge charges any weapon and speeds up a baton', () => {
     const debt = (effect: EffectId | null, weapon: 'halberd' | 'baton') => {
       const sim = arena(effect, weapon);
       invulnerable(sim);
@@ -353,7 +332,7 @@ describe('Effects that were only promised', () => {
     expect(playerRec(sim).staticDebt).toBe(8);
   });
 
-  test('Static Debt: a shot that fills the charge detonates it', () => {
+  test('Static Charge: a shot that fills the charge detonates it', () => {
     const sim = arena('static_debt', 'rifle');
     invulnerable(sim);
     setPlayer(sim, { staticDebt: 95 });
@@ -362,7 +341,8 @@ describe('Effects that were only promised', () => {
     expect(playerRec(sim).staticDebt).toBe(0);
   });
 
-  test('Afterimage: slain trash leaves one decoy that bursts into paint', () => {
+  // Scenario: Exploding Decoy Cue leaves a decoy
+  test('Exploding Decoy Cue: slain trash leaves one decoy that bursts into paint', () => {
     const sim = arena('second_take');
     invulnerable(sim);
     const log = must(TRIGGER.second_take)(sim);
@@ -381,14 +361,14 @@ describe('Effects that were only promised', () => {
     );
   });
 
-  test('Afterimage: elites do not come back', () => {
+  test('Exploding Decoy Cue: elites do not come back', () => {
     const sim = arena('second_take');
     killEnemy(sim, spawn(sim, 'enforcer', HOME.x + 6, HOME.z, { elite: true }), false);
     run(sim, actions(), 1);
     expect(sim.world.query(Decoy).length).toBe(0);
   });
 
-  test('Sodium Overdrive: a crit leaves amber and holds back the next attack, once in 180 steps', () => {
+  test('Glare Lens: a crit leaves amber and holds back the next attack, once in 180 steps', () => {
     const cooldown = (effect: EffectId | null) => {
       const sim = arena(effect);
       invulnerable(sim);
@@ -404,14 +384,14 @@ describe('Effects that were only promised', () => {
   });
 });
 
-test('Mirror Clause answers a third hit once, not its own echo', () => {
+test('Mirror Strike Hammer answers a third hit once, not its own echo', () => {
   const sim = arena('mirror_clause');
   dummy(sim, HOME.x, HOME.z + 1.5);
   const log = [...fullCombo(sim), ...run(sim, actions(), 120)];
   expect(relicEvents(log, 'mirror_clause')).toHaveLength(1);
 });
 
-test('Mirror Clause echoes the weapon of the swing after a swap in the wind-up', () => {
+test('Mirror Strike Hammer echoes the weapon of the swing after a swap in the wind-up', () => {
   const sim = arena('mirror_clause');
   invulnerable(sim);
   const aim = { aimX: HOME.x, aimZ: HOME.z + 3 };

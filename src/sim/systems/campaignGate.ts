@@ -13,11 +13,13 @@ import {
 import type { DeploymentOptions } from '../content/sectorTravel';
 import type { Sim } from '../world/sim';
 import { Run } from '../world/traits';
+import { isReplayableZone } from './campaignXp';
 import { type FinaleGateCondition, finaleGateMissing } from './finale';
 import { enterFinale } from './finaleRuntime';
 import { isPostFinaleFreeroam, resolveHubDepth } from './flowState';
 import { must, type SimInternal } from './internal';
 import { inActivePrologue } from './prologueStep';
+import { chooseContract } from './replayContracts/begin';
 
 /** What only the story knows about the way to the finale. */
 export interface FinaleStory {
@@ -57,13 +59,16 @@ export function deployRegisteredZone(sim: Sim, zoneId: string, options?: Deploym
   return getSectorModule(zone.sectorId)?.travel?.deploy(sim, zoneId, options) ?? false;
 }
 
-/** Normal commands can only deploy from the registered home outpost, resuming saved checkpoints. */
-export function deployZoneFromGate(sim: Sim, zoneId: string): boolean {
+/**
+ * Normal commands deploy from the registered home outpost, resuming saved checkpoints. Once the campaign
+ * is cleared, every gate leads to every cleared Zone, with an offered contract or as an ordinary replay.
+ */
+export function deployZoneFromGate(sim: Sim, zoneId: string, contract?: string): boolean {
   const r = must(sim.world.get(Run));
   const zone = getZoneModule(zoneId);
-  if (!zone || r.scene !== 'hub' || r.flow !== 'playing' || sectorAtDepth(r.depth)?.id !== zone.sectorId)
-    return false;
-  return deployRegisteredZone(sim, zoneId);
+  if (!zone || r.scene !== 'hub' || r.flow !== 'playing') return false;
+  if (sectorAtDepth(r.depth)?.id !== zone.sectorId && !isReplayableZone(sim, zoneId)) return false;
+  return chooseContract(sim, zoneId, contract) && deployRegisteredZone(sim, zoneId);
 }
 
 /** What keeps the gate to the finale shut; empty when it is open. */

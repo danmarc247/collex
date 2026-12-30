@@ -12,6 +12,7 @@ import { emit, must, run, type SimInternal } from '../internal';
 import { gapDamageTaken, gapLevelOf, gapTo } from '../levelGap';
 import { paintAt } from '../paint';
 import { playerDies } from '../playerDeath';
+import { creditDodge } from '../preciseDodge';
 import { interceptTrainingDeath } from '../provingBay/playerSafety';
 import { noteEvaded } from '../relics/sector/notes';
 import { applySurvivalIncomingDamage, getPassiveSkillsState } from '../survivalPassives';
@@ -38,6 +39,8 @@ export interface HurtPlayerOpts {
   sourceKind?: DamageKind;
   /** Explicit attribution for indirect damage takes priority. */
   cause?: DamageCause;
+  /** Names the attack, so that a precise dodge through it pays. Without it nothing is paid. */
+  threat?: string;
 }
 
 /**
@@ -59,7 +62,10 @@ export function hurtPlayer(
   const h = must(pe.get(Health));
   if (P.state === 'dead' || h.hp <= 0) return false;
   if (P.iframes > 0) {
-    if (P.state === 'dodge' && !opts?.tick) noteEvaded(sim);
+    if (P.state === 'dodge' && !opts?.tick) {
+      noteEvaded(sim);
+      if (opts?.threat && raw > 0) creditDodge(sim, opts.threat);
+    }
     if (source && sim.p.effects.has('missed_mark') && sim.world.has(source) && source.has(Enemy)) {
       const E = must(source.get(Enemy));
       if (E.kind !== 'understudy' && E.state !== 'frozen') {

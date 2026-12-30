@@ -10,6 +10,7 @@ import {
   type SectorClearanceHudSnapshot,
   stepSectorClearance,
 } from '../../../src/sim/systems/sectorClearance';
+import { FLOOR_DESCENT_GATE_ALERT } from '../../../src/sim/systems/sectorFloorDescent';
 import { readModuleSource } from '../fixtures/moduleSource';
 
 class StubClassList {
@@ -372,6 +373,29 @@ describe('Sector Clearance HUD', () => {
     hud.setVisible(true);
     hud.update(makeClearanceSnap({ clearancePct: 50, remainingHostiles: 5 }));
     expect(el.hidden).toBe(true);
+  });
+
+  test('an open gate is announced once, not three times', () => {
+    const { body } = installDom();
+    const hud = createSectorClearanceHud(body as unknown as HTMLElement);
+    const part = (id: string) =>
+      (hud.el as unknown as StubElement).querySelector(`[data-testid=sector-clearance-${id}]`);
+    const floorDescent = {
+      currentFloor: 1,
+      totalFloors: 3,
+      isFinalFloor: false,
+      descentGateOpen: true,
+      extractionGateOpen: false,
+      sealedFloorsCount: 0,
+      statusBanner: FLOOR_DESCENT_GATE_ALERT,
+    };
+    hud.update({ ...makeClearanceSnap({ exitGateUnlocked: true }), floorDescent });
+    expect(part('descent-pill')?.hidden).toBe(false);
+    expect(part('floor-banner')?.hidden).toBe(true);
+    expect(part('exit-badge')?.hidden).toBe(true);
+    // Without floors the badge is the only one to say it.
+    hud.update(makeClearanceSnap({ exitGateUnlocked: true }));
+    expect(part('exit-badge')?.hidden).toBe(false);
   });
 
   test('hides floor descent badge when floorDescent is omitted and displays multi-floor descent transitions without DOM thrashing', () => {

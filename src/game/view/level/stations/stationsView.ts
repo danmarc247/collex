@@ -10,6 +10,8 @@ import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, Station } from '../../../../sim/level';
 import type { HubOperatorAnchor } from '../../types';
 
+import { recolour } from '../harmony/finishes';
+import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import { resolveTileset } from '../tilesets';
 import { createFoundrySigns } from './foundrySigns';
 import { frustumOf } from './frustumOf';
@@ -99,7 +101,10 @@ export function createStations(level: Level, material: THREE.Material): Stations
 
   const built = level.stations.flatMap((s) => {
     const build = STATION_BUILDERS[s.kind];
-    return build ? [kitGeometry(s, build)] : [];
+    if (!build) return [];
+    const piece = kitGeometry(s, build);
+    recolour(piece, ZONE_PALETTES[tileset]);
+    return [piece];
   });
   if (built.length > 0) addMesh(mergedMesh('stations-kit', built, material));
 

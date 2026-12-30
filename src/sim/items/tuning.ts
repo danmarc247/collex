@@ -45,14 +45,8 @@ export function levelScale(level: number, growth: number = BASE_GROWTH): number 
 }
 
 /** Multiplier on level-scaled base stats (damage, armor, retention) by tier. */
-export const TIER_STAT_MULT: Record<Tier, number> = {
-  1: 1.0,
-  2: 1.14,
-  3: 1.32,
-  4: 1.56,
-  5: 1.88,
-  6: 2.35,
-};
+export const TIER_STAT_MULT: TierTable = { 1: 1.0, 2: 1.14, 3: 1.32, 4: 1.56, 5: 1.88, 6: 2.35 };
+export type TierTable = Readonly<Record<Tier, number>>;
 
 /** Stats that scale with item level and tier. Others are fixed per base. */
 export const LEVEL_SCALED_STATS: readonly StatKey[] = ['damage', 'armor', 'retention'];

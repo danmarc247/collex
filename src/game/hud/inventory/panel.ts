@@ -18,6 +18,7 @@ import { createCharacterUpdates } from './characterUpdates';
 import { renderDoll } from './dollCells';
 import { createInspector } from './inspector';
 import { createLazyCharts } from './lazyCharts';
+import { createPinnedItem } from './pinnedItem';
 import { createRigPreview } from './rigPreview';
 import { createSheetTabs, PRIMARY_TAB_ID } from './sheetTabs';
 import { createSocketDrawer } from './socketDrawer';
@@ -127,6 +128,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     bagColumn.el,
   );
 
+  const pinned = createPinnedItem(primaryPanel);
   const tabs = createSheetTabs({
     ui,
     intents,
@@ -165,6 +167,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
   function inspect(target: Inspected): void {
     selectedBagId = target?.kind === 'bag' ? target.id : null;
     showInspection(target);
+    pinned.show(target);
   }
 
   function showInspection(target: Inspected): void {
@@ -190,6 +193,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     if (nextDoll !== dollKey) {
       dollKey = nextDoll;
       renderDoll(doll, s, cellActions);
+      pinned.dress(s);
     }
     if (nextBag !== bagKey) {
       bagKey = nextBag;
@@ -199,6 +203,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (inspectedId !== undefined && !s.items.some((i) => i.id === inspectedId)) inspect(null);
       else if (preview) preview = s.items.find((item) => item.id === preview?.id) ?? null;
     }
+    pinned.refresh();
     return restore;
   }
 
@@ -214,6 +219,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (!o) {
         selectedBagId = null;
         preview = null;
+        pinned.reset();
         characterUpdates.reset();
       }
     },

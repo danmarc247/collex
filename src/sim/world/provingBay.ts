@@ -1,6 +1,7 @@
 /** State, input, events and snapshots of the bay. */
 
 import type { ProvingAilment, ProvingMode, ProvingVec2 } from './provingModes.data';
+import type { TrialState } from './provingTrials';
 
 export interface ProvingBayBounds {
   readonly minX: number;
@@ -129,6 +130,8 @@ export interface ProvingBayState {
   readonly bounds: ProvingBayBounds;
   readonly entrance: ProvingVec2;
   targets: ProvingTarget[];
+  /** The chassis trial that runs or waits for the hero. */
+  trial?: TrialState | null;
   idleSteps: number;
   damageSamples: ProvingDamageSample[];
   /** Frozen readout published by the last hit, step, mode change or reset. */

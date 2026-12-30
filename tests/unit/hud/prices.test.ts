@@ -9,12 +9,11 @@ import {
   offer,
   offerText,
   reforgeOffer,
-  rerollOffer,
   stimOffer,
 } from '../../../src/game/hud/prices';
 import type { HudState } from '../../../src/game/hud/state';
 import { createRng } from '../../../src/sim/core';
-import { calibrateCost, rerollCost } from '../../../src/sim/economy';
+import { calibrateCost } from '../../../src/sim/economy';
 import {
   DYNAMIC_RARITY_TIERS,
   generateItem,
@@ -62,10 +61,9 @@ describe('missing amounts', () => {
     expect(offerText(offer(s, { tape: 9 }))).toBe('9 Alloy & Bolts');
   });
 
-  test('calibrate and reroll show the cost of the simulation', () => {
+  test('calibrate shows the cost of the simulation', () => {
     const item = gear();
     expect(calibrateOffer(at(8), item)).toEqual({ cost: { tape: calibrateCost(item) }, blocked: null });
-    expect(rerollOffer(at(8), item)).toEqual({ cost: { scrip: rerollCost(item) }, blocked: null });
     expect(calibrateOffer(at(8), { ...item, calibration: MAX_CALIBRATION }).blocked).toBe('Fully calibrated');
   });
 

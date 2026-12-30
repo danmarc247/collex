@@ -6,6 +6,16 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 131, 30 December 2026 — paint, neon, menus, Sector I bodies, eight roadmap changes
+
+- **Story gate (Collex-lmg8):** service stations greet before they open, so chapters 2, 6, 7 and 14 start and the finale can be reached. `tests/unit/story/serviceChapters.test.ts` plays them with the real story. Keep that greeting.
+- **LORE.md** holds the whole story with sources. Read it before you name an Artifact or write dialogue. Section 10 lists contradictions the owner has not decided yet.
+- **Item names (Collex-wsqp):** a name says what the item is. Old saves get the new names through `src/sim/items/renamedItems.ts`.
+- **Figures:** Sector I is rebuilt, Sectors II to V, finale and Outpost people are open (`art-direction-overhaul` 1.4 to 1.7). The method is in `scripts/blender/README.md`.
+- **Next look work:** `grit-and-line` (Collex-pmil). The owner likes the tilesets: keep them distinct, their heavy improvement is a later step.
+- **Pictures for the owner come from the graphics card.** Windows Brave, headless, over WebGPU at ultra takes about 20 s per picture. The software renderer hides real faults, such as a hit that turned the hero into a white cut-out.
+- **Archive order:** `rarity-roles` before `bench-preview`.
+
 ## Build 123, 30 December 2026 — equipment and installations
 
 The Blender authorship path is in `scripts/blender/README.md`. Rebuild the linked kit after changing a collection. The runtime shares topology, retains existing rig axes and uses one screen decoder per active room. In Debug → REVIEW inspect the rack, walk across the Gallery entrance, then toggle reduced motion. Check the five combat sectors for crowd and hazard budgets. No music was added.
@@ -289,9 +299,11 @@ file and Beads disagree, Beads is right: fix this file in the same commit.
 | Four relic effects | `signature-tradeoffs` | `src/sim/systems/relics`, `signatureRelics.data.ts`, `flavor.ts` |
 | Replay board and contracts | `scaled-route-board` | `src/sim/systems/replayContracts`, gate panels, `zoneRuns.ts`, points of interest |
 | Chassis trials | `proving-bay-trials` | `src/sim/systems/provingBay`, proving views |
-| Strict spec wording | bead Collex-83ue | 13 files in `openspec/specs` |
+| Outpost repairs | `outpost-restoration` | `src/sim/systems/outpostRepairs`, `hubLandmarks` |
+| Relay partners | `relay-partners` | `src/sim/systems/relayPartners` |
+| Rogue inspectors | `rogue-inspectors` | `src/sim/systems/rogueInspectors` |
 
-Second wave after these land: `bench-preview`, `skill-transformations`, `relay-partners`, `outpost-restoration`, `rogue-inspectors`, `stacks-blackout-routes`.
+After these land: `bench-preview`, `skill-transformations`, `stacks-blackout-routes`.
 
 ## 4. Worth knowing
 

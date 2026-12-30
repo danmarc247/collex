@@ -20,7 +20,7 @@ export interface ProvingHitOpts {
   stagger?: number;
   /** Heal the player by leechPct of the damage dealt. */
   leech?: boolean;
-  /** Delayed Chromatic Shearing hit: skips crit siphon. */
+  /** Delayed Triple Strike Lens hit: skips crit siphon. */
   delayed?: boolean;
 }
 

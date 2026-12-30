@@ -11,7 +11,11 @@ export function itemSig(it: Item): string {
   let key = `${it.id}:${it.kind}:${it.base}:${it.weaponClass}:${it.name}:${it.tier}:${it.level}:${it.calibration}`;
   for (const stat in it.stats) key += `/${stat}=${it.stats[stat as keyof Item['stats']]}`;
   for (const a of it.affixes) key += `/${a.id}:${a.stat}=${a.value}:${a.paradox}`;
+  if (it.skillChange) key += `/change=${it.skillChange.skill}:${it.skillChange.change}`;
+  if (it.drawback) key += `/drawback=${it.drawback}`;
   if (it.reserveAction) key += '/reserve';
+  if (it.overclock) key += `/overclock=${it.overclock}`;
+  if (it.workshop) key += `/workshop=${JSON.stringify(it.workshop)}`;
   for (const id of it.grantedSkills ?? []) key += `/skill=${id}`;
   for (const effect of it.effects) key += `/${effect}`;
   if (it.sockets)

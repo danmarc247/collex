@@ -16,7 +16,6 @@ import {
 } from '../../../src/game/view/level/hubLandmarks';
 import { createHubTelemetryWall } from '../../../src/game/view/level/hubTelemetryWall';
 import { createHubWeaponRackRig } from '../../../src/game/view/level/hubWeaponRack';
-import { type BrushStamps, drawSplat, KILL_TINT_BUCKETS } from '../../../src/game/view/level/paint/brushes';
 import { frustumOf } from '../../../src/game/view/level/stations/frustumOf';
 import { OperatorFigure } from '../../../src/game/view/level/stations/operatorFigure';
 import type { OperatorTemplate } from '../../../src/game/view/level/stations/operatorModel';
@@ -35,28 +34,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   disposeSharedProvingDummyCache();
 });
-
-function makeMockCtx(): CanvasRenderingContext2D {
-  return {
-    save() {},
-    restore() {},
-    translate() {},
-    rotate() {},
-    scale() {},
-    beginPath() {},
-    moveTo() {},
-    lineTo() {},
-    closePath() {},
-    arc() {},
-    fill() {},
-    stroke() {},
-    drawImage() {},
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    globalAlpha: 1,
-  } as unknown as CanvasRenderingContext2D;
-}
 
 function makeOperatorTemplate(): { template: OperatorTemplate; dispose(): void } {
   const geometry = new THREE.BoxGeometry(0.4, 1.6, 0.3);
@@ -116,90 +93,6 @@ function visibleMeshesOf(root: THREE.Object3D): THREE.Mesh[] {
   walk(root);
   return out;
 }
-
-describe('killBrush stamp cache quantization', () => {
-  test('reuses cached stamps across 100 kills with <= 3 unique pigment tints per base hex', () => {
-    expect(KILL_TINT_BUCKETS).toHaveLength(3);
-
-    const g = makeMockCtx();
-    const baseHex = 0xd1123f;
-    const darkCoreHex =
-      (Math.min(255, Math.round(((baseHex >> 16) & 255) * 0.5)) << 16) |
-      (Math.min(255, Math.round(((baseHex >> 8) & 255) * 0.5)) << 8) |
-      Math.min(255, Math.round((baseHex & 255) * 0.5));
-
-    const cache = new Map<number, HTMLCanvasElement>();
-    let misses = 0;
-    let hits = 0;
-    const stamps: BrushStamps = {
-      get(hex: number) {
-        const existing = cache.get(hex);
-        if (existing) {
-          hits++;
-          return existing;
-        }
-        misses++;
-        const stub = { width: 64, height: 64 } as HTMLCanvasElement;
-        cache.set(hex, stub);
-        return stub;
-      },
-      dispose() {
-        cache.clear();
-      },
-    };
-
-    for (let i = 0; i < 100; i++) {
-      drawSplat(
-        g,
-        8,
-        {
-          x: 4 + (i % 17) * 1.37,
-          z: 3 + Math.floor(i / 17) * 2.13,
-          radius: 1.6 + (i % 5) * 0.15,
-          angle: i * 0.41,
-          streak: 2.2,
-          kill: true,
-        },
-        baseHex,
-        stamps,
-      );
-    }
-
-    const pigmentHexes = [...cache.keys()].filter((hex) => hex !== darkCoreHex);
-    expect(pigmentHexes.length).toBeGreaterThanOrEqual(2);
-    expect(pigmentHexes.length).toBeLessThanOrEqual(3);
-    expect(misses).toBeLessThanOrEqual(4); // <= 3 pigment buckets + 1 fixed dark core
-    expect(hits).toBeGreaterThan(500);
-  });
-
-  test('stays well below MAX_STAMP_CACHE across 120 kills spanning 4 palette colors', () => {
-    const g = makeMockCtx();
-    const palette = [0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347];
-    const seen = new Set<number>();
-    const stamps: BrushStamps = {
-      get(hex: number) {
-        seen.add(hex);
-        return { width: 64, height: 64 } as HTMLCanvasElement;
-      },
-      dispose() {},
-    };
-
-    for (const hex of palette) {
-      for (let i = 0; i < 30; i++) {
-        drawSplat(
-          g,
-          8,
-          { x: i * 0.91 + 1.1, z: i * 1.17 + 2.3, radius: 1.8, angle: i * 0.5, streak: 2.4, kill: true },
-          hex,
-          stamps,
-        );
-      }
-    }
-
-    // At most 4 unique stamps per base hex (3 quantized pigment buckets + 1 dark core) = 16 total.
-    expect(seen.size).toBeLessThanOrEqual(palette.length * 4);
-  });
-});
 
 describe('provingDummies merged draw calls, shadow culling & static freeze', () => {
   test('renders 4 visible meshes and <= 1 shadow caster per active dummy across all presets', () => {

@@ -23,7 +23,6 @@ export const actions = {
   calibrate: 'CALIBRATE',
   returnsFixed: (scrip: number, alloy: number) =>
     `Improving never raises its return: at most ${scrip} Scrip sold or ${alloy} Alloy scrapped.`,
-  reroll: (n: number) => `REROLL AFFIX ${n}`,
   socket: (frame: string) => `SOCKET INTO ${frame}`,
   buy: 'BUY',
   buyStim: 'BUY STIM',
@@ -38,5 +37,5 @@ export const slots = {
   chest: 'CHEST',
   gloves: 'GLOVES',
   boots: 'BOOTS',
-  lanyard: 'LANYARD',
+  lanyard: 'BADGE',
 } as const;

@@ -1,8 +1,8 @@
 /**
- * GSAP Panel & Scalar Motion Adapter (`gsap@3.15.1`).
+ * GSAP Scalar Motion Adapter (`gsap@3.15.1`).
  *
- * Provides organic logarithmic deceleration (`power3.out` / `expo.out`) for HUD panels,
- * counters, and scalar micro-transitions. Automatically respects `reduced-motion` and `?test=1`.
+ * Provides organic logarithmic deceleration (`power3.out` / `expo.out`) for counters and scalar
+ * micro-transitions; panels move with `src/game/hud/menuMotion`. Automatically respects `reduced-motion` and `?test=1`.
  */
 import gsap from 'gsap';
 import { markUsed } from './libraryRegistry';
@@ -10,59 +10,12 @@ import { isReducedMotion } from './reducedMotion';
 
 const DEFAULT_ROLL_DURATION_S = 0.22;
 
-const running = new WeakMap<HTMLElement, gsap.core.Tween>();
 const activeRolls = new WeakMap<HTMLElement, { stop(): void }>();
-let started = 0;
 
 function isMotionReducedFor(el?: HTMLElement | null): boolean {
   if (isReducedMotion()) return true;
   if (el && typeof el.closest === 'function') return isReducedMotion(el);
   return false;
-}
-
-/** How many panel entrances have been started since load (test hook: 0 means nothing ever animated). */
-export function panelMotionStarted(): number {
-  return started;
-}
-
-/** Stop a running entrance on `el` and clear the inline styles it set. Safe when none is running. */
-export function cancelPanelMotion(el: HTMLElement): void {
-  const c = running.get(el);
-  if (!c) return;
-  running.delete(el);
-  if (typeof c.kill === 'function') c.kill();
-  el.style.removeProperty('transform');
-  el.style.removeProperty('clip-path');
-}
-
-/**
- * Short entrance for a HUD panel body: a clip reveal from the top plus a 6 px rise. Opacity is never
- * animated and the panel is already shown and interactive when this runs (it animates FROM an offset).
- * Skipped under reduced motion (`.hud.reduced-motion` ancestor, OS preference) and `?test=1`.
- */
-export function animatePanelIn(el: HTMLElement): void {
-  markUsed('gsap');
-  cancelPanelMotion(el);
-  if (isMotionReducedFor(el)) return;
-  try {
-    const tween = gsap.fromTo(
-      el,
-      { clipPath: 'inset(0 0 100% 0)', y: 6 },
-      {
-        clipPath: 'inset(0 0 0% 0)',
-        y: 0,
-        duration: 0.18,
-        ease: 'expo.out',
-        onComplete: () => {
-          if (running.get(el) === tween) cancelPanelMotion(el);
-        },
-      },
-    );
-    started++;
-    running.set(el, tween);
-  } catch {
-    // Graceful no-op in headless/jsdom environments.
-  }
 }
 
 /** Animates any numeric value (Three.js Object3D scale, rotation, light intensity, camera offset). */

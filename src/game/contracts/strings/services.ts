@@ -24,11 +24,6 @@ export const proptable = {
 
 export const dubbing = {
   targets: 'Proving bay // Select to reset',
-  pick: 'Pick an item',
-  affixes: 'MODULES',
-  none: 'No secondary modules to recalibrate.',
-  reroll: 'RECALIBRATE',
-  noItems: 'No hardware available.',
 } as const;
 
 export const gate = {

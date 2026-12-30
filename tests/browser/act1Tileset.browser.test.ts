@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { loadPropModel } from '../../src/engine/assets/loader';
 import { QUALITY } from '../../src/engine/quality';
 import { createLevelView } from '../../src/game/view/level';
-import { createPropSurface } from '../../src/game/view/level/props/propSurface';
+import { ZONE_PALETTES } from '../../src/game/view/level/harmony/zonePalettes';
+import { dressProp } from '../../src/game/view/level/props/propSurface';
 import { TILESETS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { hexToWorld } from '../../src/sim/core';
@@ -186,11 +187,14 @@ describe('Sector I tilesets in Chromium (detail=true, forceWebGL)', () => {
       const values = Array.from({ length: count }, (_, i) => pbr.getY(i));
       expect(Math.min(...values)).toBeLessThan(0.2);
       expect(Math.max(...values)).toBeGreaterThan(0.5);
-      const mat = createPropSurface('test', 0xffffff, prop);
+      const dressed = dressProp('crate', prop, ZONE_PALETTES.corroded_noir);
+      expect(dressed.geometry).not.toBe(g);
+      const mat = dressed.material as THREE.MeshStandardNodeMaterial;
       expect(mat.normalNode).toBeTruthy();
       expect(mat.roughnessNode).toBeTruthy();
       expect(mat.metalnessNode).toBeTruthy();
       mat.dispose();
+      dressed.geometry.dispose();
     }
     const light = callbox?.geometry.getAttribute('aEmissive');
     expect(light?.array.some((v) => v > 0)).toBe(true);

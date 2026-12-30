@@ -1,4 +1,4 @@
-/** Blot Treads: a dodge that crosses paint staggers normal enemies within 1 m of its path. */
+/** Paint Shock Boots: a dodge that crosses paint staggers normal enemies within 1 m of its path. */
 
 import { DODGE } from '../../tuning';
 import { Paint } from '../../world/events';

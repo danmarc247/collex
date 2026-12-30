@@ -3,7 +3,17 @@
 import { z } from 'zod';
 import { presentItemName } from './renamedItems';
 import { MAX_LEVEL } from './tuning';
-import { type EffectId, ITEM_SLOTS, type Item, STAT_KEYS, WEAPON_CLASSES } from './types';
+import {
+  DRAWBACK_IDS,
+  type EffectId,
+  ITEM_SLOTS,
+  type Item,
+  OVERCLOCK_IDS,
+  SKILL_CHANGE_IDS,
+  STAT_KEYS,
+  WEAPON_CLASSES,
+} from './types';
+import { REJECTS_BEFORE_CHOICE } from './workshopRules';
 
 export const DEFAULT_ITEM_LOCKED = false;
 export const DEFAULT_ITEM_GRANTED_SKILLS: readonly string[] = [];
@@ -77,6 +87,28 @@ const AffixSchema = z.object({
   paradox: z.boolean(),
 });
 
+/** A damaged field is dropped alone, so damaged progress does not also free a used craft slot. */
+const ItemWorkSchema = z
+  .object({
+    imprints: z.number().int().min(0).max(MAX_ITEM_AFFIXES).optional().catch(undefined),
+    shielded: z.string().min(1).max(64).optional().catch(undefined),
+    rolls: z.number().int().min(0).optional().catch(undefined),
+    rerolls: z
+      .array(
+        z.object({
+          affix: z.string().min(1).max(64),
+          rejected: z.number().int().min(0).max(REJECTS_BEFORE_CHOICE),
+          roll: z.number().int().min(1),
+          open: z.boolean(),
+        }),
+      )
+      .max(MAX_ITEM_AFFIXES)
+      .optional()
+      .catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
 /** Older saves can have both marks. Protection takes precedence over salvage. */
 function protectLockedItem(item: SavedItem): SavedItem {
   return item.locked && item.junk ? { ...item, junk: false } : item;
@@ -104,6 +136,14 @@ const ItemFieldsShape = {
   locked: z.boolean().optional(),
   junk: z.boolean().optional(),
   reserveAction: z.boolean().optional(),
+  // A damaged role is dropped; the item itself still loads.
+  skillChange: z
+    .object({ skill: z.string().min(1).max(64), change: z.enum(SKILL_CHANGE_IDS) })
+    .optional()
+    .catch(undefined),
+  drawback: z.enum(DRAWBACK_IDS).optional().catch(undefined),
+  workshop: ItemWorkSchema,
+  overclock: z.enum(OVERCLOCK_IDS).optional().catch(undefined),
   grantedSkills: z.array(z.string().min(1)).max(MAX_ITEM_GRANTED_SKILLS).optional(),
 };
 

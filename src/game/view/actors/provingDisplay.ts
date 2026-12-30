@@ -13,6 +13,7 @@ import {
   type ProvingDummiesRig,
   type ProvingFocusLike,
 } from './provingDummies';
+import { createTrialMarks } from './provingTrialMarks';
 
 /** Squared horizontal movement (0.5 m) before re-running shadow-culling sync on an unchanged bay. */
 const FOCUS_MOVE_SQ = 0.25;
@@ -49,6 +50,7 @@ function makeCachedTarget(): CachedProvingTarget {
 
 export function createProvingDisplay(group: THREE.Group) {
   let provingDummies: ProvingDummiesRig | null = null;
+  const trialMarks = createTrialMarks(group);
   let provingSnapshot: ProvingBaySnapshot | null = null;
   let provingLevel: Sim['level'] | null = null;
   let provingBayRef: Sim['provingBay'] | null = null;
@@ -71,6 +73,12 @@ export function createProvingDisplay(group: THREE.Group) {
     lastFocusX = Number.NaN;
     lastFocusZ = Number.NaN;
     lastGroupParent = null;
+  }
+
+  /** `calm`: reduced motion or reduced flashing. */
+  function sync(s: Sim, focus?: ProvingFocusLike | null, calm = false): void {
+    trialMarks.sync(s, calm);
+    syncProvingDummies(s, focus);
   }
 
   function syncProvingDummies(s: Sim, focus?: ProvingFocusLike | null): void {
@@ -187,9 +195,10 @@ export function createProvingDisplay(group: THREE.Group) {
   }
 
   return {
-    sync: syncProvingDummies,
+    sync,
     visibleCount: () => provingDummies?.visibleCount() ?? 0,
     dispose() {
+      trialMarks.dispose();
       provingDummies?.dispose();
       provingDummies = null;
       resetCache();

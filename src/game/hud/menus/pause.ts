@@ -3,6 +3,7 @@
 import { BUILD_LABEL } from '../../../build';
 import { createDialog } from '../dialog';
 import { h, setAttr, setHidden, setText } from '../dom';
+import { idleWave } from '../menuMotion/idleWave';
 import { createRecentLines } from '../recentLines';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
@@ -27,6 +28,7 @@ export function createPause(
     background: 'var(--ui-surface-base)',
     boxShadow: 'none',
   });
+  dialog.header.append(idleWave());
   const guideBadge = h('span', { class: 'pause-guide-badge', hidden: true });
   const guideBtn = ui.button('FIELD GUIDE', () => openGuide?.(), {
     key: 'pause:guide',

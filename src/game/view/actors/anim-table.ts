@@ -5,7 +5,7 @@
  */
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
-import { CHASSIS_GAIT, type GaitTable, HOUND_GAIT } from './gait';
+import { type GaitTable, HOUND_GAIT, LEAN_GAIT } from './gait';
 
 export type ClipName = string;
 
@@ -125,7 +125,7 @@ export function enemyClips(kind: SkinnedEnemy): Set<ClipName> {
   return new Set([
     ...a.asleep,
     a.idle,
-    ...CHASSIS_GAIT.gaits.map((g) => g.clip),
+    ...LEAN_GAIT.gaits.map((g) => g.clip),
     ...a.attack,
     a.stagger,
     a.wake,

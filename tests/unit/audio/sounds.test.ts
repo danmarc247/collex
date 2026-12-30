@@ -22,7 +22,7 @@ const item = (over: Partial<Item> = {}): Item =>
     id: 1,
     kind: 'weapon',
     base: 'rebar_halberd',
-    name: 'Rebar Halberd',
+    name: 'Rebar Hammer',
     tier: 1,
     level: 1,
     weaponClass: 'halberd',

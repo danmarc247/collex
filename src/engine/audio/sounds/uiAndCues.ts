@@ -75,6 +75,7 @@ export const UI_SOUNDS = {
   equip: 'ui_equip',
   tab: 'ui_tab',
   lowHealth: 'ui_low_health',
+  partner: 'silence_radio_ping',
 } as const satisfies Record<UiSoundName, string>;
 
 export type { UiSoundName };

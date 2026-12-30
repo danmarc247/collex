@@ -3,7 +3,7 @@
  *
  * Zero external or layer dependencies beyond `./worldVocab` and `./ailments`.
  */
-import type { EnemyAilmentSimEvent } from './ailments';
+import type { EnemyAilmentId, EnemyAilmentSimEvent } from './ailments';
 import type { SupportRoleEvent } from './supportRoles';
 import type {
   EnemyKind,
@@ -74,6 +74,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       killed: boolean;
       /** Presentation only. Direct contact with exploding cover or a floor hazard. */
       environment?: true;
+      /** Presentation only. The damage type of a hit on an enemy; none: physical. */
+      element?: EnemyAilmentId;
       dirX?: number;
       dirZ?: number;
     }
@@ -88,6 +90,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | { type: 'playerDeath'; x: number; z: number }
   | { type: 'dodge'; x: number; z: number; angle: number }
+  /** A dodge evaded a strike at the last moment and got `energy` back. The place is where it began. */
+  | { type: 'preciseDodge'; x: number; z: number; energy: number }
   | { type: 'step'; x: number; z: number; surface: number; wet: boolean; foot: 'l' | 'r' }
   | {
       type: 'splat';
@@ -138,12 +142,14 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
    */
   | {
       type: 'heroEffect';
-      effect: 'strobe' | 'mark' | 'strike' | 'guard' | 'return' | 'zone' | 'boost';
+      effect: 'strobe' | 'mark' | 'strike' | 'guard' | 'return' | 'zone' | 'boost' | 'arc';
       x: number;
       z: number;
       radius: number;
       angle?: number;
       arc?: number;
+      /** Where the spark of a melee finisher ends; only for `arc`. */
+      line?: { x: number; z: number };
     }
   | { type: 'stim' }
   /** A level-up raised the highest rarity the player can find. */
@@ -169,6 +175,17 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'friction'; delta: number; reason: string }
   | { type: 'bark'; speaker: string; line: string }
   | { type: 'exitOpen'; x: number; z: number }
+  /** A broken outpost detail was restored; `site` is the outpost. */
+  | { type: 'outpost_repair'; site: string; x: number; z: number }
+  /** A rogue inspector: announced before contact, or beaten, `met` when it was done as asked. */
+  | { type: 'inspector'; action: 'warn' | 'beaten' | 'met'; x: number; z: number }
+  /** A chassis trial of the Proving Bay. `warn` and `strike` lie at the mark, the others at the hero. */
+  | {
+      type: 'trial';
+      cue: 'begin' | 'warn' | 'strike' | 'beat' | 'slip' | 'cleared' | 'retry' | 'done' | 'left';
+      x: number;
+      z: number;
+    }
   | {
       type: 'hazard';
       kind:
@@ -181,7 +198,9 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
         | 'heat_shield_expired'
         | 'coolant_used'
         | 'cleats_on'
-        | 'cleats_off';
+        | 'cleats_off'
+        | 'power_warning'
+        | 'power_surge';
       zoneId?: string;
       x?: number;
       z?: number;

@@ -7,7 +7,7 @@ import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import type { SimEvent } from '../../../src/sim/world/events';
 
 type RelicEvent = Extract<SimEvent, { type: 'relic' }>;
-const LATER = SIGNATURE_RELICS.slice(6).map((r) => r.effect);
+const LATER = [...SIGNATURE_RELICS.slice(6).map((r) => r.effect), 'dead_channel'] as const;
 
 function draw(effect: RelicEvent['effect'], calm: boolean) {
   const trails = new Trails();
@@ -22,9 +22,10 @@ function draw(effect: RelicEvent['effect'], calm: boolean) {
 const shape = (effect: RelicEvent['effect']) =>
   JSON.stringify(draw(effect, true).shock.map(([, x, z, r]) => [x, z, r].map((n) => n.toFixed(2))));
 
-test('each of the nine relics draws a shape of its own, also without colour and motion', () => {
-  expect(LATER).toHaveLength(9);
-  expect(new Set(LATER.map(shape)).size).toBe(9);
+// Scenario: Marks without colour
+test('each of the thirteen relics draws a shape of its own, also without colour and motion', () => {
+  expect(LATER).toHaveLength(13);
+  expect(new Set(LATER.map(shape)).size).toBe(13);
 });
 
 test.each(LATER)('%s: reduced motion or flashing leaves still rings and no sparks', (effect) => {
@@ -35,11 +36,11 @@ test.each(LATER)('%s: reduced motion or flashing leaves still rings and no spark
   expect(burst).not.toHaveBeenCalled();
 });
 
-test('the relics of Sector I keep their mark', () => {
-  expect(draw('dead_channel', false).own).toBe(false);
+test('the other relics of Sector I keep their mark', () => {
+  expect(draw('blot_treads', false).own).toBe(false);
   const trails = new Trails();
   const shock = vi.spyOn(trails, 'shock');
   const particles = { burst: vi.fn() } as unknown as Particles;
-  relicCue({ type: 'relic', effect: 'dead_channel', x: 1, z: 1, radius: 2 }, trails, particles, 1, 0, false);
+  relicCue({ type: 'relic', effect: 'blot_treads', x: 1, z: 1, radius: 2 }, trails, particles, 1, 0, false);
   expect(shock.mock.calls).toEqual([['static', 1, 1, 2, 0]]);
 });

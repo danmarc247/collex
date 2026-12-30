@@ -134,6 +134,8 @@ export const SpawnSchema = z.object({
   species: z.string().optional(),
   /** Helps its pack in this way (enemies/supportRoles.ts). */
   support: z.enum(SUPPORT_ROLES).optional(),
+  /** Elite only because of a replay contract: it is paid like the ordinary enemy it replaced. */
+  contractElite: z.boolean().optional(),
 });
 export type Spawn = z.infer<typeof SpawnSchema>;
 
@@ -148,15 +150,18 @@ export type Station = z.infer<typeof StationSchema>;
 
 const Point = z.object({ x: z.number(), z: z.number() });
 
-/** A locked store or a rigged offer beside the way (`pointsOfInterest.ts`). */
+/**
+ * A locked store or a rigged offer beside the way (`pointsOfInterest.ts`), or the side room of a replay:
+ * a breach, a defence or a salvage (`placement/sideRoom.ts`).
+ */
 export const PointOfInterestSchema = z.object({
-  kind: z.enum(['store', 'offer']),
+  kind: z.enum(['store', 'offer', 'breach', 'defence', 'salvage']),
   x: z.number(),
   z: z.number(),
   room: z.number().int(),
   /** Its place in `props`. */
   prop: z.number().int().min(0),
-  /** The guards of a store, or the ambush of an offer, which stays away until the item is taken. */
+  /** The guards of a store or breach, the ambush of an offer, or the last pack beside a side room. */
   pack: z.number().int(),
 });
 export type PointOfInterest = z.infer<typeof PointOfInterestSchema>;

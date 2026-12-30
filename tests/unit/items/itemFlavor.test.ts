@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
 import { generateItem } from '../../../src/sim/items';
 import { BASE_BY_ID } from '../../../src/sim/items/bases';
-import { BRICK_TELLS, GEM_TELLS, T2_PREFIXES } from '../../../src/sim/items/flavor';
+import { BRICK_TELLS, GEM_TELLS, T2_PREFIXES, T5_PREFIXES, T6_PREFIXES } from '../../../src/sim/items/flavor';
 import { fill, type GenOptions } from '../../../src/sim/items/generate';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
 
@@ -31,13 +31,13 @@ describe('item flavour', () => {
     }
   });
 
-  test('Relic of a slot: a tier 4 baton is Static Debt Collector or Apology Prod', () => {
+  test('Relic of a slot: a tier 4 baton is Static Baton or Spark Baton', () => {
     const names = new Set(drops({ tier: 4, weaponClass: 'baton' }).map((i) => i.name));
-    expect([...names].sort()).toEqual(['Apology Prod', 'Static Debt Collector']);
+    expect([...names].sort()).toEqual(['Spark Baton', 'Static Baton']);
   });
 
-  test('Relic effect: Static Debt Collector carries static_debt on a shock baton', () => {
-    const relic = drops({ tier: 4, weaponClass: 'baton' }).find((i) => i.name === 'Static Debt Collector');
+  test('Relic effect: Static Baton carries static_debt on a shock baton', () => {
+    const relic = drops({ tier: 4, weaponClass: 'baton' }).find((i) => i.name === 'Static Baton');
     expect(relic?.base).toBe('shock_baton');
     expect(relic?.effects).toContain('static_debt');
   });
@@ -47,14 +47,15 @@ describe('item flavour', () => {
       expect(T2_PREFIXES.map((p) => `${p} ${baseName(i.base)}`)).toContain(i.name);
   });
 
-  test('Tier 5 name: the base name, a suffix word and a number from 2 to 40', () => {
-    for (const i of drops({ tier: 5 })) {
-      const [base, suffix] = i.name.split(', ');
-      expect(base).toBe(baseName(i.base));
-      const [, number] = suffix?.match(/^(?:Batch|Lot|Series|Unit) (\d+)$/) ?? [];
-      expect(Number(number)).toBeGreaterThanOrEqual(2);
-      expect(Number(number)).toBeLessThanOrEqual(40);
-    }
+  test('Tier 5 name: one of 4 words and the base name', () => {
+    for (const i of drops({ tier: 5 }))
+      expect(T5_PREFIXES.map((p) => `${p} ${baseName(i.base)}`)).toContain(i.name);
+  });
+
+  // Scenario: Artifact name
+  test('Artifact name: a person, group or rule of Sector Zero and the base name', () => {
+    for (const i of drops({ tier: 6 }))
+      expect(T6_PREFIXES.map((p) => `${p} ${baseName(i.base)}`)).toContain(i.name);
   });
 
   test('Placeholders: a serial has four digits, an unknown key stays', () => {

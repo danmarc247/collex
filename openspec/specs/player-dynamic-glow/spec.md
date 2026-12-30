@@ -20,7 +20,7 @@ When no ailment is active, the player light and TSL emissive accent SHALL reflec
 - Default color: industrial cyan (`#18e0d0`), subtle breathing modulation driven by simulation/render phase.
 - Dodge burst: brief intensity boost during `Player.state === 'dodge'`.
 - Low HP (`hp / max < 0.35`): rhythmic crimson-amber warning pulse (`#d63a2f`), at full strength from 0.18 down.
-- Static Debt (`Player.staticDebt > 0`): proportional emissive charge lift on the visor/rim.
+- Static Charge (`Player.staticDebt > 0`): proportional emissive charge lift on the visor/rim.
 
 #### Scenario: Low HP shifts baseline player glow toward warning pulse
 - **GIVEN** the player has no active ailments and HP is reduced to `<= 25%` of max HP

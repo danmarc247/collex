@@ -16,6 +16,7 @@ import type { SectorIdentity } from './combatHooks';
 import type { DamageSource } from './damageCause';
 import { emit, must, type SimInternal } from './internal';
 import { gapLevelOf } from './levelGap';
+import { type Spot, strikeReaches, strikeThreat } from './preciseDodge';
 
 export const toMath = (worldAngle: number) => Math.PI / 2 - worldAngle;
 export const toWorld = (mathAngle: number) => Math.PI / 2 - mathAngle;
@@ -333,4 +334,19 @@ export function spend(budget: AbilityBudget, tick: number): boolean {
   if (budget.used.length >= budget.max) return false;
   budget.used.push(tick);
   return true;
+}
+
+/** One blow of `e` that lands in this step on everything within `reach` of `at`. */
+export function blowAround(
+  sim: SimInternal,
+  e: Entity,
+  at: Spot,
+  reach: number,
+  damage: number,
+  knockback: number,
+  player: Spot,
+): void {
+  const threat = strikeThreat(sim, e);
+  if (strikeReaches(sim, threat, player, (p) => Math.hypot(p.x - at.x, p.z - at.z) <= reach))
+    hurtPlayer(sim, damage, at.x, at.z, knockback, e, { threat });
 }

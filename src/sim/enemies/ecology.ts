@@ -249,7 +249,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'sheared_humanoid',
     'THE RORSCHACH AUDITOR',
-    2.5,
+    3,
   ),
   subdeck_media: buildEcology(
     'subdeck_media',

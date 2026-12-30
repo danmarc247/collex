@@ -43,7 +43,7 @@ function setup(tier: 1 | 3 | 4 = 1, n = 1, known = true) {
     what: 'item' as const,
     amount: 1,
     tier,
-    item: { ...sample, id: inv.nextId++, name: 'Boom-Pole Sonic Cannon' },
+    item: { ...sample, id: inv.nextId++, name: 'Smuggled Speaker Hammer' },
   }));
   const entities = spawnDrops(sim, focus.x, focus.z, rolls);
   const entity = entities[0];
@@ -90,16 +90,16 @@ test('a compact tier four label and a rule change share the live drop cache', ()
   expect(loot.evaluations).toBe(10);
   const labels = createLoot();
   labels.update(store.getState());
-  expect(labels.el.querySelector('.loot-name')?.textContent).toBe('Boom-Pole So');
+  expect(labels.el.querySelector('.loot-name')?.textContent).toBe('Speaker Hammer');
   expect(labels.el.querySelector('.loot-pips .tier-shape')).not.toBeNull();
-  expect(store.getState().loot[0]).toMatchObject({ name: 'Boom-Pole So', tier: 4 });
+  expect(store.getState().loot[0]).toMatchObject({ name: 'Speaker Hammer', tier: 4 });
   setRules([]);
   frame();
   frame();
   expect(loot.evaluations).toBe(20);
   labels.update(store.getState());
   expect(labels.el.querySelector('.tier-shape')).toBeNull();
-  expect(store.getState().loot[0]?.name).toBe('Boom-Pole Sonic Cannon');
+  expect(store.getState().loot[0]?.name).toBe('Smuggled Speaker Hammer');
 });
 test('the border tells tiers apart without colour: two visible lines from tier four', () => {
   const host = document.createElement('div');

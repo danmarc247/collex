@@ -9,6 +9,7 @@ import { damageEnemy, hurtPlayer } from './combat';
 import { inStrikeArc, strikeHazardsInArc } from './hazardStrikes';
 import { emit, must, type SimInternal } from './internal';
 import { spawnDrops } from './loot';
+import { onTrainingLoan } from './provingBay/trials/loan';
 import { addFriction } from './rating';
 
 /** One PropEntity per breakable prop of the level. */
@@ -32,6 +33,8 @@ export function damageProp(sim: SimInternal, e: Entity, amount: number): void {
 }
 
 export function breakProp(sim: SimInternal, e: Entity): void {
+  // A training trial breaks nothing: what lies in a prop would be a gain.
+  if (onTrainingLoan(sim)) return;
   const pr = must(e.get(PropEntity));
   const pos = must(e.get(Position));
   const prop = sim.level.props[pr.index];

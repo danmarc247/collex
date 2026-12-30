@@ -4,10 +4,9 @@ export const RELIC_RULES = {
   mirror: { delaySteps: 8, damageShare: 0.5 },
   blot: { reach: 1 },
   feedback: { targets: 4, keep: 0.5 },
-  deadChannel: { stillSteps: 60, radius: 5, pull: 2, gap: 0.1 },
   line: { steps: 120, max: 4, pulseSteps: 20 },
   harness: { healthShare: 0.3, windowSteps: 60, blockSteps: 90, cooldownSteps: 600 },
-  /** Static Debt on a relic: extra charge per enemy hit, with any weapon. */
+  /** Static Charge on a relic: extra charge per enemy hit, with any weapon. */
   staticDebt: { perHit: 8 },
   secondTake: { decoySteps: 60, cooldownSteps: 240, burstRadius: 1.6 },
   /** Amber paint keeps an enemy from attacking for `steps`, then not again before `againSteps`. */

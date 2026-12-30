@@ -21,12 +21,13 @@ import { ENEMY } from '../../tuning';
 import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import { Clock, Enemy, Health, Position } from '../../world/traits';
 import { registerLiveBoss } from '../bossChoreography';
-import { campaignEnemyLevel } from '../campaignXp';
+import { campaignEnemyLevel, paysAsElite } from '../campaignXp';
 import { type EnemyLiveState, enemyMaxHp, getEnemyBaseHpMult, levelMult, setEnemyLiveState } from '../combat';
 import { liveEnemies } from '../combat/enemyState';
 import { getEnemiesInitState, markEnemiesInitDirty, setEnemiesInitState } from '../combat/spawn';
 import { isAct2EnemyKind } from '../enemyStats';
 import { must, run, type SimInternal } from '../internal';
+import { corruptedAffixes } from '../replayContracts/corruption';
 import { ID_MASK } from './shared';
 
 export { markEnemiesInitDirty };
@@ -267,7 +268,8 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
           floorIndex,
           enemyId: row,
           characterLevel: campaign?.level ?? playerLevel,
-          role,
+          // An elite of a replay contract keeps the level of the enemy it replaced, and so its XP.
+          role: paysAsElite(sim, e, elite) === elite ? role : enemyRoleAndCategory(kind, false).role,
         });
     pendingMeta.push({
       entity: e,
@@ -368,6 +370,12 @@ export function initializeLiveEnemies(sim: SimInternal, includeReferenceLv1 = tr
           clusterCount: 1,
         });
       }
+    }
+
+    const corrupted = corruptedAffixes(sim, affixes, meta.row);
+    if (corrupted !== affixes) {
+      affixes = corrupted;
+      if (meta.s2Meta) act2Affixes = resolveAct2AffixesFromCampaign(affixes);
     }
 
     const agg = useAct2Multipliers ? computeAct2AffixAggregate(act2Affixes) : computeAffixAggregate(affixes);

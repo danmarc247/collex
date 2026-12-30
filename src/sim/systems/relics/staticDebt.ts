@@ -1,4 +1,4 @@
-/** Static Debt: the charge that batons, and any weapon with the relic, build up and let go. */
+/** Static Charge: the charge that batons, and any weapon with the relic, build up and let go. */
 import type { Entity } from 'koota';
 import { STATIC_DEBT, WEAPONS } from '../../tuning';
 import { Enemy, Player, Position } from '../../world/traits';

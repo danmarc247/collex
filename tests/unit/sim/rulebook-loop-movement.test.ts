@@ -220,14 +220,14 @@ describe('rulebook 1: game-loop — order of work inside one step', () => {
     expect(must(player(sim).get(PrevPosition))).toEqual(playerPos(sim));
   });
 
-  test('commands run before player: equipping Telephoto Rifle + attacking in same step uses 12-step windup', () => {
+  test('commands run before player: equipping Scoped Rifle + attacking in same step uses 12-step windup', () => {
     const sim = refSim();
     const i = inv(sim);
     const rifle = customItem({
       id: 9001,
       kind: 'weapon',
       base: 'telephoto_rifle',
-      name: 'Telephoto Rifle',
+      name: 'Scoped Rifle',
       weaponClass: 'rifle',
       stats: { damage: 32, attackSpeedPct: -35, stillCritPct: 40 },
     });
@@ -874,7 +874,7 @@ describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown'
         id: 7005,
         kind: 'weapon',
         base: 'rebar_halberd',
-        name: 'Halberd',
+        name: 'Hammer',
         weaponClass: 'halberd',
         stats: { damage: 24 }, // 0 attackSpeedPct -> 12 windup, 4 active, 14 recover
       });
@@ -979,7 +979,7 @@ describe('rulebook 2: player-movement — energy, paint, hit reaction, footfalls
       id: 7007,
       kind: 'weapon',
       base: 'rebar_halberd',
-      name: 'Halberd',
+      name: 'Hammer',
       weaponClass: 'halberd',
       stats: { damage: 24 },
     });

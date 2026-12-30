@@ -25,7 +25,13 @@ export function createProvingFeed() {
       player: { x: number; z: number },
       inOutpost: boolean,
     ): Readout | null {
-      if (!inOutpost || !bay || (!bay.safety.inBay && !isInsideProvingBay(bay, player.x, player.z))) {
+      // A trial has a card of its own.
+      if (
+        !inOutpost ||
+        !bay ||
+        bay.trial ||
+        (!bay.safety.inBay && !isInsideProvingBay(bay, player.x, player.z))
+      ) {
         reset();
         return null;
       }

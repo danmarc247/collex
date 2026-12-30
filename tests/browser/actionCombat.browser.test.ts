@@ -41,7 +41,7 @@ test.each([
         id,
         x: w / 2,
         y: h / 2,
-        name: 'Foam Mitts',
+        name: 'Padded Gloves',
         tier: 2,
         detail: 'New gloves',
         compact: true,

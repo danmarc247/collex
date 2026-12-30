@@ -9,6 +9,7 @@ import { drainPendingBossAddSpawns, drainPendingBossAttackEffects } from '../bos
 import { moveCircle } from '../collide';
 import { hurtPlayer, spawnEnemy } from '../combat';
 import { must, type SimInternal } from '../internal';
+import { type Spot, strikeReaches, strikeThreat } from '../preciseDodge';
 import { initializeLiveEnemies } from './initialize';
 import { TAU } from './shared';
 
@@ -81,9 +82,11 @@ export function applyBossEffects(
           player.z = pp.z;
         }
       }
-      if (fx.firstActiveStep && isPointInBossAttack(fx.attack, player.x, player.z, player.r)) {
+      const threat = strikeThreat(sim, bossEnt);
+      const covers = (at: Spot) => isPointInBossAttack(fx.attack, at.x, at.z, player.r);
+      if (fx.firstActiveStep && strikeReaches(sim, threat, player, covers)) {
         const { originX, originZ, windupTicks } = fx.attack;
-        const opts = { warnSteps: windupTicks };
+        const opts = { warnSteps: windupTicks, threat };
         if (hurtPlayer(sim, fx.damage, originX, originZ, fx.knockbackMeters, bossEnt, opts)) {
           if (fx.ailment) {
             applyAilmentBuildup(sim, fx.ailment, 22, fx.capstonePattern, bossEnt ?? undefined);

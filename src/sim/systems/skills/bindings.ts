@@ -12,6 +12,7 @@ import {
   SLOT_COUNT,
   syncGrantedSkills,
 } from './loadout';
+import { noteKeyChoice } from './starterPair';
 import type { EquippedItemsMap, SkillLoadoutSaveSlots, SkillSlotIndex } from './types';
 
 /**
@@ -25,13 +26,16 @@ export function assignSkillToSlot(
 ): boolean {
   if (!isValidSlotIndex(slotIndex)) return false;
   const loadout = getSkillLoadout(sim);
+  const last = loadout.slots[slotIndex].skillId;
   if (skillId === null) {
+    noteKeyChoice(sim, last, null);
     return assignSkill(loadout, slotIndex, null);
   }
   const elig = resolveSkillEligibility(sim, skillId);
   if (!elig.eligible || !isSkillId(skillId)) {
     return false;
   }
+  noteKeyChoice(sim, last, skillId);
   return assignSkill(loadout, slotIndex, skillId, {
     sourceItemId: elig.sourceItemId ?? null,
     sourceSlot: elig.sourceSlot ?? null,

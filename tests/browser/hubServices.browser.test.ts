@@ -294,9 +294,10 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(text('[data-testid=station-panel]')).toMatch(/Calibrate: \d+ Alloy & Bolts · \d+ missing/);
 
       store.setState({ openStation: 'dubbing' });
-      host.querySelector<HTMLButtonElement>('[data-key="dub:401"]')?.click();
-      expect(off('[data-testid=reroll-0]')).toBe('true');
-      expect(text('[data-testid=dubbing-affixes]')).toMatch(/\d+ Scrip missing/);
+      for (const key of ['ws:op:reroll', 'ws:item:401', 'ws:affix:0'])
+        host.querySelector<HTMLButtonElement>(`[data-key="${key}"]`)?.click();
+      expect(off('[data-testid=workshop-confirm]')).toBe('true');
+      expect(text('[data-testid=workshop-preview]')).toMatch(/\d+ Scrip missing/);
 
       store.setState({ openStation: 'vending' });
       expect(off('[data-testid=vending-pull]')).toBe('true');

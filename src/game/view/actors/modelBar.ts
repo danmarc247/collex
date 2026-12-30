@@ -19,6 +19,8 @@ export const BUDGET = {
   npc: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 3e6, joints: 41 },
   /** Rigid shapes, each hung on one bone of a shared skeleton (scripts/forge-enemy-kits.mjs). */
   parts: { tris: 2000, materials: 1, maxTexture: 0, bytes: 0.15e6, joints: 0 },
+  /** The same with a surface per piece, on the lean skeleton (scripts/forge-figures.mjs). */
+  figure: { tris: 3500, materials: 1, maxTexture: 0, bytes: 0.15e6, joints: 0 },
   hero: { tris: 15000, materials: 2, maxTexture: 1024, bytes: 4e6, joints: 80 },
   character: { tris: 8000, materials: 2, maxTexture: 1024, bytes: 3e6, joints: 80 },
   prop: { tris: 3000, materials: 1, maxTexture: 1024, bytes: 2e6, joints: 0 },

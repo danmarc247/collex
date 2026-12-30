@@ -311,7 +311,7 @@ describe('level view', () => {
       }
       expect(view.stats().lights).toBe(QUALITY.low.pointLights + 2);
 
-      // A splat draws into the paint canvas and schedules exactly one upload.
+      // A splat lands in the paint layer and schedules exactly one upload.
       const version = view.paint.texture.version;
       const events: SimEvent[] = [
         { type: 'splat', x: 6, z: 8, radius: 0.8, paint: 1, angle: 0.5, streak: 2 },
@@ -322,7 +322,7 @@ describe('level view', () => {
       // The broken crate leaves its instanced mesh.
       expect(view.stats().propsDrawn).toBe(3);
       expect(view.paint.texture.version).toBeGreaterThan(version);
-      expect(view.paint.dirty).toBe(false);
+      expect(view.paint.busy).toBe(false);
       view.update(sim, [], frame(3, 6, 8));
       expect(view.paint.texture.version).toBe(version + 1);
 
@@ -440,6 +440,7 @@ describe('level view', () => {
     const level = tinyLevel();
     await cycle(level, async (view, sim) => {
       const erase = vi.spyOn(view.paint, 'erase');
+      view.paint.splat({ x: 6, z: 6, radius: 2.5, angle: 0, streak: 3, kill: true }, 2);
       for (let i = 1; i <= 60; i++) view.update(sim, [], frame(i, 6, 8));
       expect(erase).not.toHaveBeenCalled();
       const before = view.paint.texture.version;
@@ -456,6 +457,7 @@ describe('level view', () => {
       expect(view.paint.texture.version).toBe(before + 1);
     });
   }, 60000);
+  // Scenario: Frame budget
   test('forty kill smears add no draw calls at a fixed camera', async () => {
     const level = tinyLevel();
     aim(level.start.x, level.start.z);
@@ -472,6 +474,9 @@ describe('level view', () => {
         paint: 2,
       }));
       view.update(sim, events, frame(1, level.start.x, level.start.z));
+      // A few land per frame.
+      for (let i = 2; view.paint.busy && i < 9; i++)
+        view.update(sim, [], frame(i, level.start.x, level.start.z));
       expect(view.paint.marks).toBe(40);
       expect((await renderOnce()).calls).toBe(base.calls);
     });

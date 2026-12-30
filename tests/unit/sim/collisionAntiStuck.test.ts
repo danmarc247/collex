@@ -166,7 +166,7 @@ describe('Core collision, depenetration, wall-slide, click-to-move, dash sync, a
   });
 
   // Scenario: Melee swings and AoE skills do not hit targets through solid walls
-  test('Melee swings, AoE skills, Mirror Clause echoes, and clamped muzzles respect solid walls', () => {
+  test('Melee swings, AoE skills, Mirror Strike Hammer echoes, and clamped muzzles respect solid walls', () => {
     const sim = refSim();
     // Build a solid wall line at col 7 (rows 5..15) separating col 6 and col 8.
     for (let row = 5; row <= 15; row++) {
@@ -186,7 +186,7 @@ describe('Core collision, depenetration, wall-slide, click-to-move, dash sync, a
     run(sim, swingAct, 20);
     expect(hpOf(enemy)).toBe(hpStart);
 
-    // 2. Mirror Clause echo across the wall must NOT damage the enemy.
+    // 2. Mirror Strike Hammer echo across the wall must NOT damage the enemy.
     sim.p.effects.add('mirror_clause');
     noteThirdHit(sim, 'halberd', {
       angle: Math.atan2(left.x - right.x, left.z - right.z),

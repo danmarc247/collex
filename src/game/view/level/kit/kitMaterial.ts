@@ -13,7 +13,6 @@ import {
   floor,
   fract,
   mix,
-  positionGeometry,
   positionWorld,
   sin,
   smoothstep,
@@ -30,7 +29,8 @@ import { type FloatNode, hash11, hash12, type Vec3Node } from '../../../../engin
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { measureMeanColor } from '../../../../engine/materials';
 import { brushedAlloy } from '../../actors/alloy';
-import { press } from '../../actors/patina';
+import type { ZonePalette } from '../harmony/zonePalettes';
+import { zoneWear } from '../harmony/zoneWear';
 import { metalBounce } from '../props/fieldSurface';
 import { STATIONS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
@@ -104,6 +104,7 @@ export function createKitMaterial(
   name: string,
   maps: KitDetailMaps,
   u: LevelUniforms,
+  palette?: ZonePalette,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = name;
@@ -122,9 +123,9 @@ export function createKitMaterial(
 
   const fx = kitEffects(surf.w, u);
   const color = mix(base, fx.tint, fx.tintMix);
-  const wear = press(mat, positionGeometry, 1.13);
-  const enamel = color.mul(detail);
-  mat.colorNode = vec4(wear ? wear.apply(enamel, 0.74, true) : enamel, 1);
+  // The scanned plastic would leave dark blots on white.
+  const enamel = color.mul(palette?.pale ? mix(vec3(1, 1, 1), detail, 0.35) : detail);
+  mat.colorNode = vec4(zoneWear(mat, 1.13, 0.74, palette)(enamel), 1);
   const grain = brushedAlloy(mat);
   const rough = grain ? surf.y.add(grain.mul(surf.z)) : surf.y;
   mat.roughnessNode = rough.mul(mix(float(1), detail.x.mul(0.3).add(0.7), step(0.5, m))).clamp(0.03, 1);

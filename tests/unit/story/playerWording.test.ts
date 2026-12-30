@@ -18,7 +18,7 @@ const NOT_SHOWN: readonly (readonly [RegExp, string])[] = [
   [/^src\/game\/view\/level\//, 'mesh names and file paths'],
   [/^src\/sim\/level\/(templates|validate)\.ts$/, 'room template names and level checks'],
   [/^src\/sim\/enemies\/sector3Roster\//, 'design notes on affixes'],
-  [/^src\/sim\/items\/renamedItems\.ts$/, 'old item names from saves, replaced on load'],
+  [/^src\/sim\/items\/renamedItems\.data\.ts$/, 'old item names from saves, replaced on load'],
 ];
 
 /** Texts that openspec/specs prescribes word for word. */

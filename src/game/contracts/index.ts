@@ -84,6 +84,7 @@ export const HUD_UI_SOUNDS = [
   'equip',
   'tab',
   'lowHealth',
+  'partner',
 ] as const;
 export type HudUiSoundName = (typeof HUD_UI_SOUNDS)[number];
 

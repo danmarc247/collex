@@ -2,11 +2,13 @@
 
 import './title.css';
 import { BUILD_LABEL } from '../../../build';
+import { animateTitleScreen, cancelTitleScreen } from '../../../engine/gsapUi';
 import { debugViewAvailable, isDebugButtonRevealed, onDebugButtonReveal } from '../../contracts/debugAccess';
 import { getOutpostBootLines } from '../bootLines';
 import { createDialog } from '../dialog';
 import { h } from '../dom';
 import { glyph, symbolGlyph } from '../glyphs';
+import { enterPanel } from '../menuMotion';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -20,6 +22,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     testid: 'title-screen',
     cls: 'dlg-screen dlg-title-screen',
     labelId: 'dlg-title',
+    onReveal: animateTitleScreen,
   });
   applyStyles(dialog.el, {
     background: 'var(--ui-surface-base)',
@@ -127,10 +130,12 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   const showCredits = () => {
     const back = () => {
       dialog.body.replaceChildren(rosterSection, menuButtons, footer);
+      enterPanel(dialog.el);
       creditsBtn.focus();
     };
     const credits = createCredits(ui, back);
     dialog.body.replaceChildren(credits.el);
+    enterPanel(dialog.el);
     credits.close.focus();
   };
   const creditsBtn = ui.button('CREDITS', showCredits, {
@@ -282,6 +287,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
     ...dialog,
     setOpen(next: boolean) {
       if (next && !dialog.isOpen()) rosterSection.refreshRoster();
+      if (!next) cancelTitleScreen(dialog.el);
       dialog.setOpen(next);
     },
     dispose() {

@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../../sim/level';
+import { roomSide } from '../harmony/roomSide';
 import { LIGHT_POOL } from '../tuning';
 
 export class LightPool {
@@ -24,7 +25,6 @@ export class LightPool {
   private readonly taken: Uint8Array;
   private readonly heldFlags: Uint8Array;
   private readonly wantedFlags: Uint8Array;
-  private readonly gradeColorObj: THREE.Color | null;
   private first = true;
 
   constructor(
@@ -32,7 +32,6 @@ export class LightPool {
     size: number,
     parent: THREE.Object3D,
     private readonly intensityMult = 1,
-    gradeColor: number | null = null,
   ) {
     const n = Math.max(0, size);
     for (let i = 0; i < n; i++) {
@@ -51,7 +50,6 @@ export class LightPool {
     this.taken = new Uint8Array(level.lights.length);
     this.heldFlags = new Uint8Array(level.lights.length);
     this.wantedFlags = new Uint8Array(level.lights.length);
-    this.gradeColorObj = gradeColor !== null ? new THREE.Color(gradeColor) : null;
   }
 
   update(levels: Float32Array, fx: number, fz: number, dt: number): void {
@@ -144,11 +142,9 @@ export class LightPool {
       this.weights[li] = w;
       if (this.slotApplied[s] !== li) {
         this.slotApplied[s] = li;
-        p.position.set(l.x, Math.max(0.4, l.y - 0.15), l.z);
+        const side = roomSide(this.level, l);
+        p.position.set(l.x + side.x, Math.max(0.4, l.y - 0.15), l.z + side.z);
         p.color.setHex(l.color);
-        if (this.gradeColorObj !== null) {
-          p.color.lerp(this.gradeColorObj, 0.32);
-        }
         p.distance = l.radius * LIGHT_POOL.distanceScale;
       }
       p.intensity = l.intensity * LIGHT_POOL.intensityScale * this.intensityMult * (levels[li] ?? 1) * w;

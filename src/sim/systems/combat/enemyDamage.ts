@@ -16,7 +16,6 @@ import {
   enemyIncomingDamageMult,
   SHATTER_IMPACT_THRESHOLD,
 } from '../ailmentCombos';
-import { addStagger } from '../bossAilmentLimits';
 import { isBossInvulnerable } from '../bossChoreography';
 import { getActiveChassisProfileModifiers } from '../chassisProfiles';
 import { moveEnemy } from '../collide';
@@ -26,6 +25,7 @@ import type { HitOpts } from '../hitOpts';
 import { emit, must, run, type SimInternal } from '../internal';
 import { damageShareAgainst } from '../levelGap';
 import { leechLife, siphonLife } from '../playerRecovery';
+import { addStagger } from '../staggerLimits';
 import { isFixed } from '../supportRoles/state';
 import { applyCombatAilmentToEnemy, resolveCombatTilesetId } from './ailments';
 import {
@@ -45,8 +45,10 @@ import {
   VANGUARD_CLOSE_RANGE_METERS,
   VANGUARD_MOMENTUM_DECAY_STEPS,
 } from './combatModifiers';
+import { hitElement } from './damageType';
 import { killEnemy } from './death';
 import { getEnemyLiveState } from './enemyState';
+import { finisherArc } from './finisherArc';
 import { type RadiusHit, withEnemiesInRadius } from './radiusQuery';
 import { wakePack } from './spawn';
 
@@ -203,6 +205,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     killed,
     dirX: o.dirX,
     dirZ: o.dirZ,
+    element: hitElement(o.ailments),
     ...(o.environment ? { environment: true as const } : {}),
   });
   if (shieldAbsorbed > 0) {
@@ -308,6 +311,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     }
   }
 
+  finisherArc(sim, e, pos, dealtDamage, o, damageEnemy);
   if (killed) {
     // Optic Marksman endgame: critical eliminations reset dodge cooldown.
     if (crit && !o.secondary && !o.delayed && mechanics.critKillCooldownReset === true && sim.player) {

@@ -1,4 +1,4 @@
-/** Reads kit files: scripts/forge-enemy-kits.mjs describes the format. */
+/** Reads kit files: scripts/forge-enemy-kits.mjs and scripts/forge-figures.mjs describe the two formats. */
 
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { loadPackedGltf } from '../../../../engine/assets';
 import { type EnemyAnimStyle, HOUND_STYLE } from '../anim-table';
 import type { Finish } from '../finish';
+import { PIECE } from '../pieceSurface';
 import type { KitPart, Motion } from './motion';
 
 export interface Kit {
@@ -19,6 +20,8 @@ export interface Kit {
   /** Clip file of an enemy that does not walk on two legs. */
   readonly clips: string | null;
   readonly style: EnemyAnimStyle | null;
+  /** Colour and finish lie on every piece, so the look of a zone (look.ts) does not touch them. */
+  readonly pieced: boolean;
 }
 
 /** Bone names without dots, as the loader delivers them. */
@@ -39,7 +42,8 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
   const info = scene.userData as {
     skeleton: string | null;
     clips: string | null;
-    colors: Record<Finish, string>;
+    /** One per finish. Bodies with a finish on every piece have none. */
+    colors?: Record<Finish, string>;
   };
   const geometries: THREE.BufferGeometry[] = [];
   const parts: KitPart[] = [];
@@ -52,9 +56,17 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
     let index = geometries.indexOf(mesh.geometry);
     if (index < 0) {
       index = geometries.push(mesh.geometry) - 1;
+      const finish = mesh.geometry.getAttribute('_finish');
+      if (finish) {
+        // Every piece has its own colour and finish.
+        mesh.geometry.setAttribute(PIECE.color, mesh.geometry.getAttribute('color'));
+        mesh.geometry.setAttribute(PIECE.finish, finish);
+        mesh.geometry.deleteAttribute('color');
+        mesh.geometry.deleteAttribute('_finish');
+      }
       // Recover the baked cavity factor. Instance colours still belong to the zone.
       const paint = mesh.geometry.getAttribute('color');
-      const base = new THREE.Color(info.colors[extra.finish]);
+      const base = new THREE.Color(info.colors?.[extra.finish] ?? 0xffffff);
       if (paint) {
         const shade = new Float32Array(paint.count);
         const sum = base.r + base.g + base.b;
@@ -68,8 +80,9 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
     parts.push({
       key: `kit:${id}:${index}:${extra.finish}`,
       bone: plain(extra.bone),
+      lamp: extra.finish === 'optic',
       local,
-      color: new THREE.Color(info.colors[extra.finish]),
+      color: new THREE.Color(info.colors?.[extra.finish] ?? 0xffffff),
       motion: extra.motion
         ? { ...extra.motion, axis: new THREE.Vector3(...extra.motion.axis).normalize() }
         : null,
@@ -86,6 +99,7 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
     middle: (box.min.y + box.max.y) / 2,
     lowest: box.min.y,
     clips: info.clips,
+    pieced: !info.colors,
     style: info.clips ? HOUND_STYLE : null,
   };
 }

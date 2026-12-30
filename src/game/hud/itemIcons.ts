@@ -120,7 +120,7 @@ function weapon(
 
 /* ---------- weapons ---------- */
 
-// Sonic Pole-Cannons share the pole: butt ferrule, shaft, grip sleeve. The head differs.
+// Sonic Hammers share the pole: butt ferrule, shaft, grip sleeve. The head differs.
 const POLE = (end: number) =>
   `${box(-10.5, -1.25, -9.25, 1.25)}M-9.25 -0.75L-6.5 -0.75M-9.25 0.75L-6.5 0.75${box(-6.5, -1.25, -3.5, 1.25)}` +
   `M-3.5 -0.75L${end} -0.75M-3.5 0.75L${end} 0.75`;
@@ -141,7 +141,7 @@ const SHOTGUN =
   'M0 -1.5L8.5 -1.5M0 0L8.5 0M0 1.25L6 1.25L6 0' +
   box(2, 0, 5, 2);
 
-// Telephoto Rifles: skeletal stock, camera body with prism hump, grip. The lens differs.
+// Scoped Rifles: skeletal stock, camera body with prism hump, grip. The lens differs.
 const RIFLE =
   'M-10.5 -0.75L-6 -1.25L-6 1.5L-10.5 3.25ZM-9.25 1.25L-7.25 0.5' +
   box(-6, -2.25, -1.5, 1.5) +
@@ -177,14 +177,14 @@ const WEAPONS: IconData[] = [
     accent: box(5, -1.25, 7.5, 1.25),
     scale: BATON_SCALE,
   }),
-  // Taped Shocker: a battery taped to the shaft, splayed bare wires at the tip.
+  // Stun Baton: a battery taped to the shaft, splayed bare wires at the tip.
   weapon(
     'taped_shocker',
     `${GRIP}${BATON_SHAFT(6.5)}${box(6.5, -1, 7.25, 1)}M7.25 -0.5L8.5 -1.5M7.25 0.5L8.5 1.5` +
       `${box(0, -2.75, 4.5, -0.75)}${box(4.5, -2.25, 5.25, -1.25)}M1.25 -3.5L1.25 1.25M3.25 -3.5L3.25 1.25`,
     { scale: BATON_SCALE },
   ),
-  // Cable Truncheon: a coil-wrapped club with a cable tail that hangs to a plug.
+  // Cable Baton: a coil-wrapped club with a cable tail that hangs to a plug.
   weapon(
     'cable_truncheon',
     `${GRIP}M-1.75 -1.25L6.5 -1.25M-1.75 1.25L6.5 1.25${box(6.5, -1.5, 7.75, 1.5)}` +
@@ -199,33 +199,33 @@ const WEAPONS: IconData[] = [
   weapon('pneumatic_shotgun', `${SHOTGUN}M8.5 -1.5L8.5 0M-2.5 -1.75L-2.5 -2.5${box(8.5, -2, 9.75, 0.5)}`, {
     circles: [{ cx: -2.5, cy: -3.75, r: 1.25 }],
   }),
-  // Slurry Canister Gun: a canister on top with its fill level, and a flared nozzle.
+  // Slurry Shotgun: a canister on top with its fill level, and a flared nozzle.
   weapon(
     'slurry_shotgun',
     `${SHOTGUN}${box(-4, -5.75, 1, -1.75)}${box(-3, -6.5, 0, -5.75)}M8.5 -1.5L10 -2.25L10 0.75L8.5 0`,
     { accent: box(-3.25, -3.5, 0.25, -2.5) },
   ),
-  // Telephoto Rifle: a lens barrel with a raised focus ring and a flared hood; glass at the hood.
+  // Scoped Rifle: a lens barrel with a raised focus ring and a flared hood; glass at the hood.
   weapon(
     'telephoto_rifle',
     `${RIFLE}${box(-1.5, -1.75, 6, 1.75)}${box(0, -2.25, 2.5, 2.25)}M6 -1.75L8.75 -2.75L8.75 2.75L6 1.75`,
     { accent: box(6, -1.75, 6.75, 1.75) },
   ),
-  // Long-Lens Rifle: a stepped super-telephoto over the full diagonal with a tripod collar foot.
+  // Sniper Rifle: a stepped super-telephoto over the full diagonal with a tripod collar foot.
   weapon(
     'longlens_rifle',
     `${RIFLE}${box(-1.5, -1.5, 3.5, 1.5)}${box(3.5, -2.25, 10, 2.25)}M5.5 -2.25L5.5 2.25` +
       'M1 1.5L1 3.25L0 3.25L0 4L3.5 4L3.5 3.25L2.5 3.25L2.5 1.5',
     { accent: box(9.25, -2.25, 10, 2.25) },
   ),
-  // Leaking Floodlight: a fresnel lamp head with vent fins and barn doors; one drip falls.
+  // Floodlight: a fresnel lamp head with vent fins and barn doors; one drip falls.
   weapon(
     'leaky_floodlight',
     `${HANDLE(-1)}${box(-1, -3, 5.5, 3)}M0.5 -3.75L0.5 -3M2 -3.75L2 -3M3.5 -3.75L3.5 -3` +
       'M5.5 -3L8 -4.75M5.5 3L8 4.75M6.5 -1.75L6.5 1.75',
     { grid: 'M15.5 14.25V16', gridAccent: 'M15.5 17L16.25 18.25L15.5 19.25L14.75 18.25Z' },
   ),
-  // Rigged Megaphone: a horn on a pistol grip, its battery box rigged on top.
+  // Megaphone: a horn on a pistol grip, its battery box rigged on top.
   weapon(
     'rigged_megaphone',
     `${HANDLE(-3)}${box(-3, -1.5, 1, 1.5)}M1 -1.5L7.5 -4.25L7.5 4.25L1 1.5M5.5 -3.4L5.5 3.4` +
@@ -309,9 +309,9 @@ const GLOVES: IconData[] = [
 const BOOT_L = 'M6.5 5H10.5V18H2.5V16.25C2.5 15 3.25 14.25 4.5 14L6.5 13.25Z';
 const pair = (left: string): string => `${left}${mirror(left)}`;
 const BOOTS: IconData[] = [
-  // Rubber Treads: a roll band at the top and a lugged sole.
+  // Rubber Boots: a roll band at the top and a lugged sole.
   icon('rubber_treads', pair(`${BOOT_L}M6.5 6.5H10.5M2.5 16.75H10.5M3.5 18V19M6 18V19M8.5 18V19`)),
-  // Steel-Toe Treads: lacing hooks and a toe cap hatched as steel.
+  // Steel-Toe Boots: lacing hooks and a toe cap hatched as steel.
   icon(
     'steel_toe_treads',
     pair(
@@ -333,15 +333,15 @@ const BOOTS: IconData[] = [
 const LANYARD =
   'M5 2L11.25 9M19 2L12.75 9M11 9H13V10.5H11ZM12 10.5V11.5M7.5 11.5H16.5V20.5H7.5ZM10.5 13H13.5';
 const LANYARDS: IconData[] = [
-  // Visitor Pass: a header band and a big chevron V.
+  // Visitor Badge: a header band and a big chevron V.
   icon('visitor_pass', `${LANYARD}M7.5 14.5H16.5M9.5 15.75L12 19.25L14.5 15.75`),
-  // Press Credentials: a solid photo, name lines and a barcode.
+  // Press Badge: a solid photo, name lines and a barcode.
   icon(
     'press_credentials',
     `${LANYARD}M13 14.5H15M13 16H15M9 18.75V19.25M10 18.75V19.25M11.5 18.75V19.25M12.5 18.75V19.25M14 18.75V19.25M15 18.75V19.25`,
     { accent: { d: rect(9, 14, 3, 3.5) } },
   ),
-  // Unpaid Intern Badge: an empty photo frame struck through and a coffee ring.
+  // Intern Badge: an empty photo frame struck through and a coffee ring.
   icon('unpaid_intern', `${LANYARD}${rect(12.5, 13.75, 3, 3.25)}M12.5 17L15.5 13.75M9 14.5H11`, {
     circles: [{ cx: 9.25, cy: 18.25, r: 2.25 }],
   }),
@@ -354,7 +354,7 @@ const HEX = 'M2 12L7 3.34H17L22 12L17 20.66H7Z';
 const CORE = 'M12 5.5L17.63 8.75V15.25L12 18.5L6.37 15.25V8.75Z';
 const LENS = { cx: 12, cy: 12, r: 6 };
 const GEMS_ICONS: IconData[] = [
-  // Sodium Overdrive: a burning core with four rays.
+  // Glare Lens: a burning core with four rays.
   icon(
     'lens_sodium_overdrive',
     `${HEX}M14.47 9.53L15.18 8.82M9.53 9.53L8.82 8.82M9.53 14.47L8.82 15.18M14.47 14.47L15.18 15.18`,
@@ -363,31 +363,31 @@ const GEMS_ICONS: IconData[] = [
       accent: { cx: 12, cy: 12, r: 1.25 },
     },
   ),
-  // Chromatic Shearing: three offset images of one ring.
+  // Triple Strike Lens: three offset images of one ring.
   icon('lens_chromatic_shearing', HEX, {
     circles: [LENS, { cx: 10.25, cy: 12, r: 2.5 }, { cx: 12, cy: 12, r: 2.5 }, { cx: 13.75, cy: 12, r: 2.5 }],
   }),
-  // Industrial Cyan: speed lines through the glass.
+  // Speed Paint Lens: speed lines through the glass.
   icon('lens_industrial_cyan', `${HEX}M9.5 9.5H16.5M7 12H17M9.5 14.5H16.5`, { circles: [LENS] }),
-  // Monochrome Bleach: a core half black, half white.
+  // Compliance Lens: a core half black, half white.
   icon('lens_monochrome_bleach', `${HEX}M12 8V16`, {
     circles: [LENS, { cx: 12, cy: 12, r: 4 }],
     accent: { d: 'M12 8A4 4 0 0 0 12 16Z' },
   }),
-  // Missed Mark: an actor's T-mark with the hit landing beside it.
+  // Freeze Dodge Cue: an actor's T-mark with the hit landing beside it.
   icon('cue_missed_mark', `${HEX}${CORE}M9.5 10.5H14.5M12 10.5V14.5`, {
     accent: { d: rect(13.75, 13.25, 1.5, 1.5) },
   }),
-  // Austerity: three falling bars.
+  // Cardboard Pack Cue: three falling bars.
   icon('cue_budget_cut', `${HEX}${CORE}${rect(8.75, 9, 1.5, 6)}${rect(11.25, 11, 1.5, 4)}`, {
     accent: { d: rect(13.75, 13, 1.5, 2) },
   }),
-  // Afterimage: a clapperboard with a tally of two.
+  // Exploding Decoy Cue: a clapperboard with a tally of two.
   icon(
     'cue_second_take',
     `${HEX}${CORE}${rect(8.5, 11, 7, 4.5)}M8.5 11V9.5L15.25 8V9.5L8.5 11M10.5 10.5L11.25 9M13 10L13.75 8.5M11 12.5V14M13 12.5V14`,
   ),
-  // Blackout: the void tile it leaves.
+  // Void Tile Cue: the void tile it leaves.
   icon('cue_cut_to_black', `${HEX}${CORE}`, {
     accent: { d: 'M12 9L14.6 10.5V13.5L12 15L9.4 13.5V10.5Z' },
   }),

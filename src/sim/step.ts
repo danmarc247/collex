@@ -6,6 +6,7 @@ import { godStep } from './debugSandbox';
 import {
   ailmentStep,
   applyAilmentBuildup,
+  blackoutStep,
   checkTravel,
   corpseStep,
   decoyStep,
@@ -28,6 +29,7 @@ import {
   npcStep,
   onSurvivalDodge,
   type ProvingPlayerInput,
+  partnerStep,
   pendingHitStep,
   pickupNearestItemDrop,
   pickupStep,
@@ -40,13 +42,17 @@ import {
   refreshStats,
   relicsAfterPlayer,
   relicsAtStepEnd,
+  repairStep,
+  rogueInspectorStep,
   run,
   type SimInternal,
   skillsStep,
+  starterPairStep,
   stepFloorHazards,
   stepPrologue,
   stepProvingBay,
   stepSector1Record,
+  stepTrial,
   stimInjected,
   stimStep,
   survivalPassiveStep,
@@ -259,6 +265,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   }
   explosionStep(s);
   stepFloorHazards(s, STEP);
+  blackoutStep(s);
   if (phases) runPhases(phases, 'combat', s, actions);
   corpseStep(s);
   pickupStep(s, actions.autoPickupScrip !== false || actions.interact);
@@ -310,6 +317,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   ailmentStep(s);
   relicsAtStepEnd(s);
   ratingStep(s);
+  starterPairStep(s);
+  rogueInspectorStep(s);
   updateNear(s);
   ensureDefaultSectorsRegistered();
   const prevInteract = worldPrevInteract.get(s.world) ?? false;
@@ -320,7 +329,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     mod.onStep?.(s);
   }
   interactStep(s, actions);
-  const pointTookInteract = pointStep(s, interactPressed && !s.traveled);
+  const pointTookInteract =
+    pointStep(s, interactPressed && !s.traveled) || repairStep(s, interactPressed && !s.traveled);
   if (interactPressed && !s.traveled && !pointTookInteract) {
     const r = run(s.world);
     const stationHasPriority = r.nearStation !== '' && (r.nearStation !== 'exit' || r.exitOpen);
@@ -343,6 +353,7 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
         s.player.set(Player, P);
       }
     }
+    stepTrial(s);
   }
   stepPrologue(s);
   recordHubBountyEvents(s);
@@ -357,4 +368,5 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
     getSectorOps<Sector2ProgressionOps>('sector2')?.resetAct2HazardExposure(s);
   }
   if (phases) runPhases(phases, 'world', s, actions);
+  partnerStep(s);
 }

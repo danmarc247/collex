@@ -157,7 +157,7 @@ describe('hubWeaponRack — unlock state & calibration pip projection', () => {
     expect(bayUnlockAttr.getX(3)).toBeCloseTo(1.0, 5);
     expect(bayUnlockAttr.getX(4)).toBe(0);
 
-    // Halberd pips 0..4 active (1.0), 5..14 standby (0.14)
+    // Hammer pips 0..4 active (1.0), 5..14 standby (0.14)
     for (let p = 0; p < CALIBRATION_PIPS_PER_SLOT; p++) {
       expect(pipStateAttr.getX(p)).toBeCloseTo(p < 5 ? 1.0 : 0.14, 5);
     }

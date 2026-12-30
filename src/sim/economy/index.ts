@@ -21,7 +21,6 @@ import {
   maxEligibleTierForLevel,
   recomputeValue,
   removeItem,
-  rerollAffix,
   scrapValue,
   type Tier,
   tierWeights,
@@ -48,13 +47,11 @@ import {
   REDACTION_PRICE_BASE,
   REDACTION_PRICE_PER_3_LEVELS,
   REDACTION_PRICE_STEP,
-  REROLL_BASE,
-  REROLL_PER_LEVEL,
-  REROLL_TIER_MULT,
   RESTOCK_PRICE_BASE,
   SUPERVISOR_COUNT,
   SUPERVISOR_TIER,
 } from './tuning';
+import { commitWorkshop } from './workshop';
 
 export { type CraftRefusal, craftRefusal, TUNE_MAX_TIER } from './craftAccess';
 export {
@@ -65,7 +62,7 @@ export {
   saveLoadoutPreset,
 } from './loadouts';
 export { isCalibratableItem } from './outpost';
-export { restockContext } from './pricing';
+export { rerollCost, restockContext } from './pricing';
 export {
   type BulkScrapResult,
   bulkScrapUnlockedTier1,
@@ -120,10 +117,6 @@ export function priceOf(item: Item): number {
 }
 
 export { scrapValue } from '../items';
-
-export function rerollCost(item: Item): number {
-  return Math.round(linear(REROLL_BASE, REROLL_PER_LEVEL, item.level) * REROLL_TIER_MULT[item.tier]);
-}
 
 /* ---------- restock ---------- */
 
@@ -374,14 +367,9 @@ function calibrate(itemId: number, ctx: EconomyCtx): boolean {
   return true;
 }
 
-function reroll(itemId: number, affixIndex: number, ctx: EconomyCtx): boolean {
-  if (ctx.near !== 'dubbing') return deny(ctx, 'dubbing');
-  const item = findOwned(ctx.inv, itemId);
-  if (!item || !isGear(item) || !item.affixes[affixIndex]) return deny(ctx, 'dubbing');
-  const cost = rerollCost(item);
-  if (ctx.inv.currencies.scrip < cost) return deny(ctx, 'dubbing');
-  if (!rerollAffix(ctx.rng, item, affixIndex)) return deny(ctx, 'dubbing');
-  ctx.inv.currencies.scrip -= cost;
+function workshop(cmd: Extract<Command, { type: 'workshop' }>, ctx: EconomyCtx): boolean {
+  const item = ctx.near === 'dubbing' ? commitWorkshop(ctx.inv, cmd.order, cmd.token) : null;
+  if (!item) return deny(ctx, 'dubbing');
   emit(ctx, 'dubbing', 'reroll', item);
   return true;
 }
@@ -414,6 +402,7 @@ function guardLockedDrop(itemId: number, ctx: EconomyCtx): boolean {
 }
 
 export * from './outpostServices';
+export * from './workshop';
 
 /** Applies one economy command. Returns true when state changed; other commands return false untouched. */
 export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
@@ -450,8 +439,8 @@ export function applyEconomyCommand(cmd: Command, ctx: EconomyCtx): boolean {
       return scrap(cmd.itemId, ctx);
     case 'calibrate':
       return calibrate(cmd.itemId, ctx);
-    case 'reroll':
-      return reroll(cmd.itemId, cmd.affixIndex, ctx);
+    case 'workshop':
+      return workshop(cmd, ctx);
     case 'socket':
       return socket(cmd.frameId, cmd.gemId, ctx);
     case 'toggle_lock':

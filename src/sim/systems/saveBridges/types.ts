@@ -10,6 +10,7 @@ import type {
   WeaponRackState,
 } from '../../items';
 import type { HubTelemetryWall } from '../../npc/hubProgression';
+import type { TrialId } from '../../world/provingTrials.data';
 import type { SaveData } from '../../world/sim';
 import type { ChassisProfileId } from '../chassisProfiles';
 import type { HubBountiesState } from '../hubBounties';
@@ -51,9 +52,13 @@ export interface ExtendedSaveData extends SaveData, ZoneSaveFields {
   unlockedLoreIds?: string[];
   chassisProfile?: ChassisProfileId;
   skillLoadout?: SkillLoadoutSaveSlots;
+  /** The prompt about the first combination has shown. */
+  comboHintSeen?: boolean;
   finaleBossDefeated?: boolean;
   outpostServices?: OutpostServicesState;
   outpost2Hub?: Outpost2HubStateContract;
+  /** Finished chassis trials of the Proving Bay. */
+  provingTrials?: TrialId[];
 }
 
 export interface ResolvedSaveData extends SaveData, ZoneSaveFields {
@@ -75,9 +80,11 @@ export interface ResolvedSaveData extends SaveData, ZoneSaveFields {
   unlockedLoreIds: string[];
   chassisProfile: ChassisProfileId;
   skillLoadout: SkillLoadoutSaveSlots;
+  comboHintSeen?: boolean;
   finaleBossDefeated: boolean;
   outpostServices: OutpostServicesState;
   outpost2Hub: Outpost2HubStateContract;
+  provingTrials: TrialId[];
 }
 
 export type SaveExtras = Pick<

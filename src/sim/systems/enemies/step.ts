@@ -1,5 +1,5 @@
 import { type Entity, getStore } from 'koota';
-import { BARKS, ENEMY, ENEMY_STATS, NAV } from '../../tuning';
+import { BARKS, ENEMY, ENEMY_STATS, NAV, staggerStepsOf } from '../../tuning';
 import { Paint } from '../../world/events';
 import { cellAt, lineOfSight } from '../../world/nav';
 import { pursuitField } from '../../world/pursuit';
@@ -63,7 +63,7 @@ const groundScratch: { paint: Ground['paint']; pools: Ground['pools'] } = {
 };
 
 /**
- * A strike can freeze its own source (Missed Mark: hurtPlayer sets `frozen` on the stored record).
+ * A strike can freeze its own source (Freeze Dodge Cue: hurtPlayer sets `frozen` on the stored record).
  * The loop holds a local copy of the Enemy record and writes it back at the end of the step, so
  * take the freeze over into that copy or the write-back would erase it. Returns true when frozen.
  */
@@ -297,7 +297,7 @@ export function enemyStep(sim: SimInternal): void {
           }
           break;
         case 'stagger':
-          if (E.stateSteps >= ENEMY.staggerSteps) {
+          if (E.stateSteps >= staggerStepsOf(E.kind, E.elite)) {
             E.state = 'chase';
             E.stateSteps = 0;
           }

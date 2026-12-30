@@ -23,7 +23,7 @@ phases. The last column gives the shortest individual boss phase across all five
 
 | Weapon | Operatives | Opening | Rings | Fold | Boss total | Shortest phase |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Halberd | 33.9 | 42.9 | 77.0 | 83.4 | 201.6 | 35.5 |
+| Hammer | 33.9 | 42.9 | 77.0 | 83.4 | 201.6 | 35.5 |
 | Baton | 47.1 | 44.0 | 209.7 | 102.6 | 353.9 | 41.1 |
 | Shotgun | 77.8 | 39.4 | 65.5 | 60.0 | 167.4 | 28.2 |
 | Rifle | 48.0 | 60.7 | 108.2 | 114.8 | 299.5 | 44.8 |
@@ -43,7 +43,7 @@ start of rings. Dialogue now shares the live attack thresholds.
 
 | Weapon | Sovereign median (s) | Longest earlier median (s) | Earlier zone |
 | --- | ---: | ---: | --- |
-| Halberd | 170.2 | 84.2 | subdeck_media |
+| Hammer | 170.2 | 84.2 | subdeck_media |
 | Baton | 159.4 | 83.0 | sodium_lightbox |
 | Shotgun | 132.1 | 64.8 | sodium_lightbox |
 | Rifle | 135.2 | 80.9 | subdeck_media |

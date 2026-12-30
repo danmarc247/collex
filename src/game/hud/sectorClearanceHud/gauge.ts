@@ -193,8 +193,9 @@ export function createSectorClearanceHud(
     }
 
     const exitUnlockedOn = Boolean(snap.exitGateUnlocked);
-    const opened = exitUnlockedOn && exitBadgeEl.hidden;
-    setHidden(exitBadgeEl, !exitUnlockedOn);
+    const badgeOn = exitUnlockedOn && !floor.saysGateOpen();
+    const opened = badgeOn && exitBadgeEl.hidden;
+    setHidden(exitBadgeEl, !badgeOn);
     if (opened) reveal.say(exitBadgeEl);
     toggleClass(el, 'is-exit-unlocked', exitUnlockedOn);
   }

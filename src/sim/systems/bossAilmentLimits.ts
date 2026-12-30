@@ -1,8 +1,6 @@
 /** Ailments and stuns work on bosses too, but weaker. Spec: enemy-ailment-combos. */
 import type { Entity } from 'koota';
-import { ENEMY } from '../tuning';
-import { Clock, Enemy, type EnemyAnim, Health } from '../world/traits';
-import { must, type SimInternal } from './internal';
+import { Enemy, Health } from '../world/traits';
 
 export const BOSS_AILMENT_LIMITS = {
   /** Largest extra damage a boss takes from ailments, as a share. */
@@ -43,27 +41,4 @@ export function limitHealthCombo(
   const { comboHealthShare, comboPerHit } = BOSS_AILMENT_LIMITS;
   const own = (combo.baseDamage + (e.get(Health)?.hp ?? 0) * comboHealthShare) * reach;
   return Math.min(damage, own, hitDamage * comboPerHit);
-}
-
-/**
- * Adds `push` to the stagger of `E`, the copy of the enemy's record that the caller writes back.
- * Returns true when it now staggers. A boss is immune for a while afterwards.
- */
-export function addStagger(
-  sim: SimInternal,
-  e: Entity,
-  E: { state: EnemyAnim; stateSteps: number; stagger: number },
-  push: number,
-): boolean {
-  const extra = sim.enemyExtra.get(e);
-  const tick = must(sim.world.get(Clock)).tick;
-  if (tick < (extra?.steadyUntil ?? 0)) return false;
-  E.stagger += push;
-  if (E.stagger < 100) return false;
-  E.stagger = 0;
-  E.state = 'stagger';
-  E.stateSteps = 0;
-  if (extra && isBoss(e))
-    extra.steadyUntil = tick + ENEMY.staggerSteps + BOSS_AILMENT_LIMITS.stopImmunitySteps;
-  return true;
 }

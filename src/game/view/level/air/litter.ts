@@ -6,6 +6,7 @@ import { attribute, cameraViewMatrix, cos, float, normalize, sin, vec3, vec4 } f
 import * as THREE from 'three/webgpu';
 import { HEX_APOTHEM, hexToWorld } from '../../../../sim/core';
 import { type Level, Tile } from '../../../../sim/level';
+import type { ZonePalette } from '../harmony/zonePalettes';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import { WEATHER } from '../tuning';
@@ -14,7 +15,7 @@ import { type AirPart, NO_AIR } from './shafts';
 
 const SHADES = [0x8a8678, 0x6e6a5e, 0x9a2a3a, 0x2a6a7a, 0xb0a890];
 
-export function createLitter(level: Level, count: number, u: LevelUniforms): AirPart {
+export function createLitter(level: Level, count: number, u: LevelUniforms, palette?: ZonePalette): AirPart {
   if (count <= 0) return NO_AIR;
   const floors: number[] = [];
   for (let i = 0; i < level.tiles.length; i++) if (level.tiles[i] === Tile.FLOOR) floors.push(i);
@@ -25,13 +26,14 @@ export function createLitter(level: Level, count: number, u: LevelUniforms): Air
   ]);
   const rng = viewRng(level.seed ^ 0x1177e);
   const c = new THREE.Color();
+  const shades = palette ? [palette.base, palette.second, palette.metal] : SHADES;
   for (let i = 0; i < count; i++) {
     const cell = floors[Math.floor(rng() * floors.length)] ?? 0;
     const wpos = hexToWorld(cell % level.w, Math.floor(cell / level.w));
     const x = wpos.x + (rng() - 0.5) * HEX_APOTHEM * 1.4;
     const z = wpos.z + (rng() - 0.5) * HEX_APOTHEM * 1.4;
     batch.set('aPiece', i, x, z, rng() * 6.283, 0.12 + rng() * 0.16);
-    c.setHex(SHADES[Math.floor(rng() * SHADES.length)] ?? 0x8a8678);
+    c.setHex(shades[Math.floor(rng() * shades.length)] ?? 0x8a8678);
     batch.set('aShade', i, c.r, c.g, c.b);
   }
   const p = attribute('aPiece', 'vec4');

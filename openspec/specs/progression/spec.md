@@ -229,7 +229,7 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 - **THEN** the dead screen shows the run counters
 
 ### Requirement: Respawn
-A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Debt and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Charge and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
 
 #### Scenario: Reference values <!-- scenario-id: progression-respawn-reference-values -->
 - **WHEN** the values of this requirement are read

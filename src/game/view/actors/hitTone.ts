@@ -11,6 +11,8 @@ type V = Node<'vec3'>;
 const RED = [0.52, 0.001, 0.004] as const;
 /** 1 while the level has a white floor. All figures share it, because their materials outlive a level. */
 const onWhite = uniform(0);
+/** For surfaces that look different on a white floor. Read only. */
+export const whiteFloor = onWhite;
 
 export function setWhiteFloor(white: boolean): void {
   onWhite.value = white ? 1 : 0;

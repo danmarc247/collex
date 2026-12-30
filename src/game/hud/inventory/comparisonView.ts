@@ -34,6 +34,22 @@ export function renderComparison(c: ItemComparison): HTMLElement {
       ...c.values.map(valueCell),
     ),
   );
+  // Prices and broken interactions come first and are never folded away.
+  for (const [tag, texts] of [
+    ['GAIN', c.relics.gained],
+    ['COST', c.relics.costs],
+    ['DRAWBACK', c.drawbacks],
+    ['LOST', c.lost],
+  ] as const)
+    for (const text of texts)
+      box.append(
+        h(
+          'div',
+          { class: 'ucs-cmp-price', 'data-cmp-price': tag.toLowerCase() },
+          h('span', { class: 'ucs-cmp-tag', text: tag }),
+          h('span', { text }),
+        ),
+      );
   if (c.stats.length === 0) box.append(h('div', { class: 'tt-nochange', text: STR.inventory.noChange }));
   for (const { stat, delta } of c.stats) {
     const isUp = delta > 0;

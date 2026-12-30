@@ -450,7 +450,7 @@ test.each([
           id: 123,
           kind: 'weapon',
           base: 'rebar_halberd',
-          name: 'Boom-Pole Sonic Cannon',
+          name: 'Speaker Hammer',
           tier: 3,
           level: 5,
           weaponClass: 'halberd',
@@ -469,7 +469,7 @@ test.each([
     if (one('.hud').dataset.hud === 'compact') {
       const label = one('.dock-weapon-short');
       expect(shown(label)).toBe(true);
-      expect(label.textContent).toBe('Boom-Pole…');
+      expect(label.textContent).toBe('Hammer');
       expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       expect(shown(one('.place-depth'))).toBe(false);
     }

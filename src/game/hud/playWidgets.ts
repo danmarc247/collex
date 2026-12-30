@@ -1,10 +1,14 @@
 import { createActionAnnouncement } from './actionCombat';
 import { createBossBarCover } from './bossBarCover';
 import { createBossHud } from './bossHud';
+import { createComboHint } from './comboHint';
+import { createContractChip } from './contractChip';
 import { createCurrencies, createPlace, createStreak } from './currencies';
 import { setStyle } from './dom';
+import { createInspectorCard } from './inspectorCard';
 import { createLevelUpLine } from './levelUp';
 import type { Part } from './part';
+import { createPartnerCall } from './partnerCall';
 import { createPointCard } from './pointCard';
 import { createPrologueBanner } from './prologueBanner';
 import { createProvingReadout } from './provingReadout';
@@ -12,6 +16,7 @@ import { createSectorClearanceHud } from './sectorClearanceHud';
 import type { HudSlotRegistry, HudZoneSlot } from './slotRegistry';
 import type { HudIntents, HudState } from './state';
 import { createStatusChips } from './statusChips';
+import { createTrialCard } from './trialCard';
 import type { WordReveal } from './wordReveal';
 
 /** The registry owns the lifetime and DOM order of the persistent play readouts. */
@@ -112,6 +117,7 @@ export function registerPlayWidgets(
   add('tl', 20, 'streak', createStreak());
   add('overlay', 15, 'action-combat', createActionAnnouncement());
   add('tc', 10, 'place', createPlace(reveal));
+  add('tc', 15, 'contract', createContractChip());
   add('tc', 20, 'clearance', sectorClearancePart);
   add('tc', 30, 'boss', bossHudPart);
   add(
@@ -120,8 +126,12 @@ export function registerPlayWidgets(
     'prologue',
     createPrologueBanner(() => intents.skipPrologue?.(), reveal),
   );
+  add('tc', 45, 'partner', createPartnerCall(intents));
   add('tc', 50, 'level-up', createLevelUpLine());
+  add('tc', 60, 'combo-hint', createComboHint());
   add('tr', 10, 'proving', provingPart);
+  add('tr', 15, 'trial', createTrialCard());
   add('tr', 20, 'point', createPointCard());
+  add('tr', 25, 'inspector', createInspectorCard());
   add('bl', 10, 'status', statusChipsPart);
 }

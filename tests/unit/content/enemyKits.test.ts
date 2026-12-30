@@ -6,6 +6,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { isLean } from '../../../src/game/view/actors/kits/table';
 
 const ASSETS = path.resolve(import.meta.dirname, '../../../public/assets');
 const KITS = path.join(ASSETS, 'enemies/parts');
@@ -24,11 +25,21 @@ beforeAll(async () => {
   io.registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 });
 
+/** Bodies with a finish on every piece (scripts/forge-figures.mjs) and the older kits (forge-enemy-kits.mjs). */
+const LIMITS = { lean: { shapes: 16, tris: 3500, crowd: 700 }, stock: { shapes: 6, tris: 2000, crowd: 900 } };
+const limitsOf = (id: string) => LIMITS[isLean(id) ? 'lean' : 'stock'];
+
 const partsOf = (doc: Document) =>
   doc
     .getRoot()
     .listNodes()
     .filter((n) => n.getMesh());
+
+const triangles = (doc: Document) =>
+  partsOf(doc).reduce((total, n) => {
+    const p = n.getMesh()?.listPrimitives()[0];
+    return total + ((p?.getIndices() ?? p?.getAttribute('POSITION'))?.getCount() ?? 0) / 3;
+  }, 0);
 
 describe.each(ids)('enemy kit %s', (id) => {
   test('crowd version retains every joint and motion with fewer triangles', async () => {
@@ -40,28 +51,19 @@ describe.each(ids)('enemy kit %s', (id) => {
         return [n.getName(), bone, finish, motion];
       });
     expect(binding(low)).toEqual(binding(full));
-    const triangles = (doc: Document) =>
-      partsOf(doc).reduce(
-        (total, n) =>
-          total + (n.getMesh()?.listPrimitives()[0]?.getAttribute('POSITION')?.getCount() ?? 0) / 3,
-        0,
-      );
     expect(triangles(low)).toBeGreaterThan(0);
     // Keep fine emissive parts intact, including the prism caster’s eye.
     expect(triangles(low)).toBeLessThan(triangles(full) * 0.6);
-    expect(triangles(low)).toBeLessThan(900);
+    expect(triangles(low)).toBeLessThan(limitsOf(id).crowd + 1);
   });
-  test('rigid parts within the limits: 6 shapes, 2000 triangles, no texture, no skin', async () => {
-    const root = (await io.read(path.join(KITS, `${id}.glb`))).getRoot();
-    expect(root.listMeshes().length).toBeLessThanOrEqual(6);
+  test('rigid parts within the limits: few shapes and triangles, no texture, no skin', async () => {
+    const doc = await io.read(path.join(KITS, `${id}.glb`));
+    const root = doc.getRoot();
+    expect(root.listMeshes().length).toBeLessThanOrEqual(limitsOf(id).shapes);
     expect(root.listMaterials()).toHaveLength(1);
     expect(root.listTextures()).toHaveLength(0);
     expect(root.listSkins()).toHaveLength(0);
-    let vertices = 0;
-    for (const n of root.listNodes())
-      for (const p of n.getMesh()?.listPrimitives() ?? [])
-        vertices += p.getAttribute('POSITION')?.getCount() ?? 0;
-    expect(vertices / 3).toBeLessThanOrEqual(2000);
+    expect(triangles(doc)).toBeLessThanOrEqual(limitsOf(id).tris);
   });
 
   test('every part sits on a bone of its skeleton, is not mirrored, and the figure stands or hovers', async () => {
@@ -69,8 +71,10 @@ describe.each(ids)('enemy kit %s', (id) => {
     const info = doc.getRoot().listScenes()[0]?.getExtras() as {
       skeleton: string | null;
       clips: string | null;
-      colors: Record<string, string>;
+      colors?: Record<string, string>;
+      proportions?: string;
     };
+    expect(info.proportions).toBe(isLean(id) ? 'lean' : undefined);
     const rig = info.skeleton ? await io.read(path.join(ASSETS, `characters/${info.skeleton}.glb`)) : null;
     const bones = new Map((rig?.getRoot().listNodes() ?? []).map((n) => [n.getName(), n]));
     if (info.clips) expect(fs.existsSync(path.join(ASSETS, `characters/${info.clips}.glb`))).toBe(true);
@@ -85,11 +89,14 @@ describe.each(ids)('enemy kit %s', (id) => {
         expect(['spin', 'swing', 'slide']).toContain(motion.type);
         expect(Math.hypot(...motion.axis)).toBeCloseTo(1);
       }
-      expect(info.colors[finish], finish).toMatch(/^#[0-9A-F]{6}$/i);
+      if (info.colors) expect(info.colors[finish], finish).toMatch(/^#[0-9A-F]{6}$/i);
+      else expect(node.getMesh()?.listPrimitives()[0]?.getAttribute('_FINISH'), node.getName()).toBeTruthy();
       const m = new THREE.Matrix4().fromArray(local);
       // A mirrored matrix would show the inside of the faces in an instanced draw.
       expect(m.determinant()).toBeCloseTo(1, 2);
-      if (joint) m.premultiply(new THREE.Matrix4().fromArray(joint.getWorldMatrix()));
+      // A lean body stands on its own bones: the node carries their place.
+      if (joint && isLean(id)) m.fromArray(node.getWorldMatrix());
+      else if (joint) m.premultiply(new THREE.Matrix4().fromArray(joint.getWorldMatrix()));
       const pos = node.getMesh()?.listPrimitives()[0]?.getAttribute('POSITION')?.getArray();
       for (let i = 0; pos && i < pos.length; i += 3) {
         const v = new THREE.Vector3(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(m);

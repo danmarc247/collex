@@ -495,7 +495,12 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
       }
       pendingFallback = null;
       finishDebrief(sim, seenBeatIds, station, deps.onPersist); // no talk left, so nothing to announce
-      openNext(resolution.activity);
+      if (isStoryOver(ending)) {
+        openNext(resolution.activity);
+        return;
+      }
+      greetWithKnot(station); // the greeting can start a chapter, and the last gate needs some of them
+      openAfterTalk({ station, activity: resolution.activity, fromShortcut: openedByShortcut, ownPanel });
       return;
     }
 

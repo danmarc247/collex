@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
+  AFFIX_BY_ID,
   collectItemTreeIds,
   INVENTORY_CAPACITY,
   type InventoryState,
   ITEM_SLOTS,
   ItemSchema,
+  MAX_LEVEL,
   MAX_STIMS,
 } from '../../items';
 import { RECOVERY_CAPACITY } from '../../items/types';
@@ -23,9 +25,27 @@ export function collectInventoryIds(inv: Pick<InventoryState, 'recovery' | 'item
   return ids;
 }
 
+/** A damaged entry in store is dropped alone; the rest of the bag stays. */
+const WorkshopSchema = z
+  .object({
+    orders: Count.catch(0),
+    stored: z
+      .object({
+        id: z.string().refine((id) => AFFIX_BY_ID.has(id)),
+        value: z.number().positive().max(10_000),
+        kind: z.enum(ITEM_SLOTS),
+        level: z.number().int().min(0).max(MAX_LEVEL),
+      })
+      .optional()
+      .catch(undefined),
+  })
+  .optional()
+  .catch(undefined);
+
 export const InventorySchema: z.ZodType<InventoryState> = z
   .object({
     sovereignCatalysts: z.enum(['standard', 'friction']).optional(),
+    workshop: WorkshopSchema,
     recovery: z
       .array(ItemSchema.refine((i) => i.tier >= 3))
       .max(RECOVERY_CAPACITY)

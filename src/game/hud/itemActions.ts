@@ -1,5 +1,5 @@
 /**
- * Context actions for one item as small buttons (DROP, SELL, SCRAP, CALIBRATE, REROLL n,
+ * Context actions for one item as small buttons (DROP, SELL, SCRAP, CALIBRATE,
  * SOCKET into frame). Shared by the inventory inspector and the station panels.
  */
 
@@ -7,7 +7,7 @@ import { isCalibratableItem } from '../../sim/economy';
 import { ITEM_SLOTS, type Item, MAX_CALIBRATION, scrapValue } from '../../sim/items';
 import type { StationKind } from '../../sim/level';
 import { h } from './dom';
-import { calibrateOffer, costText, type Offer, offerText, rerollOffer } from './prices';
+import { calibrateOffer, costText, type Offer, offerText } from './prices';
 import { returnsNote } from './returnsNote';
 import type { HudIntents, HudState } from './state';
 import { STR } from './strings';
@@ -114,19 +114,6 @@ export function itemActionButtons(
         returnsNote(item),
       );
     }
-  }
-  if (station === 'dubbing' && isCalibratableItem(item) && item.affixes.length > 0) {
-    const o = rerollOffer(s, item);
-    item.affixes.forEach((_, i) => {
-      out.push(
-        ui.button(
-          STR.actions.reroll(i + 1),
-          () => intents.command({ type: 'reroll', itemId: item.id, affixIndex: i }),
-          { key: `${keyPrefix}:rr${i}`, cls: 'btn-small', ...offerOpts(STR.actions.reroll(i + 1), o) },
-        ),
-      );
-    });
-    out.push(offerNote(o));
   }
   return out;
 }

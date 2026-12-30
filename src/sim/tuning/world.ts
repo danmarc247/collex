@@ -3,7 +3,7 @@ export const PAINT_RULES = {
   killRadiusMax: 2.5,
   ochreSlow: 0.6,
   cyanPlayerBoost: 1.25,
-  /** Halberd streak: written along the arc at this share of the range. */
+  /** Hammer streak: written along the arc at this share of the range. */
   streakAt: 0.75,
 } as const;
 

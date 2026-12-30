@@ -136,7 +136,8 @@ function placeAlongRoute(level: Level, state: TrapSimState, rng: Rng, { route, r
   const free = rooms.filter(
     (r) => Math.hypot(r.x - level.start.x, r.z - level.start.z) >= START_SAFE_RADIUS + 2,
   );
-  const taken: Point[] = [];
+  // Nothing hits the place where the work of a side room is done.
+  const taken: Point[] = level.point ? [level.point] : [];
   const isClear = (samples: Point[]) =>
     samples.every(
       (p) =>

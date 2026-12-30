@@ -6,6 +6,7 @@ import {
   freezeReturns,
   generateParadoxAffixes,
   generateTier6ParadoxItem,
+  grantTierRole,
   INVENTORY_CAPACITY,
   type ItemSlot,
   isItemLockedForCrafting,
@@ -63,6 +64,7 @@ export function craftAtCollapse(bench: CraftBench, req: RequestAt<'collapse'>): 
       rebuildGearStatsForTier(item, 6);
       const existingNonParadox: Affix[] = item.affixes.filter((a) => !a.paradox);
       item.affixes = [...paradoxAffixes, ...existingNonParadox];
+      grantTierRole(item);
       if (item.sockets === null) {
         item.sockets = { lens: null, cue: null };
       }

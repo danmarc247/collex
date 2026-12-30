@@ -4,6 +4,7 @@ import type { WeaponClass } from '../../items';
 import type { Level } from '../../level';
 import { Clock, Enemy } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
+import { startStagger } from '../staggerLimits';
 
 export interface RelicLine {
   readonly x0: number;
@@ -26,7 +27,6 @@ export interface RelicRuntime {
   } | null;
   dodge: { path: { x: number; z: number }[]; steps: number; painted: boolean; hit: Set<Entity> } | null;
   cast: { slot: number; targets: Set<number>; paid: boolean } | null;
-  pullReadyAt: number;
   lines: RelicLine[];
   /** Health at the end of the last step, null while the harness is off. */
   hp: number | null;
@@ -36,7 +36,7 @@ export interface RelicRuntime {
   takeReadyAt: number;
   /** Tick from which amber paint can blind the enemy again. */
   blindAgainAt: Map<Entity, number>;
-  /** Enemies this step's shots already charged Static Debt with. */
+  /** Enemies this step's shots already charged Static Charge with. */
   charged: { tick: number; targets: Set<Entity> };
 }
 
@@ -50,7 +50,6 @@ export function relicRuntime(sim: SimInternal): RelicRuntime {
     mirror: null,
     dodge: null,
     cast: null,
-    pullReadyAt: 0,
     lines: [],
     hp: null,
     losses: [],
@@ -72,11 +71,11 @@ export function isNormalEnemy(e: Entity): boolean {
   return E !== undefined && !E.elite && E.kind !== 'understudy';
 }
 
-/** Staggers an enemy at once. Frozen enemies stay frozen. */
-export function setStaggered(e: Entity): boolean {
-  const E = must(e.get(Enemy));
-  if (E.state === 'frozen') return false;
-  e.set(Enemy, { ...E, state: 'stagger', stateSteps: 0, stagger: 0 });
+/** Staggers an enemy at once, unless it is frozen or still stands firm after the last stagger. */
+export function setStaggered(sim: SimInternal, e: Entity): boolean {
+  const E = { ...must(e.get(Enemy)) };
+  if (E.state === 'frozen' || !startStagger(sim, e, E)) return false;
+  e.set(Enemy, E);
   return true;
 }
 
@@ -87,5 +86,5 @@ export function staggerNormal(
   effect: 'blot_treads' | 'load_bearing_line',
   at: { x: number; z: number },
 ): void {
-  if (setStaggered(e)) emit(sim, { type: 'relic', effect, x: at.x, z: at.z, radius: 0.8 });
+  if (setStaggered(sim, e)) emit(sim, { type: 'relic', effect, x: at.x, z: at.z, radius: 0.8 });
 }

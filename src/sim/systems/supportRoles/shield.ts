@@ -7,10 +7,10 @@ import type { Entity } from 'koota';
 import { SUPPORT } from '../../enemies';
 import { ENEMY_STATS } from '../../tuning';
 import { Clock, Enemy, Facing, Position } from '../../world/traits';
-import { addStagger } from '../bossAilmentLimits';
 import { wakePack } from '../combat';
 import type { EnemyRec } from '../enemies/shared';
 import { angleDiff, emit, must, type SimInternal } from '../internal';
+import { addStagger } from '../staggerLimits';
 import { holdAttack, type SupportOf, supportMap } from './state';
 
 const HALF = SUPPORT.carrier.arc / 2 + 1e-6;

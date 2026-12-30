@@ -1,0 +1,35 @@
+.mm-wave {
+  display: block;
+  flex: none;
+  width: 120px;
+  height: 16px;
+  margin-inline: auto var(--sp-md);
+  overflow: hidden;
+  pointer-events: none;
+}
+.mm-wave-strip,
+.mm-wave svg {
+  display: block;
+  width: 240px;
+  height: 16px;
+}
+.mm-wave path {
+  fill: none;
+  stroke: var(--ui-ink-muted);
+  stroke-width: 1;
+}
+@media (width <= 640px) {
+  .mm-wave {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hud[data-screen-motion="on"] .mm-wave-strip {
+    animation: collex-wave-drift 9s linear infinite;
+  }
+}
+@keyframes collex-wave-drift {
+  to {
+    transform: translateX(-120px);
+  }
+}

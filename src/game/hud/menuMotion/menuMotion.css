@@ -1,0 +1,136 @@
+/* The motion language of the menus: the values of `tokens.ts`, the edges panels come from, and the
+   helpers that exist only while something moves. What a panel plays is in `../screenMotion.css`. */
+.hud {
+  --mm-open: 200ms;
+  --mm-close: 120ms;
+  --mm-answer: 160ms;
+  --mm-line: 280ms;
+  --mm-shift: 24px;
+  --mm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- the edge a panel belongs to ---------- */
+/* Menus of the flow hang from the top, where the place name is. */
+.hud :is(.dlg, .story-dlg, .slc-dialog, .stash-panel, .minimap-overlay) {
+  --edge-x: 0px;
+  --edge-y: calc(-1 * var(--mm-shift));
+}
+/* What the action dock opens, and what people say, comes from below. */
+.hud :is(.dlg-inventory, .slc-dialog, .dlg-guide, .story-dlg) {
+  --edge-y: var(--mm-shift);
+}
+/* Counters of the outpost and the map of the radar come from the right. */
+.hud
+  :is(
+    .dlg-station,
+    .stash-panel,
+    .hub-bounty-panel,
+    .telemetry-wall-panel,
+    .calibration-bench-panel,
+    .minimap-overlay
+  ) {
+  --edge-x: var(--mm-shift);
+  --edge-y: 0px;
+}
+
+/* ---------- helpers ---------- */
+.hud :is(.slc-dialog, .slc-inspector-pane) {
+  position: relative;
+}
+.mm-mark {
+  position: absolute;
+  z-index: 8;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-primary-ink);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.mm-ghost {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mm-ghost > * {
+  margin: 0;
+}
+:where(.mm-tint) {
+  position: relative;
+}
+.mm-tint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ui-ink-muted);
+  opacity: 0;
+  pointer-events: none;
+}
+.mm-tint[data-mm-tone="up"]::after {
+  background: var(--ui-accent-primary);
+}
+.mm-tint[data-mm-tone="down"]::after {
+  background: var(--ui-accent-danger);
+}
+.mm-tint[data-mm-tone="rarity"]::after {
+  background: var(--rarity-color, var(--ui-ink));
+}
+
+/* ---------- the hairline under a heading draws in once ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .hud[data-screen-motion="on"]
+    :is(
+      .dlg-header,
+      .stash-header,
+      .cbp-header,
+      .hub-bounty-header,
+      .twp-header,
+      .slc-header,
+      .mmo-head,
+      .ucs-col-head
+    ) {
+    position: relative;
+  }
+  .hud[data-screen-motion="on"]
+    :is(
+      .dlg:not(.dlg-title-screen),
+      .slc-dialog,
+      .stash-panel,
+      .hub-bounty-panel,
+      .telemetry-wall-panel,
+      .calibration-bench-panel,
+      .minimap-overlay
+    )
+    :is(
+      .dlg-header,
+      .stash-header,
+      .cbp-header,
+      .hub-bounty-header,
+      .twp-header,
+      .slc-header,
+      .mmo-head,
+      .ucs-col-head
+    )::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: var(--ui-ink);
+    transform-origin: 0 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: collex-line-in var(--mm-line) var(--mm-ease);
+  }
+}
+@keyframes collex-line-in {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}

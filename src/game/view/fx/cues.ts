@@ -61,7 +61,7 @@ export function hazardCue(
   if (e.kind === 'vent_erupt') {
     particles.burst('sparks', hx, 0.45, hz, 0, PAL.amber, amount * 1.1);
     trails.shock('explosion', hx, hz, e.radius ?? 1.4, time);
-  } else if (e.kind === 'ferro_surge') {
+  } else if (e.kind === 'ferro_surge' || e.kind === 'power_surge') {
     particles.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, amount * 0.75);
   } else if (e.kind === 'coolant_used' || e.kind === 'cleats_on') {
     particles.burst('staticSparks', hx, 0.4, hz, 0, PAL.cyan, amount * 0.6);

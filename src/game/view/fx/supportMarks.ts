@@ -7,6 +7,7 @@ import { SUPPORT } from '../../../sim/enemies';
 import { type ObservedEnemy, observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
+import { PartnerMarks } from './partnerMarks';
 
 const LOOK = {
   lift: 0.032,
@@ -23,11 +24,14 @@ export class SupportMarks {
   /** Reduced motion or reduced flashing: dashes stand still and a stopped shot does not light the shield. */
   calm = false;
   private readonly spec = decalSpec();
+  private readonly partner = new PartnerMarks();
 
   update(sim: Sim, alpha: number, time: number, batch: DecalBatch): void {
     const frame = observeWorld(sim);
     const player = frame.players[0]?.position;
     if (!player) return;
+    this.partner.calm = this.calm;
+    this.partner.update(sim, alpha, time, batch);
     this.spec.y = LOOK.lift;
     for (const row of frame.enemies) {
       const { support } = row;

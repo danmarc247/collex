@@ -10,6 +10,7 @@ export {
   ENEMY_STATS,
   type EnemyAttackShape,
   type EnemyStats,
+  staggerStepsOf,
 } from './enemies';
 export { DODGE, PLAYER, STIM } from './player';
 export {

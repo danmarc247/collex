@@ -39,10 +39,15 @@ import { createFinaleSilenceVisuals } from './finaleHall/silenceVisuals';
 import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
 import { createGroundHazards } from './groundHazards';
+import { recolour } from './harmony/finishes';
+import { zoneLights } from './harmony/zoneLights';
+import { ZONE_PALETTES } from './harmony/zonePalettes';
 import { createFoundryHubLandmarksRig, type FoundryHubLandmarksRig } from './hubLandmarks';
+import { syncFoundryHub } from './hubLandmarks/outpost2/progress';
+import { createRepairSiteRig, type RepairSiteRig } from './hubLandmarks/repairs/rig';
 import { createKitMaterial } from './kit/kitMaterial';
 import { createFixtureMaterial } from './lights/fixtureMaterial';
-import { createFixtures } from './lights/fixturesView';
+import { createFixtures, createPoleMaterial } from './lights/fixturesView';
 import { computeFlickerLevels } from './lights/flickerLevels';
 import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight, keyShadowReach } from './lights/keyLight';
@@ -53,7 +58,7 @@ import { PaintLayer } from './paint/paintLayer';
 import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { fieldFurniture } from './props/fieldFurniture';
-import { createPropSurface } from './props/propSurface';
+import { dressProp } from './props/propSurface';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { makeExhibit } from './reliquary';
 import { mountFittings, serviceSites } from './serviceDrops';
@@ -81,7 +86,7 @@ export interface LevelView extends View {
    * the level; propsDrawn: prop instances drawn this frame (in view or in shadow reach).
    */
   stats(): { lights: number; props: number; propsDrawn: number };
-  /** The paint layer (texture of all splats); `paint.texture` can be sampled by other views. */
+  /** The paint layer (all splats of the level); other views read it through `paint.shade`. */
   readonly paint: PaintLayer;
   /** Shared uniforms (time, focus, azimuth, exitOpen) for effects that want to match the level. */
   readonly uniforms: LevelUniforms;
@@ -117,7 +122,7 @@ export function createLevelView(
 
   const uniforms = createLevelUniforms();
   const { worldW, worldH } = hexWorldBounds(level.w, level.h);
-  const paint = new PaintLayer(worldW, worldH);
+  const paint = new PaintLayer(worldW, worldH, ctx.quality.tier);
   const mask = createFloorMask(level);
   let env: THREE.RenderTarget | null = null;
   try {
@@ -133,22 +138,17 @@ export function createLevelView(
     testMode: ctx.testMode,
     inHub: isHub,
   });
-  const pool = new LightPool(
-    level,
-    ctx.quality.pointLights,
-    group,
-    tileset.whiteMode ? 0.34 : 1.0,
-    tileset.primaryAccent,
-  );
+  const palette = ZONE_PALETTES[tileset.id];
+  const lamps = zoneLights(level, palette);
+  const pool = new LightPool(lamps, ctx.quality.pointLights, group, tileset.whiteMode ? 0.34 : 1.0);
   const levels = new Float32Array(level.lights.length).fill(1);
   const shadowReach = keyShadowReach();
 
   // Fixtures and fake light (no textures needed).
   const fixtureMat = createFixtureMaterial(uniforms);
-  const poleMat = new THREE.MeshStandardNodeMaterial({ color: 0x1c1f23, roughness: 0.55, metalness: 0.6 });
-  poleMat.name = 'fixture-poles';
-  const fixtures = createFixtures(level, fixtureMat, poleMat);
-  const glow = createGlowDecals(level, mask, uniforms, tier.reflectionStreaks);
+  const poleMat = createPoleMaterial(palette);
+  const fixtures = createFixtures(lamps, fixtureMat, poleMat, undefined, palette);
+  const glow = createGlowDecals(lamps, mask, uniforms, tier.reflectionStreaks, undefined, palette.pale);
   const portalVortex = tier.detail
     ? createPortalVortex(level, uniforms, tileset)
     : { mesh: null, dispose() {} };
@@ -162,7 +162,7 @@ export function createLevelView(
   if (ctx.quality.rainStreaks > 0 && tier.splashes > 0)
     weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
   const air: AirPart[] = [];
-  air.push(createMotes(level, tier.motes, uniforms));
+  air.push(createMotes(lamps, tier.motes, uniforms));
   const sites = serviceSites(level);
   let fittings: THREE.InstancedMesh[] = [];
   air.push(
@@ -173,7 +173,7 @@ export function createLevelView(
       sites.filter((_, i) => i % 3 === 0),
     ),
   );
-  air.push(createLitter(level, tier.litter, uniforms));
+  air.push(createLitter(level, tier.litter, uniforms, palette));
 
   for (const m of fixtures.meshes) {
     freezeStatic(m);
@@ -198,7 +198,7 @@ export function createLevelView(
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   const chunks: { mesh: THREE.Mesh; mask: number; bounds: THREE.Box3 }[] = [];
-  const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode, frustum);
+  const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode, frustum, palette);
 
   const pointOfInterest = createPointOfInterestView(group, level);
 
@@ -217,8 +217,9 @@ export function createLevelView(
   let landmarkAnchor: LandmarkAnchorPart | null = null;
   let lightWalls: LightWallsPart | null = null;
   let exhibit: Awaited<ReturnType<typeof makeExhibit>> = null;
+  let repairSite: RepairSiteRig | null = null;
   let kitMat: THREE.Material | null = null;
-  const extraMats: THREE.Material[] = [];
+  const dressed: PropOverride[] = [];
   const operatorScene = {
     dt: 0,
     player: { x: 0, z: 0 },
@@ -276,7 +277,7 @@ export function createLevelView(
     if (finaleHall) {
       for (const mat of walls.materials) finaleHall.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
     }
-    kitMat = createKitMaterial('props', details, uniforms);
+    kitMat = createKitMaterial('props', details, uniforms, palette);
   };
 
   const prepareProps = async () => {
@@ -289,9 +290,8 @@ export function createLevelView(
     const present = new Set<PropKind>(level.props.map((p) => p.kind));
     const needed = specs.filter(([kind]) => present.has(kind) && !fieldFurniture.has(kind));
     return Promise.all(
-      needed.map(async ([kind, name, height, tint]) => ({
+      needed.map(async ([kind, name, height]) => ({
         kind,
-        tint,
         template: await loadPropModel(name, height, scope),
       })),
     );
@@ -308,15 +308,21 @@ export function createLevelView(
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
-    loadedProps.forEach(({ kind, tint, template: tpl }) => {
-      if (!tpl) return;
-      const mat = createPropSurface(kind, tint, tpl);
-      extraMats.push(mat);
-      propOverrides[kind] = { geometry: tpl.geometry, material: mat };
+    loadedProps.forEach(({ kind, template }) => {
+      if (!template) return;
+      const prop = dressProp(kind, template, palette);
+      dressed.push(prop);
+      propOverrides[kind] = prop;
     });
-    props = createProps(level, kitMat, propOverrides, !tier.detail);
+    props = createProps(level, kitMat, propOverrides, !tier.detail, palette);
+    if (props.contact) group.add(props.contact);
     stations = createStations(level, kitMat);
-    fittings = mountFittings(sites, kitMat);
+    fittings = mountFittings(sites, kitMat, palette);
+    repairSite = createRepairSiteRig(group, kitMat, sim);
+    if (repairSite) {
+      recolour(repairSite.broken.geometry, palette, 'dark');
+      recolour(repairSite.repaired.geometry, palette);
+    }
     for (const m of fittings) {
       freezeStatic(m);
       group.add(m);
@@ -402,7 +408,7 @@ export function createLevelView(
         if (e) handle(e);
       }
       syncGate(stations?.mesh, portalVortex.mesh);
-      paint.flush();
+      paint.flush(frame.time);
       const run = observeWorld(s).run;
       const calm = calmLight(ctx.reducedMotion, ctx.reduceFlashing);
       syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false, calm);
@@ -433,19 +439,8 @@ export function createLevelView(
       lightWalls?.update(uniforms.airTime.value, calm, frustum);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);
-      if (foundryHub) {
-        const s2Zones = s.sector2Progress?.zones;
-        let cleared = 0;
-        if (s2Zones) {
-          if (s2Zones.sodium_lightbox?.status === 'cleared' || s2Zones.sodium_lightbox?.bossDefeated)
-            cleared++;
-          if (s2Zones.ferrofluid_forge?.status === 'cleared' || s2Zones.ferrofluid_forge?.bossDefeated)
-            cleared++;
-          if (s2Zones.amber_dew?.status === 'cleared' || s2Zones.amber_dew?.bossDefeated) cleared++;
-        }
-        const capstoneDefeated = Boolean(s2Zones?.amber_dew?.bossDefeated);
-        foundryHub.syncDiorama(cleared, capstoneDefeated, ctx.reducedMotion ? 0 : frame.dt, calm);
-      }
+      repairSite?.sync(s);
+      syncFoundryHub(foundryHub, s, ctx.reducedMotion ? 0 : frame.dt, calm);
       groundHazards.update(s, events, frame, calm);
       pointOfInterest?.update(s, frame, ctx.reducedMotion);
       gallery?.update(s, calm ? 0 : frame.time);
@@ -483,13 +478,17 @@ export function createLevelView(
       stations?.dispose();
       landmarkAnchor?.dispose();
       exhibit?.dispose();
+      repairSite?.dispose();
       lightWalls?.dispose();
       for (const m of fittings) {
         m.dispose();
         m.geometry.dispose();
       }
       kitMat?.dispose();
-      for (const m of extraMats) m.dispose();
+      for (const prop of dressed) {
+        prop.geometry.dispose();
+        prop.material.dispose();
+      }
 
       mask.dispose();
       paint.dispose();

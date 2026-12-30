@@ -11,6 +11,7 @@ import {
   SKILL_DEFS,
   type SkillId,
   skillCooldownSteps,
+  skillWith,
 } from '../../sim/systems';
 import { fmt1 } from './character/characterMath';
 import { h } from './dom';
@@ -44,7 +45,7 @@ export function skillCooldownText(item: SkillCatalogItem, ctx: SkillProviderCont
 
 export function skillNumbers(item: SkillCatalogItem, ctx: SkillProviderContext): SkillNumbers {
   const { equipped, loadout } = build(ctx);
-  const def = Object.hasOwn(SKILL_DEFS, item.skillId) ? SKILL_DEFS[item.skillId as SkillId] : null;
+  const def = Object.hasOwn(SKILL_DEFS, item.skillId) ? skillWith(equipped, item.skillId as SkillId) : null;
   // Skills from other providers bring no phases: one hit per cooldown.
   const plain = {
     ...item,

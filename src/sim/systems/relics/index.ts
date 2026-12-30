@@ -15,6 +15,7 @@ import { noteWeaponHit } from './sector/notes';
 import { skillRelicStep } from './skillRelics';
 import { sodiumStep } from './sodiumOverdrive';
 import { chargeFromShot } from './staticDebt';
+import { tradeoffsAfterPlayer, tradeoffsAtStepEnd } from './tradeoffs';
 
 export { harnessBlocks } from './blueprintHarness';
 export { columnStops } from './sector/bleach';
@@ -23,6 +24,7 @@ export { bounceShot } from './sector/gallery';
 /** After the player moved, attacked and cast, before the enemies act. */
 export function relicsAfterPlayer(sim: SimInternal, loadout: SkillLoadoutState): void {
   if (!sim.player) return;
+  tradeoffsAfterPlayer(sim);
   mirrorStep(sim);
   blotTreadsStep(sim);
   skillRelicStep(sim, loadout);
@@ -36,6 +38,7 @@ export function relicsAtStepEnd(sim: SimInternal): void {
   sodiumStep(sim);
   harnessStep(sim);
   sectorRelicsAtStepEnd(sim);
+  tradeoffsAtStepEnd(sim);
 }
 
 /** A projectile of the player hit an enemy at `at`. */

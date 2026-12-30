@@ -48,7 +48,7 @@ An item's affixes SHALL be drawn without repeats from the pool allowed for its k
 A weapon or armour base SHALL scale its damage, armour and retention with item level and tier, and every other base stat SHALL stay fixed. Calibration SHALL raise damage, armour and retention by 6 percent of their base per level up to 15, unrounded in the sheet.
 
 #### Scenario: Scaled and fixed stats
-- **WHEN** a level 10 tier 3 Telephoto Rifle is generated
+- **WHEN** a level 10 tier 3 Scoped Rifle is generated
 - **THEN** its damage is round(32 times 2.62 times 1.32), which is 111, and its attack speed -35 and standing crit 40 are unchanged
 
 #### Scenario: Calibration factor

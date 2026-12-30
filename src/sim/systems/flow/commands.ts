@@ -11,6 +11,9 @@ import { outpostCommand } from '../outpostCommands';
 import { injectStim, stimHelps } from '../playerRecovery';
 import { PROVING_MODES, setProvingMode } from '../provingBay';
 import { preserveTrainingStim } from '../provingBay/playerSafety';
+import { onTrainingLoan } from '../provingBay/trials/loan';
+import { endTrial, startTrial } from '../provingBay/trials/session';
+import { choosePartner } from '../relayPartners';
 import { respawn, travel } from './travel';
 
 /** Commands the economy does not own. Returns true when handled here. */
@@ -20,7 +23,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const inv = inventory(sim.world);
       const pe = sim.player;
       if (!pe || run(sim.world).flow !== 'playing') return true;
-      if (inv.stims <= 0) {
+      if (inv.stims <= 0 && !onTrainingLoan(sim)) {
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'No stimpacks remaining.' });
         return true;
       }
@@ -67,6 +70,13 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         setProvingMode(bay, mode, sim.events);
       }
       return true;
+    case 'proving_trial':
+      if (cmd.action === 'start') startTrial(sim);
+      else endTrial(sim);
+      return true;
+    case 'choose_partner':
+      choosePartner(sim, cmd.operator);
+      return true;
     case 'deploy_sector1_zone': {
       const r = run(sim.world);
       if (r.scene === 'hub' && r.depth === 0) deployZoneFromGate(sim, cmd.zoneId);
@@ -80,7 +90,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       return true;
     }
     case 'deploy_zone':
-      deployZoneFromGate(sim, cmd.zoneId);
+      deployZoneFromGate(sim, cmd.zoneId, cmd.contract);
       return true;
     case 'deploy_finale':
       deployFinale(sim, cmd);

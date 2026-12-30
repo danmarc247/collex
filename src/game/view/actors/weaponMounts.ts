@@ -3,9 +3,9 @@
  *
  * Builds and caches procedural hard sci-fi geometries and `MeshStandardNodeMaterial`s
  * for all 5 Sector 01 weapon classes:
- * - `halberd`  (Sonic Pole-Cannon)
+ * - `halberd`  (Sonic Hammer)
  * - `baton`    (Arc-Baton)
- * - `shotgun`  (Pneumatic Cannon)
+ * - `shotgun`  (Pneumatic Shotgun)
  * - `rifle`    (Rail Rifle)
  * - `proptool` (Rigged Floodlight)
  *
@@ -31,7 +31,7 @@ export interface WeaponMountMeta {
 export const WEAPON_MOUNT_META: Readonly<Record<WeaponClass, WeaponMountMeta>> = {
   halberd: {
     weaponClass: 'halberd',
-    archetype: 'Sonic Pole-Cannon',
+    archetype: 'Sonic Hammer',
     mountAxis: 'y',
     twoHanded: true,
     foreGripOffset: [0, 0.36, 0],
@@ -45,7 +45,7 @@ export const WEAPON_MOUNT_META: Readonly<Record<WeaponClass, WeaponMountMeta>> =
   },
   shotgun: {
     weaponClass: 'shotgun',
-    archetype: 'Pneumatic Cannon',
+    archetype: 'Pneumatic Shotgun',
     mountAxis: 'x',
     twoHanded: true,
     foreGripOffset: [0.25, 0, 0],

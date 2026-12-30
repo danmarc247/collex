@@ -2,9 +2,9 @@ import { WebGPURenderer } from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { StoreApi } from 'zustand/vanilla';
-import { panelMotionStarted } from '../../src/engine/motion';
 import { createHud, createHudStore, type Hud } from '../../src/game/hud';
 import { registerSheetTab } from '../../src/game/hud/character/sheetRegistry';
+import { menuMotionStarted } from '../../src/game/hud/menuMotion';
 import { DEFAULT_SETTINGS, type HudIntents, type HudState } from '../../src/game/hud/state';
 import { hudViewScale } from '../../src/game/hud/viewportScale';
 import { createSim, destroySim } from '../../src/sim/create';
@@ -132,7 +132,7 @@ describe('Unified Character & Gear screen', () => {
     expect(chestSlot.querySelector('.cell-pips')?.textContent).toBe('●●●●○○');
     await expect
       .element(chestSlot)
-      .toHaveAccessibleName(new RegExp(`ILV 11.*Rebar Halberd 2.*${TIER_NAMES[4]}`));
+      .toHaveAccessibleName(new RegExp(`ILV 11.*Rebar Hammer 2.*${TIER_NAMES[4]}`));
     expect(q('.doll [data-slot=boots]').classList.contains('cell-empty')).toBe(true);
   });
 
@@ -704,22 +704,17 @@ test.each(['button', 'Escape'])(
   'closing by %s cancels the sheet reveal in its first frame',
   async (method) => {
     setup({ items: [makeItem(2)] }, false);
-    const started = panelMotionStarted();
+    const started = menuMotionStarted();
     hud.toggleInventory(true);
     const panel = q('[data-testid=inventory-panel]');
-    const body = q('[data-testid=inventory-panel] .dlg-body');
-    const title = q('[data-testid=inventory-panel] .dlg-title');
-    expect(panelMotionStarted()).toBeGreaterThan(started);
-    expect(panel.style.opacity).not.toBe('');
+    const blocks = () => panel.getAnimations({ subtree: true }).filter((a) => a.id.startsWith('mm:'));
+    expect(menuMotionStarted()).toBeGreaterThan(started);
+    expect(blocks().length).toBeGreaterThan(0);
     if (method === 'button') q('[data-key="inv:close"]').click();
     else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
     expect(panel.hidden).toBe(true);
     await new Promise(requestAnimationFrame);
-    for (const node of [panel, body, title]) {
-      expect(node.style.opacity).toBe('');
-      expect(node.style.transform).toBe('');
-      expect(node.style.clipPath).toBe('');
-    }
+    expect(blocks()).toEqual([]);
     expect(hud.capturesInput()).toBe(false);
   },
 );

@@ -1,4 +1,4 @@
-/** Afterimage: slain trash stands up again as a harmless decoy that bursts into paint. */
+/** Exploding Decoy Cue: slain trash stands up again as a harmless decoy that bursts into paint. */
 import { Paint } from '../../world/events';
 import { Decoy, Position } from '../../world/traits';
 import { emit, type SimInternal } from '../internal';

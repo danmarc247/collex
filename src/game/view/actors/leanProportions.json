@@ -1,0 +1,20 @@
+{
+  "note": "T-pose of the lean minor figures on the shared skeleton, in skeleton units (y 0 at the sole, `crown` at the top of the skull). Left side; x is mirrored on the right. Read by leanRig.ts, scripts/forge-figures.mjs and scripts/blender/figures.py: rebuild every figure after a change.",
+  "crown": 2.17,
+  "chin": 1.855,
+  "bones": {
+    "hips": [0, 1.045, 0],
+    "spine": [0, 1.2, 0],
+    "chest": [0, 1.42, 0],
+    "head": [0, 1.79, 0],
+    "upperarm": [0.215, 1.7, 0],
+    "lowerarm": [0.545, 1.7, -0.014],
+    "wrist": [0.84, 1.7, 0],
+    "hand": [0.89, 1.7, 0],
+    "handslot": [0.96, 1.657, 0],
+    "upperleg": [0.105, 1.075, 0],
+    "lowerleg": [0.112, 0.598, 0.012],
+    "foot": [0.115, 0.135, -0.019],
+    "toes": [0.115, 0.026, 0.1]
+  }
+}

@@ -11,7 +11,7 @@ const SLOT_ORDER: readonly { readonly slot: ItemSlot; readonly label: string }[]
   { slot: 'chest', label: 'CHEST' },
   { slot: 'gloves', label: 'GLOVES' },
   { slot: 'boots', label: 'BOOTS' },
-  { slot: 'lanyard', label: 'LANYARD' },
+  { slot: 'lanyard', label: 'BADGE' },
 ];
 
 const SECTOR_LABELS: readonly string[] = [

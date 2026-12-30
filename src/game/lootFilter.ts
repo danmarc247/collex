@@ -25,7 +25,7 @@ export {
 
 export const MAX_RULES = 32;
 export const MAX_RULE_NAME = 24;
-export const COMPACT_LABEL_LENGTH = 12;
+export const COMPACT_LABEL_LENGTH = 16;
 
 /** Safety rules no filter can override. The owner may switch them off here. */
 export const NEVER_HIDE = { artifacts: true, paradox: true, firstOfBase: true } as const;
@@ -109,8 +109,11 @@ export function addRule(rules: readonly LootRule[], rule: LootRule): readonly Lo
   return rules.length >= MAX_RULES ? rules : [...rules, rule];
 }
 
+/** The end of a name says what the thing is, so words go from the front until it fits. */
 export function compactLabel(name: string): string {
-  return name.slice(0, COMPACT_LABEL_LENGTH);
+  const words = name.split(' ');
+  while (words.length > 1 && words.join(' ').length > COMPACT_LABEL_LENGTH) words.shift();
+  return words.join(' ');
 }
 
 const anyOf = <T>(list: readonly T[] | undefined, value: T | null): boolean =>

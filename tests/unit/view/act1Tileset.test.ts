@@ -58,7 +58,7 @@ describe('Sector I tileset overhaul', () => {
   test('corroded_noir uses authentic industrial/brutalist props with zero scaled hand tools', () => {
     const specs = propSpecsFor(TILESETS.corroded_noir);
     expect(specs).toHaveLength(8);
-    for (const [kind, modelName, height, tint] of specs) {
+    for (const [kind, modelName, height] of specs) {
       for (const banned of BANNED_TOOL_SUBSTRINGS) {
         expect(modelName, `corroded_noir.${kind} should not use hand tool ${modelName}`).not.toContain(
           banned,
@@ -69,7 +69,6 @@ describe('Sector I tileset overhaul', () => {
       expect(statSync(glbPath).size, `Empty prop GLB ${glbPath}`).toBeGreaterThan(0);
       expect(height).toBeGreaterThanOrEqual(0.5);
       expect(height).toBeLessThanOrEqual(2.2);
-      expect(tint).toBeGreaterThan(0);
     }
   });
 

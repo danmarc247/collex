@@ -10,11 +10,11 @@ export { ITEM_SLOTS, WEAPON_CLASSES };
  * keys; these names follow the industrial weapon set the hero carries (ref-49).
  */
 export const WEAPON_CLASS_NAMES: Record<WeaponClass, string> = {
-  halberd: 'Sonic Pole-Cannon',
+  halberd: 'Sonic Hammer',
   baton: 'Arc-Baton',
-  shotgun: 'Pneumatic Cannon',
+  shotgun: 'Pneumatic Shotgun',
   rifle: 'Rail-Rifle',
-  proptool: 'Rigged Floodlight',
+  proptool: 'Floodlight',
 };
 
 /** Numeric stats. Flat values add; values ending in Pct are percentages that add, then multiply. */
@@ -57,7 +57,7 @@ export type SignatureEffectId =
   | 'mirror_clause' // melee: the third combo hit repeats from the opposite side
   | 'blot_treads' // boots: a dodge across paint staggers
   | 'feedback_loop' // gloves: a skill that hits many gets cooldown back
-  | 'dead_channel' // head: standing still makes the next skill pull
+  | 'dead_channel' // head: shots come back, each pass at 70 %
   | 'load_bearing_line' // rifle: a crit leaves a line that staggers
   | 'blueprint_harness' // chest: heavy losses block projectiles
   | 'clean_acquittal' // head: an evaded attack readies the dodge
@@ -68,7 +68,10 @@ export type SignatureEffectId =
   | 'return_angle' // shotgun: shots bounce off a wall once
   | 'blank_allowance' // gloves: a stim erases enemy shots and pushes enemies away
   | 'plotted_course' // boots: a long run makes the next hit throw an enemy
-  | 'frost_escrow'; // rifle: a slain enemy leaves a column of ice that stops enemy shots
+  | 'frost_escrow' // rifle: a slain enemy leaves a column of ice that stops enemy shots
+  | 'borrowed_skin' // chest: a dodge leaves a decoy that carries your ailments
+  | 'negative_space' // pole-cannon: every third strike pulls, every strike costs energy
+  | 'fault_memory'; // lanyard: a detonation repeats once at half damage
 
 /** Special rule ids implemented by systems. Unknown ids are ignored by the sim and shown as text. */
 export type EffectId =
@@ -83,6 +86,57 @@ export type EffectId =
   | 'cardboard_decoy' // relic: dodge leaves a decoy that draws aggro
   | 'static_debt' // batons: hits build charge that detonates
   | SignatureEffectId;
+
+export const SKILL_CHANGE_IDS = ['quick', 'heavy', 'lean', 'drill'] as const;
+export type SkillChangeId = (typeof SKILL_CHANGE_IDS)[number];
+export const DRAWBACK_IDS = ['exposed', 'drained', 'heavy', 'bloodprice'] as const;
+export type DrawbackId = (typeof DRAWBACK_IDS)[number];
+export const OVERCLOCK_IDS = [
+  'redline',
+  'hair_trigger',
+  'tunnel_vision',
+  'bare_wire',
+  'loose_governor',
+  'short_cycle',
+] as const;
+export type OverclockId = (typeof OVERCLOCK_IDS)[number];
+
+/** Paid rerolls of one affix. What was rolled is derived from `roll` (economy/workshop/rolls.ts), not stored. */
+export interface RerollProgress {
+  affix: string;
+  /** Rolls paid and turned down in a row. */
+  rejected: number;
+  /** Number of the latest paid roll of this item. */
+  roll: number;
+  /** That roll still waits for an answer. */
+  open: boolean;
+}
+
+/** What the workshop did to an item. */
+export interface ItemWork {
+  /** Craft slots used. */
+  imprints?: number;
+  /** Id of the one affix that no bench may change. */
+  shielded?: string;
+  /** Paid rerolls of this item so far. */
+  rolls?: number;
+  rerolls?: RerollProgress[];
+}
+
+/** An affix taken out of a donor, waiting for an item of the same slot. */
+export interface StoredAffix {
+  id: string;
+  value: number;
+  kind: ItemSlot;
+  /** Level of the donor. */
+  level: number;
+}
+
+export interface WorkshopState {
+  /** Confirmed orders so far; makes every confirmation token good for one use. */
+  orders: number;
+  stored?: StoredAffix;
+}
 
 export interface Item {
   /** Unique per run, assigned by the generator from the loot RNG domain. */
@@ -115,6 +169,14 @@ export interface Item {
   junk?: boolean;
   /** Optional active skill IDs granted while this item is equipped or socketed. */
   grantedSkills?: string[];
+  /** Tier 5: how it changes one of its skills. Unset on items from before the tier roles. */
+  skillChange?: { skill: string; change: SkillChangeId };
+  /** Tier 6: what wearing it costs, when no affix has a price of its own. Unset on older items. */
+  drawback?: DrawbackId;
+  /** Unset on items the workshop never touched. */
+  workshop?: ItemWork;
+  /** Forced out with a Cipher Key: a benefit and its price (overclocks.data.ts). */
+  overclock?: OverclockId;
   /** A reserve action can be bound in Skills without changing the bar on equip. */
   reserveAction?: boolean;
 }
@@ -133,6 +195,8 @@ export interface InventoryState {
   /** Set once on the first Sovereign victory. Later Friction changes never alter this reward. */
   sovereignCatalysts?: 'standard' | 'friction';
   recovery?: Item[];
+  /** Unset until the first order at the workshop. */
+  workshop?: WorkshopState;
   items: Item[];
   equipped: Record<ItemSlot, Item | null>;
   stims: number;

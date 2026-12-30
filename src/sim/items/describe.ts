@@ -1,5 +1,6 @@
 import { AFFIX_BY_ID } from './affixes';
 import { EFFECT_TEXT, STAT_LABEL, STRINGS } from './flavor';
+import { overclockOf } from './overclocks.data';
 import { paradoxSpec } from './paradoxDownsides';
 import { calibratedStats, DETECTION_METRES } from './stats';
 import { TIER_NAMES } from './tuning';
@@ -65,5 +66,7 @@ export function describeItem(item: Item): {
       if (gem) for (const e of gem.effects) lines.push(EFFECT_TEXT[e] ?? e);
     }
   }
+  const forced = overclockOf(item);
+  if (forced) lines.push(`Overclock · ${forced.name}: ${forced.text}, ${forced.down.text}`);
   return { title: item.name, tierName: TIER_NAMES[item.tier], lines, affixesFrom, flavor: item.flavor };
 }

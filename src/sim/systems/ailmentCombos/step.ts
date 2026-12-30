@@ -123,7 +123,7 @@ export function enemyAilmentStep(sim: Sim): void {
         slot.tickTimer = def.tickIntervalSteps;
         const damage = def.dotPerStack * slot.stacks;
         if (damage > 0) {
-          const dealt = applyElementalDamage(s, enemy, damage);
+          const dealt = applyElementalDamage(s, enemy, damage, id);
           if (dealt > 0) {
             emitEnemyAilment(sim, {
               type: 'enemyAilmentTick',

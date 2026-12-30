@@ -10,6 +10,7 @@ import { ENEMY, ENEMY_STATS } from '../../tuning';
 import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import { Enemy, Health, Position } from '../../world/traits';
 import { emit, type SimInternal } from '../internal';
+import { recursedPattern } from '../replayContracts/recursion';
 import {
   alignAttackToZonePhasePool,
   buildSector2BossAttackInstance,
@@ -116,7 +117,9 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
     if (state.sector === 2) {
       const startedTelegraph = stepRes.events.find((ev) => ev.type === 'telegraph_start');
       if (startedTelegraph && stepRes.telegraphingAttack) {
-        const act2Pattern = pickSector2Act2Pattern(state, stepRes.telegraphingAttack.attackIndex);
+        const { attackIndex } = stepRes.telegraphingAttack;
+        const source = recursedPattern(sim, state.phase, attackIndex);
+        const act2Pattern = pickSector2Act2Pattern(state, source?.index ?? attackIndex, source?.phase);
         const capstonePattern = ACT2_TO_CAPSTONE_PATTERN[act2Pattern];
         const s2Attack = buildSector2BossAttackInstance(
           state,
@@ -226,7 +229,10 @@ export function stepLiveBossChoreography(sim: SimInternal): void {
     }
 
     if (stepRes.telegraphingAttack) {
-      const aligned = alignAttackToZonePhasePool(state, stepRes.telegraphingAttack);
+      const telegraphed = stepRes.telegraphingAttack;
+      // Decided once, when the warning starts: a phase change must not swap what is already shown.
+      const source = recursedPattern(sim, telegraphed.phase, telegraphed.attackIndex);
+      const aligned = alignAttackToZonePhasePool(state, telegraphed, source);
       const progress = Math.max(0, Math.min(1, stepRes.statusTick / Math.max(1, aligned.windupTicks)));
       state.activeAttackTelegraph = {
         kind: 'boss_attack',

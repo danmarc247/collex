@@ -27,7 +27,7 @@ export interface ActorLookup {
   stations?: readonly StationSpot[];
 }
 
-/** The mark of a passive that saved the hero from a hit: a ring outward, or a still ring that fades. */
+/** The mark of a hit that did no harm, by a passive or a precise dodge: a ring outward, or a still ring that fades. */
 export function passiveCue(
   phase: string,
   hero: { x: number; z: number; ok: boolean },
@@ -38,6 +38,7 @@ export function passiveCue(
   if (!hero.ok) return;
   if (phase === 'deflect') trails.shock('deflect', hero.x, hero.z, 1, time, calm);
   else if (phase === 'cheatDeath') trails.shock('lastStand', hero.x, hero.z, 1, time, calm);
+  else if (phase === 'preciseDodge') trails.shock('precise', hero.x, hero.z, 1, time, calm);
 }
 
 /** The mark a level-up leaves at the hero: a ring running outward and sparks, or a still ring that fades. */

@@ -28,6 +28,7 @@ export type OutpostCraftFailureReason =
   | 'invalid_item_kind'
   | 'invalid_item_tier'
   | 'invalid_affix_index'
+  | 'affix_fixed'
   | 'no_alternative'
   | 'inventory_full'
   | 'insufficient_currencies'

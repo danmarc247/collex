@@ -28,7 +28,7 @@ describe('propSpecsFor', () => {
       expect(kinds, `${id} prop kinds`).toHaveLength(EXPECTED_KINDS.length);
       expect(new Set(kinds), `${id} unique prop kinds`).toEqual(new Set(EXPECTED_KINDS));
 
-      for (const [kind, modelName, height, tint] of specs) {
+      for (const [kind, modelName, height] of specs) {
         expect(
           modelName.startsWith('ph_') || modelName.startsWith('grit_'),
           `${id}.${kind} model ${modelName}`,
@@ -36,7 +36,6 @@ describe('propSpecsFor', () => {
         const glbPath = join(PROPS_DIR, `${modelName}.glb`);
         expect(existsSync(glbPath), `${id}.${kind} missing ${glbPath}`).toBe(true);
         expect(Number.isFinite(height) && height > 0, `${id}.${kind} height`).toBe(true);
-        expect(Number.isInteger(tint) && tint >= 0 && tint <= 0xffffff, `${id}.${kind} tint`).toBe(true);
       }
     }
   });

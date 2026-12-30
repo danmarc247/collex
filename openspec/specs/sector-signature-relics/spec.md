@@ -24,39 +24,39 @@ Each relic SHALL do what the reference below says, and its item text SHALL say t
 - **WHEN** each relic is worn and its trigger performed
 - **THEN** its relic event appears, and it does not appear without the relic
 
-#### Scenario: Clean Acquittal
+#### Scenario: Double Dodge Goggles
 - **WHEN** an attack passes through a dodge, and a second one 60 steps later
 - **THEN** only the first makes the dodge ready again
 
-#### Scenario: Opposite Poles
+#### Scenario: Magnet Gloves
 - **WHEN** a weapon hits a normal enemy and another stands 3 m from it
 - **THEN** the other one lands beside the first and both stagger
 
-#### Scenario: Overflow Valve
+#### Scenario: Contagion Badge
 - **WHEN** a burning enemy is slain with another enemy 3 m away
 - **THEN** the other one burns, and no combo goes off
 
-#### Scenario: Ultraviolet Reserve
+#### Scenario: Charged Strike Baton
 - **WHEN** a weapon hits after 90 steps without a weapon hit or skill, with two enemies in line behind the target
 - **THEN** both take half the damage of a weapon hit, and the next hit reaches neither
 
-#### Scenario: Three-Party Accord
+#### Scenario: Triple Target Vest
 - **WHEN** three weapon attacks within 180 steps each have a different enemy as their nearest target
 - **THEN** all three stagger, and hitting one enemy three times staggers none through the relic
 
-#### Scenario: Return Angle
+#### Scenario: Ricochet Shotgun
 - **WHEN** a shot of the player reaches a wall
 - **THEN** it flies back from the wall once and ends at the second wall
 
-#### Scenario: Blank Allowance
+#### Scenario: Stim Blast Gloves
 - **WHEN** a stim is used with enemy shots within 6 m
 - **THEN** those shots vanish and normal enemies within 4 m are pushed away
 
-#### Scenario: Plotted Course
+#### Scenario: Running Charge Boots
 - **WHEN** the player runs 8 m without stopping and then hits a normal enemy
 - **THEN** it is thrown 4 m away and staggers the normal enemies it passes
 
-#### Scenario: Frost Escrow
+#### Scenario: Ice Pillar Rifle
 - **WHEN** a normal enemy is slain and an enemy shot flies through the place within 180 steps
 - **THEN** the shot ends there, and shots of the player pass
 
@@ -64,15 +64,15 @@ Each relic SHALL do what the reference below says, and its item text SHALL say t
 
 | Boss | Relic | Slot | Effect |
 |---|---|---|---|
-| Monolith Arbiter | Clean Acquittal | head | an attack that passes through a dodge makes the dodge ready again, at most every 180 steps |
-| Copper-Oxide Prime | Opposite Poles | gloves | a weapon hit on a normal enemy pulls the nearest other normal enemy within 4 m into it; both stagger, at most every 150 steps |
-| Amber Manifold | Overflow Valve | lanyard | a slain enemy passes its ailments to the nearest enemy within 4 m, at most every 90 steps; an enemy that got them this way does not pass them on |
-| Ultraviolet Regulator | Ultraviolet Reserve | baton | after 90 steps without a weapon hit or skill, the next weapon hit also strikes up to 3 enemies within 6 m behind the target for half damage |
-| The Three-Panel Warden | Three-Party Accord | chest | three weapon attacks in 180 steps that each have a different nearest target stagger all three, at most every 180 steps |
-| Ruby Chevron Prime | Return Angle | shotgun | shots of the player bounce off a wall once |
-| Alabaster Coral | Blank Allowance | gloves | a stim erases enemy shots within 6 m and pushes normal enemies within 4 m away by 3 m |
-| The Compass Vector | Plotted Course | boots | after 8 m of running without a stop, the next weapon hit throws a normal enemy 4 m; normal enemies it passes stagger |
-| Gold-Veined Monolith | Frost Escrow | rifle | a slain normal enemy leaves a column of ice for 180 steps that stops enemy shots, one every 120 steps, at most 2; thrown canisters fly over it |
+| Monolith Arbiter | Double Dodge Goggles | head | an attack that passes through a dodge makes the dodge ready again, at most every 180 steps |
+| Copper-Oxide Prime | Magnet Gloves | gloves | a weapon hit on a normal enemy pulls the nearest other normal enemy within 4 m into it; both stagger, at most every 150 steps |
+| Amber Manifold | Contagion Badge | lanyard | a slain enemy passes its ailments to the nearest enemy within 4 m, at most every 90 steps; an enemy that got them this way does not pass them on |
+| Ultraviolet Regulator | Charged Strike Baton | baton | after 90 steps without a weapon hit or skill, the next weapon hit also strikes up to 3 enemies within 6 m behind the target for half damage |
+| The Three-Panel Warden | Triple Target Vest | chest | three weapon attacks in 180 steps that each have a different nearest target stagger all three, at most every 180 steps |
+| Ruby Chevron Prime | Ricochet Shotgun | shotgun | shots of the player bounce off a wall once |
+| Alabaster Coral | Stim Blast Gloves | gloves | a stim erases enemy shots within 6 m and pushes normal enemies within 4 m away by 3 m |
+| The Compass Vector | Running Charge Boots | boots | after 8 m of running without a stop, the next weapon hit throws a normal enemy 4 m; normal enemies it passes stagger |
+| Gold-Veined Monolith | Ice Pillar Rifle | rifle | a slain normal enemy leaves a column of ice for 180 steps that stops enemy shots, one every 120 steps, at most 2; thrown canisters fly over it |
 
 ### Requirement: No endless effects
 An effect of these relics SHALL not count as a weapon hit, skill, dodge or stim, so that it can not trigger itself or another of the nine. With all nine active at once, one player action SHALL set off each effect at most once.

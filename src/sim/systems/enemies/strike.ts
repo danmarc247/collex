@@ -18,6 +18,7 @@ import { SMELTER_AURA_RADIUS } from '../enemyAuras';
 import { attackDamage } from '../enemyStats';
 import { angleDiff, type EnemyExtra, emit, must, type SimInternal } from '../internal';
 import { gapLevelOf } from '../levelGap';
+import { type Spot, strikeReaches, strikeThreat } from '../preciseDodge';
 import { fireBurst } from '../supportRoles/burst';
 import { getSmelterHeatMap } from './foundry';
 import { initializeLiveEnemies } from './initialize';
@@ -92,8 +93,9 @@ function hitPlayerFromEnemy(
   fromZ: number,
   knockback: number,
   live: EnemyLiveState | undefined,
+  threat: string,
 ): boolean {
-  if (!hurtPlayer(sim, dmg, fromX, fromZ, knockback, source)) return false;
+  if (!hurtPlayer(sim, dmg, fromX, fromZ, knockback, source, { threat })) return false;
   if (!live) return true;
   for (const id of live.affixes) {
     const ailment = ENEMY_AFFIX_POOL[id].ailment;
@@ -114,13 +116,14 @@ function muzzlePoint(
   return isLineClear(sim.nav, x, z, mx, mz) ? [mx, mz] : [x, z];
 }
 
-function hasStrikeLos(sim: SimInternal, fromX: number, fromZ: number, player: Target): boolean {
+function hasStrikeLos(sim: SimInternal, fromX: number, fromZ: number, player: Spot): boolean {
   return lineOfSight(sim.nav, sim.level, fromX, fromZ, player.x, player.z);
 }
 
 /** A lunging body hits only a player who stands inside the marker of the lunge. */
 function lungeHits(
-  player: Target,
+  at: Spot,
+  r: number,
   pos: { x: number; z: number },
   fac: { angle: number },
   ex: EnemyExtra,
@@ -128,8 +131,8 @@ function lungeHits(
   size: number,
 ): boolean {
   return (
-    Math.hypot(player.x - pos.x, player.z - pos.z) <= ENEMY.lungeHitRadius * size + player.r &&
-    inArc(player.x, player.z, player.r, ex.tx, ex.tz, fac.angle, S.arc, S.reach)
+    Math.hypot(at.x - pos.x, at.z - pos.z) <= ENEMY.lungeHitRadius * size + r &&
+    inArc(at.x, at.z, r, ex.tx, ex.tz, fac.angle, S.arc, S.reach)
   );
 }
 
@@ -153,6 +156,10 @@ export function strikeStep(
   const size = speciesSize(sim.world, e);
   const sin = Math.sin(fac.angle);
   const cos = Math.cos(fac.angle);
+  const threat = strikeThreat(sim, e, E.stateSteps);
+  /** Whether the strike reaches the player, who may just have rolled out of it. */
+  const reaches = (to: Target, covers: (at: Spot) => boolean) =>
+    strikeReaches(sim, threat, to, (at) => covers(at) && hasStrikeLos(sim, pos.x, pos.z, at));
 
   if (arch === 'foundry_smelter') {
     if (first) {
@@ -226,14 +233,9 @@ export function strikeStep(
       });
     }
     moveEnemy(sim.nav, pos, sin * lungeStep, cos * lungeStep, radius);
-    if (
-      !ex.struck &&
-      player &&
-      lungeHits(player, pos, fac, ex, S, size) &&
-      hasStrikeLos(sim, pos.x, pos.z, player)
-    ) {
+    if (!ex.struck && player && reaches(player, (at) => lungeHits(at, player.r, pos, fac, ex, S, size))) {
       ex.struck = true;
-      hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live);
+      hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, def.knockback, live, threat);
     }
     return;
   }
@@ -309,10 +311,9 @@ export function strikeStep(
       });
       if (
         player &&
-        Math.hypot(player.x - ex.tx, player.z - ex.tz) <= slamRadius + player.r &&
-        hasStrikeLos(sim, pos.x, pos.z, player)
+        reaches(player, (at) => Math.hypot(at.x - ex.tx, at.z - ex.tz) <= slamRadius + player.r)
       ) {
-        if (hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live)) {
+        if (hitPlayerFromEnemy(sim, e, dmg * slamDamageMult, ex.tx, ex.tz, def.knockback, live, threat)) {
           applyPlayerArmorShred(sim, shredDuration);
         }
       }
@@ -325,33 +326,26 @@ export function strikeStep(
       if (
         first &&
         player &&
-        inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach) &&
-        hasStrikeLos(sim, pos.x, pos.z, player)
+        reaches(player, (at) => inArc(at.x, at.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach))
       ) {
-        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
+        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live, threat);
       }
       break;
     case 'slam':
       if (
         first &&
         player &&
-        Math.hypot(player.x - ex.tx, player.z - ex.tz) <= S.reach + player.r &&
-        hasStrikeLos(sim, pos.x, pos.z, player)
+        reaches(player, (at) => Math.hypot(at.x - ex.tx, at.z - ex.tz) <= S.reach + player.r)
       ) {
-        hitPlayerFromEnemy(sim, e, dmg, ex.tx, ex.tz, S.knockback, live);
+        hitPlayerFromEnemy(sim, e, dmg, ex.tx, ex.tz, S.knockback, live, threat);
       }
       break;
     case 'lunge': {
       const step = (ENEMY.lungeDistance * size) / S.active;
       moveEnemy(sim.nav, pos, sin * step, cos * step, radius);
-      if (
-        !ex.struck &&
-        player &&
-        lungeHits(player, pos, fac, ex, S, size) &&
-        hasStrikeLos(sim, pos.x, pos.z, player)
-      ) {
+      if (!ex.struck && player && reaches(player, (at) => lungeHits(at, player.r, pos, fac, ex, S, size))) {
         ex.struck = true;
-        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
+        hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live, threat);
       }
       break;
     }
@@ -375,10 +369,9 @@ export function strikeStep(
         if (
           first &&
           player &&
-          inArc(player.x, player.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach) &&
-          hasStrikeLos(sim, pos.x, pos.z, player)
+          reaches(player, (at) => inArc(at.x, at.z, player.r, pos.x, pos.z, fac.angle, S.arc, S.reach))
         ) {
-          hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live);
+          hitPlayerFromEnemy(sim, e, dmg, pos.x, pos.z, S.knockback, live, threat);
         }
       } else if (E.attack === 1) {
         if (E.stateSteps % ENEMY.bossSlamGap === 0) {
@@ -388,11 +381,14 @@ export function strikeStep(
             const cx = pos.x + sin * d;
             const cz = pos.z + cos * d;
             if (
-              Math.hypot(player.x - cx, player.z - cz) <= ENEMY.bossSlamRadius + player.r &&
-              hasStrikeLos(sim, pos.x, pos.z, player) &&
-              hasStrikeLos(sim, cx, cz, player)
+              reaches(
+                player,
+                (at) =>
+                  Math.hypot(at.x - cx, at.z - cz) <= ENEMY.bossSlamRadius + player.r &&
+                  hasStrikeLos(sim, cx, cz, at),
+              )
             ) {
-              hitPlayerFromEnemy(sim, e, dmg, cx, cz, S.knockback, live);
+              hitPlayerFromEnemy(sim, e, dmg, cx, cz, S.knockback, live, threat);
             }
           }
         }

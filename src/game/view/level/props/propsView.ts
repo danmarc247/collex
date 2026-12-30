@@ -15,10 +15,15 @@ import * as THREE from 'three/webgpu';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, PropKind } from '../../../../sim/level';
 import { instanceCapacity } from '../../instances';
+import { type HarmonyRole, recolour } from '../harmony/finishes';
+import { createGroundContact, type Footprint, footprintOf } from '../harmony/groundContact';
+import type { ZonePalette } from '../harmony/zonePalettes';
 import { buildPropGeometry, castKit } from './propBuilders';
 
 export interface PropsPart {
   readonly meshes: (THREE.InstancedMesh | THREE.BatchedMesh)[];
+  /** Dirt and shadow where props and lamp posts meet the floor. */
+  readonly contact: THREE.Mesh | null;
   /** Number of prop instances in the level (broken ones included). */
   readonly count: number;
   /** Number of prop instances drawn after the last `cull()` (all unbroken ones before it). */
@@ -45,6 +50,9 @@ export interface PropOverride {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
 }
+
+/** The red barrel explodes, so it stays red in every Zone. */
+export const roleOf = (kind: PropKind): HarmonyRole => (kind === 'barrel_red' ? 'explosive' : 'furniture');
 
 /** Metres added to a prop's bounding radius, so nothing pops at the screen edge. */
 const CULL_MARGIN = 0.5;
@@ -121,6 +129,7 @@ export function createProps(
   material: THREE.Material,
   overrides: Partial<Record<PropKind, PropOverride>> = {},
   compact = false,
+  palette?: ZonePalette,
 ): PropsPart {
   const byKind = new Map<PropKind, number[]>();
   level.props.forEach((p, i) => {
@@ -139,6 +148,7 @@ export function createProps(
   const one = new THREE.Vector3(1, 1, 1);
   const kinds = [...byKind.keys()].sort();
   const ownedGeos: THREE.BufferGeometry[] = [];
+  const footprints = new Map<string, Footprint | null>();
 
   // Partition kit prop kinds: shadow-casting non-overridden kinds collapse into ONE BatchedMesh.
   // Non-shadow-casting rubble and GLB overrides (per-kind materials) stay on InstancedMesh.
@@ -154,6 +164,7 @@ export function createProps(
     const list = byKind.get(kind) ?? [];
     const ov = overrides[kind];
     if (ov) {
+      footprints.set(kind, footprintOf(ov.geometry));
       instancedEntries.push({ kind, list, geo: ov.geometry, mat: ov.material });
       continue;
     }
@@ -165,6 +176,8 @@ export function createProps(
       if (!indices.length) continue;
       const geo = buildPropGeometry(kind, variant, compact);
       ownedGeos.push(geo);
+      if (palette) recolour(geo, palette, roleOf(kind));
+      footprints.set(kind, footprintOf(geo));
       if (kind === 'rubble') instancedEntries.push({ kind, list: indices, geo, mat: material });
       else kitCandidates.push({ kind, list: indices, geo });
     }
@@ -289,6 +302,7 @@ export function createProps(
   let drawn = level.props.length;
 
   const rubbleGeo = buildRubbleOverlayGeometry();
+  if (palette) recolour(rubbleGeo, palette);
   ownedGeos.push(rubbleGeo);
   const rubbleOverlay = new THREE.InstancedMesh(rubbleGeo, material, RUBBLE_OVERLAY_CAPACITY);
   rubbleOverlay.name = 'prop-rubble-overlay';
@@ -302,7 +316,10 @@ export function createProps(
   let rubbleWriteCursor = 0;
   let rubbleCount = 0;
 
+  const contact = palette ? createGroundContact(level, footprints, palette) : null;
+
   const stampRubble = (propIndex: number) => {
+    contact?.hide(propIndex);
     const p = level.props[propIndex];
     if (!p) return;
     const slot = rubbleWriteCursor;
@@ -379,6 +396,7 @@ export function createProps(
 
   return {
     meshes,
+    contact: contact?.mesh ?? null,
     count: level.props.length,
     get drawn() {
       return drawn;
@@ -465,6 +483,7 @@ export function createProps(
       drawn = total;
     },
     dispose() {
+      contact?.dispose();
       for (const geo of ownedGeos) geo.dispose();
       for (const mesh of meshes) mesh.dispose();
     },

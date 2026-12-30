@@ -756,8 +756,9 @@ describe('Live Calibration Bench routing via Hub [C] shortcut & Dr. Maren Solis 
         },
         seenBeatIds,
         clearedZones,
-        greetOperator: () => {
-          activeConversation = true;
+        greetOperator: (_station, knot) => {
+          // A plain greeting is one spoken line; only a talk asks something back.
+          if (!knot?.startsWith('greet_')) activeConversation = true;
         },
         hasActiveConversation: () => activeConversation,
         onPlayAudio: (sound) => m.sounds.push(sound),

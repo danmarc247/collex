@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('hubLandmarks — three/webgpu-only import & architecture hygiene', () => {
-  test('imports strictly from three/webgpu with zero bare three, WebGLRenderer, or Math.random references', () => {
+  test('imports only three/webgpu and three/addons with zero bare three, WebGLRenderer, or Math.random references', () => {
     const source = readModuleSource('src/game/view/level/hubLandmarks.ts');
 
     const codeWithoutComments = source
@@ -39,7 +39,7 @@ describe('hubLandmarks — three/webgpu-only import & architecture hygiene', () 
 
     const threeImports = importLines.filter((l) => /['"]three/.test(l));
     expect(threeImports.length).toBeGreaterThanOrEqual(1);
-    for (const imp of threeImports) expect(imp).toMatch(/from ['"]three\/webgpu['"]/);
+    for (const imp of threeImports) expect(imp).toMatch(/from ['"]three\/(webgpu|addons\/[^'"]+)['"]/);
 
     expect(codeWithoutComments).not.toMatch(/from ['"]three['"]/);
     expect(codeWithoutComments).not.toMatch(/WebGLRenderer/);

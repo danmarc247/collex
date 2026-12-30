@@ -3,6 +3,7 @@ import { round2 } from '../../math/rounding';
 import { Health, Position } from '../../world/traits';
 import { limitHealthCombo } from '../bossAilmentLimits';
 import { must, type SimInternal } from '../internal';
+import { noteDetonation } from '../relics/tradeoffs/detonationNote';
 import { VolatileSlagCloud } from './cloud';
 import { applyElementalDamage, enemiesInRadiusSorted } from './damage';
 import { COMBO_DETONATION_DEFS } from './definitions.data';
@@ -156,5 +157,6 @@ export function executeComboDetonation(
   };
 
   emitEnemyAilment(sim, { type: 'ailmentCombo', ...result });
+  noteDetonation(sim, enemy, result, fullDamage, hitDamage);
   return result;
 }

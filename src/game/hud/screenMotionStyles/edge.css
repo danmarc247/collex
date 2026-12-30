@@ -1,0 +1,21 @@
+/* "edge": the panel comes in from the edge it belongs to (`--edge-x`, `--edge-y` in `menuMotion.css`)
+   and goes back the same way, faster. */
+.hud[data-screen-style="edge"] {
+  --screen-in: var(--mm-open);
+  --screen-out: var(--mm-close);
+  --screen-open: collex-edge-in;
+  --screen-close: collex-edge-out;
+}
+
+@keyframes collex-edge-in {
+  from {
+    opacity: 0;
+    translate: var(--edge-x) var(--edge-y);
+  }
+}
+@keyframes collex-edge-out {
+  to {
+    opacity: 0;
+    translate: var(--edge-x) var(--edge-y);
+  }
+}

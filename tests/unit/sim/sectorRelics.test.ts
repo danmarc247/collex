@@ -1,6 +1,7 @@
 /** Spec sector-signature-relics: the nine relics of the bosses of Sectors II to IV. */
 import type { Entity } from 'koota';
 import { describe, expect, test } from 'vitest';
+import { SECTOR_CATALOG } from '../../../src/shared/sectorCatalog';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import type { EffectId } from '../../../src/sim/items/types';
 import { Tile } from '../../../src/sim/level';
@@ -191,13 +192,14 @@ describe('Every relic acts', () => {
     expect(acts(act(arena([effect], weapon)), effect).length).toBeGreaterThan(0);
   });
 
-  test('the nine are the relics of the Zones after Sector I', () => {
-    const later = SIGNATURE_RELICS.slice(6).map((r) => r.effect);
-    expect(later).toEqual(NINE);
+  test('the nine are the relics of the Zones of Sectors II to IV', () => {
+    const zones: readonly string[] = ([2, 3, 4] as const).flatMap((id) => SECTOR_CATALOG[id].zoneTilesets);
+    const later = SIGNATURE_RELICS.filter((r) => zones.includes(r.zone));
+    expect(later.map((r) => r.effect)).toEqual(NINE);
   });
 });
 
-test('Clean Acquittal: the evaded attack readies the dodge, a second one 60 steps later does not', () => {
+test('Double Dodge Goggles: the evaded attack readies the dodge, a second one 60 steps later does not', () => {
   const sim = arena(['clean_acquittal']);
   evade(sim);
   expect(playerRec(sim).dodgeCooldown).toBe(0);
@@ -209,7 +211,7 @@ test('Clean Acquittal: the evaded attack readies the dodge, a second one 60 step
   expect(playerRec(plain).dodgeCooldown).toBeGreaterThan(0);
 });
 
-test('Opposite Poles: the second enemy lands beside the first and both stagger; elites do not move', () => {
+test('Magnet Gloves: the second enemy lands beside the first and both stagger; elites do not move', () => {
   const play = (elite: boolean) => {
     const sim = arena(['opposite_poles']);
     const first = dummy(sim, HOME.x, HOME.z + 1.2);
@@ -227,7 +229,7 @@ test('Opposite Poles: the second enemy lands beside the first and both stagger; 
   expect(play(true).dist).toBeGreaterThan(2);
 });
 
-describe('Overflow Valve', () => {
+describe('Contagion Badge', () => {
   const setup = (dist: number) => {
     const sim = arena(['overflow_valve']);
     const first = dummy(sim, HOME.x + 4, HOME.z);
@@ -260,7 +262,7 @@ describe('Overflow Valve', () => {
   });
 });
 
-test('Ultraviolet Reserve: the hit after a pause reaches two enemies behind the target, the next one none', () => {
+test('Charged Strike Baton: the hit after a pause reaches two enemies behind the target, the next one none', () => {
   const sim = arena(['uv_reserve']);
   invulnerable(sim);
   run(sim, actions(), RULES.reserve.restSteps + 1);
@@ -279,7 +281,7 @@ test('Ultraviolet Reserve: the hit after a pause reaches two enemies behind the 
   expect(behind.flatMap((e) => hits(second, e))).toEqual([]);
 });
 
-test('Three-Party Accord: three targets stagger together, one target hit three times does not', () => {
+test('Triple Target Vest: three targets stagger together, one target hit three times does not', () => {
   const play = (targets: number) => {
     const sim = arena(['three_party_accord']);
     invulnerable(sim);
@@ -295,7 +297,7 @@ test('Three-Party Accord: three targets stagger together, one target hit three t
   expect(play(2)).toBe(0);
 });
 
-test('Return Angle: a shot turns back from a wall once and ends at the next', () => {
+test('Ricochet Shotgun: a shot turns back from a wall once and ends at the next', () => {
   const sim = arena(['return_angle'], 'shotgun');
   const wall = (x: number, z: number) => sim.level.tiles[cellAt(sim.nav, x, z)] === Tile.WALL;
   let z = HOME.z;
@@ -317,7 +319,7 @@ test('Return Angle: a shot turns back from a wall once and ends at the next', ()
   expect(acts(log, 'return_angle').length).toBeLessThanOrEqual(8);
 });
 
-test('Blank Allowance: a stim erases enemy shots within 6 m and pushes normal enemies away', () => {
+test('Stim Blast Gloves: a stim erases enemy shots within 6 m and pushes normal enemies away', () => {
   const sim = arena(['blank_allowance']);
   const near = shot(sim, { x: HOME.x + 3, z: HOME.z }, false);
   const far = shot(sim, { x: HOME.x + 9, z: HOME.z }, false);
@@ -330,7 +332,7 @@ test('Blank Allowance: a stim erases enemy shots within 6 m and pushes normal en
   expect(gap(at(elite), HOME)).toBeLessThan(2.5);
 });
 
-test('Plotted Course: only a run of 8 m throws the enemy, and those it passes stagger', () => {
+test('Running Charge Boots: only a run of 8 m throws the enemy, and those it passes stagger', () => {
   const play = (steps: number) => {
     const sim = arena(['plotted_course']);
     invulnerable(sim);
@@ -357,7 +359,7 @@ test('Plotted Course: only a run of 8 m throws the enemy, and those it passes st
   expect(short.staggered).toBe(0);
 });
 
-test('Frost Escrow: the column stops enemy shots for 180 steps and lets the player shoot through', () => {
+test('Ice Pillar Rifle: the column stops enemy shots for 180 steps and lets the player shoot through', () => {
   const sim = arena(['frost_escrow'], 'rifle');
   const spot = { x: HOME.x + 5, z: HOME.z };
   const e = dummy(sim, spot.x, spot.z);
@@ -438,19 +440,19 @@ describe('A turret stays on its post', () => {
     return farthest;
   };
 
-  test('Blank Allowance does not push it', () => {
+  test('Stim Blast Gloves does not push it', () => {
     const sim = arena(['blank_allowance']);
     expect(strayed(sim, HOME.x, HOME.z - 2, () => useStim(sim))).toBe(0);
   });
 
-  test('Dead Channel does not pull it', () => {
+  test('Returning Shot Visor does not pull it', () => {
     const sim = arena(['dead_channel']);
     invulnerable(sim);
     run(sim, actions(), 61);
     expect(strayed(sim, HOME.x + 4, HOME.z, () => run(sim, actions({ skill1: true }), 1))).toBe(0);
   });
 
-  test('Opposite Poles pulls the next one that can move', () => {
+  test('Magnet Gloves pulls the next one that can move', () => {
     const sim = arena(['opposite_poles']);
     const first = dummy(sim, HOME.x, HOME.z + 1.2);
     const other = dummy(sim, HOME.x - 3.5, HOME.z + 1.2);
@@ -459,7 +461,7 @@ describe('A turret stays on its post', () => {
     expect(gap(at(first), at(other))).toBeLessThan(1.6);
   });
 
-  test('Plotted Course does not throw it', () => {
+  test('Running Charge Boots does not throw it', () => {
     const sim = arena(['plotted_course']);
     invulnerable(sim);
     placePlayer(sim, 4, HOME.z);

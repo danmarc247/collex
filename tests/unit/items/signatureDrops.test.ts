@@ -13,14 +13,15 @@ import {
 } from '../../../src/sim/items/signatureDrops';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 
-const zonesOf = (id: 1 | 2 | 3 | 4) => SECTOR_CATALOG[id].zoneTilesets;
+const zonesOf = (id: 1 | 2 | 3 | 4 | 5) => SECTOR_CATALOG[id].zoneTilesets;
 
-test('two relics per boss in Sector I, one in Sectors II to IV, on real bases with effects of their own', () => {
+// Scenario: Three bosses, three relics
+test('two relics per boss in Sector I, one in Sectors II to V, on real bases with effects of their own', () => {
   for (const zone of zonesOf(1)) expect(signatureRelicsOf(zone)).toHaveLength(2);
-  for (const zone of ([2, 3, 4] as const).flatMap((id) => [...zonesOf(id)]))
+  for (const zone of ([2, 3, 4, 5] as const).flatMap((id) => [...zonesOf(id)]))
     expect(signatureRelicsOf(zone), zone).toHaveLength(1);
   for (const key of ['id', 'effect', 'name'] as const)
-    expect(new Set(SIGNATURE_RELICS.map((r) => r[key])).size).toBe(15);
+    expect(new Set(SIGNATURE_RELICS.map((r) => r[key])).size).toBe(18);
   for (const r of SIGNATURE_RELICS) {
     expect(BASE_BY_ID.has(r.base)).toBe(true);
     expect(RELICS.some((o) => o.effect === r.effect || o.name === r.name)).toBe(false);

@@ -77,15 +77,15 @@ An item of tier 6, an item with at least one paradox affix, and an item of a bas
 - **THEN** it is shown in full; a second tier 1 `kevlar_rig` is hidden
 
 ### Requirement: Effect on labels, beams and sounds
-`label hidden` SHALL remove the item's name label; `compact` SHALL show the tier shape and the first 12 characters of the name; `full` SHALL show the name as today. `beam false` SHALL remove that drop's light beam and ground ring but keep the box. `sound none` SHALL silence the drop sound and the pickup sound of that item; `alert` SHALL play the existing tier 5 pickup sound for it. The filter SHALL NOT change the drop's existence, position, pickup range or what the inventory receives.
+`label hidden` SHALL remove the item's name label; `compact` SHALL show the tier shape and the last words of the name, up to 16 characters; `full` SHALL show the name. `beam false` SHALL remove that drop's light beam and ground ring but keep the box. `sound none` SHALL silence the drop sound and the pickup sound of that item; `alert` SHALL play the existing tier 5 pickup sound for it. The filter SHALL NOT change the drop's existence, position, pickup range or what the inventory receives.
 
 #### Scenario: Hidden label
 - **WHEN** a tier 1 item drops and the active rule says `label hidden`
 - **THEN** `HudState.loot` has no entry for it
 
 #### Scenario: Compact label
-- **WHEN** a "Boom-Pole Sonic Cannon" drops under a `compact` rule
-- **THEN** its label text is "Boom-Pole So" (12 characters) with its tier shape
+- **WHEN** a "Smuggled Speaker Hammer" drops under a `compact` rule
+- **THEN** its label text is "Speaker Hammer" with its tier shape
 
 #### Scenario: Beam off
 - **WHEN** a drop's rule has `beam false`

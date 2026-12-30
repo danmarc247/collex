@@ -4,7 +4,7 @@
  *
  * Modes:
  *  - ground: crisp cyan reticle tracking the mouse on the floor
- *  - enemy:  pulsing crimson lock-on ring around the hovered enemy
+ *  - enemy:  pulsing pale lock-on ring around the hovered enemy
  *  - station: amber interact ring around a hovered station / vendor / gate
  */
 
@@ -27,7 +27,8 @@ export interface GroundCursor {
 
 const COLORS: Record<Exclude<CursorMode, 'hidden'>, number> = {
   ground: 0x18e0d0,
-  enemy: 0xff2e55,
+  /** Not red: crimson on the ground is the marker of an enemy attack. */
+  enemy: 0xf2eee6,
   station: 0xffb347,
 };
 

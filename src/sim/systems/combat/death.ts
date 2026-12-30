@@ -8,7 +8,7 @@ import { Q_CORPSE_POS } from '../../world/queries';
 import { Body, Corpse, Enemy, Health, Position, Run, Velocity } from '../../world/traits';
 import { clearLiveBossState, stepLiveBossChoreography } from '../bossChoreography';
 import { rollKillDrops } from '../bossItems';
-import { campaignLootMult, payCampaignKill } from '../campaignXp';
+import { campaignLootMult, payCampaignKill, paysAsElite } from '../campaignXp';
 import { openClearanceGate } from '../clearanceGate';
 import { describeEnemy } from '../damageHistory';
 import { burstOnDeath, isVolatile } from '../deathBlasts';
@@ -79,16 +79,18 @@ export function killEnemy(
   const isBoss = E.kind === 'understudy';
   const live = liveAtDeath;
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
+  const paidElite = paysAsElite(sim, e, E.elite);
   const summoned = Boolean(extra?.called || extra?.bossAdd);
   if (loot === 'normal' && !summoned) {
     // Placed floor bosses retain their material payout but use campaign elite gear.
     // The separately spawned zone boss keeps its full reward table.
-    const budget = campaignLootMult(sim, e, E.elite);
+    const budget = campaignLootMult(sim, e, paidElite);
     const lootMult = isBoss && budget.campaign ? { ...budget, material: 1 } : budget;
     const rolls = s2Meta
       ? rollSector2Drops(sim, {
-          meta: s2Meta,
-          elite: E.elite,
+          // A contract elite pays like the enemy it replaced, so its modifiers choose no elite rewards.
+          meta: E.elite && !paidElite ? { ...s2Meta, act2Affixes: [] } : s2Meta,
+          elite: paidElite,
           level: effectiveEnemyLevel,
           friction: r.friction,
           scripPct: sim.p.stats.scripPct ?? 0,
@@ -97,7 +99,7 @@ export function killEnemy(
       : (() => {
           const dropCtx: DropContext = {
             enemyKind: E.kind,
-            elite: E.elite,
+            elite: paidElite,
             level: effectiveEnemyLevel,
             characterLevel: Math.max(1, r.level),
             friction: r.friction,
@@ -112,7 +114,7 @@ export function killEnemy(
     spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   }
   if (!summoned) {
-    const campaignXp = payCampaignKill(sim, e, E.kind, E.elite);
+    const campaignXp = payCampaignKill(sim, e, E.kind, paidElite);
     if (live) {
       const playerLevel = Math.max(1, r.level);
       const levelMods = computeLevelDeltaCombatModifiers(live.spawnLevel, playerLevel);

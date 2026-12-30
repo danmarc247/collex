@@ -88,14 +88,16 @@ export function createWordReveal(tone: () => void): WordReveal {
       if (!text.trim() || isReducedMotion(scope)) return;
       const words: HTMLElement[] = [];
       const parts = text.split(/(\s+)/).filter(Boolean);
-      el.replaceChildren(
-        ...parts.map((part) => {
-          if (!part.trim()) return part;
-          const word = h('span', { class: 'said-word', text: part });
-          words.push(word);
-          return word;
-        }),
-      );
+      const shown = parts.map((part) => {
+        if (!part.trim()) return part;
+        const word = h('span', { class: 'said-word', text: part });
+        words.push(word);
+        return word;
+      });
+      // One box around the words: a flex box would drop the spaces between them.
+      const line = h('span', {});
+      line.replaceChildren(...shown);
+      el.replaceChildren(line);
       el.classList.add('said-waiting');
       begin(el, words);
     },

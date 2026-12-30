@@ -59,6 +59,8 @@ const TINT: Readonly<Record<LateHazardKind, Tint>> = {
   overloaded_floor: { lamp: 0xc8f06a, on: 1.35, line: 0xc8f06a, core: 1 },
   ring_beam: { lamp: 0x5aa8ff, on: 1.5, line: 0x9cc8ff, core: 0.5 },
   synaptic_surge: { lamp: 0xff5ad0, on: 1.35, line: 0xff9ae2, core: 1 },
+  // Reads on the white floors of Sector IV as well as on the dark ones.
+  power_cut: { lamp: 0xff8a1f, on: 1.35, line: 0xd97a00, core: 0.6 },
 };
 
 // The amber perimeter stays lit throughout the sweep, including the first step
@@ -104,11 +106,13 @@ export class ZoneHazardEffects implements SectorEffects {
   update(f: SectorFrame): void {
     this.hardware.begin();
     this.energy.begin();
-    const zone = observeWorld(f.sim).effects.zone;
-    if (zone)
-      for (const h of zone.hazards)
+    const { zone, contract } = observeWorld(f.sim).effects;
+    for (const set of [zone, contract]) {
+      if (!set) continue;
+      for (const h of set.hazards)
         if (f.player && Math.hypot(h.x - f.player.x, h.z - f.player.z) <= HAZARD_LOOK.seenWithin)
-          this.hazard(f, zone, h);
+          this.hazard(f, set, h);
+    }
     this.hardware.end();
     this.energy.end();
   }
@@ -337,6 +341,14 @@ export class ZoneHazardEffects implements SectorEffects {
     if (strength === 0) return;
     const reach = s.since >= 0 ? s.spec.radius - 0.2 : 0.8 + (s.spec.radius - 1) * s.warn;
     for (let i = 0; i < 6; i++) this.arc(s, i, pulse + 1, reach, this.burst(s, strength));
+  }
+
+  /** Darkness runs from the middle to the edge; when it arrives, the power comes back all at once. */
+  private power_cut(s: Scene): void {
+    this.centre(s, 'projector', s.warn + s.trace);
+    if (s.warn > 0) s.f.marks.tint(s.h.x, s.h.z, s.spec.radius * s.warn, OFF, 0.6);
+    if (s.trace > 0)
+      for (let i = 0; i < 6; i++) this.arc(s, i, s.h.cycle, s.spec.radius - 0.2, this.burst(s, s.trace));
   }
 
   /** Jagged discharge from the middle in direction `i` of six; `seed` changes its path. */

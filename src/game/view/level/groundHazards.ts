@@ -8,6 +8,12 @@ import type { FrameInfo } from '../types';
 import { createBreakableHazardView } from './breakableHazardView';
 import { createFloorHazardView } from './floorHazardView';
 import { createFoundryHazardView } from './foundryHazardView';
+import { recolour } from './harmony/finishes';
+import type { ZonePalette } from './harmony/zonePalettes';
+import { HAZARD_METAL } from './hazardMetal';
+
+/** Hardware flat in the floor. It marks a dangerous lane, so it stays dark on a white floor. */
+const LANES: ReadonlySet<string> = new Set(['vent_grate', 'wire_channel']);
 
 export interface GroundHazards {
   /** `calm`: reduced motion or *Reduce flashing*, nothing flickers. */
@@ -22,6 +28,7 @@ export function createGroundHazards(
   tilesetId: string,
   paleWalls = false,
   frustum: THREE.Frustum,
+  palette?: ZonePalette,
 ): GroundHazards {
   const foundry =
     level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
@@ -30,6 +37,16 @@ export function createGroundHazards(
   const floor = areFloorHazardsEnabledForScene(level.theme, tilesetId)
     ? [createFloorHazardView(group), createBreakableHazardView(group, paleWalls)]
     : [];
+  // The bodies belong to the Zone; what glows on them warns and keeps its colour.
+  if (palette) {
+    for (const view of floor) {
+      for (const child of view.group.children) {
+        const mesh = child as THREE.Mesh;
+        if ((mesh.material as THREE.Material).name === HAZARD_METAL)
+          recolour(mesh.geometry, palette, LANES.has(mesh.name) ? 'dark' : 'hazard');
+      }
+    }
+  }
   // The full lane can be visible even when both endpoints are off screen.
   const sphere = new THREE.Sphere();
   const visible = (x: number, z: number, radius: number) => {

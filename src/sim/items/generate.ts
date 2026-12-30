@@ -12,11 +12,13 @@ import {
   type RelicDef,
   T2_PREFIXES,
   T3_PREFIXES,
-  T5_SUFFIX,
-  T6_NAMES,
+  T5_PREFIXES,
+  T6_PREFIXES,
   TELLS,
 } from './flavor';
+import { peakRollOf } from './rarityRoles';
 import { withResistance } from './resistRoll';
+import { rollTierRole } from './rollTierRole';
 import { computeValue } from './stats';
 import { rollTier } from './tier';
 import {
@@ -29,9 +31,11 @@ import {
   PARADOX_COUNT,
   PARADOX_FACTOR,
   TIER_STAT_MULT,
+  type TierTable,
 } from './tuning';
 import type { Affix, InventoryState, Item, ItemKind, ItemSlot, Stats, Tier, WeaponClass } from './types';
 import { ITEM_SLOTS, STAT_KEYS } from './types';
+import { settleWorkshop } from './workshopRules';
 
 export interface GenOptions {
   tier?: Tier;
@@ -174,12 +178,7 @@ function rollValue(rng: Rng, def: AffixDef, level: number, paradox: boolean): nu
   return Math.max(1, Math.round(rng.range(def.min, def.max) * scale));
 }
 
-/** The highest value a non-paradox roll of this affix can reach at this level. */
-export function affixCap(def: AffixDef, level: number): number {
-  return Math.round(def.max * levelScale(level, def.perLevel));
-}
-
-function makeAffix(rng: Rng, def: AffixDef, level: number): Affix {
+export function makeAffix(rng: Rng, def: AffixDef, level: number): Affix {
   const paradox = def.group === 'paradox';
   return { id: def.id, stat: def.stat, value: rollValue(rng, def, level, paradox), paradox };
 }
@@ -214,10 +213,15 @@ function rollAffixes(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tier: Tie
   return defs.map((d) => makeAffix(rng, d, level));
 }
 
-/** Level and tier scaled base stats of a base def. */
-export function scaledBaseStats(def: BaseDef, level: number, tier: Tier): Stats {
+/** Level and tier scaled base stats of a base def. Simulations pass another tier table to compare it. */
+export function scaledBaseStats(
+  def: BaseDef,
+  level: number,
+  tier: Tier,
+  table: TierTable = TIER_STAT_MULT,
+): Stats {
   const out: Stats = {};
-  const mult = levelScale(level) * TIER_STAT_MULT[tier];
+  const mult = levelScale(level) * table[tier];
   for (const k of STAT_KEYS) {
     const v = def.stats[k];
     if (v === undefined) continue;
@@ -372,11 +376,13 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
       flavor = `${(relic as RelicDef).flavor} ${fill(rng, rng.pick(TELLS[4]))}`;
       break;
     case 5:
-      name = `${base.name}, ${fill(rng, rng.pick(T5_SUFFIX))}`;
+      name = `${rng.pick(T5_PREFIXES)} ${base.name}`;
+      // Names once held a batch number. The draw stays, so a seed still gives the same items.
+      fill(rng, '{t}');
       flavor = fill(rng, rng.pick(TELLS[5]));
       break;
     default:
-      name = fill(rng, rng.pick(T6_NAMES), { base: base.name });
+      name = `${rng.pick(T6_PREFIXES)} ${base.name}`;
       flavor = fill(rng, rng.pick(TELLS[6]));
       break;
   }
@@ -401,8 +407,16 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
   if (tier === 3 && !item.grantedSkills?.length) item.reserveAction = true;
   ensureGearAction(item, base);
   applyActionGear(item);
+  rollTierRole(item, makeAffix);
   item.value = computeValue(item);
   return item;
+}
+
+/** What a bench calls after it raised the tier of an item: the item gets the role a drop of that tier has. */
+export function grantTierRole(item: Item): void {
+  // An imprinted peak could only get worse.
+  if (item.tier === 2 && peakRollOf(item)) return;
+  rollTierRole(item, makeAffix);
 }
 
 /**
@@ -420,6 +434,7 @@ export function rerollAffix(rng: Rng, item: Item, index: number): boolean {
   );
   if (pool.length === 0) return false;
   item.affixes[index] = makeAffix(rng, rng.pick(pool), item.level);
+  settleWorkshop(item);
   item.value = computeValue(item);
   return true;
 }

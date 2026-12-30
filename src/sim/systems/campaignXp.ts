@@ -12,6 +12,8 @@ import { CAMPAIGN_XP, XP } from '../tuning';
 import type { Sim } from '../world/sim';
 import { run, type SimInternal } from './internal';
 import { xpForLevel } from './rating';
+import { activeReplay } from './replayContracts/active';
+import { finishReplay } from './replayContracts/state';
 import { endZoneRun, isContainerOpen, openContainer } from './zoneRuns';
 
 export interface CampaignZoneRow {
@@ -59,17 +61,33 @@ export function zoneXpBudget(zoneId: string, campaignCleared: boolean): number {
   return span * CAMPAIGN_XP.budgetFactor;
 }
 
+export const isCampaignZone = (zoneId: string): boolean => rowById.has(zoneId);
+
+function clearedZoneIds(sim: Sim): ReadonlySet<string> {
+  ensureDefaultSectorsRegistered();
+  return new Set(listSectorModules().flatMap((mod) => mod.getHudSummary(sim).clearedZones));
+}
+
 /** How many of the 15 Zones are cleared, each counted once. */
 export function clearedCampaignZones(sim: Sim): number {
-  ensureDefaultSectorsRegistered();
-  const cleared = new Set(listSectorModules().flatMap((mod) => mod.getHudSummary(sim).clearedZones));
+  const cleared = clearedZoneIds(sim);
   return CAMPAIGN_ZONES.filter((row) => cleared.has(row.id)).length;
 }
 
+const isFinaleWon = (sim: Sim): boolean =>
+  (sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated === true;
+
 /** True once all 15 Zones are cleared, or the finale boss is dead. */
 export function isCampaignCleared(sim: Sim): boolean {
-  if ((sim as Sim & { finaleBossDefeated?: boolean }).finaleBossDefeated) return true;
+  if (isFinaleWon(sim)) return true;
   return clearedCampaignZones(sim) === CAMPAIGN_ZONES.length;
+}
+
+/** True for a cleared Zone once the campaign is cleared: every gate leads there again. */
+export function isReplayableZone(sim: Sim, zoneId: string): boolean {
+  if (!isCampaignZone(zoneId) || !isCampaignCleared(sim)) return false;
+  // The way to the finale leads through all 15, so its victory stands for them.
+  return isFinaleWon(sim) || clearedZoneIds(sim).has(zoneId);
 }
 
 /** Paid enemies of unfinished Zone runs: Zone id, then floor, then places in the floor's spawn list. */
@@ -86,6 +104,8 @@ interface FloorPlan {
   readonly bossFloor: boolean;
   /** Place in the spawn list of every enemy placed when the floor was built. */
   readonly places: ReadonlyMap<Entity, number>;
+  /** Elites of a replay contract: paid like the ordinary enemies they replaced. */
+  readonly contractElites: ReadonlySet<Entity>;
   readonly lootMult: { readonly normal: LootMult; readonly elite: LootMult };
   readonly paid: Set<number>;
   runEnded: boolean;
@@ -112,7 +132,11 @@ export interface CampaignFloorInput {
   readonly totalFloors: number;
   readonly layout: 'tenement' | 'foundry';
   /** Enemies placed with the floor, in the order of the level's spawn list. */
-  readonly placed: readonly { readonly entity: Entity; readonly elite: boolean }[];
+  readonly placed: readonly {
+    readonly entity: Entity;
+    readonly elite: boolean;
+    readonly contractElite?: boolean | undefined;
+  }[];
 }
 
 /** Plans the XP and enemy level of a campaign floor that was just built. */
@@ -139,6 +163,7 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     enemyLevel: campaignCleared ? run(sim.world).level : row.level,
     xpPerWeight: zoneXpBudget(input.zoneId, campaignCleared) / input.totalFloors / Math.max(1, weights),
     places: new Map(input.placed.map((enemy, i) => [enemy.entity, i])),
+    contractElites: new Set(input.placed.filter((enemy) => enemy.contractElite).map((enemy) => enemy.entity)),
     lootMult: {
       normal: lootMultFor(CAMPAIGN_XP.lootNormals[input.layout], input.placed.length - elites, normalItems),
       elite: lootMultFor(CAMPAIGN_XP.lootElites, elites, 1),
@@ -182,6 +207,8 @@ export function payCampaignKill(
     plan.runEnded = true;
     delete s.paidEnemies?.[plan.zoneId];
     endZoneRun(sim, plan.zoneId);
+    const replay = activeReplay(sim);
+    if (replay) finishReplay(sim, replay);
   } else if (!plan.runEnded) {
     // The sim owns these arrays. Save and restore clone them at the boundary.
     // Append once per kill instead of copying the entire history during a burst.
@@ -193,6 +220,11 @@ export function payCampaignKill(
     floor.push(place);
   }
   return plan.xpPerWeight * (zoneBoss ? XP.bossMult : rankWeight(elite));
+}
+
+/** Whether a kill is paid as an elite. Elites of a replay contract are not: they add danger, no reward. */
+export function paysAsElite(sim: SimInternal, entity: Entity, elite: boolean): boolean {
+  return elite && !activePlan(sim)?.contractElites.has(entity);
 }
 
 /** True for an enemy that already paid earlier in the same run of the Zone: it drops nothing either. */

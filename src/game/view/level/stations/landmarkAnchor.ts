@@ -16,6 +16,8 @@ import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
+import { recolour } from '../harmony/finishes';
+import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import { TILESET_LANDMARKS } from '../murals';
 import { fieldSurface } from '../props/fieldSurface';
 import type { TilesetId, TilesetSpec } from '../tilesets';
@@ -307,7 +309,7 @@ export const loadMergedLandmarkTemplate = createTemplateCache<string, LandmarkGe
 );
 
 function createLandmarkMaterial(tilesetId: TilesetSpec['id']): THREE.MeshStandardNodeMaterial {
-  const mat = fieldSurface(`landmark-anchor-${tilesetId}`);
+  const mat = fieldSurface(`landmark-anchor-${tilesetId}`, ZONE_PALETTES[tilesetId]);
   glowsLikeALamp(mat);
   return mat;
 }
@@ -456,6 +458,7 @@ export async function createLandmarkAnchor(level: Level, tileset: TilesetSpec): 
   if (!template) return { mesh: null, dispose() {} };
 
   const geometry = template.geometry.clone();
+  if (!template.texturedMaterial) recolour(geometry, ZONE_PALETTES[tileset.id]);
   const material = template.texturedMaterial
     ? createTexturedLandmarkMaterial(tileset.id, template.texturedMaterial)
     : createLandmarkMaterial(tileset.id);

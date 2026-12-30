@@ -1,15 +1,12 @@
-/** Which scan each place uses, and the rules every floor keeps (change tileset-dark-floors). */
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { SURFACES } from '../../../src/engine/assets/manifest';
-import type { Vec2Node } from '../../../src/engine/fx';
 import { SECTOR_MANIFESTS } from '../../../src/engine/sectors/manifests';
 import { applyAtmosphere } from '../../../src/game/view/level/atmosphere/sky';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { FLOOR_SETS, floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
 import { KeyLight } from '../../../src/game/view/level/lights/keyLight';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { TILESET_IDS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { FLOOR } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
@@ -39,7 +36,7 @@ describe('floor scans per place', () => {
   test.each(TILESET_IDS)('Solid opaque floor: %s', (id) => {
     const look = FLOOR[Surface.CONCRETE];
     if (!look) throw new Error('concrete look missing');
-    const paint = { sample: (world: Vec2Node) => texture(pixel(), world) } as unknown as PaintLayer;
+    const paint = new PaintLayer(8, 8, 'low');
     const surface = TILESET_FLOOR[id];
     const normal = pixel();
     const mat = createFloorMaterial({

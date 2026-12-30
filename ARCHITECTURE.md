@@ -19,6 +19,7 @@ repository conventions and runtime details.
 | `openspec/` | what the game should do (behaviour) | yes, for behaviour |
 | Beads (`npx bd`) | open work and project memory | yes, for work |
 | `AGENT_HANDOFF.md` | state of the checkout, in-flight work, decisions | yes, for current state |
+| `LORE.md` | the whole story as the game tells it, and how it is revealed | yes, for story facts; the ink files win over it |
 | `ARCHITECTURE.md` (this file) | structure, dependencies, data flow, pipeline, domain roadmap | for structure |
 | `.agents/skills/*` | recipes and exact APIs | the code wins; fix the skill |
 

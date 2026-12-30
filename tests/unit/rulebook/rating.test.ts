@@ -133,7 +133,7 @@ describe('Compliance gain from kills and streaks', () => {
     }
   });
 
-  test('Reference values: Monochrome Bleach multiplies every gain by 1.5 (five kills give 15.00)', () => {
+  test('Reference values: Compliance Lens multiplies every gain by 1.5 (five kills give 15.00)', () => {
     const sim = refSim();
     sim.p.effects.add('monochrome_bleach');
     for (let i = 0; i < 5; i++) {

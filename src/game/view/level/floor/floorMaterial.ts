@@ -11,7 +11,6 @@ import {
   cos,
   float,
   max,
-  min,
   mix,
   mx_noise_float,
   normalize,
@@ -39,7 +38,7 @@ import { HEX_ROW, HEX_W } from '../../../../sim/core';
 import { Surface } from '../../../../sim/level';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
-import { type FloorLook, PAINT, WATER } from '../tuning';
+import { type FloorLook, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { getPuddleNoiseLut, PUDDLE_LUT_PERIOD_M, sampleFloorMask } from './floorMask';
 import type { TilesetFloorLook } from './floorSurfaces';
@@ -94,15 +93,6 @@ function isTestSearch(): boolean {
 const toView = (n: Vec3Node): Vec3Node => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
 const lin = (hex: number) => new THREE.Color(hex);
 const v3 = (c: THREE.Color) => vec3(c.r, c.g, c.b);
-
-/** Paint emission: saturated pigments glow subtly, greys and black do not. */
-export function paintGlow(rgb: Vec3Node, alpha: FloatNode): Vec3Node {
-  const sat = max(max(rgb.r, rgb.g), rgb.b).sub(min(min(rgb.r, rgb.g), rgb.b));
-  return rgb
-    .mul(alpha)
-    .mul(sat.mul(0.85).add(0.04))
-    .mul(PAINT.glow[1] ?? 0.65);
-}
 
 interface Finish {
   albedo: Vec3Node;
@@ -200,9 +190,10 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   }
 
   // 4. Permanent combat paint & residue layer.
-  const pc = paint.sample(p);
-  const coverage = pc.a;
-  const floorCoverage = coverage.mul(float(1).sub(o.uniforms.paintHover.mul(0.82)));
+  const pigment = paint.shade(p, o.detail);
+  const lying = float(1).sub(o.uniforms.paintHover.mul(0.82));
+  // Paint fills the slab joints last: they stay visible through its thin middle.
+  const floorCoverage = pigment.coverage.mul(float(1).sub(hexGroove.mul(0.45))).mul(lying);
 
   const groundWorld = normalize(vec3(groundN.x, groundN.z, groundN.y.negate()));
   let flatWorld: Vec3Node = vec3(0, 1, 0);
@@ -270,17 +261,16 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     albedo = albedo.mul(float(1).sub(hexGroove.mul(white ? 0.12 : 0.35)));
   }
 
-  const color = mix(albedo, pc.rgb, floorCoverage);
+  const color = mix(albedo.mul(mix(vec3(1), pigment.stain, lying)), pigment.color, floorCoverage);
   const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
   let roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25))).clamp(
     PUDDLE_MIN_ROUGHNESS,
     1,
   );
-  const paintRough = Math.max(PAINT.roughness, PUDDLE_MIN_ROUGHNESS);
 
   let foundryAlbedo: Vec3Node = color;
   let foundryMetal: FloatNode = metal;
-  let foundryEmissive: Vec3Node = paintGlow(pc.rgb, floorCoverage);
+  let foundryEmissive: Vec3Node = pigment.glow.mul(lying);
 
   if (ts?.floorMode === 'ferrofluid_wave' || ts?.id === 'ferrofluid_forge') {
     const tWave = o.uniforms.time;
@@ -328,14 +318,15 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   mat.name = `floor-${t?.set ?? look.set}${o.flooded ? '-flooded' : ''}`;
   mat.envMapIntensity = white ? 0.65 : FLOOR_ENV_MAP_INTENSITY;
   mat.colorNode = vec4(foundryAlbedo, 1);
-  mat.roughnessNode = mix(roughWet, float(paintRough), floorCoverage).clamp(PUDDLE_MIN_ROUGHNESS, 1);
-  const flatMix = max(wetSpec.mul(0.75), floorCoverage.mul(0.65));
-  mat.normalNode = toView(
-    normalize(mix(groundWorld, flatWorld, o.flooded ? max(flatMix, o.uniforms.waterStill) : flatMix)),
-  );
+  mat.roughnessNode = mix(roughWet, pigment.roughness, floorCoverage).clamp(PUDDLE_MIN_ROUGHNESS, 1);
+  const flatMix = wetSpec.mul(0.75);
+  const bare = mix(groundWorld, flatWorld, o.flooded ? max(flatMix, o.uniforms.waterStill) : flatMix);
+  mat.normalNode = toView(normalize(mix(bare, pigment.normal, floorCoverage.mul(0.8))));
   mat.metalnessNode = foundryMetal.mul(float(1).sub(floorCoverage)).mul(float(1).sub(wetSpec.mul(0.4)));
   // Guard against ORM sets packed with AO=0 when an AO source map was absent.
-  mat.aoNode = orm.r.max(float(0.18));
+  // Paint mirrors far less of its bright surroundings than bare glaze or water does.
+  const mirror = floorCoverage.mul(0.6).oneMinus();
+  mat.aoNode = orm.r.max(float(0.18)).mul(mirror);
   mat.emissiveNode = foundryEmissive;
   return mat;
 }

@@ -1,4 +1,5 @@
 import { type Entity, getStore } from 'koota';
+import type { EnemyAilmentId } from '../../../shared/ailments';
 import { round2 } from '../../math/rounding';
 import { Q_ENEMY_POS_HEALTH } from '../../world/queries';
 import type { Sim } from '../../world/sim';
@@ -27,7 +28,12 @@ export function registerAilmentCombatHooks(hooks: AilmentCombatHooks): void {
  * Applies deterministic elemental/combo damage directly to a living enemy, emitting `hit`,
  * waking its pack if asleep, and transitioning to a corpse if fatal. A boss can change its phase.
  */
-export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount: number): number {
+export function applyElementalDamage(
+  sim: SimInternal,
+  enemy: Entity,
+  rawAmount: number,
+  element?: EnemyAilmentId,
+): number {
   if (!isLivingEnemy(sim, enemy)) return 0;
   const E = must(enemy.get(Enemy));
   if (E.kind === 'understudy' && isBossInvulnerable(sim.world, enemy)) return 0;
@@ -52,6 +58,7 @@ export function applyElementalDamage(sim: SimInternal, enemy: Entity, rawAmount:
     crit: false,
     player: false,
     killed,
+    element,
   });
 
   if (!E.awake) {

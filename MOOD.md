@@ -54,6 +54,9 @@ Standing alone at 2:00 AM inside an abandoned, rain-slicked contemporary brutali
 3. **Editorial Restraint, Kinetic Violence** — Architecture and HUD stay monochrome, clinical, and composed so combat impacts, arterial-crimson telegraphs, expressionist paint smears (`ref-08`), and 6-tier rarity drops hit with maximum contrast.
 4. **Couture-Sci-Fi Silhouettes, Zero Medieval Tropes** — Lean, realistic proportions with distinct ceramic/matte/alloy material separation (`ref-48`–`ref-54`) and industrial acoustic/rail/pneumatic hardware; never chunky fantasy armor or swords.
 5. **Logarithmic Precision in Motion** — Every UI transition, loader sweep, and camera settle follows smooth logarithmic easing (`expo.out`), with micro-glitch reserved exclusively for subtle menu/shop accents and Zone warp transitions.
+6. **Detail and Grit, Drawn with a Line** *(owner, 30 December 2026)* — Principles from Moebius (thin ink contour, short hatching in the shade, large calm shapes), Syd Mead (exact machines whose polished panels mirror the lamps, warm against cold) and H. R. Giger (ribs, tendons and hoses that grow into machines and walls), lit by neon and by slow abstract pictures on screens, gates and landmarks. Never a copied work, never moving floors or walls.
+7. **Hard Industrial Soldiers** *(owner, 30 December 2026)* — Minor enemies are built like the bosses: heavy layered outline, high collar, worn matt plates over cloth, one small hot lens, a cool rim light. Rank shows in the equipment, not in glow.
+8. **Tilesets Stay Distinct** *(owner, 30 December 2026)* — Every Zone keeps its own colour, material and light. Detail and wear are set per Zone, never as one overlay for all.
 
 ## References
 

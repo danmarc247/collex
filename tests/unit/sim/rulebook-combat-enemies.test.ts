@@ -212,7 +212,7 @@ describe('Section 3: Attack phases, attack speed, and combo chains', () => {
   });
 
   test('halberd and baton swing and completion step counts', () => {
-    // Starter Rebar Halberd: swing 16 steps after press, ends 40 steps after press.
+    // Starter Rebar Hammer: swing 16 steps after press, ends 40 steps after press.
     const simH = refSim();
     equipCustomWeapon(simH, 'halberd', must(BASE_BY_ID.get('rebar_halberd')).stats);
     const logH = run(simH, actions({ attack: true, aimX: 12, aimZ: 20 }), 1);
@@ -305,7 +305,7 @@ describe('Section 3: Attack phases, attack speed, and combo chains', () => {
   });
 });
 
-describe('Section 3: Rebar-Halberd cleaves and paints', () => {
+describe('Section 3: Rebar-Hammer cleaves and paints', () => {
   test('halberd hit test geometry (distance + subtended radius angle) and 360 finisher', () => {
     const checkHit = (x: number, z: number, comboIdx: 0 | 2) => {
       const sim = refSim();
@@ -413,7 +413,7 @@ describe('Section 3: Rebar-Halberd cleaves and paints', () => {
   });
 });
 
-describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
+describe('Section 3: Shock-Baton Static Charge and Prop-Tool', () => {
   test('3 enemies per swing builds 36, 72, 108 and detonates on swing 3', () => {
     const sim = refSim();
     placePlayer(sim, 12, 12);
@@ -438,7 +438,7 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
     expect(playerRec(sim).staticDebt).toBe(0);
   });
 
-  test('ninth single-target hit detonates Static Debt, deals 27.0 on armor 0, and staggers for 40 steps', () => {
+  test('ninth single-target hit detonates Static Charge, deals 27.0 on armor 0, and staggers a lesser enemy for 12 steps', () => {
     const sim = refSim();
     placePlayer(sim, 12, 12);
     equipCustomWeapon(sim, 'baton', { damage: 9 });
@@ -465,12 +465,15 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
     expect(playerRec(sim).staticDebt).toBe(0);
 
     const bystanderHits = ofType(log9, 'hit').filter((h) => h.ev.target === (bystander as number));
-    expect(bystanderHits).toHaveLength(1);
-    expect(bystanderHits[0]?.ev.amount).toBe(27.0);
+    // The ninth hit is also a finisher on a shocked enemy: its arc comes first, with half its damage.
+    const ninth = must(ofType(log9, 'hit').find((h) => h.ev.target === (boss as number)));
+    expect(bystanderHits).toHaveLength(2);
+    expect(Math.abs(must(bystanderHits[0]).ev.amount - ninth.ev.amount / 2)).toBeLessThanOrEqual(0.1);
+    expect(bystanderHits[1]?.ev.amount).toBe(27.0);
     expect(must(bystander.get(Enemy)).state).toBe('stagger');
     expect(must(boss.get(Enemy)).state).not.toBe('stagger'); // understudy has staggerResist 8 -> 100/8 = 12.5 stagger
 
-    // Stagger lasts 40 enemyStep ticks (step 1 on the detonation tick, step 40 -> chase at stagStart + 39).
+    // The flinch lasts 12 enemyStep ticks (step 1 on the detonation tick, step 12 -> chase at stagStart + 11).
     const stagStart = must(statics[0]).tick;
     let unStaggeredAt = -1;
     for (let i = 0; i < 60; i++) {
@@ -480,10 +483,10 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
         break;
       }
     }
-    expect(unStaggeredAt - stagStart).toBe(ENEMY.staggerSteps - 1);
+    expect(unStaggeredAt - stagStart).toBe(11);
   });
 
-  test('respawn clears Static Debt to 0', () => {
+  test('respawn clears Static Charge to 0', () => {
     const sim = refSim();
     const pe = player(sim);
     const P = playerRec(sim);
@@ -528,7 +531,7 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
     expect(share).toBeGreaterThan(expectedShare - 0.02);
     expect(share).toBeLessThan(expectedShare + 0.02);
 
-    // Leaking Floodlight (+30% splatter) scales kill blob radius by 1.3x.
+    // Floodlight (+30% splatter) scales kill blob radius by 1.3x.
     const killRadiusWithSplatter = (splatterPct: number) => {
       const s = refSim(77);
       equipCustomWeapon(s, 'proptool', { damage: 20, splatterPct });
@@ -544,7 +547,7 @@ describe('Section 3: Shock-Baton Static Debt and Prop-Tool', () => {
   });
 });
 
-describe('Section 3: Pneumatic Shotgun and Telephoto Rifle', () => {
+describe('Section 3: Pneumatic Shotgun and Scoped Rifle', () => {
   test('shotgun fires 9 pellets in 34 deg cone and deals 4.9 / 3.5 point-blank per pellet', () => {
     const sim = refSim();
     equipCustomWeapon(sim, 'shotgun', must(BASE_BY_ID.get('pneumatic_shotgun')).stats);
@@ -743,8 +746,8 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     expect(playerRec(simSwap).weaponClass).toBe('shotgun');
   });
 
-  test('lens gems: Sodium Overdrive, Chromatic Shearing, Industrial Cyan, and Monochrome Bleach', () => {
-    // Sodium Overdrive: amber on crit kill, crimson on non-crit kill.
+  test('lens gems: Glare Lens, Triple Strike Lens, Speed Paint Lens, and Compliance Lens', () => {
+    // Glare Lens: amber on crit kill, crimson on non-crit kill.
     const testSodium = (forceCrit: boolean) => {
       const s = refSim();
       const gem = makeGem(s.rng.loot, inv(s), 'lens', 1, 3, 'lens_sodium_overdrive');
@@ -760,7 +763,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     expect(testSodium(true)).toBe(Paint.AMBER);
     expect(testSodium(false)).toBe(Paint.CRIMSON);
 
-    // Chromatic Shearing: three hits of 9.6 at ticks T, T+9, T+18; delayed hits cannot crit.
+    // Triple Strike Lens: three hits of 9.6 at ticks T, T+9, T+18; delayed hits cannot crit.
     const sShear = refSim();
     equipCustomWeapon(sShear, 'halberd', { damage: 24 });
     const shearGem = makeGem(sShear.rng.loot, inv(sShear), 'lens', 1, 3, 'lens_chromatic_shearing');
@@ -809,7 +812,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     const plainHits = ofType(logPlain, 'hit').filter((h) => h.ev.target === (eShearPlain as number));
     expect(plainHits.map((h) => h.ev.amount)).toEqual([9.6, 9.6, 9.6]);
 
-    // Industrial Cyan beats Monochrome Bleach paint, while Bleach still raises Compliance 1.5x.
+    // Speed Paint Lens beats Compliance Lens paint, while Bleach still raises Compliance 1.5x.
     const sBoth = refSim();
     const cyanGem = makeGem(sBoth.rng.loot, inv(sBoth), 'lens', 1, 3, 'lens_industrial_cyan');
     const bleachGem = makeGem(sBoth.rng.loot, inv(sBoth), 'lens', 1, 3, 'lens_monochrome_bleach');
@@ -827,8 +830,8 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     expect(runState(sBoth).compliance).toBeCloseTo(2.0, 5);
   });
 
-  test('cue cores: Missed Mark, Austerity, and Blackout', () => {
-    // Missed Mark freezes standin for 108 steps, boss immune.
+  test('cue cores: Freeze Dodge Cue, Cardboard Pack Cue, and Void Tile Cue', () => {
+    // Freeze Dodge Cue freezes standin for 108 steps, boss immune.
     const sMark = refSim();
     const markGem = makeGem(sMark.rng.loot, inv(sMark), 'cue', 1, 3, 'cue_missed_mark');
     const rigMark = generateItem(sMark.rng.loot, inv(sMark), { tier: 5, level: 1, kind: 'chest' });
@@ -849,7 +852,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     step(sMark, actions());
     expect(must(standin.get(Enemy)).state).toBe('chase');
 
-    // Austerity: 5 kills within 180 steps arms fragileNext; next waking pack is fragile and clears arming.
+    // Cardboard Pack Cue: 5 kills within 180 steps arms fragileNext; next waking pack is fragile and clears arming.
     const sCut = refSim();
     const cutGem = makeGem(sCut.rng.loot, inv(sCut), 'cue', 1, 3, 'cue_budget_cut');
     const rigCut = generateItem(sCut.rng.loot, inv(sCut), { tier: 5, level: 1, kind: 'chest' });
@@ -882,7 +885,7 @@ describe('Section 3: Unarmed, weapon swap, lens gems, cue cores, and relics', ()
     }
     expect(sCut.fragileNext).toBe(true);
 
-    // Blackout: crit kill turns cell to Paint.VOID and later splats do not overwrite it.
+    // Void Tile Cue: crit kill turns cell to Paint.VOID and later splats do not overwrite it.
     const sVoid = refSim();
     const voidGem = makeGem(sVoid.rng.loot, inv(sVoid), 'cue', 1, 3, 'cue_cut_to_black');
     const rigVoid = generateItem(sVoid.rng.loot, inv(sVoid), { tier: 5, level: 1, kind: 'chest' });
@@ -983,7 +986,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
       id: 1,
       kind: 'weapon',
       base: 'rebar_halberd',
-      name: 'Halberd',
+      name: 'Hammer',
       weaponClass: 'halberd',
       stats: { damage: 54 },
       calibration: 3,
@@ -1004,7 +1007,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
       id: 2,
       kind: 'chest',
       base: 'utility_coat',
-      name: 'Utility Coat',
+      name: 'Work Coat',
       stats: { armor: 8, retention: 20 },
       calibration: 10,
     });
@@ -1037,7 +1040,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
         id: 1,
         kind: 'weapon',
         base: 'rebar_halberd',
-        name: 'Halberd',
+        name: 'Hammer',
         weaponClass: 'halberd',
         stats: { damage: 24, attackSpeedPct: -25, splatterPct: 10 },
       }),
@@ -1511,7 +1514,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
     expect(damageEnemy(simF, normF, 24, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(20.0);
     expect(damageEnemy(simF, fragF, 24, { dirX: 0, dirZ: 1, knockback: 0, stagger: 0 })).toBe(39.6);
 
-    // Example G: Chromatic Shearing (base 24 * 0.4 = 9.6) vs armor 0, 4, 6 -> 9.6, 5.6, 3.6 (totals 28.8, 16.8, 10.8).
+    // Example G: Triple Strike Lens (base 24 * 0.4 = 9.6) vs armor 0, 4, 6 -> 9.6, 5.6, 3.6 (totals 28.8, 16.8, 10.8).
     const simG = refSim();
     const g0 = spawn(simG, 'standin', 12, 14, { level: 10 });
     const g4 = spawn(simG, 'enforcer', 14, 14, { level: 10 });
@@ -1529,7 +1532,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
       5,
     );
 
-    // Example H: Static Debt detonation (9 * 3 = 27) vs armor 0 and 4 -> 27.0 and 23.0.
+    // Example H: Static Charge detonation (9 * 3 = 27) vs armor 0 and 4 -> 27.0 and 23.0.
     const simH = refSim();
     const h0 = spawn(simH, 'standin', 12, 14, { level: 10 });
     const h4 = spawn(simH, 'enforcer', 14, 14, { level: 10 });

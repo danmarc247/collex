@@ -3,6 +3,7 @@
 import { fmt1, formatChassisProfileLabel, xpProgress } from '../character/characterMath';
 import type { deriveModel } from '../character/model';
 import { h, setAttr, setHidden, setText } from '../dom';
+import { createLiveValue } from '../menuMotion';
 import { createRollingText } from '../rollingText';
 import type { HudState } from '../state';
 import { WITHOUT_AILMENTS, weaponAilmentText } from '../targetAilments';
@@ -10,10 +11,10 @@ import type { Ui } from '../ui';
 import { hitNote, hitText } from './comparison';
 import { createRigFallbackSilhouette } from './rigFallback';
 
-function createStatTile(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
+function createStatTile(label: string, testid: string) {
   const val = h('span', { class: 'ucs-stat-value', 'data-testid': testid, text: '0' });
   const el = h('div', { class: 'ucs-stat-tile' }, h('span', { class: 'ucs-stat-label', text: label }), val);
-  return { el, val };
+  return { el, live: createLiveValue(val, el) };
 }
 
 function createDetailRow(label: string, testid: string): { el: HTMLElement; val: HTMLElement } {
@@ -177,12 +178,14 @@ export function createCharacterColumn(ui: Ui) {
       setAttr(xpBarEl, 'aria-valuenow', String(xpPct));
       setText(chassisBadgeEl, `CHASSIS PROFILE: ${formatChassisProfileLabel(m.info.chassisProfileId)}`);
 
-      setText(coreIntegrity.val, `${Math.round(s.hp)} / ${Math.round(s.hpMax)}`);
-      setText(coreStamina.val, `${Math.round(s.energyMax)}`);
+      // Health changes by itself in play: only another maximum is a change of the build.
+      coreIntegrity.live.set(`${Math.round(s.hp)} / ${Math.round(s.hpMax)}`, Math.round(s.hpMax));
+      coreStamina.live.set(`${Math.round(s.energyMax)}`, Math.round(s.energyMax));
       const { averageHit, hitsPerAttack, dps, critChance, critMult } = m.numbers;
-      setText(coreExpectedHit.val, hitText(averageHit, hitsPerAttack));
+      coreExpectedHit.live.set(hitText(averageHit, hitsPerAttack), averageHit);
       setAttr(coreExpectedHit.el, 'title', `${hitNote(hitsPerAttack)} ${WITHOUT_AILMENTS}`);
-      setText(coreArmor.val, `${Math.round(m.stats.armor ?? 0)}`);
+      const armor = Math.round(m.stats.armor ?? 0);
+      coreArmor.live.set(`${armor}`, armor);
 
       const mitPct = m.radar.build[3] ?? 0;
       const movePct = 100 + Math.round(m.stats.moveSpeedPct ?? 0);

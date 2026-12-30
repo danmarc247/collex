@@ -26,7 +26,7 @@ describe('The enemy "Stand-In" is called "Proxy Frame"', () => {
   });
 
   it('shows the present name on an item saved under the old one, and leaves other names alone', () => {
-    expect(ItemSchema.parse(savedItem('Stand-In\u2019s Sneakers')).name).toBe('Proxy Frame\u2019s Sneakers');
-    expect(ItemSchema.parse(savedItem('Rubber Treads')).name).toBe('Rubber Treads');
+    expect(ItemSchema.parse(savedItem('Stand-In\u2019s Sneakers')).name).toBe('Decoy Boots');
+    expect(ItemSchema.parse(savedItem('Rubber Boots')).name).toBe('Rubber Boots');
   });
 });

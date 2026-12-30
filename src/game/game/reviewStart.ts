@@ -1,4 +1,7 @@
 import { createRng, hexToWorld } from '../../sim/core';
+import { askReviewInspector, spotBeforeInspector } from '../../sim/debugInspectors';
+import { askReviewPartner, stagePartnerReview } from '../../sim/debugPartners';
+import { signReviewReplay, stageReplayReview } from '../../sim/debugReplays';
 import { placeSupportReview } from '../../sim/debugSupportRoles';
 import { debugTravel } from '../../sim/debugTravel';
 import { ACT5_RELIC_CATALOG } from '../../sim/enemies';
@@ -24,9 +27,13 @@ import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
+import { prepareComboReview } from './reviewCombos';
+import { prepareFigureReview } from './reviewFigures';
+import { packTierRoles } from './reviewItems';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotNearPoint } from './reviewPoint';
 import { spotBeforeBeam } from './reviewPrism';
+import { prepareRelicReview } from './reviewRelics';
 import {
   packItemTexts,
   packSectorRelics,
@@ -37,6 +44,7 @@ import {
   spotBeforeOperator,
 } from './reviewScenes';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
+import { prepareTacticalReview } from './reviewTactical';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -64,6 +72,9 @@ function ailEveryEnemy(sim: Sim): void {
   });
 }
 
+const isReplayReview = ({ id }: Review): boolean =>
+  id === 'replay-board' || id === 'side-room' || id.startsWith('contract-');
+
 export function prepareReview(sim: Sim, review: Review) {
   if (review.id === 'dialogue-room') {
     const b = new LevelBuilder(26, 26);
@@ -80,6 +91,9 @@ export function prepareReview(sim: Sim, review: Review) {
     prepareFinaleSilenceReview(sim);
     return;
   }
+  if (review.id.startsWith('partner-')) askReviewPartner(sim, review.id);
+  if (isReplayReview(review)) signReviewReplay(sim, review.id, 'look' in review ? review.look : null);
+  askReviewInspector(sim, review.id);
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
   if (
     'look' in review &&
@@ -119,7 +133,8 @@ export function prepareReview(sim: Sim, review: Review) {
       for (let n = 0; item.name !== d.name && n < 32; n++) item = roll();
       if (item.name !== d.name) throw Error(d.name);
       addItem(inv, item);
-      if (['Headcount', 'Blue Monday', 'Three Knocks'].includes(d.name)) equip(inv, item.id);
+      if (['Enemy Scanner Visor', 'Blue Trail Waders', 'Kray\u2019s Triple Strike Gloves'].includes(d.name))
+        equip(inv, item.id);
     }
     for (const relic of ACT5_RELIC_CATALOG) addItem(inv, makeSectorFiveRelic(rng, inv, relic, review.level));
     addItem(inv, makeGem(rng, inv, 'cue', review.level, 3, 'cue_second_take'));
@@ -149,6 +164,11 @@ export function prepareReview(sim: Sim, review: Review) {
     if (!inv) throw Error('Missing review inventory');
     packItemTexts(inv, review.seed, review.level);
   }
+  if (review.id === 'tier-roles' || review.id === 'menu-motion') {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    packTierRoles(inv, review.seed, review.level);
+  }
   if (review.id === 'sector-relics') {
     const inv = sim.world.get(Inventory);
     if (!inv) throw Error('Missing review inventory');
@@ -161,8 +181,14 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'god_mode', on: true },
       { type: 'spawn_enemy', kind: 'understudy', count: 1, radius: 6 },
     );
-  if (review.id === 'support-roles') actions.commands.push({ type: 'god_mode', on: true });
-  if (review.id === 'burst') {
+  if (
+    review.id === 'support-roles' ||
+    review.id.startsWith('partner-') ||
+    review.id.startsWith('contract-') ||
+    review.id.startsWith('inspector-')
+  )
+    actions.commands.push({ type: 'god_mode', on: true });
+  if (review.id === 'burst' || review.id.startsWith('floor-paint')) {
     actions.commands.push(
       { type: 'clear_enemies' },
       { type: 'god_mode', on: true },
@@ -178,7 +204,9 @@ export function prepareReview(sim: Sim, review: Review) {
     );
   }
   actions.commands.push(...(SKILL_REVIEW_FIGHT[review.id] ?? []));
-  if (review.level > 1) actions.commands.push({ type: 'level_up', levels: review.level - 1 });
+  // A partner's Zone is loaded at the level of the review already.
+  if (review.level > 1 && !review.id.startsWith('partner-'))
+    actions.commands.push({ type: 'level_up', levels: review.level - 1 });
   if (review.weapon !== 'halberd')
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
   // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
@@ -196,7 +224,12 @@ export function prepareReview(sim: Sim, review: Review) {
     });
   }
   if (review.id === 'support-roles') placeSupportReview(sim);
+  if (review.id.startsWith('partner-')) stagePartnerReview(sim, review.id);
   prepareSkillReview(sim, review.id);
+  prepareRelicReview(sim, review);
+  prepareComboReview(sim, review.id);
+  prepareTacticalReview(sim, review.id);
+  prepareFigureReview(sim, review.id);
   const spot =
     'point' in review
       ? spotNearPoint(sim)
@@ -208,7 +241,10 @@ export function prepareReview(sim: Sim, review: Review) {
             ? spotBeforeBeam(sim)
             : review.id.startsWith('operators-at-work')
               ? spotBeforeOperator(sim)
-              : prepareOutpostReview(sim, review, sim.world.get(Inventory));
+              : isReplayReview(review)
+                ? stageReplayReview(sim, review.id)
+                : (spotBeforeInspector(sim, review.id) ??
+                  prepareOutpostReview(sim, review, sim.world.get(Inventory)));
   if (spot) {
     const hero = sim.world.queryFirst(Player, Position);
     hero?.set(Position, spot);

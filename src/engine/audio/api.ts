@@ -2,7 +2,17 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
 export type StoryMood = 'hush' | 'hold' | 'void';
 export type UiSoundName =
-  'typing' | 'word' | 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab' | 'lowHealth';
+  | 'typing'
+  | 'word'
+  | 'hover'
+  | 'click'
+  | 'open'
+  | 'close'
+  | 'deny'
+  | 'equip'
+  | 'tab'
+  | 'lowHealth'
+  | 'partner';
 
 export interface AudioVolumes {
   /** 0..1 each. The owner's music loops use a separate bus upstream of master. */

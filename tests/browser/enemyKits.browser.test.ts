@@ -1,4 +1,4 @@
-/** The named enemies of Sectors II to V wear their own kit in the running view (Collex-i2w9). */
+/** The enemies of Sectors I to V wear their own kit in the running view (Collex-i2w9). */
 import { createWorld, type Entity } from 'koota';
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -192,7 +192,8 @@ test('the kits load beside the label fonts, and nothing waits for labels that ar
 
 const zonesOf = (sector: number) => SECTORS.find((s) => s.sector === sector)?.zones ?? [];
 
-describe.each([2, 3, 4, 5] as const)('Sector %i', (sector) => {
+// Scenario: Sector I has bodies (and the Sectors after it)
+describe.each([1, 2, 3, 4, 5] as const)('Sector %i', (sector) => {
   test.each(Object.entries(SECTOR_KITS[sector]))('a %s is a %s, in every zone', async (kind, id) => {
     const [first, ...others] = zonesOf(sector) as TilesetId[];
     await stage(first as TilesetId, async (s) => {
@@ -208,10 +209,10 @@ describe.each([2, 3, 4, 5] as const)('Sector %i', (sector) => {
   });
 });
 
-test('all 15 kits have an enemy that wears them', () => {
+test('all 20 kits have an enemy that wears them', () => {
   const files = Object.keys(import.meta.glob('../../public/assets/enemies/parts/*.glb', { query: '?url' }));
   const ids = files.map((f) => f.replace(/^.*\/|\.glb$/g, '')).sort();
-  expect(ids).toHaveLength(15);
+  expect(ids).toHaveLength(20);
   expect([...new Set(Object.values(SECTOR_KITS).flatMap((k) => Object.values(k)))].sort()).toEqual(ids);
 });
 
@@ -240,11 +241,15 @@ for (const [tier, dir] of [
         'projection_sanctuary',
         async (s) => {
           const kits = () => seen.filter((u) => u.includes('/enemies/'));
-          await s.enter('corroded_noir');
-          await s.enter('hub_foundry');
           expect(kits()).toEqual([]);
+          await s.enter('corroded_noir');
+          expect(kits()).toHaveLength(5);
+          expect(s.body('noir_runner')).toBeTruthy();
+          await s.enter('hub_foundry');
+          expect(s.body('noir_runner')).toBeUndefined();
+          expect(kits()).toHaveLength(5);
           await s.enter('white_void');
-          expect(kits()).toHaveLength(4);
+          expect(kits()).toHaveLength(9);
           expect(kits().every((u) => u.includes(`/enemies/${dir}/`))).toBe(true);
           expect(s.body('vellum_phantom')).toBeTruthy();
           await s.enter('hub_bleach');
@@ -369,7 +374,8 @@ test('a struck enemy lights up on its armour for a moment, and not with reduced 
 });
 
 test('wall silhouettes change from the fallback drone to the loaded flying kit and clear on sleep', async () => {
-  await stage('corroded_noir', async (s) => {
+  // An outpost has no kits, so a drone there is the plain one.
+  await stage('hub_foundry', async (s) => {
     const drone = s.spawn('drone', 0, 2);
     const count = () => {
       s.view.update(s.sim, [], frame());

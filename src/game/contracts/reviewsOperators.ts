@@ -1,4 +1,14 @@
 import { outpost } from './reviewsCombat';
+import { comboReviews } from './reviewsCombos';
+import { inspectorReviews } from './reviewsInspectors';
+import { itemReviews } from './reviewsItems';
+import { menuReviews } from './reviewsMenus';
+import { partnerReviews } from './reviewsPartners';
+import { relicReviews } from './reviewsRelics';
+import { repairReviews } from './reviewsRepairs';
+import { replayReviews } from './reviewsReplays';
+import { tacticalReviews } from './reviewsTactical';
+import { trialReviews } from './reviewsTrials';
 
 /** The people at the stations of the Outposts. Part of `reviews`. */
 export const operatorReviews = [
@@ -24,4 +34,14 @@ export const operatorReviews = [
     check:
       'A new character arrives. A warm spotlight stands behind Vesper Kroll, with a ring of light round the feet. Walk round and check that the person is never covered by the light. Talk to Kroll: the light goes out, then comes up on Pell, then on the gate. With Reduced motion on, it stands still.',
   },
+  ...trialReviews,
+  ...replayReviews,
+  ...inspectorReviews,
+  ...comboReviews,
+  ...tacticalReviews,
+  ...partnerReviews,
+  ...repairReviews,
+  ...itemReviews,
+  ...menuReviews,
+  ...relicReviews,
 ] as const;

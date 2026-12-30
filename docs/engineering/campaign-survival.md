@@ -2,7 +2,7 @@
 
 ## Nine runs on 24 December 2026
 
-**All nine characters finished.** Halberd, rifle and shotgun with seeds 7, 11 and 23 each cleared all
+**All nine characters finished.** Hammer, rifle and shotgun with seeds 7, 11 and 23 each cleared all
 15 Zones, four repeats and the Wet Room finale. The measured code is `e1b02297` plus the route search
 fix that later landed in `028ce39c`. Later changes to `src/sim` are not covered. The largest are the
 boss phase thresholds (50% and 25% instead of 66% and 33%) and ailment build-up without resistance in

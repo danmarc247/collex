@@ -6,6 +6,7 @@ import './guide.css';
 import type { GuideArticleId } from '../../../sim/systems';
 import { bindDialogKeyboard, createFocusSession } from '../dialog';
 import { h, setAttr, setHidden, toggleClass } from '../dom';
+import { enterPanel, spotOf, switchTab } from '../menuMotion';
 import {
   GUIDE_ARTICLE_BY_ID,
   GUIDE_ARTICLES,
@@ -171,12 +172,14 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
 
   function selectArticle(id: GuideArticleId, anchor?: string): void {
     if (!GUIDE_ARTICLE_BY_ID[id]) return;
+    const from = id === selectedId ? null : spotOf(tocEl.querySelector('.guide-toc-item.is-active'));
     selectedId = id;
     if (currentState.unlockedIds.has(id) && !currentState.seenIds.has(id)) {
       options.onMarkSeen(id);
     }
     renderToc();
     renderArticle(selectedId, anchor);
+    switchTab(from, tocEl.querySelector<HTMLElement>('.guide-toc-item.is-active'), articleEl);
   }
 
   showAllInput.addEventListener('change', () => {
@@ -209,6 +212,7 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
       renderToc();
       renderArticle(selectedId);
       if (!wasOpen) {
+        enterPanel(el);
         focusSession.focusInto(el);
       }
     },

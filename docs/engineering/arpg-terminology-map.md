@@ -20,7 +20,7 @@
 | **Caffeine** | Max Mana / Energy Capacity | `src/sim/items/types.ts`, `src/game/hud/character/characterMath.ts` |
 | **Rating** | Combo / Kill-Streak / Rampage / MF Bonus | `src/sim/systems/rating.ts`, `src/game/hud/dockMeters.ts` |
 | **Entropy / Friction** | Corruption / Delirium / Risk-Reward Juice | `src/sim/systems/rating.ts`, `src/game/hud/dockMeters.ts` |
-| **Static Debt** | Shock Stacks / Lightning Charge | `src/sim/items/types.ts`, `src/sim/systems/ailments.ts` |
+| **Static Charge** | Shock Stacks / Lightning Charge | `src/sim/items/types.ts`, `src/sim/systems/ailments.ts` |
 
 ---
 
@@ -43,9 +43,9 @@ Tiers unlock by character level, not by campaign progress (owner, 21 Dec 2026): 
 
 | Collex Term | Classic ARPG Equivalent | Where Display Label Lives |
 |---|---|---|
-| **Sonic Pole-Cannon** *(id: `halberd`)* | 2H Polearm / Cleave Weapon | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
+| **Sonic Hammer** *(id: `halberd`)* | 2H Polearm / Cleave Weapon | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
 | **Arc-Baton** *(id: `baton`)* | 1H Fast Mace / Claw / Lightning Melee | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
-| **Pneumatic Cannon** *(id: `shotgun`)* | Cone-Blast / Scatter Crossbow | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
+| **Pneumatic Shotgun** *(id: `shotgun`)* | Cone-Blast / Scatter Crossbow | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
 | **Rail-Rifle** *(id: `rifle`)* | Piercing Longbow / Snipe Rifle | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
 | **Rigged Floodlight** *(id: `proptool`)* | AoE Staff / Utility Caster Tool | `src/sim/items/types.ts` (`WEAPON_CLASS_NAMES`) |
 | **Optic Lens** *(id: `lens`)* | Socketable Gem / Support Gem | `src/sim/items/types.ts`, `outpostServices.ts` |

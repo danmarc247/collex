@@ -5,7 +5,7 @@ export function makeItem(id: number, over: Partial<Item> = {}): Item {
     id,
     kind: 'weapon',
     base: 'rebar_halberd',
-    name: `Rebar Halberd ${id}`,
+    name: `Rebar Hammer ${id}`,
     tier: 3,
     level: 11,
     weaponClass: 'halberd',

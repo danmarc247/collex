@@ -161,7 +161,7 @@ describe('Presets and labels', () => {
     expect(matchesPreset([])).toBe('all');
   });
 
-  test('Compact label', () => expect(compactLabel('Boom-Pole Sonic Cannon')).toBe('Boom-Pole So'));
+  test('Compact label', () => expect(compactLabel('Smuggled Speaker Hammer')).toBe('Speaker Hammer'));
 });
 
 describe('Persistence schema', () => {

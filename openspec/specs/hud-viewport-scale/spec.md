@@ -75,7 +75,7 @@ The HUD root SHALL carry `data-hud="compact"` when `w / --hud-scale < 1000` or `
 - **THEN** the logical size is 985x554 and the HUD is compact
 
 #### Scenario: Weapon name does not overflow
-- **WHEN** the equipped weapon is "Boom-Pole Sonic Cannon" in the compact layout
+- **WHEN** the equipped weapon is "Speaker Hammer" in the compact layout
 - **THEN** the hotbar weapon label shows at most 10 characters ending in an ellipsis and its `scrollWidth` does not exceed its `clientWidth`
 
 ### Requirement: No overlapping HUD regions

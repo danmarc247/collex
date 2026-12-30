@@ -2,7 +2,7 @@
 import type { SimEvent } from '../../sim/world/events';
 import type { CameraRig } from '../camera';
 import type { Bark, FloatText } from '../contracts/hudState';
-import { meterText, pickupText } from './floatWords';
+import { energyText, meterText, pickupText } from './floatWords';
 import { noticeLine } from './noticeLine';
 import type { Project } from './project';
 import { HUD_SYNC } from './tuning.data';
@@ -55,6 +55,8 @@ export function createFloats(project: Project) {
           add(hero.x, hero.z, meterText('Rating', e.delta, e.reason), 'compliance');
         } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
           add(hero.x, hero.z, meterText('Entropy', e.delta, e.reason), 'friction');
+        } else if (e.type === 'preciseDodge') {
+          add(hero.x, hero.z, energyText(e.energy), 'pickup');
         } else if (e.type === 'bark' || e.type === 'rarityUnlock') {
           bark(...noticeLine(e, tilesetId));
         } else if (e.type === 'level') {

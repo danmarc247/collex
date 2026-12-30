@@ -10,6 +10,7 @@ import {
   createSectorProgressState,
   ensureSector1State,
   initHubStorage,
+  initProvingTrials,
   initRarityPacing,
   initSector1Record,
   liveSector1Restorers,
@@ -17,6 +18,7 @@ import {
   liveSector3Restorers,
   type PrologueState,
   recordFinaleBossDefeated,
+  restoreComboHint,
   type SectorProgressState,
   type SimInternal,
   type SkillLoadoutSaveSlots,
@@ -184,6 +186,7 @@ export function restoreSavePreEnter(
   // `initRarityPacing` is a no-op when `rarityPacing` is absent; clear first so null/older saves reset cleanly.
   sim.rarityPacing = undefined;
   initRarityPacing(sim as SimInternal, canonical ?? undefined);
+  initProvingTrials(sim, canonical?.provingTrials);
 
   // Reset Sector II transient hub state when absent so `applySave(sim, null)` clears stale upgrades/exposure.
   if (!canonical?.sectorTransientStateById?.sector2) {
@@ -259,6 +262,7 @@ export function restoreSavePostEnter(
 ): RestoreSavePostEnterResult {
   setActiveChassisProfile(sim, resolveChassisProfile(save));
   const skillLoadout = applySkillLoadoutSave(sim, save);
+  restoreComboHint(sim, save?.comboHintSeen);
   applyZoneFields(sim, save);
   initSector1Record(sim, save?.telemetryWall);
   return { skillLoadout };

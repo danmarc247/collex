@@ -22,7 +22,7 @@ function makeItem(id: number, over: Partial<Item> = {}): Item {
     id,
     kind: 'weapon',
     base: 'rebar_halberd',
-    name: `Rebar Halberd ${id}`,
+    name: `Rebar Hammer ${id}`,
     tier: 3,
     level: 5,
     weaponClass: 'halberd',
@@ -341,16 +341,20 @@ describe('HUD', () => {
     }
   });
 
-  test('dubbing booth sends reroll with the affix index', () => {
+  test('the terminal sends a reroll with the picked module and the token of its preview', () => {
     setup({
       flow: 'playing',
       currencies: { scrip: 5000, tape: 0, redactions: 0 },
       openStation: 'dubbing',
       items: [makeItem(9)],
     });
-    q<HTMLButtonElement>('[data-key="dub:9"]').click();
-    q<HTMLButtonElement>('[data-testid=reroll-0]').click();
-    expect(calls.commands).toContainEqual({ type: 'reroll', itemId: 9, affixIndex: 0 });
+    for (const key of ['ws:op:reroll', 'ws:item:9', 'ws:affix:0', 'ws:confirm'])
+      q<HTMLButtonElement>(`[data-key="${key}"]`).click();
+    expect(calls.commands).toContainEqual({
+      type: 'workshop',
+      order: { op: 'reroll', itemId: 9, affix: 0 },
+      token: expect.any(Number),
+    });
   });
 
   test('prop table sockets a gem into a frame', () => {

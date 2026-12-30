@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { deriveSeed } from '../core';
 import type { Sim } from '../world/sim';
+import { CONTRACT_IDS, type ContractId } from './replayContracts/types';
 
 export interface ZoneRunRecord {
   /** Seed of the open run; null between two runs. */
@@ -14,6 +15,8 @@ export interface ZoneRunRecord {
   finished: number;
   /** Opened containers of the open run: floor, then places in the floor's prop list. */
   opened: Record<string, number[]>;
+  /** Contracts of the open run; absent in an ordinary run. */
+  contracts?: ContractId[] | undefined;
 }
 
 export type ZoneRuns = Record<string, ZoneRunRecord>;
@@ -34,6 +37,7 @@ export const ZoneRunsSchema = z
       seed: z.number().int().nullable(),
       finished: z.number().int().min(0),
       opened: ZoneRunOpenedSchema,
+      contracts: z.array(z.enum(CONTRACT_IDS)).max(2).optional().catch(undefined),
     }),
   )
   .refine((zones) => Object.keys(zones).length <= MAX_ZONE_RUN_ENTRIES, {
@@ -63,11 +67,30 @@ export function isZoneRunOpen(sim: Sim, zoneId: string): boolean {
   return record !== undefined && record.seed !== null;
 }
 
+/** Seed of the Zone's open run; null between two runs. Starts nothing. */
+export const openRunSeed = (sim: Sim, zoneId: string): number | null =>
+  (sim as SimWithZoneRuns).zoneRuns?.[zoneId]?.seed ?? null;
+
 export function endZoneRun(sim: Sim, zoneId: string): void {
   const record = recordOf(sim, zoneId);
   record.seed = null;
   record.finished++;
   record.opened = {};
+  delete record.contracts;
+}
+
+/** Sets the contracts of the next run. False while a run is open: it keeps what it began with. */
+export function setRunContracts(sim: Sim, zoneId: string, contracts: readonly ContractId[]): boolean {
+  const record = recordOf(sim, zoneId);
+  if (record.seed !== null) return false;
+  if (contracts.length > 0) record.contracts = [...contracts];
+  else delete record.contracts;
+  return true;
+}
+
+/** Contracts of the Zone's open run; empty for an ordinary one. */
+export function runContracts(sim: Sim, zoneId: string): readonly ContractId[] {
+  return (sim as SimWithZoneRuns).zoneRuns?.[zoneId]?.contracts ?? [];
 }
 
 /** Marks a container as opened. False when it was opened before in this run and so pays nothing. */

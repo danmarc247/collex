@@ -105,7 +105,7 @@ export interface EnemyExtra {
   called?: boolean;
   /** Called in by a boss: never waits for its turn. */
   bossAdd?: boolean;
-  /** Boss: hits can not stagger it before this tick. */
+  /** Nothing can stagger it before this tick. */
   steadyUntil?: number;
 }
 

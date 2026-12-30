@@ -394,7 +394,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
       const weapon = s.equipped.weapon?.name || (wc ? WEAPON_CLASS_NAMES[wc] : 'Unarmed');
       if (weapon !== lastWeapon) {
         lastWeapon = weapon;
-        setText(shortName, weapon.length > 10 ? `${weapon.slice(0, 9)}…` : weapon);
+        // The last word says what is in the hand.
+        setText(shortName, weapon.split(' ').at(-1) ?? weapon);
         setAttr(lmb.el, 'title', weapon);
       }
       dimDodge(s.dodgeCooling || s.energy < DODGE.cost);

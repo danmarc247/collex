@@ -10,15 +10,15 @@ How damage, armor and the values on the character sheet are calculated.
 The base damage, armour and retention of an item SHALL be the base definition's value times (1 plus 0.18 times (item level minus 1)) times the tier multiplier, rounded and never below 1. Item level SHALL be clamped to 1 through 30 and stay fixed at the level the item dropped at. Tier multipliers SHALL be 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35 for tiers 1 to 6. All other base stats SHALL be fixed per base.
 
 #### Scenario: Level one tier one is the base
-- **WHEN** a level 1 tier 1 Rebar Pole-Cannon is generated
+- **WHEN** a level 1 tier 1 Rebar Hammer is generated
 - **THEN** its base damage stat is 24
 
 #### Scenario: Level and tier multiply
-- **WHEN** a level 5 tier 3 Rebar Pole-Cannon is generated
+- **WHEN** a level 5 tier 3 Rebar Hammer is generated
 - **THEN** its base damage stat is 54 (24 times 1.72 times 1.32, rounded)
 
 #### Scenario: Worked values
-- **WHEN** Rebar Pole-Cannons (damage 24), Shock Batons (damage 9) and Utility Coats (retention 20) of tiers 1, 3, 5 and 6 are generated
+- **WHEN** Rebar Hammers (damage 24), Shock Batons (damage 9) and Work Coats (retention 20) of tiers 1, 3, 5 and 6 are generated
 - **THEN** at level 1 the halberd is 24, 32, 45, 56 and the coat 20, 26, 38, 47; at level 5 the halberd is 41, 54, 78, 97 and the baton 15, 20, 29, 36; at level 10 the halberd is 63, 83, 118, 148 and the coat 52, 69, 99, 123; at level 20 the halberd is 106, 140, 199, 249 and the baton 40, 53, 75, 93
 
 #### Scenario: Level clamp
@@ -26,7 +26,7 @@ The base damage, armour and retention of an item SHALL be the base definition's 
 - **THEN** its level is 30 and its stats use level 30
 
 #### Scenario: Fixed stats do not scale
-- **WHEN** a Rebar Pole-Cannon of any level is generated
+- **WHEN** a Rebar Hammer of any level is generated
 - **THEN** its attack speed stat is -25 and its splatter stat is 10
 
 ### Requirement: Calibration raises base stats
@@ -45,14 +45,14 @@ Each calibration level SHALL add 6 percent of the base value of damage, armour a
 - **THEN** calibration stays 15 and nothing is spent
 
 #### Scenario: Calibration of armour and retention
-- **WHEN** a Utility Coat (armour 8, retention 20) is at calibration 10
+- **WHEN** a Work Coat (armour 8, retention 20) is at calibration 10
 - **THEN** its sheet armour is 12.8 and its retention is 32.0
 
 ### Requirement: The stat sheet
 The stat sheet SHALL be the sum, over the six equipped items, of calibrated base stats, affix values and the stats of socketed gems. Every stat is added up unconditionally; percentage stats add together and are applied once. The player's maximum health SHALL be max(1, 100 + 12 × (level − 1) + retention), and maximum energy 100 plus the caffeine total. The sheet SHALL be recomputed after any equipment, socket or calibration change.
 
 #### Scenario: Sum of four items
-- **WHEN** at character level 1 a Rebar Pole-Cannon, Utility Coat, Plastic Visor and Rubber Treads, all level 1 tier 1, are equipped
+- **WHEN** at character level 1 a Rebar Hammer, Work Coat, Plastic Visor and Rubber Boots, all level 1 tier 1, are equipped
 - **THEN** the sheet shows damage 24, armour 14, retention 20, detection 1, move speed 3, attack speed -25, splatter 10 and maximum health 120
 
 #### Scenario: Health rises with retention
@@ -99,7 +99,7 @@ Damage from the player to an enemy SHALL be computed in five stages in this orde
 - **THEN** the hit event carries exactly 1.0
 
 ### Requirement: Critical hits
-The player SHALL roll a critical hit for every damage instance that asks for one: melee strikes, projectiles, the first Chromatic Shearing part and the Static Debt detonation, but not the delayed Shearing parts or the kill shockwave. The chance SHALL be 12 percent plus the crit stat. The multiplier SHALL be 1.75 plus (crit damage stat plus, for the rifle at 240 still steps or more, the stillness crit stat) divided by 100. The roll SHALL use the combat RNG domain.
+The player SHALL roll a critical hit for every damage instance that asks for one: melee strikes, projectiles, the first Triple Strike Lens part and the Static Charge detonation, but not the delayed Shearing parts or the kill shockwave. The chance SHALL be 12 percent plus the crit stat. The multiplier SHALL be 1.75 plus (crit damage stat plus, for the rifle at 240 still steps or more, the stillness crit stat) divided by 100. The roll SHALL use the combat RNG domain.
 
 #### Scenario: Base chance
 - **WHEN** 10000 hits are rolled with no crit stat
@@ -114,7 +114,7 @@ The player SHALL roll a critical hit for every damage instance that asks for one
 - **THEN** the chances are 12, 20 and 32 percent and the multipliers 1.75, 2.00 and 2.75
 
 #### Scenario: Shearing tail does not crit
-- **WHEN** Chromatic Shearing schedules two delayed hits
+- **WHEN** Triple Strike Lens schedules two delayed hits
 - **THEN** both are non-critical regardless of the first hit
 
 #### Scenario: Still bonus needs a rifle
@@ -130,7 +130,7 @@ The player SHALL roll a critical hit for every damage instance that asks for one
 - **THEN** the same hits are critical
 
 ### Requirement: Target defence
-Enemy armour SHALL be a flat subtraction from each attack. An attack that hits in several parts (pellets, Chromatic Shearing, ticks of a channelled skill) SHALL subtract the armour times the damage share of the part. A fragile enemy SHALL ignore its armour and take 1.65 times damage instead. The final amount SHALL be at least 1. Armour values: Proxy Frame 0, runner 0, drone 0, heretic 0, enforcer 4, understudy 6.
+Enemy armour SHALL be a flat subtraction from each attack. An attack that hits in several parts (pellets, Triple Strike Lens, ticks of a channelled skill) SHALL subtract the armour times the damage share of the part. A fragile enemy SHALL ignore its armour and take 1.65 times damage instead. The final amount SHALL be at least 1. Armour values: Proxy Frame 0, runner 0, drone 0, heretic 0, enforcer 4, understudy 6.
 
 #### Scenario: Flat subtraction
 - **WHEN** a hit of 36.0 meets an enforcer of armour 4
@@ -149,7 +149,7 @@ Enemy armour SHALL be a flat subtraction from each attack. An attack that hits i
 - **THEN** the amount is 2.8
 
 #### Scenario: Fragile stays on the pack
-- **WHEN** a pack of 5 is made fragile by Austerity
+- **WHEN** a pack of 5 is made fragile by Cardboard Pack Cue
 - **THEN** all five take the 1.65 factor until they die
 
 ### Requirement: Conditional affixes
@@ -226,7 +226,7 @@ Every damage instance on a living enemy SHALL add stagger equal to the hit's sta
 - **THEN** its stagger bar stays unchanged
 
 ### Requirement: Leech
-Leech SHALL return the leech percentage of the final damage amount to the player as health, capped at maximum health, for melee hits, projectile hits and delayed Shearing hits. Static Debt detonations, kill shockwaves and barrel explosions SHALL NOT leech.
+Leech SHALL return the leech percentage of the final damage amount to the player as health, capped at maximum health, for melee hits, projectile hits and delayed Shearing hits. Static Charge detonations, kill shockwaves and barrel explosions SHALL NOT leech.
 
 #### Scenario: Three percent of a big hit
 - **WHEN** the player with leech 3 deals 113.5
@@ -279,18 +279,18 @@ Tests SHALL reproduce these examples exactly. All use character level 1, no dama
 - **THEN** a pellet deals 4.9 on the Proxy Frame and 3.5 on the enforcer (4 times 0.35 less), totalling 44.1 and 31.5
 
 #### Scenario: Example E, rifle on the foundry boss
-- **WHEN** a Telephoto Rifle round (sheet 32, share 0.55, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
+- **WHEN** a Scoped Rifle round (sheet 32, share 0.55, armour 6) hits moving, after 120 still steps and after 240 still steps without crits
 - **THEN** the amounts are 11.6, 24.8 and 38
 
-#### Scenario: Example F, Austerity fragile pack
+#### Scenario: Example F, Cardboard Pack Cue fragile pack
 - **WHEN** a halberd attack 1 hits a normal and a fragile enforcer without crits
 - **THEN** the amounts are 20.0 and 39.6
 
-#### Scenario: Example G, Chromatic Shearing against armour
+#### Scenario: Example G, Triple Strike Lens against armour
 - **WHEN** a Shearing strike of base 24 (share 0.4, three parts) hits armour 0, 4 and 6
 - **THEN** each part is 9.6, 5.6 and 3.6 and the totals are 28.8, 16.8 and 10.8
 
-#### Scenario: Example H, Static Debt detonation
+#### Scenario: Example H, Static Charge detonation
 - **WHEN** a detonation of Shock Baton damage 9 (multiplier 3) hits armour 0 and 4 without a crit
 - **THEN** the amounts are 27.0 and 23.0
 

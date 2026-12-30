@@ -7,8 +7,8 @@ import * as THREE from 'three/webgpu';
 import { volume } from '../atmosphere';
 import { DRAW_ORDER } from './behindMaterials';
 
-/** 50 enemies with up to 14 parts each. Past that, the rest is left out. */
-export const BLOBS = 700;
+/** 50 enemies with up to 18 parts each (a plain body with its neck). Past that, the rest is left out. */
+export const BLOBS = 900;
 const _m = new THREE.Matrix4();
 
 export class BodyBlobs {

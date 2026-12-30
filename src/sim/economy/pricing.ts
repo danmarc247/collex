@@ -6,6 +6,9 @@ import {
   CALIBRATE_BASE,
   CALIBRATE_PER_LEVEL,
   CALIBRATE_STEP,
+  REROLL_BASE,
+  REROLL_PER_LEVEL,
+  REROLL_TIER_MULT,
   STIM_PRICE_BASE,
   STIM_PRICE_GROWTH,
 } from './tuning';
@@ -29,6 +32,10 @@ export function calibrateCost(item: Pick<Item, 'level' | 'calibration'>): number
       linear(CALIBRATE_BASE, CALIBRATE_PER_LEVEL, item.level) * linear(1, CALIBRATE_STEP, item.calibration),
     ),
   );
+}
+
+export function rerollCost(item: Pick<Item, 'level' | 'tier'>): number {
+  return Math.round(linear(REROLL_BASE, REROLL_PER_LEVEL, item.level) * REROLL_TIER_MULT[item.tier]);
 }
 
 /**

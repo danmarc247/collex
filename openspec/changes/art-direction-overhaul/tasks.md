@@ -1,0 +1,25 @@
+## 1. Minor figures
+- [ ] 1.1 Give the shared skeleton lean proportions in one table read by game and exporter, measure the walk clips again
+- [ ] 1.2 Carry colour, roughness, metal and light per vertex through the kit files and the crowd drawing (depends: 1.1)
+- [ ] 1.3 Build the Sector I bodies in Blender with the boss recipe and compare them with the references (depends: 1.2)
+- [ ] 1.4 Rebuild the bodies of Sectors II and III (depends: 1.3)
+- [ ] 1.5 Rebuild the bodies of Sectors IV and V and of the finale (depends: 1.3)
+- [ ] 1.6 Rebuild Outpost people and operators to the same standard (depends: 1.3)
+- [ ] 1.7 Rebuild the crowd versions, check outlines, foot sliding and draw calls, remove the plain chassis (depends: 1.4, 1.5, 1.6)
+
+## 2. Floor paint
+- [ ] 2.1 Store paint at a density that does not depend on the level size, with bounded uploads
+- [ ] 2.2 Draw sharp edges, thick rims, scraped middles and drying in the floor shader (depends: 2.1)
+
+## 3. Surface harmony
+- [ ] 3.1 Define one material palette per Zone and make props, fixtures and rubble take from it
+- [ ] 3.2 Rework the white Zones and Outpost IV until the furniture belongs there (depends: 3.1)
+- [ ] 3.3 Give neon a housing, a core and a spill, and limit its hues per Zone (depends: 3.1)
+
+## 4. Menus
+- [ ] 4.1 Animate opening, closing, tabs, selection and value changes in one motion language
+
+## 5. Audit and proof
+- [ ] 5.1 Compare every visible element with its reference in one table and fix the weakest ones (depends: 1.3, 2.2, 3.3, 4.1)
+- [ ] 5.2 Add REVIEW jumps with before and after pictures for figures, paint, white Zones, neon and menus (depends: 1.7, 5.1)
+- [ ] 5.3 Close: run `npm run verify`, measure frame time against the budgets and attach the pictures (depends: 5.2)

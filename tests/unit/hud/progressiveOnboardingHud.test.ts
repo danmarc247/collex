@@ -381,6 +381,8 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
       },
       openStationPanel: (st) => openedStations.push(st),
       greetOperator: (st, knot) => {
+        // A plain greeting is one spoken line; only a talk asks something back.
+        if (knot?.startsWith('greet_')) return;
         greeted.push({ station: st, knot });
         conversationOpen = true;
       },

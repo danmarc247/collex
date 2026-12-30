@@ -4,9 +4,9 @@
  * The prop's long axis is +Y from the grip (KayKit hand slots hold weapons along +Y).
  *
  * The player's set is industrial, after ref-49 (no blades, no medieval shapes):
- * - halberd class: Sonic Pole-Cannon, an ochre and gunmetal acoustic emitter on a truss pole
+ * - halberd class: Sonic Hammer, an ochre and gunmetal acoustic emitter on a truss pole
  * - baton class: Arc-Baton, insulated grip, copper coils, a high-voltage tip
- * - shotgun class: Twin-Chamber Pneumatic Cannon, two barrels over two pressure chambers
+ * - shotgun class: Twin-Chamber Pneumatic Shotgun, two barrels over two pressure chambers
  * - rifle class: Telephoto Rail-Rifle, twin rails under a long optical lens
  * - proptool class: Rigged Floodlight, a stage lamp with barn doors on a stand pole
  * Two-handed props list their fore-grip in WEAPON_GRIP (the hero's left hand goes there).

@@ -78,10 +78,11 @@ test.each([
   expect(cards()[1]?.textContent).toContain('NEXT');
   expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
   toggle()?.click();
-  expect(cards()).toHaveLength(3);
+  // The three of the chassis and the pair every chassis shares.
+  expect(cards()).toHaveLength(5);
   expect(document.activeElement).toBe(toggle());
   expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
-  for (const control of [toggle(), cards()[2]]) {
+  for (const control of [toggle(), cards()[4]]) {
     if (!control) throw Error('missing catalogue control');
     control.scrollIntoView({ block: 'center' });
     const b = control.getBoundingClientRect();

@@ -46,6 +46,7 @@ import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { stepVolley, type Volley } from './draftingVolley';
 import { emit, must, run, type SimInternal } from './internal';
 import { stepLateZoneHazards } from './lateZoneHazards';
+import { strikeThreat } from './preciseDodge';
 import {
   type AbilityBudget,
   applyAffixAilment,
@@ -588,10 +589,9 @@ function stepSweep(
   const res = stepAct4OverexposureSweepState(st.sweep, [{ id: 'player', x: pp.x, y: pp.z, radius }]);
   st.sweep = res.state;
   // A sweep hits once; a dodge through a beam does not use the hit up.
-  if (res.hits.length > 0 && !st.sweepHit)
-    st.sweepHit = hurtPlayer(sim, damage, st.x, st.z, SWEEP.knockbackMeters, e, {
-      warnSteps: ACT4_OVEREXPOSURE_TELEGRAPH_STEPS,
-    });
+  const threat = strikeThreat(sim, e, st.sweep.elapsedSteps);
+  const opts = { warnSteps: ACT4_OVEREXPOSURE_TELEGRAPH_STEPS, threat };
+  st.sweepHit ||= res.hits.length > 0 && hurtPlayer(sim, damage, st.x, st.z, SWEEP.knockbackMeters, e, opts);
   if (st.sweep.stage === 'complete') {
     st.sweep = null;
     st.sweepIn = SWEEP.cooldownSteps;

@@ -7,6 +7,9 @@ import type { FloorDescentHudState } from './types';
 const DESCENT_GATE_OPEN_TEXT = 'DESCENT GATE OPEN — NO BACKTRACK';
 const EXTRACTION_GATE_UNLOCKED_TEXT = 'EXTRACTION GATE UNLOCKED';
 
+/** What a status line says that repeats an open-gate pill. */
+const REPEATS_PILL = /GATE OPEN/;
+
 /** `onShown` runs when the row appears or disappears. */
 export function createFloorDescent(onShown: (shown: boolean) => void) {
   const floorBadgeEl = h('span', {
@@ -101,7 +104,9 @@ export function createFloorDescent(onShown: (shown: boolean) => void) {
     const floorText = isFinalFloor
       ? `FINAL FLOOR ${currentFloor}/${totalFloors} — BOSS DECK`
       : `FLOOR ${currentFloor}/${totalFloors}`;
-    const bannerText = typeof fd.statusBanner === 'string' ? fd.statusBanner.trim() : '';
+    const status = typeof fd.statusBanner === 'string' ? fd.statusBanner.trim() : '';
+    const pillVisible = descentPillVisible || extractionPillVisible;
+    const bannerText = pillVisible && REPEATS_PILL.test(status) ? '' : status;
     const currentFloorAttr = String(currentFloor);
     const totalFloorsAttr = String(totalFloors);
     const sealedFloorsAttr = String(sealedFloorsCount);
@@ -164,5 +169,11 @@ export function createFloorDescent(onShown: (shown: boolean) => void) {
     };
   }
 
-  return { el: floorDescentEl, apply: applyFloorDescent };
+  return {
+    el: floorDescentEl,
+    apply: applyFloorDescent,
+    /** Whether the row already says that a gate is open. */
+    saysGateOpen: () =>
+      lastFloorMemo.visible && (lastFloorMemo.descentPillVisible || lastFloorMemo.extractionPillVisible),
+  };
 }

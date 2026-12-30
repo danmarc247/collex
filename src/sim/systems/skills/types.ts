@@ -1,5 +1,5 @@
 import type { SkillId } from '../../core';
-import type { ItemSlot, Stats } from '../../items';
+import type { Item, ItemSlot, Stats } from '../../items';
 import type { PaintId } from '../../world/events';
 import type { ChassisProfileId } from '../chassisProfiles';
 
@@ -43,6 +43,8 @@ export interface SkillDef {
   orbit?: boolean;
   /** Steps until a delayed strike lands, or for which a guard, zone or buff lasts. */
   lastsSteps?: number;
+  /** Only this many first pulses of a zone build up its ailment on the same target. */
+  ailmentPulses?: number;
   /** Radius of the area at the aim point; `range` is then how far away it may lie. */
   radius?: number;
   /** Stats a buff adds while it lasts. */
@@ -90,6 +92,7 @@ export interface SkillGrantingItem {
   name?: string;
   reserveAction?: boolean;
   grantedSkills?: readonly SkillId[];
+  skillChange?: Item['skillChange'];
   sockets?: {
     lens: SkillGrantingItem | null;
     cue: SkillGrantingItem | null;

@@ -4,6 +4,24 @@ import { outpost } from './reviewsCombat';
 export const surfaceReviews = [
   {
     ...outpost,
+    id: 'floor-paint',
+    issue: 'Collex-xohe.8',
+    level: 8,
+    look: 'corroded_noir',
+    check:
+      'Thirty enemies stand round you and you cannot die. Strike them down, then stand still and look at the floor close up: the splashes have hard, torn edges, thin places show the slabs, fresh paint shines on its ridges and turns matt within 20 seconds. Compare with style-refs/ref-08.jpg.',
+  },
+  {
+    ...outpost,
+    id: 'floor-paint-white',
+    issue: 'Collex-xohe.9',
+    level: 20,
+    look: 'white_void',
+    check:
+      'The same fight on a white floor. Judge whether red stays red where it is thin (it should stain the floor, not turn pink) and whether enemies, warnings and drops still stand out on top of it.',
+  },
+  {
+    ...outpost,
     id: 'drafting-vellum',
     issue: 'Collex-0ei',
     level: 20,

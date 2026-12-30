@@ -68,7 +68,7 @@ test.each([640, 1280])('closing lines and three legendary rewards at %i px', asy
     const rt = finaleRuntime(sim);
     if (!rt) throw new Error('missing finale');
     rt.finale.ending = 'renewal';
-    const names = ['Shock Baton', 'Pneumatic Shotgun', 'Rebar Pole-Cannon'];
+    const names = ['Shock Baton', 'Pneumatic Shotgun', 'Rebar Hammer'];
     store.setState((s) => ({
       flow: 'playing',
       scene: 'foundry',

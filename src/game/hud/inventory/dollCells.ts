@@ -11,7 +11,7 @@ import type { HudState } from '../state';
 import { STR } from '../strings';
 import { refuse } from '../ui';
 import type { CellActions } from './cellActions';
-import { shortName, socketPipsText } from './itemText';
+import { socketPipsText } from './itemText';
 import { itemPortrait } from './portrait';
 
 export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions): void {
@@ -43,7 +43,7 @@ export function renderDoll(doll: HTMLElement, s: HudState, actions: CellActions)
         'div',
         { class: 'ucs-slot-main' },
         itemPortrait(it, 24),
-        h('span', { class: 'cell-name', text: shortName(it.name) }),
+        h('span', { class: 'cell-name', text: it.name }),
       );
       if (it.sockets) {
         mainRow.append(

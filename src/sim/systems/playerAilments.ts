@@ -36,7 +36,8 @@ const SKILL_AILMENTS: Partial<Record<SkillId, AilmentBuildup>> = {
   pneumatic_breach: { poison: 30 },
   rebar_sweep: { poison: 30 },
   rail_lock: { shock: 45 },
-  slurry_trench: { poison: 14 },
+  // Per pulse, on the first two of a zone (`ailmentPulses`): as much in total as eight pulses of 14.
+  slurry_trench: { poison: 56 },
 };
 
 export function skillAilments(skillId: SkillId): AilmentBuildup | undefined {

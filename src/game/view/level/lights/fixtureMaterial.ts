@@ -16,13 +16,18 @@ import {
   float,
   mix,
   mx_noise_float,
+  normalView,
+  positionGeometry,
+  positionViewDirection,
   positionWorld,
+  sin,
   smoothstep,
   step,
   uv,
   vec3,
   vec4,
 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { FloatNode } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
@@ -39,6 +44,19 @@ export function getFixtureUniforms(material: THREE.Material): LevelUniforms | un
   return fixtureUniforms.get(material);
 }
 
+/**
+ * Light of a lamp in its hue: the core that faces the viewer is bright and pale, the rim keeps the full hue, and
+ * the glass has bands like a row of tubes. So a lamp never becomes one flat white area.
+ */
+function tubeGlow(tint: Node<'vec3'>): Node<'vec3'> {
+  const facing = normalView.dot(positionViewDirection).abs();
+  const core = smoothstep(0.4, 0.95, facing).pow(1.4);
+  const p = positionGeometry;
+  const uneven = sin(p.x.add(p.y).add(p.z).mul(48)).mul(0.17).add(0.83);
+  const hot = mix(tint, vec3(1, 1, 1), 0.42);
+  return mix(tint.mul(0.45), hot, core.mul(uneven)) as Node<'vec3'>;
+}
+
 /** Opaque Early-Z material shared by `tube`, `sign`, `flood`, `crt`, `sodium`, and `emergency`. */
 export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
@@ -50,7 +68,7 @@ export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeM
   const level = attribute('aLevel', 'float');
   const isLamp = is(surf.w, FX.LAMP);
 
-  const glowColor = mix(base, tint, isLamp);
+  const glowColor = mix(base, tubeGlow(tint), isLamp);
   const glowLevel = mix(float(1), level, isLamp);
   mat.colorNode = vec4(mix(base, base.mul(0.2), isLamp), 1);
   mat.roughnessNode = surf.y;

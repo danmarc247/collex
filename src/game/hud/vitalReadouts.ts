@@ -6,9 +6,9 @@ import type { WeaponClass } from '../../sim/items';
 import {
   type AilmentId,
   ARMOR_SHRED_FACTOR,
-  SKILL_DEFS,
   type SkillId,
   type SurvivalPassiveId,
+  skillWith,
 } from '../../sim/systems';
 import { armorLost } from '../contracts/strings/playing';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
@@ -220,9 +220,9 @@ export const SKILL_DOCK_LABELS: Record<SkillId, string> = {
 };
 
 export const WEAPON_DOCK_LABELS: Record<WeaponClass, string> = {
-  halberd: 'SONIC',
+  halberd: 'HAMMER',
   baton: 'BATON',
-  shotgun: 'CANNON',
+  shotgun: 'SHOTGUN',
   rifle: 'RIFLE',
   proptool: 'LIGHT',
 };
@@ -247,9 +247,12 @@ const EMPTY_SKILL_INFO = {
 };
 const skillInfoScratch = { ...EMPTY_SKILL_INFO };
 
-export function resolveSkillDisplay(raw: SkillBarSlotSource | null | undefined) {
+export function resolveSkillDisplay(
+  raw: SkillBarSlotSource | null | undefined,
+  equipped?: Parameters<typeof grantingItemName>[1],
+) {
   if (!raw?.skillId) return Object.assign(skillInfoScratch, EMPTY_SKILL_INFO);
-  const def = SKILL_DEFS[raw.skillId];
+  const def = skillWith(equipped ?? {}, raw.skillId);
   const code = ('code' in raw && raw.code ? raw.code : undefined) ?? raw.skillId.slice(0, 4).toUpperCase();
   const name = ('name' in raw && raw.name ? raw.name : undefined) ?? def?.name ?? raw.skillId;
   const energyCost =
@@ -322,7 +325,7 @@ export function patchDockSkillSlot(
   energyNow: number,
   keys: KeyHints,
 ): void {
-  const info = resolveSkillDisplay(rawSlot);
+  const info = resolveSkillDisplay(rawSlot, equipped);
   const isEmpty = info.skillId === null;
   const srcId = rawSlot && 'sourceItemId' in rawSlot ? (rawSlot.sourceItemId ?? null) : null;
   btn.hasSkill = !isEmpty;

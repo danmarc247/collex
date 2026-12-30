@@ -24,22 +24,22 @@ function trophies(zone: string, friction: number, seed = 7) {
 }
 
 test('Zone trophies', () => {
-  expect(trophies('splintered_web', 0)[0]?.name).toBe('Splintered Weaver Filament');
-  expect(trophies('synaptic_cortex', 0)[0]?.name).toBe('Cortex Node Zero Carapace');
-  expect(trophies('astrolabe_abyss', 49).map((i) => i.name)).toEqual(['Celestial Parallax Gimbal']);
+  expect(trophies('splintered_web', 0)[0]?.name).toBe('Splintered Weaver\u2019s Badge');
+  expect(trophies('synaptic_cortex', 0)[0]?.name).toBe('Cortex Node Zero Coat');
+  expect(trophies('astrolabe_abyss', 49).map((i) => i.name)).toEqual(['Celestial Parallax Visor']);
   expect(trophies('astrolabe_abyss', 50).map((i) => i.name)).toEqual([
-    'Celestial Parallax Gimbal',
-    'Unredacted Astrolabe Gimbal',
+    'Celestial Parallax Visor',
+    'Astrolabe Abyss Goggles',
   ]);
 });
 test('Finale trophies', () => {
   const base = trophies('finale', 0);
-  expect(base.filter((i) => i.name === "Sovereign's Pale Pole-Cannon")).toHaveLength(1);
+  expect(base.filter((i) => i.name === 'Pale Sovereign\u2019s Hammer')).toHaveLength(1);
   expect(base.some((i) => i.tier === 6)).toBe(false);
   for (const f of [1, 24]) {
     const loot = trophies('finale', f);
-    expect(loot.some((i) => i.name === 'Paradox Sovereign Shroud')).toBe(false);
-    expect(loot.filter((i) => i.name === 'Unredacted Wet Room Singularity')).toHaveLength(1);
+    expect(loot.some((i) => i.name === 'Pale Sovereign\u2019s Vest')).toBe(false);
+    expect(loot.filter((i) => i.name === 'Sub-Level 00 Vortex Hammer')).toHaveLength(1);
   }
 });
 test('Bind trophy', () => {
@@ -71,9 +71,9 @@ test('Bind trophy', () => {
   expect(ids.size).toBe(7);
 });
 test.each([
-  ['splintered_web', 'Splintered Weaver Filament'],
-  ['astrolabe_abyss', 'Celestial Parallax Gimbal'],
-  ['synaptic_cortex', 'Cortex Node Zero Carapace'],
+  ['splintered_web', 'Splintered Weaver\u2019s Badge'],
+  ['astrolabe_abyss', 'Celestial Parallax Visor'],
+  ['synaptic_cortex', 'Cortex Node Zero Coat'],
 ])('campaign kill in %s spawns its named drop', (zone, name) => {
   const sim = makeSim({ scene: 'hub' });
   clearZone(sim, zone);

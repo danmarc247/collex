@@ -4,6 +4,7 @@ import type { Rng } from '../../core';
 import { affixPool } from '../affixes';
 import type { AffixDef } from '../affixTypes';
 import { type GenOptions, generateItem } from '../generate';
+import { drawbacksOf } from '../rarityRoles';
 import { recomputeValue } from '../stats';
 import { clampLevel, levelScale, PARADOX_COUNT, PARADOX_FACTOR } from '../tuning';
 import type { Affix, InventoryState, Item, ItemSlot, StatKey, WeaponClass } from '../types';
@@ -162,6 +163,8 @@ export function generateTier6ParadoxItem(
   if (item.sockets === null) {
     item.sockets = { lens: null, cue: null };
   }
+  // These affixes state a price of their own.
+  if (drawbacksOf({ ...item, drawback: undefined }).length > 0) delete item.drawback;
   recomputeValue(item);
 
   return {

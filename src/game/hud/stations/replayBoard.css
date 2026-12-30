@@ -1,0 +1,27 @@
+.board .btn {
+  font-weight: 700;
+}
+.board-line {
+  font-weight: 400;
+  display: block;
+  margin-top: 4px;
+  font-size: max(var(--font-min), 0.86em);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-transform: none;
+}
+.board .btn:not(:hover) .board-reward {
+  color: var(--cyan);
+}
+.board .btn:not(:hover) .board-soft {
+  color: var(--muted);
+}
+.board-zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-xs);
+}
+.board-zones .btn {
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}

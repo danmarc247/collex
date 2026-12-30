@@ -257,8 +257,8 @@ test('after the first kill, the atlas shows only known bosses and follows relic 
   const report = () => q('[data-testid=wm-relics-corroded_noir]');
   expect(host.querySelectorAll('.wm-relics')).toHaveLength(1);
   expect(zone().getAttribute('aria-describedby')).toBe(report().id);
-  expect(report().textContent).toContain('Mirror Clause · Not found');
-  expect(report().textContent).toContain('Blot Treads · Not found');
+  expect(report().textContent).toContain('Mirror Strike Hammer · Not found');
+  expect(report().textContent).toContain('Paint Shock Boots · Not found');
   expect(report().textContent).toContain('30%');
   expect(report().textContent).toContain('level 12');
   expect(report().scrollWidth).toBeLessThanOrEqual(report().clientWidth);
@@ -270,8 +270,8 @@ test('after the first kill, the atlas shows only known bosses and follows relic 
   expect(report().textContent).toContain('30%');
   const signatures = { corroded_noir: { kills: 2, misses: 0, found: ['mirror_clause'] } };
   store.setState({ campaign: { ...progress, signatures } });
-  expect(report().textContent).toContain('Mirror Clause · Found');
-  expect(report().textContent).toContain('Blot Treads · Not found');
+  expect(report().textContent).toContain('Mirror Strike Hammer · Found');
+  expect(report().textContent).toContain('Paint Shock Boots · Not found');
   expect(report().textContent).toContain('20%');
   store.setState({ campaign: progress });
   expect(host.querySelector('.wm-relics')).toBeNull();

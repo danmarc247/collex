@@ -134,11 +134,11 @@ A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, glove
 
 #### Scenario: Weapon bases
 - **WHEN** the weapon bases are listed at level 1 and tier 1
-- **THEN** halberds are Rebar 24, Conduit 27 and Boom-Pole 22 damage; batons Shock 9, Taped Shocker 8 and Cable Truncheon 10; shotguns Pneumatic 14 and Slurry Canister Gun 12; rifles Telephoto 32 and Long-Lens 36; Rigged Floodlights Leaking Floodlight 11 and Rigged Megaphone 13
+- **THEN** halberds are Rebar 24, Conduit 27 and Boom-Pole 22 damage; batons Shock 9, Stun Baton 8 and Cable Baton 10; shotguns Pneumatic 14 and Slurry Shotgun 12; rifles Telephoto 32 and Long-Lens 36; Rigged Floodlights Floodlight 11 and Megaphone 13
 
 #### Scenario: Armour bases
 - **WHEN** the armour bases are listed at level 1 and tier 1
-- **THEN** heads give armour 3 (Plastic Visor), 2 (Ranging Optic) and 4 (Safety Goggles); chests armour 8, 12 and 5 with retention 20, 10 and 35 (Utility Coat, Kevlar Rig, Hi-Vis Vest); gloves armour 2, 3 and 1; boots armour 3, 5 and 4; lanyards armour 1 (Visitor Pass), retention 15 (Press Credentials) and retention 10 with caffeine 5 (Unpaid Intern Badge)
+- **THEN** heads give armour 3 (Plastic Visor), 2 (Targeting Visor) and 4 (Safety Goggles); chests armour 8, 12 and 5 with retention 20, 10 and 35 (Work Coat, Kevlar Vest, Safety Vest); gloves armour 2, 3 and 1; boots armour 3, 5 and 4; lanyards armour 1 (Visitor Badge), retention 15 (Press Badge) and retention 10 with caffeine 5 (Intern Badge)
 
 #### Scenario: Kind weights
 - **WHEN** 10000 random items are generated
@@ -161,14 +161,14 @@ Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue soc
 
 #### Scenario: Gem stats
 - **WHEN** the gems are generated at levels 1, 10 and 30
-- **THEN** Sodium Overdrive gives damage percent 5, 10, 20; Chromatic Shearing crit chance 3, 5, 9; Industrial Cyan and Monochrome Bleach damage percent 4, 8, 16; Missed Mark dodge cooldown 4, 7, 13; Austerity and Afterimage dodge cooldown 3, 6, 12; Blackout crit chance 3, 5, 9
+- **THEN** Glare Lens gives damage percent 5, 10, 20; Triple Strike Lens crit chance 3, 5, 9; Speed Paint Lens and Compliance Lens damage percent 4, 8, 16; Freeze Dodge Cue dodge cooldown 4, 7, 13; Cardboard Pack Cue and Exploding Decoy Cue dodge cooldown 3, 6, 12; Void Tile Cue crit chance 3, 5, 9
 
 #### Scenario: Frame gets its sockets
 - **WHEN** a tier 5 chest is generated
 - **THEN** its sockets are an empty lens and an empty cue
 
 #### Scenario: Gem adds its stat
-- **WHEN** a level 1 Sodium Overdrive is socketed in an equipped frame
+- **WHEN** a level 1 Glare Lens is socketed in an equipped frame
 - **THEN** the sheet's damage percent rises by 5
 
 #### Scenario: Bag frames do nothing
@@ -249,11 +249,11 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **THEN** it stays on the floor even after the player moves farther than 3.2 m away and returns, then a pickup command transfers it to the bag
 
 ### Requirement: Starter kit
-A new character SHALL start with a level 1 tier 1 Rebar Pole-Cannon equipped and nothing else: an empty bag, no stims and no currency (capability `opening`). The hub SHALL top stims up to at least 2 on every arrival.
+A new character SHALL start with a level 1 tier 1 Rebar Hammer equipped and nothing else: an empty bag, no stims and no currency (capability `opening`). The hub SHALL top stims up to at least 2 on every arrival.
 
 #### Scenario: New run inventory
 - **WHEN** a new run is created
-- **THEN** the equipped weapon is the Rebar Pole-Cannon, the bag is empty, and stims and Scrip are 0
+- **THEN** the equipped weapon is the Rebar Hammer, the bag is empty, and stims and Scrip are 0
 
 #### Scenario: Stim floor in the hub
 - **WHEN** the player arrives in the hub with 0 stims

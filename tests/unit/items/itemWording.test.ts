@@ -52,11 +52,11 @@ describe('item wording', () => {
   });
 
   test('items saved under a film name show the present one', () => {
-    expect(savedName('Rubber Treads, Take 12')).toBe('Rubber Treads, Batch 12');
-    expect(savedName('Rubber Treads, Slate 40')).toBe('Rubber Treads, Unit 40');
-    expect(savedName('Focal Length: Rubber Treads')).toBe('Null Index: Rubber Treads');
-    expect(savedName('Focal Length: Adequate')).toBe('Focal Length: Adequate');
-    expect(savedName('Cut to Black')).toBe('Blackout');
-    expect(savedName('Rubber Treads')).toBe('Rubber Treads');
+    expect(savedName('Rubber Treads, Take 12')).toBe('Prototype Rubber Boots');
+    expect(savedName('Rubber Treads, Slate 40')).toBe('Experimental Rubber Boots');
+    expect(savedName('Focal Length: Rubber Treads')).toBe('Anselm Tern\u2019s Rubber Boots');
+    expect(savedName('Focal Length: Adequate')).toBe('Decoy Rifle');
+    expect(savedName('Cut to Black')).toBe('Void Tile Cue');
+    expect(savedName('Rubber Boots')).toBe('Rubber Boots');
   });
 });

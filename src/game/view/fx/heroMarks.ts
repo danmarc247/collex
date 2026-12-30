@@ -9,6 +9,7 @@ import { type ObservedSkillEffect, observeWorld } from '../../../sim/observation
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
+import { arcSparks, FinisherArcs } from './finisherArcs';
 import { PAL } from './fx-tuning';
 import type { FlashLights } from './lights';
 import type { Particles } from './particles';
@@ -54,6 +55,7 @@ const MARKS = {
 
 export class HeroMarks {
   private readonly spec = decalSpec();
+  private readonly arcs = new FinisherArcs();
   private cones: Cone[] = [];
   private lastBright = Number.NEGATIVE_INFINITY;
 
@@ -88,6 +90,9 @@ export class HeroMarks {
       if (calm) return;
       particles.burst('staticSparks', e.x, 0.6, e.z, 0, PAL.cyan, amount * 1.4);
       lights.flash('static', e.x, e.z, time);
+    } else if (e.effect === 'arc') {
+      this.arcs.add(e, time, calm);
+      if (!calm) arcSparks(e, particles, amount);
     } else if (e.effect === 'return') {
       trails.shock('deflect', e.x, e.z, e.radius, time, calm);
       if (!calm) particles.burst('glint', e.x, 1, e.z, 0, PAL.cyan, amount * 0.5);
@@ -104,6 +109,7 @@ export class HeroMarks {
     }
     this.cones = this.cones.filter((c) => time - c.t0 < (c.bright ? BRIGHT_LIFE : CALM_LIFE));
     for (const c of this.cones) this.cone(c, time, floor, light);
+    this.arcs.update(time, floor, light);
   }
 
   private mark(
@@ -167,6 +173,7 @@ export class HeroMarks {
   }
 
   clear(): void {
+    this.arcs.clear();
     this.cones = [];
   }
 }

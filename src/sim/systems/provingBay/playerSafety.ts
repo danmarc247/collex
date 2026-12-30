@@ -3,12 +3,15 @@ import { Health, Position, PrevPosition, Velocity } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { isInsideProvingBay } from './bay';
 import { pushEvent } from './telemetry';
+import { onTrainingLoan } from './trials/loan';
+import { endTrial } from './trials/session';
 
 function occupiedBay(sim: SimInternal) {
   const bay = sim.provingBay;
   if (!bay || !sim.player) return null;
   const pos = must(sim.player.get(Position));
-  return isInsideProvingBay(bay, pos.x, pos.z) ? bay : null;
+  // A trial forgives a short time outside; what it lent stays protected there.
+  return isInsideProvingBay(bay, pos.x, pos.z) || onTrainingLoan(sim) ? bay : null;
 }
 
 export function preserveTrainingStim(sim: SimInternal): boolean {
@@ -28,6 +31,7 @@ export function interceptTrainingDeath(sim: SimInternal): boolean {
   pe.set(Position, { ...bay.entrance });
   pe.set(PrevPosition, { ...bay.entrance });
   pe.set(Velocity, { x: 0, z: 0 });
+  endTrial(sim);
   pushEvent(bay, { type: 'provingSafetyTrigger', tick: bay.tick, reason: 'fatal_hp_prevented' });
   emit(sim, {
     type: 'bark',

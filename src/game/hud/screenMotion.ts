@@ -3,14 +3,14 @@
  * `screenMotionStyles/`, its import and its id here. To make it the game's motion, change the default.
  */
 import './screenMotion.css';
+import './screenMotionStyles/edge.css';
 import './screenMotionStyles/fade.css';
-import './screenMotionStyles/line.css';
 
-export const SCREEN_MOTION_STYLES = ['line', 'fade'] as const;
+export const SCREEN_MOTION_STYLES = ['edge', 'fade'] as const;
 export type ScreenMotionStyle = (typeof SCREEN_MOTION_STYLES)[number];
-export const DEFAULT_SCREEN_MOTION: ScreenMotionStyle = 'line';
+export const DEFAULT_SCREEN_MOTION: ScreenMotionStyle = 'edge';
 
-/** The style without any light, used while *Reduce flashing* is on. */
+/** The style without movement or tints, used while *Reduce flashing* is on. */
 export const CALM_SCREEN_MOTION: ScreenMotionStyle = 'fade';
 
 /** The active style; `?motion=<id>` tries another one without a code change. */

@@ -3,11 +3,11 @@ import type { Entity } from 'koota';
 import { STROBE } from '../tuning';
 import { lineOfSight } from '../world/nav';
 import { Body, Enemy, Position } from '../world/traits';
-import { addStagger } from './bossAilmentLimits';
 import { isBossInvulnerable } from './bossChoreography';
 import { createEnemyMap } from './enemyMap';
 import { angleDiff, emit, must, type SimInternal } from './internal';
 import { isNormalEnemy, setStaggered, tickOf } from './relics/runtime';
+import { addStagger } from './staggerLimits';
 
 /** Tick from which the light can stagger an enemy again. */
 const nextAt = createEnemyMap<number>();
@@ -16,7 +16,7 @@ function dazzle(sim: SimInternal, e: Entity): void {
   if (isNormalEnemy(e)) {
     const seen = nextAt.ensure(sim.world);
     if (tickOf(sim) < (seen.get(e) ?? 0)) return;
-    if (setStaggered(e)) seen.set(e, tickOf(sim) + STROBE.againSteps);
+    if (setStaggered(sim, e)) seen.set(e, tickOf(sim) + STROBE.againSteps);
     return;
   }
   const E = { ...must(e.get(Enemy)) };

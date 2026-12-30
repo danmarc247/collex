@@ -3,7 +3,7 @@ import { Clock } from '../world/traits';
 import { damageEnemy, hitProvingTarget } from './combat';
 import { must, type SimInternal } from './internal';
 
-/** Delayed Chromatic Shearing hits. */
+/** Delayed Triple Strike Lens hits. */
 export function pendingHitStep(sim: SimInternal): void {
   if (sim.pendingHits.length === 0) return;
   const tick = must(sim.world.get(Clock)).tick;

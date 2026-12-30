@@ -1,5 +1,6 @@
 /** How cold slows an enemy: its steps, its attack phases and the pauses between attacks. */
 import type { Entity } from 'koota';
+import type { EnemyKind } from '../level';
 import type { EnemyAnim } from '../world/traits';
 import { enemyActionSpeedMult, enemyMoveSpeedMult } from './ailmentCombos';
 import { getWorldState } from './ailmentCombos/state';
@@ -22,7 +23,7 @@ export function slowedWindup(sim: SimInternal, e: Entity, steps: number): number
 export function advanceSlowed(
   sim: SimInternal,
   e: Entity,
-  E: { state: EnemyAnim; stateSteps: number; attackCooldown: number },
+  E: { kind: EnemyKind; elite: boolean; state: EnemyAnim; stateSteps: number; attackCooldown: number },
   tick: number,
 ): number {
   if (!getWorldState(sim).enemies.has(e)) {
@@ -31,7 +32,9 @@ export function advanceSlowed(
     return 1;
   }
   const advances = advancesAt(enemyActionSpeedMult(sim, e), tick);
-  if (E.state === 'windup' || E.state === 'strike' || advances) E.stateSteps++;
+  // Cold must not stretch the flinch of a lesser enemy, or it would hold a pack in place.
+  const flinch = E.state === 'stagger' && !E.elite && E.kind !== 'understudy';
+  if (E.state === 'windup' || E.state === 'strike' || flinch || advances) E.stateSteps++;
   if (E.attackCooldown > 0 && advances) E.attackCooldown--;
   return enemyMoveSpeedMult(sim, e);
 }

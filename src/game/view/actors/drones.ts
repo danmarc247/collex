@@ -88,7 +88,7 @@ export class Drones {
   count = 0;
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
-  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0 };
+  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0, glow: 1 };
   private currentSnapshot: ReturnType<typeof observeWorld> | null = null;
   private hasDressedDrones = false;
   private readonly isDroneAlive = (ent: number): boolean => {
@@ -288,6 +288,17 @@ export class Drones {
       this.at.scale = elite;
       this.at.hidden = this.cloaks?.hidden(ent) ?? 0;
       this.at.ailments = row.ailments;
+      const state = row.enemy.state;
+      const steps = row.enemy.stateSteps ?? 0;
+      const eye =
+        state === 'windup'
+          ? DRONE.eyeIdle +
+            (DRONE.eyeWindup - DRONE.eyeIdle) * Math.min(1, (steps + alpha) / ENEMY_STATS.drone.windup)
+          : state === 'strike'
+            ? DRONE.eyeWindup
+            : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
+      // Its eye lights up before it strikes, dressed or not.
+      this.at.glow = eye / DRONE.eyeIdle;
       const behind = outlines?.mayShowDrone(!!row.enemy.awake, dist2, this.at.hidden) ? outlines : undefined;
       const droneCastShadow =
         shadowBudget === undefined || (dressedShadows < shadowBudget && dist2 <= shadowRange2);
@@ -310,16 +321,8 @@ export class Drones {
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale * elite));
       behind?.pushDrone(this.mtx, x, y - 0.45 * elite, z);
       this.mesh.setMatrixAt(n, this.mtx);
-      const state = row.enemy.state;
-      const steps = row.enemy.stateSteps ?? 0;
-      const wind = ENEMY_STATS.drone.windup;
       const base = n * 4;
-      inst[base] =
-        state === 'windup'
-          ? DRONE.eyeIdle + (DRONE.eyeWindup - DRONE.eyeIdle) * Math.min(1, (steps + alpha) / wind)
-          : state === 'strike'
-            ? DRONE.eyeWindup
-            : DRONE.eyeIdle * (0.85 + 0.15 * Math.sin(time * 5 + seed * 9));
+      inst[base] = eye;
       inst[base + 1] = row.ailments * 8 + seed * Math.PI * 2;
       inst[base + 2] = state === 'windup' || state === 'strike' ? 1.25 : 1.0;
       inst[base + 3] = 1 - this.at.hidden;
@@ -346,6 +349,7 @@ export class Drones {
       this.at.lift = 0;
       this.at.scale = 1;
       this.at.hidden = 0;
+      this.at.glow = 0;
       this.at.ailments = 0;
       if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead', undefined, false)) {
         dressed++;

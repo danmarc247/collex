@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import type { SurfaceMaps } from '../../../src/engine/assets/loader';
-import type { Vec2Node } from '../../../src/engine/fx';
 import {
   createPipeline,
   EFFECT_SHIFT_THRESHOLD,
@@ -28,7 +26,7 @@ import {
 import { createFixtures } from '../../../src/game/view/level/lights/fixturesView';
 import { createGlowDecals } from '../../../src/game/view/level/lights/glowDecals';
 import { KeyLight, keyShadowReach, SHADOW_JUMP_M } from '../../../src/game/view/level/lights/keyLight';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { FLOOR, KEY_LIGHT } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
 import { type Level, type LevelLight, Surface, Tile } from '../../../src/sim/level';
@@ -97,12 +95,6 @@ function makeDummyMaps(): SurfaceMaps {
     return t;
   };
   return { color: mk(), normal: mk(), orm: mk(), tile: 3 };
-}
-
-function makeDummyPaint(): PaintLayer {
-  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
-  tex.needsUpdate = true;
-  return { sample: (world: Vec2Node) => texture(tex, world) } as unknown as PaintLayer;
 }
 
 function makeFloorLevel(w: number, h: number, surfaceKind: number = Surface.ASPHALT): Level {
@@ -225,7 +217,7 @@ describe('GPU shader & post-processing performance optimizations', () => {
 
     // Floor material: live play uses pre-baked puddle LUT / floorMask.B; testMode preserves legacy puddleMask.
     const maps = makeDummyMaps();
-    const paint = makeDummyPaint();
+    const paint = new PaintLayer(8, 8, 'low');
     const uniforms = createLevelUniforms();
     const look = FLOOR[Surface.ASPHALT];
     expect(look).toBeDefined();

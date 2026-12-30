@@ -407,7 +407,8 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
   slurry_trench: {
     id: 'slurry_trench',
     name: 'Slurry Trench',
-    description: 'Flood a circle of 2.5 m up to 6 m away. It hits enemies twice a second for 4 s.',
+    description:
+      'Flood a circle of 2.5 m up to 6 m away. It hits enemies twice a second for 4 s; the second hit poisons.',
     energyCost: 26,
     cooldownSteps: 420,
     maxCharges: 1,
@@ -421,6 +422,7 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
     radius: 2.5,
     lastsSteps: 240,
     tickIntervalSteps: 30,
+    ailmentPulses: 2,
     arc: Math.PI * 2,
     damageMult: 0.32,
     stagger: 6,

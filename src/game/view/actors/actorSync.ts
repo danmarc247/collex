@@ -2,8 +2,8 @@ import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
-import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot } from '../../../sim/systems';
-import { ENEMY } from '../../../sim/tuning';
+import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot, readInspector } from '../../../sim/systems';
+import { ENEMY, staggerStepsOf } from '../../../sim/tuning';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import type { EnemyAnim, PlayerAnim } from '../../../sim/world/traits';
@@ -17,10 +17,12 @@ import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
 import type { CloakView } from './cloak';
-import { CHASSIS_GAIT, type GaitTable, KIT_GAIT } from './gait';
+import { type GaitTable, KIT_GAIT, LEAN_GAIT } from './gait';
 import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
+import type { InspectorGear } from './inspectorGear';
 import type { KitBody } from './kits';
+import { isLean } from './kits/table';
 import type { OrnamentLibrary } from './ornaments';
 import {
   computePlayerGlowState,
@@ -40,6 +42,7 @@ interface SyncDependencies {
   cloaks: CloakView;
   ornaments: OrnamentLibrary;
   supportGear: SupportGear;
+  inspectorGear: InspectorGear;
   playerGlowRig: PlayerGlowRig;
   lifecycle: Pick<ActorLifecycle, 'release' | 'newActor' | 'setWeapon' | 'syncBossVisual'>;
 }
@@ -53,6 +56,7 @@ export function createActorSync({
   cloaks,
   ornaments,
   supportGear,
+  inspectorGear,
   playerGlowRig,
   lifecycle: { release, newActor, setWeapon, syncBossVisual },
 }: SyncDependencies) {
@@ -115,10 +119,11 @@ export function createActorSync({
     speed: 0,
     attack: 0,
     windup: 0,
+    staggerSteps: 1,
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
     time: 0,
-    gait: CHASSIS_GAIT as GaitTable,
+    gait: LEAN_GAIT as GaitTable,
     style: null as KitBody['style'],
   };
 
@@ -229,6 +234,7 @@ export function createActorSync({
     }
 
     // Skinned enemies (drones are instanced separately).
+    const rival = readInspector(s)?.id;
     const enemies = snapshot.enemies;
     for (let k = 0; k < enemies.length; k++) {
       const row = enemies[k];
@@ -268,6 +274,7 @@ export function createActorSync({
         }
       }
       if (row.support) supportGear.sync(a, row.support);
+      else if (ent === rival) inspectorGear.sync(a);
       else if (a.ornament && sk !== 'understudy') {
         a.ornament.rotation.y = frame.time * 0.9 + a.seed * 6.28;
       }
@@ -303,11 +310,12 @@ export function createActorSync({
       enemyAnimParams.speed = row.enemy.speed ?? 0;
       enemyAnimParams.attack = row.enemy.attack ?? 0;
       enemyAnimParams.windup = a.windup;
+      enemyAnimParams.staggerSteps = staggerStepsOf(sk, elite);
       enemyAnimParams.seed = a.seed;
       enemyAnimParams.figureHeight = a.height;
       enemyAnimParams.time = frame.time;
       enemyAnimParams.style = a.kit?.style ?? null;
-      enemyAnimParams.gait = a.kit ? (a.kit.style?.gait ?? KIT_GAIT) : CHASSIS_GAIT;
+      enemyAnimParams.gait = a.kit?.style?.gait ?? (isLean(a.kit?.kit ?? null) ? LEAN_GAIT : KIT_GAIT);
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
       if (a.bossVisual) {

@@ -4,11 +4,14 @@ import { keyHints } from '../keyHints';
 import { STR } from '../strings';
 import { type StationCtx, section } from './common';
 import { buildOutpostGate, zoneBadge } from './outpostGate';
+import { buildPartnerPick } from './partnerPick';
+import { buildReplayBoard } from './replayBoard';
 
 export function buildGate(c: StationCtx): HTMLElement[] {
   const { s, ui, intents } = c;
 
-  if (s.outpostGate) return buildOutpostGate(c, s.outpostGate);
+  const board = [...buildReplayBoard(c), ...buildPartnerPick(c)];
+  if (s.outpostGate) return [...board, ...buildOutpostGate(c, s.outpostGate)];
 
   const gate = s.sector1Gate;
   const zones = h('div', { class: 'gate', 'data-testid': 'gate-sector1-zones' });
@@ -22,7 +25,7 @@ export function buildGate(c: StationCtx): HTMLElement[] {
     );
   });
   const stage = s.onboardingStage ?? 3;
-  const sections: HTMLElement[] = [section(STR.gate.sector1Title, zones)];
+  const sections: HTMLElement[] = [...board, section(STR.gate.sector1Title, zones)];
   if (stage !== 1) {
     const transit = h('div', { class: 'gate', 'data-testid': 'gate-hub-transit' });
     transit.append(

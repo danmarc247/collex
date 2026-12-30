@@ -1,5 +1,5 @@
 /**
- * One short sound per combo on enemies. Pure data, merged into `SOUNDS`. They sit under the hits, and a
+ * One short sound per combo on enemies, and one for the spark of a melee finisher. Pure data, merged into `SOUNDS`. They sit under the hits, and a
  * crowd never plays more than two of a kind in one frame. The ticks of a slag cloud stay silent.
  */
 import { bp, hp, lp, n, type SectorSoundDef, z } from './soundSetKit';
@@ -55,6 +55,15 @@ export const COMBO_SOUNDS: Record<string, SectorSoundDef> = {
     gain: 0.5,
     ...CROWD,
   },
+  // The spark of a melee finisher: one dry snap and a thread of crackle, lighter than an overload.
+  finisher_arc: {
+    layers: [
+      z({ freq: 1650, attack: 0.001, release: 0.06, shape: 2, slide: -8, volume: 0.45 }),
+      n('white', 0.14, bp(5200, 2.2), { attack: 0.001, tremolo: 60, gain: 0.45 }),
+    ],
+    gain: 0.45,
+    ...CROWD,
+  },
 };
 
 export const COMBO_EVENT_SOUNDS: Record<string, string> = {
@@ -63,4 +72,5 @@ export const COMBO_EVENT_SOUNDS: Record<string, string> = {
   'ailmentCombo:thermal_shock': 'combo_thermal_shock',
   'ailmentCombo:corrosive_melt': 'combo_corrosive_melt',
   'ailmentCombo:shatter': 'combo_shatter',
+  'heroEffect:arc': 'finisher_arc',
 };

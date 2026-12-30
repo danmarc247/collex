@@ -3,12 +3,28 @@ import { Player, Position } from '../../world/traits';
 import { damageEnemy, hitProvingTarget } from '../combat';
 import { must, type SimInternal } from '../internal';
 import { lastHitCritAndKilled } from '../lastHit';
-import { provingAilments, skillAilments } from '../playerAilments';
+import { type AilmentBuildup, provingAilments, skillAilments } from '../playerAilments';
 import type { ProvingTarget } from '../provingBay';
 import type { SkillDef, SkillEvent, SkillLoadoutState, SkillSlotIndex } from './types';
 
-/** Targets one cast or pulse has already hit. */
-type Struck = Pick<SkillLoadoutState, 'hitEntities'>;
+/** Targets one cast or pulse has already hit, and for a zone how often it built up an ailment on each. */
+type Struck = Pick<SkillLoadoutState, 'hitEntities'> & { readonly builtUp?: Map<number, number> };
+
+/** What this hit builds up on `target`. A zone spends its ailment on the first pulses that reach it. */
+function buildupOn(struck: Struck, def: SkillDef, target: number): AilmentBuildup | undefined {
+  const { builtUp } = struck;
+  if (!builtUp || def.ailmentPulses === undefined) return skillAilments(def.id);
+  const pulses = builtUp.get(target) ?? 0;
+  if (pulses >= def.ailmentPulses) return undefined;
+  builtUp.set(target, pulses + 1);
+  return skillAilments(def.id);
+}
+
+/** Lowest stagger at which a melee skill counts as a finisher. Spec: tactical-combat. */
+const FINISHER_STAGGER = 45;
+const isFinisher = (def: SkillDef): boolean =>
+  def.stagger >= FINISHER_STAGGER &&
+  (def.delivery === 'radial' || def.delivery === 'cone' || def.delivery === 'dash');
 
 export function applyEnemySkillHit(
   sim: SimInternal,
@@ -34,7 +50,9 @@ export function applyEnemySkillHit(
     stagger: def.stagger,
     armorShare: def.channeled || def.delivery === 'zone' ? def.damageMult : 1,
     leech: true,
-    ailments: skillAilments(def.id),
+    ailments: buildupOn(loadout, def, id),
+    // A cast begins a new list, so the list stands for the attack.
+    finisher: isFinisher(def) ? loadout.hitEntities : undefined,
   });
   if (amount <= 0) return;
 
@@ -75,7 +93,7 @@ export function applyProvingSkillHit(
     crit: true,
     stagger: def.stagger,
     leech: true,
-    ailments: provingAilments(skillAilments(def.id)),
+    ailments: provingAilments(buildupOn(loadout, def, keyId)),
   });
   if (!res || res.effectiveDamage <= 0) return;
 

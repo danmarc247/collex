@@ -3,7 +3,7 @@
  * only draws it. Conditional bonuses are in none of the values and are listed with their condition.
  */
 
-import { type Affix, affixText, type Item } from '../../../sim/items';
+import { type Affix, affixText, type Item, type RelicSwap, relicSwap } from '../../../sim/items';
 import {
   conditionalAffixes,
   DEFAULT_CHASSIS_PROFILE_ID,
@@ -16,6 +16,7 @@ import { fmt1, type StatDelta, sheetDeltas, swapped } from '../character/charact
 import { type CharacterModel, projectEquipment } from '../character/model';
 import type { HudState } from '../state';
 import { weaponAilmentText } from '../targetAilments';
+import { lostInteractions, newDrawbacks } from './tierRoleText';
 
 export type ValueKey = 'hit' | 'dps' | 'integrity' | 'armor';
 
@@ -36,6 +37,12 @@ export interface ItemComparison {
     readonly text: string;
     readonly gained: boolean;
   }[];
+  /** What wearing the item costs that the worn one did not. */
+  readonly drawbacks: readonly string[];
+  /** Rules, pairs and skill changes that end with the swap. */
+  readonly lost: readonly string[];
+  /** Effects that begin with the swap, and what they cost. */
+  readonly relics: RelicSwap;
 }
 
 /** `12.5`, or `3.9 ×9` when one attack lands several hits. */
@@ -119,6 +126,9 @@ export function compareItem(
       const after = read(preview);
       return { key, label, before, after, delta: after - before, afterText: text(preview) };
     }),
+    drawbacks: newDrawbacks(s.equipped[item.kind as keyof typeof s.equipped], item),
+    lost: lostInteractions(s.equipped, replacement),
+    relics: relicSwap(s.equipped, replacement),
     stats: model?.preview?.deltas ?? sheetDeltas(current.stats, preview.stats),
     conditional: [
       ...abilities,

@@ -1,14 +1,15 @@
 import { debugViewAvailable } from './debugAccess';
 import { combatReviews, outpost } from './reviewsCombat';
+import { figureReviews } from './reviewsFigures';
+import { hazardReviews } from './reviewsHazards';
 import { operatorReviews } from './reviewsOperators';
 import { surfaceReviews } from './reviewsSurfaces';
-
-const floor = { ...outpost, issue: '#21', level: 24, weapon: 'rifle' } as const;
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
   ...combatReviews,
   ...surfaceReviews,
+  ...figureReviews,
   {
     ...outpost,
     id: 'dialogue-room',
@@ -85,42 +86,7 @@ export const reviews = [
     zone: 'zone0_prologue',
     check: 'Follow both bends, dodge at the seam, defeat three hostiles and equip the vest to open the exit.',
   },
-  {
-    ...floor,
-    id: 'white_void',
-    hazard: 'white_void',
-    check: 'In White Void, leave the spokes before the glare spreads.',
-  },
-  {
-    ...floor,
-    id: 'schematic_vellum',
-    hazard: 'schematic_vellum',
-    check: 'In Schematic Vellum, step onto a blank square before the grid rises.',
-  },
-  {
-    ...floor,
-    id: 'frost_monolith',
-    hazard: 'frost_monolith',
-    check: 'In Frost Monolith, leave the frost before it builds chill.',
-  },
-  {
-    ...floor,
-    id: 'splintered_web',
-    hazard: 'splintered_web',
-    check: 'In Splintered Web, step off the plate before the floor breaks.',
-  },
-  {
-    ...floor,
-    id: 'astrolabe_abyss',
-    hazard: 'astrolabe_abyss',
-    check: 'In Astrolabe Abyss, dodge through the amber ring after the blue arrows.',
-  },
-  {
-    ...floor,
-    id: 'synaptic_cortex',
-    hazard: 'synaptic_cortex',
-    check: 'In Synaptic Cortex, watch for three pulses and clear the circle.',
-  },
+  ...hazardReviews,
   { ...outpost, id: 'talk', issue: '#16', check: 'Press B for Kroll. Check pages, replies and Skip.' },
   {
     ...outpost,

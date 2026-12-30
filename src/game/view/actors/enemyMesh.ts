@@ -1,6 +1,6 @@
 /**
  * Hard-surface sci-fi chassis of enemies and outpost units: rigid plates that follow the bones of
- * the figure's hidden skinned mesh. All its geometries are one drawing (figureBatches.ts), which serves
+ * the figure's hidden skinned mesh, which must be a lean one (leanRig.ts). All its geometries are one drawing (figureBatches.ts), which serves
  * every figure on screen.
  */
 import * as THREE from 'three/webgpu';
@@ -72,7 +72,7 @@ const PARTS: Record<keyof SharedGeos, { finish: Finish; shadow?: boolean; perFig
   visor: { finish: 'optic' },
   torso: { finish: 'dark', shadow: true },
   breast: { finish: 'plate' },
-  waist: { finish: 'dark' },
+  waist: { finish: 'dark', perFigure: 2 },
   pelvis: { finish: 'dark' },
   upperArm: { finish: 'dark', perFigure: 2 },
   forearm: { finish: 'plate', perFigure: 2 },
@@ -86,17 +86,24 @@ const PARTS: Record<keyof SharedGeos, { finish: Finish; shadow?: boolean; perFig
 };
 
 /**
- * Limbs in the standing pose of the shared skeleton with the arms spread: bone, middle of the part on the
- * left side in skeleton units, turn about z. Each part hangs on the bone that moves it, so knees and
- * elbows bend and the boot keeps the floor. x is mirrored on the right.
+ * Limbs in the standing pose of the lean skeleton (leanRig.ts) with the arms spread: bone, middle of the part
+ * on the left side in skeleton units, turn about z, stretch across and along. Each part hangs on the bone that
+ * moves it, so knees and elbows bend and the boot keeps the floor. x is mirrored on the right.
  */
 const ALONG_ARM = Math.PI / 2;
-const LIMBS: readonly [keyof SharedGeos, string, readonly [number, number, number], number][] = [
-  ['upperArm', 'upperarm', [0.33, 1.107, 0], ALONG_ARM],
-  ['forearm', 'lowerarm', [0.6, 1.107, -0.007], ALONG_ARM],
-  ['thigh', 'upperleg', [0.171, 0.4, 0.004], 0],
-  ['shin', 'lowerleg', [0.171, 0.22, -0.006], 0],
-  ['boot', 'foot', [0.171, 0, 0], 0],
+const LIMBS: readonly [
+  keyof SharedGeos,
+  string,
+  readonly [number, number, number],
+  number,
+  number,
+  number,
+][] = [
+  ['upperArm', 'upperarm', [0.38, 1.7, -0.006], ALONG_ARM, 0.78, 1.15],
+  ['forearm', 'lowerarm', [0.71, 1.7, -0.007], ALONG_ARM, 0.74, 0.98],
+  ['thigh', 'upperleg', [0.108, 0.83, 0.006], 0, 0.82, 1.52],
+  ['shin', 'lowerleg', [0.114, 0.355, -0.002], 0, 0.78, 1.66],
+  ['boot', 'foot', [0.115, 0, 0], 0, 0.78, 1],
 ];
 
 /** Adds the chassis for up to `figures` figures. Returns its disposer. */
@@ -157,30 +164,32 @@ export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'):
   const chest = boneOf(rig, 'chest');
   const hips = boneOf(rig, 'hips');
 
-  mount(head, 'helm', [0, 0.17, 0], [0.92 * b, 1.08 * b, 1.05 * b]);
-  mount(head, 'visor', [0, 0.17, 0.14 * b], [b, b, b]);
+  mount(head, 'helm', [0, 0.22, 0], [0.7 * b, 0.93, 0.78 * b]);
+  mount(head, 'visor', [0, 0.22, 0.105 * b], [0.72 * b, 0.8, 0.8 * b]);
   // Role-distinct top-down silhouette markers.
-  if (kind === 'runner') mount(head, 'runnerCowl', [0, 0.24, -0.14 * b], [1, 1, 1], -Math.PI * 0.38);
-  else if (kind === 'heretic') mount(head, 'hereticCrest', [0, 0.44 * b, -0.02], [1, 1, 1]);
-  else if (kind === 'understudy') mount(head, 'bossCrown', [0, 0.36 * b, 0], [1, 1, 1], Math.PI * 0.5);
+  if (kind === 'runner') mount(head, 'runnerCowl', [0, 0.26, -0.12 * b], [0.8, 0.8, 0.8], -Math.PI * 0.38);
+  else if (kind === 'heretic') mount(head, 'hereticCrest', [0, 0.42 * b, -0.02], [0.8, 0.8, 0.8]);
+  else if (kind === 'understudy') mount(head, 'bossCrown', [0, 0.32 * b, 0], [1, 1, 1], Math.PI * 0.5);
 
-  mount(chest, 'torso', [0, 0.06, 0], [1.12 * b, 1, 0.78 * b]);
-  mount(chest, 'breast', [0, 0.12, 0.05], [b, 1, b]);
-  if (kind === 'enforcer' || kind === 'understudy') mount(chest, 'enforcerPauldron', [0, 0.16, 0], [b, b, b]);
+  mount(chest, 'torso', [0, 0.13, 0], [0.84 * b, 0.95, 0.62 * b]);
+  mount(chest, 'breast', [0, 0.17, 0.02], [0.8 * b, 1, 0.8 * b]);
+  if (kind === 'enforcer' || kind === 'understudy') mount(chest, 'enforcerPauldron', [0, 0.24, 0], [b, b, b]);
 
   // From the pelvis up into the torso, so that the body stays closed when it bends.
-  mount(boneOf(rig, 'spine'), 'waist', [0, 0.1, 0], [b, 1, b]);
-  mount(hips, 'pelvis', [0, 0, 0], [b, 1, b]);
-  for (const [key, name, [x, y, z], turn] of LIMBS)
+  mount(boneOf(rig, 'spine'), 'waist', [0, 0.07, 0], [0.76 * b, 0.86, 0.76 * b]);
+  // The same ribbed column, thinner, is the neck.
+  mount(head, 'waist', [0, 0.02, -0.01], [0.36 * b, 0.62, 0.4 * b]);
+  mount(hips, 'pelvis', [0, 0, 0], [0.78 * b, 1, 0.82 * b]);
+  for (const [key, name, [x, y, z], turn, across, along] of LIMBS)
     for (const side of [1, -1]) {
       const bone = boneOf(rig, `${name}${side > 0 ? 'l' : 'r'}`);
       if (!bone) continue;
-      const wide = key === 'boot' ? Math.sqrt(b) : b;
+      const wide = across * (key === 'boot' ? Math.sqrt(b) : b);
       const local = new THREE.Matrix4()
         .compose(
           new THREE.Vector3(x * side, y, z),
           new THREE.Quaternion().setFromAxisAngle(FORWARD, turn * side),
-          new THREE.Vector3(wide, 1, wide),
+          new THREE.Vector3(wide, along, wide),
         )
         .premultiply(rig.mesh.skeleton.boneInverses[rig.bones.indexOf(bone)] as THREE.Matrix4);
       parts.push({ key, node: bone, local, color: colors[PARTS[key].finish] });

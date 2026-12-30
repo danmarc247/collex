@@ -7,7 +7,7 @@ import { BOSS_LEVEL_DELTA } from '../enemies';
 import { LEVEL_GAP } from '../tuning';
 import { Enemy } from '../world/traits';
 import { enemyFightLevel } from './combat/enemyState';
-import { minWarnSteps } from './hitLimits';
+import { HIT_LIMITS, minWarnSteps } from './hitLimits';
 import { run, type SimInternal } from './internal';
 
 const { from, dealt, taken, xp } = LEVEL_GAP;
@@ -44,10 +44,12 @@ export const damageShareAgainst = (sim: SimInternal, e: Entity): number =>
 
 /**
  * Shortest warning of an attack of this enemy. A hit the gap makes heavy for the character warns like a
- * heavy one, even when it is light for a character at the enemy's level.
+ * heavy one, even when it is light for a character at the enemy's level. Elites always warn for longer.
  */
 export function warnStepsAgainst(sim: SimInternal, e: Entity, raw: number, enemyLevel: number): number {
-  const own = minWarnSteps(raw, enemyLevel);
+  const E = e.get(Enemy);
+  const elite = E?.elite && E.kind !== 'understudy' ? HIT_LIMITS.eliteWarnSteps : 0;
+  const own = Math.max(elite, minWarnSteps(raw, enemyLevel));
   const harder = gapDamageTaken(gapTo(sim, gapLevelOf(sim, e)));
   return harder > 1 ? Math.max(own, minWarnSteps(raw * harder, run(sim.world).level)) : own;
 }

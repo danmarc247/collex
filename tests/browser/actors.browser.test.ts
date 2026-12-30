@@ -237,7 +237,7 @@ test('a telegraph event creates a decal that is gone after its steps', async () 
 test('a Drop entity of an item gets a loot beam and a loot label', async () => {
   await withView(async (view, sim, world) => {
     spawnPlayer(world);
-    const item = { name: 'Rebar Halberd of Mild Concern', tier: 4 } as unknown as Item;
+    const item = { name: 'Rebar Hammer of Mild Concern', tier: 4 } as unknown as Item;
     world.spawn(
       Drop({ what: 'item', tier: 4, item, age: 30 }),
       Position({ x: 1, z: 1 }),
@@ -706,7 +706,7 @@ test('two-handed weapons keep the left hand on the fore-grip; one-handed ones le
       for (let i = 0; i < 30; i++) view.update(sim, [], frame());
       expect(gripGap(wc), wc).toBeLessThan(0.05);
     }
-    // Halberd-class wind-up and impact frames of the first swing.
+    // Hammer-class wind-up and impact frames of the first swing.
     p.set(Player, { weaponClass: 'halberd' });
     for (let i = 0; i <= 13; i++) {
       p.set(Player, { state: 'attack', combo: 0, attackSteps: 30, stateSteps: i });
@@ -758,7 +758,7 @@ test('the coat-tails trail a run and swing on after a stop, inside the tether an
 
 test('no medieval names: weapon class labels and item base names follow the industrial set', () => {
   for (const name of Object.values(WEAPON_CLASS_NAMES)) expect(name).not.toMatch(/halberd|sword|axe|spear/i);
-  expect(WEAPON_CLASS_NAMES.halberd).toBe('Sonic Pole-Cannon');
+  expect(WEAPON_CLASS_NAMES.halberd).toBe('Sonic Hammer');
   for (const b of BASES) expect(b.name).not.toMatch(/halberd/i);
 });
 

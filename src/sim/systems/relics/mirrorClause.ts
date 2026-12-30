@@ -1,4 +1,4 @@
-/** Mirror Clause: the third combo hit repeats once from the opposite side for half damage. */
+/** Mirror Strike Hammer: the third combo hit repeats once from the opposite side for half damage. */
 import type { WeaponClass } from '../../items';
 import { WEAPONS } from '../../tuning';
 import { lineOfSight } from '../../world/nav';

@@ -1,12 +1,6 @@
 import gsap from 'gsap';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  animatePanelIn,
-  animateScalar,
-  cancelPanelMotion,
-  panelMotionStarted,
-  rollCounter,
-} from '../../../src/engine/motion';
+import { rollCounter } from '../../../src/engine/motion';
 import { createHudStore } from '../../../src/game/hud';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { toSave } from '../../../src/sim/save';
@@ -104,62 +98,6 @@ afterEach(() => {
   toMock.mockReset();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-describe('motion.ts exports & animatePanelIn (GSAP-backed)', () => {
-  test('preserves existing exports and tunes animatePanelIn to 180 ms expo.out with rapid cancellation', () => {
-    expect(typeof panelMotionStarted).toBe('function');
-    expect(typeof cancelPanelMotion).toBe('function');
-    expect(typeof animatePanelIn).toBe('function');
-    expect(typeof animateScalar).toBe('function');
-    expect(typeof rollCounter).toBe('function');
-
-    const { hud } = installDom({ search: '', prefersReducedMotion: false });
-    const panel = new StubElement('div', 'dlg-body');
-    hud.append(panel);
-
-    const killFirst = vi.fn();
-    const killSecond = vi.fn();
-    fromToMock
-      .mockReturnValueOnce({ kill: killFirst } as never)
-      .mockReturnValueOnce({ kill: killSecond } as never);
-
-    const before = panelMotionStarted();
-    animatePanelIn(panel as unknown as HTMLElement);
-    expect(panelMotionStarted()).toBe(before + 1);
-    expect(fromToMock).toHaveBeenCalledTimes(1);
-    expect(fromToMock.mock.calls[0]?.[0]).toBe(panel);
-    expect(fromToMock.mock.calls[0]?.[2]).toMatchObject({ duration: 0.18, ease: 'expo.out' });
-
-    // Re-opening rapidly kills the prior entrance before starting the next.
-    animatePanelIn(panel as unknown as HTMLElement);
-    expect(killFirst).toHaveBeenCalledTimes(1);
-    expect(panelMotionStarted()).toBe(before + 2);
-    expect(fromToMock).toHaveBeenCalledTimes(2);
-
-    cancelPanelMotion(panel as unknown as HTMLElement);
-    expect(killSecond).toHaveBeenCalledTimes(1);
-  });
-
-  test('animatePanelIn skips animation in ?test=1, OS reduced motion, and .hud.reduced-motion', () => {
-    for (const opts of [
-      { search: '?test=1', prefersReducedMotion: false, hudReducedMotion: false },
-      { search: '', prefersReducedMotion: true, hudReducedMotion: false },
-      { search: '', prefersReducedMotion: false, hudReducedMotion: true },
-    ]) {
-      const { hud } = installDom(opts);
-      const panel = new StubElement('div', 'dlg-body');
-      hud.append(panel);
-
-      const before = panelMotionStarted();
-      animatePanelIn(panel as unknown as HTMLElement);
-
-      expect(panelMotionStarted()).toBe(before);
-      expect(fromToMock).not.toHaveBeenCalled();
-      fromToMock.mockReset();
-      vi.unstubAllGlobals();
-    }
-  });
 });
 
 describe('rollCounter (GSAP-backed)', () => {

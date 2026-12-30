@@ -2,7 +2,6 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp, { type Sharp } from 'sharp';
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -12,10 +11,9 @@ import {
   type SurfaceMaps,
 } from '../../../src/engine/assets/loader';
 import { SURFACES } from '../../../src/engine/assets/manifest';
-import type { Vec2Node } from '../../../src/engine/fx';
 import { createFloorMaterial } from '../../../src/game/view/level/floor/floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { placeFiles } from '../../../src/game/view/level/placeFiles';
 import { TILESET_IDS, TILESETS } from '../../../src/game/view/level/tilesets';
 import { FLOOR } from '../../../src/game/view/level/tuning';
@@ -154,7 +152,7 @@ describe('crystal of Polarized Prism', () => {
     const floor = createFloorMaterial({
       maps: set,
       look,
-      paint: { sample: (world: Vec2Node) => texture(pixel(), world) } as unknown as PaintLayer,
+      paint: new PaintLayer(8, 8, 'low'),
       uniforms,
       detail: true,
       flooded: false,

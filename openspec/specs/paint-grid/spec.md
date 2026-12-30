@@ -43,8 +43,8 @@ An enemy death SHALL write a round blob of paint (every hex whose centre lies wi
 - **WHEN** a crit kill happens while cut_to_black is held and the kill cell is floor
 - **THEN** that one cell becomes void (7) and a second splat event (radius 0.5, paint 7) is emitted
 
-### Requirement: Sonic Pole-Cannon streak
-A swing of the Sonic Pole-Cannon (weapon class `halberd`) that hits at least one enemy SHALL write a streak along its arc at 0.75 of the weapon range, in cyan for combo step 0, crimson for step 1 and ochre for step 2, and emit one splat event whose streak value is the arc length.
+### Requirement: Sonic Hammer streak
+A swing of the Sonic Hammer (weapon class `halberd`) that hits at least one enemy SHALL write a streak along its arc at 0.75 of the weapon range, in cyan for combo step 0, crimson for step 1 and ochre for step 2, and emit one splat event whose streak value is the arc length.
 
 #### Scenario: Combo colours
 - **WHEN** the three combo steps each hit an enemy
@@ -114,11 +114,11 @@ Paint SHALL NOT fade, dry or expire during a level; only a level load clears it.
 - **THEN** the new level starts clean
 
 ### Requirement: Paint in the view
-The view SHALL draw each splat event once into a per-level canvas texture (8 px per metre, at most 512 px a side) read by the floor materials, with emissive glow per colour (cyan 1.85, crimson 1.45, ochre 0.95, amber 1.5, white 0.65, foam 0.05, void 0) and draw foam events as foam marks. The view SHALL NOT read the PaintGrid.
+The view SHALL draw each splat event once into a tiled per-level paint layer read by the floor materials: colour and distance to the outline, at 6 texels per metre on Minimal, 8 on Low, 12 on Mid and 16 on High and Ultra, on every level size. Red, ochre and amber paint SHALL give off at most 5 per cent of their colour as light and cyan at most 30 per cent. Foam events SHALL be drawn as foam marks. The view SHALL NOT read the PaintGrid.
 
 #### Scenario: Splat event
 - **WHEN** a splat event with paint 1 arrives
-- **THEN** one splat is drawn in 0x18e0d0 and the texture uploads on the next flush
+- **THEN** one splat is drawn in 0x18e0d0 and the touched tiles upload on the next flush
 
 #### Scenario: None paint
 - **WHEN** a splat event carries paint 0
@@ -146,60 +146,38 @@ The angle and streak of a kill splat SHALL NOT add or remove any random draw and
 - **WHEN** a crit kill with `cut_to_black` also writes void
 - **THEN** its second event still has radius 0.5, paint 7, angle 0 and streak 0
 
-### Requirement: Kill brush
-The view SHALL draw a kill splat with the parts of the reference below, in that order, in the paint colour of the event (hue jittered by plus or minus 6 per cent lightness from the event's own seeded stream). The brush SHALL draw no chalk-white or black flecks.
-
-#### Scenario: Worked example, crimson kill
-- **WHEN** a crimson (`#D1123F`) kill with radius 2.0 m and streak 2.6 m is drawn at 8 pixels per metre
-- **THEN** r is 16 px, the smear is 20.8 px long and 8.8 px wide at the start, the bristles are `#730A23` and 12.5 to 20.8 px long, and 5 to 8 of them exist
-
-#### Scenario: No confetti colours
-- **WHEN** a crimson kill is drawn on an empty canvas and every painted pixel with alpha 0.3 or more is read
-- **THEN** each one is within 12 per cent of the hue of `#D1123F` (no white, no black, no other hue)
-
-#### Scenario: Numbers in the tuning
-- **WHEN** `PAINT` is read
-- **THEN** `drips` is 2 and `speckles` is 3
-
-#### Scenario: Same event, same pixels
-- **WHEN** the same splat event is drawn twice on two empty canvases
-- **THEN** the pixel arrays are equal
-
-#### Reference: Kill brush
-
-Here r is the event radius in pixels (radius times 8 pixels per metre).
-
-| Order | Part | Count | Size and place | Colour |
-|---|---|---|---|---|
-| 1 | main pool | 1 | ellipse, long radius 1.0 r, short radius 0.8 r, along the angle | alpha 0.92 |
-| 2 | satellite lobes | 2 | 0.45 to 0.6 r, centred 0.6 r along the angle and up to 0.35 r across it | as the main pool |
-| 3 | drag smear | 1 | from the centre along the angle, as long as `streak` metres, starting 0.55 r wide and tapering to 15 per cent | paint colour |
-| 4 | bristle lines in the smear | 5 to 8 | 1 pixel wide, 60 to 100 per cent of the smear long | paint colour times 0.55, alpha 0.40 |
-| 5 | scrape slash | 1 | along the angle, 1.2 r long and 0.25 r wide | paint colour times 0.50, alpha 0.35 |
-| 6 | drips with tails | 2 (`PAINT.drips`) | | paint colour |
-| 7 | speckles | 3 (`PAINT.speckles`) | 0.5 to 1.5 pixels | paint colour |
-
 ### Requirement: Reads as a smear, not as sprinkles
-A kill splat drawn on an empty canvas SHALL form at most 6 separate islands (4-connected pixels with alpha 0.1 or more), and its largest island SHALL hold at least 75 per cent of all painted pixels, for each of the 4 colours cyan, crimson, ochre and amber at kill radii 1.5, 2.0 and 2.5 m.
+A kill splat drawn on an empty floor SHALL form at most 12 separate islands, its largest island SHALL hold at least 90 per cent of all painted area, and its area SHALL be 0.55 to 1.5 times the disc of its radius, for cyan, crimson, ochre and amber at kill radii 1.5, 2.0 and 2.5 m.
 
 #### Scenario: Islands
 - **WHEN** the 12 combinations of colour and radius are drawn at angle 0.9273
-- **THEN** each has at most 6 islands and the largest holds at least 75 per cent of the painted pixels
+- **THEN** each has at most 12 islands and the largest holds at least 90 per cent of the painted area
 
-#### Scenario: Sonic Pole-Cannon streak
-- **WHEN** a Sonic Pole-Cannon streak event (streak equal to the arc length) is drawn
-- **THEN** it also gets 5 to 8 bristle lines
+#### Scenario: Sonic Hammer streak
+- **WHEN** a Sonic Hammer streak event (streak equal to the arc length) is drawn
+- **THEN** it is one long stroke along the arc, at most 0.8 m from its middle line outwards
 
-### Requirement: Cost of a splat
-Drawing one kill splat SHALL use at most 48 canvas fill or stroke operations (main pool and satellites 3, scrape 1, smear at most 14 blobs, bristles at most 8, drips at most 10, speckles 3). The paint canvas size (at most 512 pixels a side), the texture upload rule (only when dirty, once per frame) SHALL hold, and a splat SHALL add no draw call.
+### Requirement: Scraped kill mark
+The view SHALL draw a kill splat as scraped oil paint: a pool dragged along the angle of the event by broad knife pulls that tear into hairs where the paint runs out, thin strands ahead of it and a fine spray. It SHALL reach at least its streak ahead of the kill and at most 1.4 radii behind it. It SHALL use only the paint colour of the event in lighter and darker tones, with no chalk-white or black flecks.
 
-#### Scenario: Operation count
-- **WHEN** the 2D context is spied during a kill splat of radius 2.5 m
-- **THEN** at most 48 fill and stroke calls are made
+#### Scenario: Shape of a kill
+- **WHEN** a crimson kill with radius 2.0 m and streak 2.6 m is drawn at angle 0
+- **THEN** its paint reaches more than 2.6 m ahead and less than 2.8 m behind
+
+#### Scenario: No confetti colours
+- **WHEN** a crimson kill is drawn on an empty floor and every painted place is read
+- **THEN** each one is within 12 per cent of the hue of `#D1123F` (no white, no black, no other hue)
+
+#### Scenario: Same event, same pixels
+- **WHEN** the same splat event is drawn twice on two empty layers
+- **THEN** the stored bytes are equal
+
+### Requirement: Paint cost stays bounded
+At most 5 splats SHALL land in one frame; later ones wait for the next frames. Only touched tiles SHALL upload, once per frame and only when something changed. A splat SHALL add no draw call.
 
 #### Scenario: Upload only when changed
 - **WHEN** 60 frames pass with no splat
-- **THEN** the paint texture is uploaded 0 times, and after one splat it is uploaded once
+- **THEN** the paint texture is uploaded 0 times, and after one splat it is uploaded once with at most 4 tiles
 
 #### Scenario: Frame budget
 - **WHEN** the fixed-camera level view test renders a floor with 40 splats

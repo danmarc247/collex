@@ -5,7 +5,7 @@
  * the clip's impact frame lands on the first active step); locomotion is scaled by actual speed.
  */
 import type { WeaponClass } from '../../../sim/items';
-import { DODGE, ENEMY, ENEMY_STATS, PLAYER, WEAPONS } from '../../../sim/tuning';
+import { DODGE, ENEMY_STATS, PLAYER, WEAPONS } from '../../../sim/tuning';
 import type { EnemyAnim, PlayerAnim } from '../../../sim/world/traits';
 import {
   DEATH_CLIPS,
@@ -164,6 +164,8 @@ export interface EnemyAnimInput {
   attack: number;
   /** Wind-up length from the telegraph event (steps), 0 for the kind's default. */
   windup: number;
+  /** How long a stagger of this enemy lasts (steps). */
+  staggerSteps: number;
   seed: number;
   figureHeight: number;
   time: number;
@@ -239,7 +241,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
     }
     case 'stagger': {
       rig.play(set.stagger, BLEND.hit, 1, true);
-      rig.setTime(Math.min(1, s.steps / ENEMY.staggerSteps) * rig.duration(set.stagger));
+      rig.setTime(Math.min(1, s.steps / s.staggerSteps) * rig.duration(set.stagger));
       return 1;
     }
     case 'frozen':

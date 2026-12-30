@@ -8,7 +8,7 @@ import {
   getActiveChassisProfile,
   normalizeCharacterLevel,
 } from '../chassisProfiles';
-import { CHASSIS_SKILL_UNLOCKS } from '../chassisSkillGrants';
+import { CHASSIS_SKILL_UNLOCKS, isStarterPairSkill } from '../chassisSkillGrants';
 import { SKILL_DEFS } from './definitions.data';
 import { isSkillId } from './isSkillId';
 import { clearSlot, getSkillLoadout, SLOT_COUNT } from './loadout';
@@ -72,6 +72,8 @@ export function resolveSkillEligibilityFromContext(
   const chassisGrant = chassisGrants.find((entry) => entry.skillId === skillId);
   if (chassisGrant) {
     const level = normalizeCharacterLevel(ctx.characterLevel);
+    const shared = isStarterPairSkill(skillId);
+    const sourceLabel = shared ? 'Every chassis' : `Chassis: ${profileDef.name}`;
     if (level >= chassisGrant.unlockLevel) {
       return {
         eligible: true,
@@ -79,7 +81,7 @@ export function resolveSkillEligibilityFromContext(
         unlockLevel: chassisGrant.unlockLevel,
         sourceItemId: null,
         sourceSlot: null,
-        sourceLabel: `Chassis: ${profileDef.name}`,
+        sourceLabel,
         profileId: ctx.chassisProfileId,
       };
     }
@@ -87,10 +89,10 @@ export function resolveSkillEligibilityFromContext(
       eligible: false,
       source: 'locked',
       unlockLevel: chassisGrant.unlockLevel,
-      reason: `Requires Level ${chassisGrant.unlockLevel} (${profileDef.name})`,
+      reason: `Requires Level ${chassisGrant.unlockLevel} (${shared ? 'every chassis' : profileDef.name})`,
       sourceItemId: null,
       sourceSlot: null,
-      sourceLabel: `Chassis: ${profileDef.name}`,
+      sourceLabel,
       profileId: ctx.chassisProfileId,
     };
   }

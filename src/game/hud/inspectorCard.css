@@ -1,0 +1,46 @@
+.inspector-card {
+  width: 296px;
+  max-width: calc(100vw - 24px);
+  margin-top: 12px;
+  padding: 8px 10px 10px;
+  pointer-events: none;
+  background: var(--ui-surface-panel);
+  border: 1px solid var(--ui-border-mid);
+  color: var(--ui-ink);
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.inspector-card[hidden] {
+  display: none;
+}
+.inspector-card p {
+  margin: 4px 0 0;
+}
+.inspector-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ui-accent-warn);
+}
+.inspector-where {
+  display: inline-flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+.inspector-arrow {
+  display: inline-block;
+}
+.inspector-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.inspector-challenge {
+  color: var(--ui-ink-soft);
+}
+.inspector-result {
+  font-weight: 700;
+}

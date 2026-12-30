@@ -5,7 +5,7 @@
  */
 
 import './storyPages.css';
-import { animateConversationLines, animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
+import { animateConversationLines, cancelConversationLines } from '../../engine/gsapUi';
 import { formatSpeakerDisplayName, isKnownSpeaker } from '../contracts/speakerName';
 import { outpostAt } from '../outpostNames';
 import { bindBackdropDismiss, bindDialogKeyboard, createFocusSession } from './dialog';
@@ -120,20 +120,6 @@ export function createConversation(
   const focusSession = createFocusSession();
   const unbindKeyboard = bindDialogKeyboard(el);
 
-  const maybeAnimateReveal = (reducedMotion: boolean) => {
-    if (reducedMotion) return;
-    if (
-      typeof window === 'undefined' ||
-      window.location == null ||
-      typeof document === 'undefined' ||
-      typeof document.querySelector !== 'function' ||
-      typeof el.querySelector !== 'function'
-    ) {
-      return;
-    }
-    animateDialogReveal(el);
-  };
-
   const closeConversation = () => {
     if (!isOpen || mustAnswer) return;
     typing.finish();
@@ -146,7 +132,7 @@ export function createConversation(
     intents.storyMood?.(null);
     unbindBackdrop?.();
     unbindBackdrop = null;
-    cancelDialogReveal(el);
+    cancelConversationLines(el);
     setHidden(el, true);
     setAttr(el, 'data-open', 'false');
     focusSession.restore();
@@ -375,7 +361,7 @@ export function createConversation(
         if (wasOpen) {
           typing.finish();
           announcer.say('');
-          cancelDialogReveal(el);
+          cancelConversationLines(el);
           syncBackdropBinding();
           focusSession.restore();
           lastCueKey = '';
@@ -405,7 +391,6 @@ export function createConversation(
         }
         if (justOpened) {
           syncBackdropBinding();
-          maybeAnimateReveal(s.settings.reducedMotion);
           focusSession.focusInto(el);
         }
         return;
@@ -420,7 +405,6 @@ export function createConversation(
 
       if (justOpened) {
         syncBackdropBinding();
-        maybeAnimateReveal(s.settings.reducedMotion);
         focusSession.focusInto(el);
       }
     },

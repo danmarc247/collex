@@ -2,7 +2,8 @@ import type { SectorId, SectorManifest } from '../../engine/sectors/types';
 import type { PropKind } from '../../sim/level';
 
 export type { SectorId, SectorManifest };
-export type PropSpec = [PropKind, string, number, number];
+/** Kind, model file, height in metres. The colours come from the palette of the Zone. */
+export type PropSpec = [PropKind, string, number];
 export type SectorProps = Readonly<Record<string, readonly PropSpec[]>>;
 export interface LoadedSectorBundle {
   readonly props: SectorProps;

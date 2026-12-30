@@ -39,6 +39,9 @@ export const DODGE = {
   iframes: 12,
   cost: 20,
   cooldown: 22,
+  /** Evading a strike in this many first steps gives back this share of the maximum energy. */
+  preciseSteps: 6,
+  preciseRefund: 0.15,
   /** cardboard_decoy relic: decoy lifetime and the range in which it draws aggro. */
   decoySteps: 120,
   decoyAggroRange: 8,

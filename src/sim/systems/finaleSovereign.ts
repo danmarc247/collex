@@ -176,6 +176,7 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
       special.struck = hurtPlayer(sim, Math.round(raw), at.x, at.z, attack.knockbackMeters, boss, {
         sourceKind: 'hazard',
         warnSteps: attack.windupTicks,
+        threat: `sovereign:${st.specials}`,
       });
     }
     if (res.done) st.special = null;
@@ -285,7 +286,12 @@ export function stepSovereignAttacks(sim: SimInternal, st: SovereignAttacks, bos
   if (hit && !special.struck) {
     const knockback = (special.kind === 'laser' ? LASER : RING).knockbackMeters;
     const sourceKind = special.kind === 'laser' ? 'laser' : 'shockwave';
-    if (hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss, { sourceKind }))
+    if (
+      hurtPlayer(sim, Math.round(damage), at.x, at.z, knockback, boss, {
+        sourceKind,
+        threat: `sovereign:${st.specials}`,
+      })
+    )
       special.struck = true;
   }
   if (!st.special) {

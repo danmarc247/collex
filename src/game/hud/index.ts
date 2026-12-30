@@ -9,7 +9,6 @@ import './hud.css';
 import './actionDock.css';
 import './menus/stack.css';
 import './fonts.css';
-import { cancelPanelMotion } from '../../engine/motion';
 import { listUiSkins } from '../contracts/skinRegistry';
 import type { Hud, OutpostPanelCallbacks } from './contracts';
 import { createDebugAtlas } from './debugAtlas';
@@ -28,6 +27,7 @@ import {
 } from './lazyPanelCache';
 import { scheduleLazyPanelWarm } from './lazyPanels';
 import { lootFilterTab } from './lootFilterScreen';
+import { enterPanel, leavePanel } from './menuMotion';
 import { createDead } from './menus/dead';
 import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
@@ -234,6 +234,8 @@ export function createHud(
       else conversation.update(store.getState());
     }
 
+    leavePanel(activeOverlayElement(prev));
+
     const s = store.getState();
     if (isOutpostPanel(next)) outpost.outpostPanelByKind(next).setVisible(true);
     else if (next === 'inventory') {
@@ -253,6 +255,7 @@ export function createHud(
       debugAtlas.update(s);
       debugAtlas.setOpen(true);
     }
+    if (next === 'localMap' || isOutpostPanel(next)) enterPanel(activeOverlayElement(next));
 
     if (next === 'none') {
       menus.restore();
@@ -444,7 +447,7 @@ export function createHud(
         guide.dispose();
         pause.dispose();
         for (const part of [dead, worldMap, stationPanel, debugAtlas]) part.dialog.dispose();
-        for (const b of el.querySelectorAll<HTMLElement>('.dlg-body')) cancelPanelMotion(b);
+        leavePanel(el);
         el.remove();
       }
     },

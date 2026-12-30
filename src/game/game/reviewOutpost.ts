@@ -16,12 +16,16 @@ import {
   must,
   type SimInternal,
   setSector1Progress,
+  startTrial,
 } from '../../sim/systems';
 import { cellAt } from '../../sim/world/nav';
+import { TRIAL_START_RING } from '../../sim/world/provingTrials.data';
 import type { Sim } from '../../sim/world/sim';
 import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
 import { TELEMETRY_WALL_SPOT } from '../contracts/telemetryWall';
+import { packWorkshop } from './reviewItems';
+import { prepareRepairReview } from './reviewRepair';
 
 /** Friction the player carries in each jump; at zero, Outpost V explains how to earn it. */
 const TRADE = {
@@ -88,6 +92,17 @@ export function prepareOutpostReview(
   if (review.id === 'heat-warning') {
     must((sim as SimInternal).act2Hazards).thermalMeter = 66;
     return null;
+  }
+  if (review.id.startsWith('repair-')) return prepareRepairReview(sim);
+  if (review.id.startsWith('trial-')) {
+    startTrial(sim as SimInternal);
+    const { center } = must(sim.provingBay);
+    return { x: center.x + TRIAL_START_RING.x, z: center.z + TRIAL_START_RING.z };
+  }
+  if (review.id === 'workshop-bench') {
+    packWorkshop(must(inv), review.seed, review.level);
+    const terminal = must(sim.level.stations.find((s) => s.kind === 'dubbing'));
+    return { x: terminal.x + 1, z: terminal.z };
   }
   if (review.id === 'gear-bench') {
     must(inv).currencies.tape = 400;

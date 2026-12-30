@@ -2,7 +2,8 @@ import { linear } from '../core';
 import { RIFLE_STILL } from '../tuning';
 import { AFFIX_BY_ID, isConditional } from './affixes';
 import type { AffixCondition } from './affixTypes';
-import { sheetDownside } from './paradoxDownsides';
+import { overclockOf } from './overclocks.data';
+import { itemSheetDownside, overclockSheetDownside, sheetDownside } from './paradoxDownsides';
 import {
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
@@ -107,6 +108,12 @@ export function sheet(equipped: InventoryState['equipped'], conditions?: StatCon
       const down = sheetDownside(af.id);
       if (down) add(out, down.stat, down.value);
     }
+    const own = itemSheetDownside(item);
+    if (own) add(out, own.stat, own.value);
+    const forced = overclockOf(item);
+    if (forced) add(out, forced.stat, forced.value);
+    const price = overclockSheetDownside(item);
+    if (price) add(out, price.stat, price.value);
     if (item.sockets) {
       for (const gem of [item.sockets.lens, item.sockets.cue]) {
         if (!gem) continue;

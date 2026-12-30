@@ -23,17 +23,21 @@ function worth(equipped: Equipped, level: number): number {
   return dps * maxHpFor(level, s.retention ?? 0) * (1 + (s.armor ?? 0) / 100);
 }
 
-/** True when `item` makes the character stronger. The chosen weapon class always wins over another one. */
-export function isBetter(sim: Sim, item: Item, wanted: WeaponClass): boolean {
-  const inv = sim.world.get(Inventory);
-  if (!inv || !isGear(item)) return false;
-  const worn = inv.equipped[item.kind];
+/** True when `item` makes a character in `equipped` stronger. The chosen weapon class always wins over another one. */
+export function improves(equipped: Equipped, item: Item, level: number, wanted: WeaponClass): boolean {
+  if (!isGear(item)) return false;
+  const worn = equipped[item.kind];
   if (item.kind === 'weapon' && worn) {
     if (worn.weaponClass === wanted && item.weaponClass !== wanted) return false;
     if (worn.weaponClass !== wanted && item.weaponClass === wanted) return true;
   }
-  const level = sim.world.get(Run)?.level ?? 1;
-  return worth({ ...inv.equipped, [item.kind]: item }, level) > worth(inv.equipped, level) * 1.01;
+  return worth({ ...equipped, [item.kind]: item }, level) > worth(equipped, level) * 1.01;
+}
+
+/** `improves` for what the character of this simulation wears. */
+export function isBetter(sim: Sim, item: Item, wanted: WeaponClass): boolean {
+  const inv = sim.world.get(Inventory);
+  return inv !== undefined && improves(inv.equipped, item, sim.world.get(Run)?.level ?? 1, wanted);
 }
 
 /** Puts on the first better item of the bag, if there is one. */

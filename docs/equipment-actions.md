@@ -17,13 +17,13 @@ Each row gives the item and its action. Rare pieces keep their base stats. Legen
 
 | Slot | Rare | Legendary | Artifact |
 | --- | --- | --- | --- |
-| Head | Headcount · Telemetry Ping | Blind Carbon · Void Shutter + Blackout | Dead Letter Office · Rail Overwatch + Sodium Overdrive |
-| Chest | Emergency Exit · Rig Overclock | Cold Storage · Cryo-Aerosol Vent + Afterimage | The White Room · Rig Overclock + Monochrome Bleach |
-| Gloves | Live Wire · Arc Discharge | Picket Line · Pneumatic Breach + Static Debt | Three Knocks · Arc Discharge + Chromatic Shearing |
-| Boots | Last Train · Hydraulic Surge | Blue Monday · Hydraulic Surge + Industrial Cyan | False Start · Hydraulic Surge + Missed Mark |
-| Lanyard | Flash Permit · Sodium Flare | Plus One · Telemetry Ping + cardboard decoy | Payroll Guillotine · Rebar Sweep + Austerity |
+| Head | Enemy Scanner Visor · Telemetry Ping | Void Goggles · Void Shutter + Void Tile Cue | Varga’s Sniper Visor · Rail Overwatch + Glare Lens |
+| Chest | Overclock Vest · Rig Overclock | Cryo Vest · Cryo-Aerosol Vent + Exploding Decoy Cue | Marrow’s White Coat · Rig Overclock + Compliance Lens |
+| Gloves | Arc Gloves · Arc Discharge | Breach Gloves · Pneumatic Breach + Static Charge | Kray’s Triple Strike Gloves · Arc Discharge + Triple Strike Lens |
+| Boots | Hydraulic Boots · Hydraulic Surge | Blue Trail Waders · Hydraulic Surge + Speed Paint Lens | 04:04 Sleepwalker Boots · Hydraulic Surge + Freeze Dodge Cue |
+| Lanyard | Flare Badge · Sodium Flare | Decoy Scanner Badge · Telemetry Ping + cardboard decoy | Brandt’s Payroll Badge · Rebar Sweep + Cardboard Pack Cue |
 
-Try **Debug → REVIEW → action-gear** for all fifteen pieces, seven Sector V trophies and a standalone Afterimage cue. The four starting keys give you a sweep, a scan, a stagger and a dash.
+Try **Debug → REVIEW → action-gear** for all fifteen pieces, seven Sector V trophies and a standalone Exploding Decoy Cue cue. The four starting keys give you a sweep, a scan, a stagger and a dash.
 
 ## Epic relics
 
@@ -31,19 +31,19 @@ The 12 ordinary relics, six boss signatures and four Foundry relics inherit thei
 
 | Action | Weapon |
 | --- | --- |
-| Rebar Sweep | The Signal Rigger’s Regret, Checksum Error, Mirror Clause, Leviathan Cobalt Polearm |
-| Arc Discharge | Static Debt Collector, Apology Prod |
-| Pneumatic Breach | Decommissioned Slug Gun |
-| Rail Overwatch | Focal Length: Adequate, Load-Bearing Line |
-| Sodium Flare | Union Megaphone |
+| Rebar Sweep | Decoy Hammer, Phantom Hammer, Mirror Strike Hammer, Cobalt Leviathan’s Hammer |
+| Arc Discharge | Static Baton, Spark Baton |
+| Pneumatic Breach | Decoy Shotgun |
+| Rail Overwatch | Decoy Rifle, Tripwire Rifle |
+| Sodium Flare | Static Megaphone |
 
 | Slot | Relics | Possible action |
 | --- | --- | --- |
-| Head | Body Double’s Visor, Dead Channel, Arbiter Sodium Visor | Cryo-Aerosol Vent, Telemetry Ping, Void Shutter, Rail-Lock |
-| Chest | Last Shift Overcoat, Blueprint Harness, Copper-Oxide Ferro Carapace | Rig Overclock, Sodium Flare, Cryo-Aerosol Vent, Capacitor Overdrive |
-| Gloves | Line Rigger’s Grips, Feedback Loop | Void Shutter, Sodium Flare, Arc Discharge, Return Policy |
-| Boots | Proxy Frame’s Sneakers, Blot Treads | Hydraulic Surge, Void Shutter, Slurry Trench |
-| Lanyard | Lifetime Pass, Crucible Calibration Lanyard | Telemetry Ping, Rig Overclock, Void Shutter |
+| Head | Decoy Visor, Returning Shot Visor, Arbiter’s Sodium Visor | Cryo-Aerosol Vent, Telemetry Ping, Void Shutter, Rail-Lock |
+| Chest | Decoy Coat, Emergency Shield Vest, Copper-Oxide Vest | Rig Overclock, Sodium Flare, Cryo-Aerosol Vent, Capacitor Overdrive |
+| Gloves | Static Gloves, Quick Recharge Gloves | Void Shutter, Sodium Flare, Arc Discharge, Return Policy |
+| Boots | Decoy Boots, Paint Shock Boots | Hydraulic Surge, Void Shutter, Slurry Trench |
+| Lanyard | Decoy Badge, Crucible Badge | Telemetry Ping, Rig Overclock, Void Shutter |
 
 ## Actions that last
 
@@ -62,12 +62,12 @@ Each zone boss drops its Legendary on a paying kill. Celestial Parallax also dro
 
 | Boss | Minimum friction | Equipment | Exclusive action |
 | --- | ---: | --- | --- |
-| Splintered Weaver | 0 | Splintered Weaver Filament | Thread Run shocks enemies along a dash and refunds 6 energy per hit. |
-| Celestial Parallax | 0 | Celestial Parallax Gimbal | Prism Guard blocks damage for half a second and fires three piercing bolts. |
-| Cortex Node Zero | 0 | Cortex Node Zero Carapace | Zero Hour chills nearby foes for a heavy follow-up. |
-| Pale Sovereign | 0 | Sovereign's Pale Pole-Cannon | Pale Divide sends two burning cleaves through a crowd. |
-| Pale Sovereign | 1 | Unredacted Wet Room Singularity | Event Horizon pulls targets inward with four shock pulses. |
-| Pale Sovereign | 25 | Paradox Sovereign Shroud | Phase Stitch stores three short invulnerable dashes. |
-| Celestial Parallax | 50 | Unredacted Astrolabe Gimbal | Blood Orbit sweeps through a full turn and refunds 5 energy per target. |
+| Splintered Weaver | 0 | Splintered Weaver’s Badge | Thread Run shocks enemies along a dash and refunds 6 energy per hit. |
+| Celestial Parallax | 0 | Celestial Parallax Visor | Prism Guard blocks damage for half a second and fires three piercing bolts. |
+| Cortex Node Zero | 0 | Cortex Node Zero Coat | Zero Hour chills nearby foes for a heavy follow-up. |
+| Pale Sovereign | 0 | Pale Sovereign’s Hammer | Pale Divide sends two burning cleaves through a crowd. |
+| Pale Sovereign | 1 | Sub-Level 00 Vortex Hammer | Event Horizon pulls targets inward with four shock pulses. |
+| Pale Sovereign | 25 | Pale Sovereign’s Vest | Phase Stitch stores three short invulnerable dashes. |
+| Celestial Parallax | 50 | Astrolabe Abyss Goggles | Blood Orbit sweeps through a full turn and refunds 5 energy per target. |
 
 Equip the trophy and use **K** to bind its skill to 1–4. The two pole-cannons keep Rebar Sweep and replace one secondary action with their exclusive skill.

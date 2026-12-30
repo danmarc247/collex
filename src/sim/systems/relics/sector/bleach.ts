@@ -1,4 +1,4 @@
-/** Sector IV: Blank Allowance, Plotted Course, Frost Escrow. */
+/** Sector IV: Stim Blast Gloves, Running Charge Boots, Ice Pillar Rifle. */
 import { type Entity, getStore } from 'koota';
 import { Q_ENEMY_POS_BODY, Q_PROJ_POS } from '../../../world/queries';
 import { Body, Enemy, Player, Position, PrevPosition, Projectile } from '../../../world/traits';
@@ -98,7 +98,7 @@ export function courseStep(sim: SimInternal): void {
   const { radius } = must(target.get(Body));
   moveEnemy(sim.nav, p, (dx / d) * rule.throw, (dz / d) * rule.throw, radius);
   target.set(Position, p);
-  setStaggered(target);
+  setStaggered(sim, target);
   const enemies = sim.world.query(Q_ENEMY_POS_BODY);
   if (enemies.length > 0) {
     const enemyStore = getStore(sim.world, Enemy);
@@ -113,7 +113,7 @@ export function courseStep(sim: SimInternal): void {
       const reach = radius + (bodyStore.radius[row] as number) + rule.reach;
       posScratch.x = posStore.x[row] as number;
       posScratch.z = posStore.z[row] as number;
-      if (distanceToSegment(posScratch, from, p) <= reach) setStaggered(e);
+      if (distanceToSegment(posScratch, from, p) <= reach) setStaggered(sim, e);
     }
   }
   emit(sim, {

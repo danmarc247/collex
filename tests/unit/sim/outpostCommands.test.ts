@@ -94,7 +94,7 @@ test('Gallery optics: tune, insert and extract give the lens back once, and only
 describe('Shared command coverage', () => {
   /** One request per recipe that works with these items and enough money, standing and Friction. */
   function requests(sim: SimInternal, hub: Hub): object[] {
-    const id = (tier: 1 | 4 | 5 | 6) => give(sim, tier).id;
+    const id = (tier: 1 | 3 | 4 | 5 | 6) => give(sim, tier).id;
     switch (hub) {
       case 'hub_foundry':
         return [
@@ -119,7 +119,7 @@ describe('Shared command coverage', () => {
         return [
           { recipeId: 'bleach_mint_redaction' },
           { recipeId: 'bleach_declassify_redaction' },
-          { recipeId: 'bleach_affix_scrub', itemId: id(4), affixIndex: 0 },
+          { recipeId: 'bleach_affix_scrub', itemId: id(3), affixIndex: 0 },
           { recipeId: 'bleach_frame_ascend', itemId: id(4) },
         ];
       case 'hub_collapse':

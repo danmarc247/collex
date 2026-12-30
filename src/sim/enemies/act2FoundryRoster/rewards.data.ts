@@ -16,7 +16,7 @@ export interface Act2Tier4RelicMeta {
 export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
   {
     id: 'sodium_arbiter_visor',
-    name: 'Arbiter Sodium Visor',
+    name: 'Arbiter\u2019s Sodium Visor',
     slot: 'head',
     tier: 4,
     sourceBossId: 'monolith_arbiter',
@@ -24,7 +24,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
   },
   {
     id: 'copper_ferro_carapace',
-    name: 'Copper-Oxide Ferro Carapace',
+    name: 'Copper-Oxide Vest',
     slot: 'chest',
     tier: 4,
     sourceBossId: 'copper_oxide_king',
@@ -32,7 +32,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
   },
   {
     id: 'amber_crucible_lanyard',
-    name: 'Crucible Calibration Lanyard',
+    name: 'Crucible Badge',
     slot: 'lanyard',
     tier: 4,
     sourceBossId: 'amber_hydra',
@@ -40,7 +40,7 @@ export const ACT2_TIER4_RELIC_CATALOG: readonly Act2Tier4RelicMeta[] = [
   },
   {
     id: 'cobalt_leviathan_polearm',
-    name: 'Leviathan Cobalt Polearm',
+    name: 'Cobalt Leviathan\u2019s Hammer',
     slot: 'weapon',
     tier: 4,
     sourceBossId: 'cobalt_leviathan',

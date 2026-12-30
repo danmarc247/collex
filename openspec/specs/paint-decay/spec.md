@@ -89,11 +89,11 @@ Each cleared cell SHALL emit one event `paintExpire` with its column, row and fo
 - **THEN** each step examines at most 366 cells (21,904 cells divided by 60, rounded up) and the step budget of 4 ms is not measurably changed
 
 ### Requirement: The view follows
-On each `paintExpire` event the view SHALL erase the paint of that cell from the paint canvas with a soft hex-shaped erase (radius 1.1 times the hex radius, 3 pixel soft edge, `destination-out`), mark the layer dirty so the texture uploads once in that frame, and nothing else. With decay `off` the view SHALL do nothing different from today.
+On each `paintExpire` event the view SHALL take the paint of that cell away as a hexagon (radius 1.1 times the hex radius) and upload the touched tiles, and nothing else. With decay `off` the view SHALL do nothing different from today.
 
 #### Scenario: Erase one cell
-- **WHEN** a `paintExpire` event for a cell arrives and the cell's centre pixel was crimson with alpha 0.9
-- **THEN** the alpha at that pixel is under 0.05 after the draw, the pixel of a neighbouring cell outside the erase radius keeps its alpha, and the layer is dirty
+- **WHEN** a `paintExpire` event for a cell arrives and the cell was covered with crimson
+- **THEN** its centre is bare floor after the next flush and a cell two columns away keeps its paint
 
 #### Scenario: One upload per frame
 - **WHEN** 128 expire events arrive in one frame

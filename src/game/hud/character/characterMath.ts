@@ -15,6 +15,7 @@ import {
   levelScale,
   MAX_LEVEL,
   PARADOX_FACTOR,
+  peakCap,
   STAT_KEYS,
   type StatKey,
   type Stats,
@@ -94,7 +95,9 @@ export function affixRange(affix: Affix, level: number): AffixRange {
     max = Math.max(1, Math.round(def.max * scale * PARADOX_FACTOR[1]));
   } else {
     min = Math.max(1, Math.round(def.min * scale));
-    max = Math.max(min, affixCap(def, level));
+    // A peak roll of an Uncommon lies above the ordinary range.
+    const cap = affixCap(def, level);
+    max = Math.max(min, affix.value > cap ? peakCap(def, level) : cap);
   }
   const t = max > min ? Math.max(0, Math.min(1, (affix.value - min) / (max - min))) : 1;
   return { min, max, t, paradox: affix.paradox, known: true };

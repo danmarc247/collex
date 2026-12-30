@@ -5,6 +5,7 @@ import { destroySim } from '../../../src/sim/create';
 import {
   calibrateCost,
   gamblePrice,
+  previewWorkshop,
   priceOf,
   redactionPriceFor,
   rerollCost,
@@ -13,8 +14,9 @@ import {
   type StockShape,
   scrapValue,
   stimPrice,
+  type WorkshopOrder,
 } from '../../../src/sim/economy';
-import { generateItem, rollDrops, sheet, starterInventory } from '../../../src/sim/items';
+import { flexibleAffixes, generateItem, rollDrops, sheet, starterInventory } from '../../../src/sim/items';
 import { INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items/types';
 import { parseSave, SAVE_VERSION, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -342,7 +344,7 @@ describe('rating & entropy — bounds, streak, decay, and triggers', () => {
       id: 9502,
       kind: 'lanyard',
       base: 'cut_lanyard',
-      name: 'Austerity Lanyard',
+      name: 'Cardboard Pack Cue Lanyard',
       effects: ['budget_cut'],
     });
     refreshStats(sim);
@@ -550,7 +552,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
       id: 1,
       kind: 'weapon',
       base: 'rebar_halberd',
-      name: 'Halberd',
+      name: 'Hammer',
       level: 5,
       tier: 3,
     });
@@ -802,7 +804,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     expect(inv(sim).items.some((x) => x.id === lens.id)).toBe(true);
   });
 
-  test('Dubbing Booth: reroll changes affix id, preserves count & paradox status, refuses out-of-range', () => {
+  test('Dubbing Booth: a paid roll replaces the affix when taken, Paradox and out-of-range are refused', () => {
     const sim = makeSim({ scene: 'hub', seed: 19 });
     standAt(sim, 'dubbing');
 
@@ -811,23 +813,34 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     const paradoxIdx = gear.affixes.findIndex((a) => a.paradox);
     expect(paradoxIdx).toBeGreaterThanOrEqual(0);
 
-    const oldAffixId = must(gear.affixes[paradoxIdx]).id;
+    const order = (affix: number, op: 'reroll' | 'take' = 'reroll') => {
+      const o: WorkshopOrder = { op, itemId: gear.id, affix, choice: 0 };
+      const { token } = previewWorkshop(inv(sim), o);
+      step(sim, actions({ commands: [{ type: 'workshop', order: o, token }] }));
+    };
+    const free = must(flexibleAffixes(gear)[0]);
+    const oldAffixId = must(gear.affixes[free]).id;
     const oldCount = gear.affixes.length;
     const cost = rerollCost(gear);
     inv(sim).currencies.scrip = cost - 1;
-    step(sim, actions({ commands: [{ type: 'reroll', itemId: gear.id, affixIndex: paradoxIdx }] }));
-    expect(must(gear.affixes[paradoxIdx]).id).toBe(oldAffixId);
+    order(free);
+    expect(gear.workshop).toBeUndefined();
     expect(inv(sim).currencies.scrip).toBe(cost - 1);
 
     inv(sim).currencies.scrip = cost + 25;
-    step(sim, actions({ commands: [{ type: 'reroll', itemId: gear.id, affixIndex: paradoxIdx }] }));
+    order(paradoxIdx);
+    expect(inv(sim).currencies.scrip).toBe(cost + 25);
+    order(free);
+    expect(inv(sim).currencies.scrip).toBe(25);
+    expect(must(gear.affixes[free]).id).toBe(oldAffixId);
+    order(free, 'take');
     expect(inv(sim).currencies.scrip).toBe(25);
     expect(gear.affixes).toHaveLength(oldCount);
-    expect(must(gear.affixes[paradoxIdx]).id).not.toBe(oldAffixId);
+    expect(must(gear.affixes[free]).id).not.toBe(oldAffixId);
     expect(must(gear.affixes[paradoxIdx]).paradox).toBe(true);
 
-    // Out-of-range affixIndex spends nothing
-    step(sim, actions({ commands: [{ type: 'reroll', itemId: gear.id, affixIndex: 99 }] }));
+    // Out-of-range affix spends nothing
+    order(99);
     expect(inv(sim).currencies.scrip).toBe(25);
     expect(
       sim.events.some((e) => e.type === 'vendor' && e.station === 'dubbing' && e.action === 'denied'),

@@ -46,10 +46,10 @@ export const MIRROR_FLOOR_PHYSICS: MirrorFloorPhysicsSpec = Object.freeze({
 
 export const BLOOM_GALLERY_COLOR_GRADING: OpticColorGrading = Object.freeze({
   zoneId: 'bloom_gallery',
-  ambientHex: '#211038',
-  keyLightHex: '#d468e2',
-  rimLightHex: '#3ef4d8',
-  fogHex: '#180c2c',
+  ambientHex: '#181424',
+  keyLightHex: '#bcb0e6',
+  rimLightHex: '#8fa9dc',
+  fogHex: '#0f0c1a',
   fogDensity: 0.022,
   exposure: 1.12,
   saturation: 1.28,
@@ -138,7 +138,7 @@ export const FLORA_OPTIC_KINDS: readonly FloraOpticKind[] = Object.freeze([
   'lumen_reed',
 ]);
 
-const BLOOM_EMISSION_PALETTE = Object.freeze(['#ff48c4', '#3ef4d8', '#b56bff', '#72efdd'] as const);
+const BLOOM_EMISSION_PALETTE = Object.freeze(['#cbb6f2', '#8fb4ec', '#b79be6', '#e8e4f8'] as const);
 
 export interface FloraOpticNode {
   readonly id: string;

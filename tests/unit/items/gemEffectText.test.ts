@@ -33,7 +33,7 @@ describe('gem effect texts', () => {
     }
   });
 
-  test('Chromatic Shearing promises its hits and share, for melee strikes only', () => {
+  test('Triple Strike Lens promises its hits and share, for melee strikes only', () => {
     expect(SHEARING.hits).toBe(3);
     expect(EFFECT_TEXT.chromatic_shearing).toContain('melee strike hits three times');
     expect(EFFECT_TEXT.chromatic_shearing).toContain(`${SHEARING.share * 100} %`);

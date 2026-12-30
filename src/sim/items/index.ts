@@ -1,5 +1,5 @@
 export { ACTION_GEAR } from './actionGear';
-export { AFFIX_BY_ID, AFFIXES, affixPool, isConditional } from './affixes';
+export { AFFIX_BY_ID, AFFIXES, affixCap, affixPool, isConditional } from './affixes';
 export { BASE_BY_ID, BASES, basesFor, GEMS, PROP_BRICK_BASE } from './bases';
 export {
   extractSocketGem,
@@ -29,9 +29,10 @@ export {
 export { EFFECT_TEXT, RELICS } from './flavor';
 export type { GenOptions, IdSource } from './generate';
 export {
-  affixCap,
   ensureGearAction,
   generateItem,
+  grantTierRole,
+  makeAffix,
   makeGem,
   makePropBrick,
   rerollAffix,
@@ -59,6 +60,7 @@ export {
   SavedItemWithDefaultsSchema,
   withItemDefaults,
 } from './itemSchema';
+export { OVERCLOCKS, type OverclockDef, overclockOf } from './overclocks.data';
 export { type CombatDownsides, combatDownsides, noDownsides } from './paradoxDownsides';
 export {
   BOSS_MILESTONE_IDS,
@@ -69,10 +71,24 @@ export {
   recordBossMilestoneKill,
   recordDropForPity,
 } from './rarityPacing';
+export {
+  affixLimit,
+  affixPair,
+  craftSlots,
+  drawbacksOf,
+  flexibleAffixes,
+  isLegalAffix,
+  isPeakRoll,
+  legalAffixes,
+  peakRollOf,
+} from './rarityRoles';
 export { type RarityStatus, rarityStatusFor } from './rarityStatus';
-export { freezeReturns, limitPurchase, scrapValue } from './resale';
+export { type RelicSwap, relicSwap } from './relicTradeoffs';
+export { freezeReturns, limitPurchase, salvageYield, scrapValue } from './resale';
+export { PEAK_CHANCE, peakCap } from './rollTierRole';
 export { sameItem, sameItems } from './sameItem';
 export {
+  payAffixes,
   recordSignatureKill,
   SIGNATURE_TIER,
   type SignatureRecord,
@@ -92,20 +108,30 @@ export {
   sheet,
 } from './stats';
 export { rollTier, tierWeights } from './tier';
+export { SKILL_CHANGES } from './tierRoles.data';
 export {
   AFFIX_COUNT,
   CALIBRATED_STATS,
   CALIBRATION_BONUS,
   clampLevel,
+  DROP_TABLE,
+  ELITE_SCRIP_MULT,
+  ELITE_TAPE_BONUS,
+  ELITE_TAPE_MULT,
   levelScale,
   MAX_CALIBRATION,
   MAX_LEVEL,
   PARADOX_FACTOR,
+  REDACTION_CHANCE,
+  REDACTION_ELITE_MULT,
   SCRAP_PER_LEVEL,
+  TAPE_BASE,
+  TAPE_PER_LEVEL,
   TIER_COLORS,
   TIER_NAMES,
   TIER_SCRAP,
   TIERS,
+  VALUE_GROWTH,
 } from './tuning';
 export * from './types';
 export {
@@ -114,3 +140,12 @@ export {
   WeaponRackSchema,
   type WeaponRackState,
 } from './weaponRack';
+export {
+  CHOICE_COUNT,
+  changeableAffixes,
+  craftSlotsLeft,
+  isShielded,
+  REJECTS_BEFORE_CHOICE,
+  rerollProgress,
+  settleWorkshop,
+} from './workshopRules';

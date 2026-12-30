@@ -32,6 +32,7 @@ describe('campaign pacing', () => {
     expect(levelOf(s)).toBe(3);
   });
 
+  // Scenario: Campaign budget in play
   test('Campaign in order and push to the cap before the finale', { timeout: 120_000 }, () => {
     const s = start();
     const reached: string[] = [];

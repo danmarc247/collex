@@ -7,12 +7,14 @@ import { executeSkillActiveStep } from './delivery';
 import { isForeignChassisSlot } from './eligibility';
 import { clearLasting, lastingStep } from './lasting';
 import { cancelActiveSkill, isValidSlotIndex, SLOT_COUNT, syncCooldownRecord } from './loadout';
+import { skillNow } from './skillChange';
 import type { SkillActions, SkillEvent, SkillLoadoutState, SkillSlotIndex, SkillSlotState } from './types';
 
 const BUFFER = 8;
 function queueable(sim: SimInternal, l: SkillLoadoutState, slot: SkillSlotIndex, energy: number) {
   const s = l.slots[slot];
-  if (!s.skillId || SKILL_DEFS[s.skillId].energyCost > energy || isForeignChassisSlot(sim, s)) return false;
+  if (!s.skillId || skillNow(sim, s.skillId).energyCost > energy || isForeignChassisSlot(sim, s))
+    return false;
   if (s.charges === 0 && (s.rechargeSteps <= 0 || s.rechargeSteps > BUFFER)) return false;
   if (l.activeSlot === -1) return s.charges === 0;
   if (!isValidSlotIndex(l.activeSlot)) return false;
@@ -31,7 +33,7 @@ function tickSlotCooldown(
   out: SkillEvent[],
 ): void {
   if (!s.skillId) return;
-  const def = SKILL_DEFS[s.skillId];
+  const def = skillNow(sim, s.skillId);
   if (s.charges >= s.maxCharges) {
     s.cooldownSteps = 0;
     s.rechargeSteps = 0;
@@ -72,7 +74,7 @@ function tickUnboundCooldowns(sim: SimInternal, loadout: SkillLoadoutState): voi
     if (id === b0 || id === b1 || id === b2 || id === b3) continue;
     const rec = cooldowns[id];
     if (!rec) continue;
-    const def = SKILL_DEFS[id];
+    const def = skillNow(sim, id);
     if (rec.charges >= rec.maxCharges) {
       delete cooldowns[id];
       continue;
@@ -98,7 +100,7 @@ function advanceActiveSlot(sim: SimInternal, loadout: SkillLoadoutState, out: Sk
     loadout.hitEntities = [];
     return;
   }
-  const def = SKILL_DEFS[s.skillId];
+  const def = skillNow(sim, s.skillId);
   s.phaseSteps += 1;
 
   if (s.phase === 'windup') {
@@ -210,7 +212,7 @@ export function skillsStep(
   } else if (loadout.pending) {
     const q = loadout.pending;
     const s = loadout.slots[q.slot];
-    if (s.skillId !== q.id || P.energy < SKILL_DEFS[q.id].energyCost) loadout.pending = undefined;
+    if (s.skillId !== q.id || P.energy < skillNow(sim, q.id).energyCost) loadout.pending = undefined;
     else if (loadout.activeSlot === -1 && s.charges > 0) {
       loadout.pending = undefined;
       const cast = castSkillSlot(sim, loadout, q.slot, q);

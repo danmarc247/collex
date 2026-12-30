@@ -58,9 +58,7 @@ describe('Kinetic editorial UI', () => {
     expect(logo.textContent).toBe('COLLEX');
   });
 
-  // Guards the per-element kill in src/engine/gsapUi.ts: one killTweensOf call with a list of several
-  // targets left the first open's tween alive through a close and reopen.
-  test('Rapid dialog toggle kills prior tweens', () => {
+  test('Rapid dialog toggle ends prior movements', () => {
     expect(isReducedMotion()).toBe(false);
     const dlg = createDialog({ title: 'PAUSE', testid: 'kinetic-dlg', labelId: 'kinetic-dlg-title' });
     const button = document.createElement('button');
@@ -71,20 +69,20 @@ describe('Kinetic editorial UI', () => {
     dlg.body.append(menu);
     host.append(dlg.el);
 
+    const moving = () => dlg.el.getAnimations({ subtree: true }).filter((a) => a.id.startsWith('mm:'));
     dlg.setOpen(true);
-    const firstTweens = gsap.getTweensOf(dlg.el);
-    expect(firstTweens.length).toBeGreaterThan(0);
+    const first = moving();
+    expect(first).toHaveLength(1);
     dlg.setOpen(false);
+    expect(moving()).toEqual([]);
     dlg.setOpen(true);
 
-    // The first-open tweens are dead; exactly one fresh reveal tween drives the dialog.
-    const liveTweens = gsap.getTweensOf(dlg.el);
-    for (const t of firstTweens) expect(liveTweens).not.toContain(t);
-    expect(gsap.getTweensOf(dlg.el)).toHaveLength(1);
+    // The movement of the first opening is over; exactly one fresh movement drives the button.
+    expect(first[0]?.playState).toBe('idle');
+    expect(moving()).toHaveLength(1);
 
-    // Drive every remaining tween and CSS animation to its end: nothing may be left stuck.
-    for (const t of gsap.getTweensOf([dlg.el, dlg.titleEl, button])) t.progress(1);
-    for (const a of dlg.el.getAnimations()) a.finish();
+    // Drive everything to its end: nothing may be left stuck.
+    for (const a of dlg.el.getAnimations({ subtree: true })) a.finish();
     const cs = getComputedStyle(dlg.el);
     expect(cs.opacity).toBe('1');
     expect(dlg.el.style.transform).toBe('');

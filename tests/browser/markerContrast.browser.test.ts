@@ -8,6 +8,7 @@ import { LOOK } from '../../src/engine/look';
 import { DECAL, DecalBatch, type DecalSpec, decalSpec } from '../../src/game/view/fx/decals';
 import { PAL, TELEGRAPH } from '../../src/game/view/fx/fx-tuning';
 import { viewTime } from '../../src/game/view/fx/shared';
+import { Trails } from '../../src/game/view/fx/trails';
 
 const W = 400;
 const H = 280;
@@ -218,4 +219,66 @@ test('the stripes of a marker crawl, and stand still with reduced motion', async
   expect(await changed()).toBe(0);
   viewTime.value = 0;
   batch.dispose();
+});
+
+// Scenario: Reaction and contrast in play
+test.each([
+  ['effects in motion', false],
+  ['reduced motion', true],
+])('%s: overlapping effects of the player never hide the marker of an elite', async (_name, calm) => {
+  const marks = new DecalBatch(4, false, 'test', TELEGRAPH.color, TELEGRAPH.stripe);
+  const effects = new DecalBatch(16, true, 'effects');
+  const scene = new THREE.Scene();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicNodeMaterial());
+  ground.material.color.setHex(0x17191d);
+  ground.rotateX(-Math.PI / 2);
+  scene.add(ground, marks.mesh, effects.mesh);
+  const trails = new Trails();
+  // A burst at once: two swings, a critical kill of an elite, a dodge that pays and a combo.
+  trails.swing(0, 1.6, Math.PI, 2, 3, 'rebar_halberd', 0);
+  trails.swing(0, 1.6, Math.PI, 1.6, 2.4, 'shock_baton', 0);
+  trails.shock('elite', 0.4, 0, 2, 0, calm);
+  trails.shock('static', 0.4, 0, 1.1, 0, calm);
+  trails.shock('dodge', 0, 1.6, 1, 0, calm);
+  trails.shock('precise', 0, 1.6, 1, 0, calm);
+  trails.shock('overload', 0.4, 0, 3, 0, calm);
+  const outline = circle(2.2);
+  /** Share of the outline that stands out 3 to 1 from the same picture without the marker. */
+  const readable = async (time: number) => {
+    const shot = async (marked: boolean) => {
+      marks.begin();
+      if (marked)
+        marks.push({
+          ...decalSpec(),
+          y: 0.035,
+          alpha: TELEGRAPH.alpha,
+          fill: time / 0.65,
+          stripes: 1,
+          inner: 0.05,
+          sx: 2.2,
+          sz: 2.2,
+        });
+      marks.end();
+      effects.begin();
+      trails.update(time, effects);
+      effects.end();
+      return shoot(scene);
+    };
+    const bare = await shot(false);
+    const marked = await shot(true);
+    const clear = outline.filter(({ x, z, inX, inZ }) => {
+      for (let d = 0; d <= 0.3; d += 0.5 / SCALE)
+        if (contrast(marked(x + inX * d, z + inZ * d), bare(x + inX * d, z + inZ * d)) >= 3) return true;
+      return false;
+    });
+    return clear.length / outline.length;
+  };
+  // An elite warns for 0.65 s: half the outline shows under the brightest burst, all of it well before the blow.
+  for (const time of [0.02, 0.1, 0.2]) expect(await readable(time), `${time} s`).toBeGreaterThanOrEqual(0.5);
+  for (const time of [0.3, 0.4, 0.5, 0.6])
+    expect(await readable(time), `${time} s`).toBeGreaterThanOrEqual(0.95);
+  marks.dispose();
+  effects.dispose();
+  ground.geometry.dispose();
+  ground.material.dispose();
 });

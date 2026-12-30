@@ -19,6 +19,7 @@ import { applyBossShift, registerLiveBoss } from './bossChoreography';
 import { enemyDamage, hurtPlayer } from './combat';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, run, type SimInternal } from './internal';
+import { strikeThreat } from './preciseDodge';
 import type { Sector3Behaviours, Sector3EnemyState } from './sector3State';
 import { summonAround } from './sectorBehaviourKit';
 import type { GalleryZoneId } from './zones/galleryArena';
@@ -129,7 +130,7 @@ function stepBeam(
       st.z,
       BEAM.knockbackMeters,
       e,
-      { warnSteps: ACT3_BEAM_SPLIT_TELEGRAPH_STEPS },
+      { warnSteps: ACT3_BEAM_SPLIT_TELEGRAPH_STEPS, threat: strikeThreat(sim, e) },
     );
   }
   st.beam = res.state;

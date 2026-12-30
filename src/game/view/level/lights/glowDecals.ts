@@ -13,6 +13,7 @@ import {
   attribute,
   cameraPosition,
   float,
+  max,
   mix,
   mx_noise_float,
   normalize,
@@ -21,6 +22,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { puddleMask, softDisc } from '../../../../engine/fx';
 import { createAdditiveMaterial } from '../../../../engine/materials';
@@ -52,12 +54,23 @@ function flushQuadAttr(batch: QuadBatch, name: string, quads: number): void {
   attr.needsUpdate = true;
 }
 
+/** Turns the added light into a veil of its hue that lies on a white floor. */
+function tintFloor(material: THREE.MeshBasicNodeMaterial, tint: Node<'vec3'>, strength: number): void {
+  const light = material.colorNode as Node<'vec3'>;
+  const peak = max(tint.r, max(tint.g, tint.b)).max(1e-4);
+  material.blending = THREE.NormalBlending;
+  material.colorNode = tint.div(peak);
+  material.opacityNode = max(light.r, max(light.g, light.b)).div(peak).mul(strength).clamp(0, 0.45);
+}
+
 export function createGlowDecals(
   level: Level,
   mask: THREE.DataTexture,
   u: LevelUniforms,
   streaks: boolean,
   testMode = isTestSearch(),
+  /** White floors: light cannot brighten them, so it tints them in its hue. */
+  pale = false,
 ): GlowPart {
   const n = level.lights.length;
   const meshes: THREE.Mesh[] = [];
@@ -120,7 +133,7 @@ export function createGlowDecals(
 
   const corner = cornerAttr();
   const light = attribute('aLight', 'vec4');
-  const tint = attribute('aTint', 'vec3');
+  const tint = attribute<'vec3'>('aTint', 'vec3');
   const lvl = attribute('aLevel', 'float');
   const floorAt = () => sampleFloorMask(mask, level, positionWorld.xz);
   // 2D raymarched wall occlusion along the floor mask: blocks light from bleeding into adjacent rooms.
@@ -157,6 +170,7 @@ export function createGlowDecals(
     .mul(wallVis())
     .mul(poolWet.mul(1.2).add(0.6))
     .mul(GLOW.poolGain);
+  if (pale) tintFloor(poolMat, tint, 2.2);
   const poolMesh = quadMesh(pools, poolMat, 'glow-pools');
   meshes.push(poolMesh);
   mats.push(poolMat);
@@ -179,19 +193,27 @@ export function createGlowDecals(
     const along = corner.y.mul(len).sub(len.mul(0.22));
     const xz = P.add(perp.mul(across)).add(dir.mul(along));
     mat.positionNode = vec3(xz.x, 0.03, xz.y);
-    const wob = mx_noise_float(vec3(positionWorld.x.mul(2.5), positionWorld.z.mul(2.5), u.time.mul(1.7)))
-      .mul(0.35)
-      .mul(float(1).sub(u.waterStill));
-    const ax = corner.x.mul(2).add(wob).abs();
-    const shapeAcross = float(1).sub(ax).max(0).pow(2.2);
-    const shapeAlong = smoothstep(0.0, 0.18, corner.y).mul(smoothstep(0.25, 1.0, corner.y).oneMinus());
+    // A lamp mirrored in a damp, rough floor: a soft column that is brightest near the lamp, fades towards the
+    // viewer and is broken by fine ripples lying across it. Its outline never bends, so it cannot look like a bolt.
+    const side = positionWorld.xz.sub(P).dot(perp);
+    const down = positionWorld.xz.sub(P).dot(dir);
+    const drift = u.time.mul(0.35).mul(float(1).sub(u.waterStill));
+    const ripple = mx_noise_float(vec3(side.mul(2.6), down.mul(4.6), drift));
+    const broken = smoothstep(-0.6, 0.5, ripple).mul(0.35).add(0.65);
+    const shapeAcross = smoothstep(0, 1, float(1).sub(corner.x.mul(2).abs())).pow(1.5);
+    const shapeAlong = smoothstep(0, 0.2, corner.y)
+      .mul(smoothstep(0.15, 1, corner.y).oneMinus().pow(1.6))
+      .mul(broken);
     mat.colorNode = tint.mul(lvl).mul(shapeAcross).mul(shapeAlong).mul(wetAt()).mul(GLOW.streakGain);
+    if (pale) tintFloor(mat, tint, 0.17);
     streakMesh = quadMesh(sb, mat, 'glow-streaks');
     meshes.push(streakMesh);
     mats.push(mat);
     batches.push(sb);
   }
 
+  // A real light brightens a dark floor by itself. A white floor only takes on its hue through the veil.
+  const underReal = pale ? 1 : GLOW.poolUnderReal;
   const poolSlots = Int32Array.from({ length: n }, (_, i) => i);
   const poolCache = new Float32Array(n).fill(Number.NaN);
   const streakSlots = streaks ? Int32Array.from({ length: n }, (_, i) => i) : null;
@@ -215,7 +237,7 @@ export function createGlowDecals(
           poolSlotsDirty = true;
         }
         const w = real[i] ?? 0;
-        const under = 1 - w * (1 - GLOW.poolUnderReal);
+        const under = 1 - w * (1 - underReal);
         const next = Math.fround((levels[i] ?? 1) * under);
         if (poolCache[poolCount] !== next) {
           poolCache[poolCount] = next;

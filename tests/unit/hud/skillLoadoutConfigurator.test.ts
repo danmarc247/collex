@@ -460,22 +460,23 @@ describe('Skill Loadout Configurator — provider registry, standalone panel, an
       const state: SkillLoadoutPanelState = {
         open: true,
         slots: [{ skillId: 'pneumatic_breach' }, null, null, null],
-        characterLevel: 1,
+        // The starter pair unlocks at 3, so the next locked skill is rebar_sweep.
+        characterLevel: 3,
         chassisProfileId: 'vanguard_breacher',
         equipped: {},
-        weaponClassName: 'HALBERD',
+        weaponClassName: 'SONIC HAMMER',
       };
       panel.update(state);
 
       const panelRoot = panel.el as unknown as StubElement;
       expect(panelRoot.getAttribute('data-open')).toBe('true');
-      expect(panelRoot.findByTestId('skill-loadout-primary')?.textContent).toContain('HALBERD');
+      expect(panelRoot.findByTestId('skill-loadout-primary')?.textContent).toContain('SONIC HAMMER');
       expect(panelRoot.findByTestId('skill-loadout-dash')?.textContent).toContain('DODGE');
       expect(panelRoot.findByTestId('skill-loadout-slot-0')?.getAttribute('data-skill-id')).toBe(
         'pneumatic_breach',
       );
 
-      // Select locked skill (rebar_sweep at Lv 1) and verify lock banner + deny sound on assign.
+      // Select locked skill (rebar_sweep at Lv 3) and verify lock banner + deny sound on assign.
       const lockedCard = panelRoot.findByTestId('skill-card-rebar_sweep');
       expect(lockedCard).not.toBeNull();
       lockedCard?.click();

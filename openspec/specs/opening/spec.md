@@ -7,7 +7,7 @@ Make the first minutes fair and understandable: what a new character owns, what 
 ## Requirements
 
 ### Requirement: Empty starting inventory
-A new character SHALL start with an empty bag, an empty stash, 0 stims, 0 Scrip, 0 Alloy & Bolts and 0 Cipher Keys. The only item it owns SHALL be one equipped level 1 tier 1 Rebar Pole-Cannon (`rebar_halberd`) with its granted skill. All other equipment slots SHALL be empty.
+A new character SHALL start with an empty bag, an empty stash, 0 stims, 0 Scrip, 0 Alloy & Bolts and 0 Cipher Keys. The only item it owns SHALL be one equipped level 1 tier 1 Rebar Hammer (`rebar_halberd`) with its granted skill. All other equipment slots SHALL be empty.
 
 #### Scenario: New character owns only the issue weapon
 - **WHEN** a simulation is created without a save

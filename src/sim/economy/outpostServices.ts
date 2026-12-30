@@ -41,6 +41,7 @@ export {
   type StandingTier,
 } from './outpostServices/ids';
 export {
+  DECLASSIFY_GAIN,
   OUTPOST_RECIPE_CATALOG,
   type OutpostRecipeKind,
   type OutpostRecipeSpec,

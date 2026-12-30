@@ -5,7 +5,7 @@ import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/world/sim';
 import { hash01 } from '../fx/shared';
-import { type Actor, type ActorRoster, type ActorType, figureScale } from './actorState';
+import { type Actor, type ActorRoster, type ActorType, figureScale, rigKey } from './actorState';
 import type { SkinnedEnemy } from './anim-table';
 import { asleepClipFor } from './animate';
 import { createBossFigure } from './bossFigure';
@@ -22,6 +22,7 @@ import { castFor } from './cast';
 import { CharacterRig, type RigPool } from './character';
 import { attachSciFiChassis } from './enemyMesh';
 import type { EnemyKits } from './kits';
+import { isLean } from './kits/table';
 import type { OrnamentLibrary } from './ornaments';
 import { initActorUserData } from './rematerial';
 import type { MergedCharacter } from './rig';
@@ -33,7 +34,8 @@ interface ActorResources {
   group: THREE.Group;
   actors: Map<number, Actor>;
   roster: ActorRoster;
-  merged: ReadonlyMap<CharacterId, MergedCharacter>;
+  /** Every prepared character by `rigKey`. */
+  merged: ReadonlyMap<string, MergedCharacter>;
   materials: ReadonlyMap<Role, THREE.MeshStandardNodeMaterial>;
   pool: RigPool;
   ornaments: OrnamentLibrary;
@@ -129,9 +131,9 @@ export function createActorLifecycle({
     if (tpl) attachBossVisual(a, tpl);
   }
 
-  function acquire(meshId: CharacterId, role: Role): CharacterRig {
+  function acquire(key: string, role: Role): CharacterRig {
     const mat = materials.get(role) as THREE.Material;
-    const rig = pool.acquire(meshId, () => new CharacterRig(merged.get(meshId) as MergedCharacter, mat));
+    const rig = pool.acquire(key, () => new CharacterRig(merged.get(key) as MergedCharacter, mat));
     rig.mesh.material = mat;
     setNeverDrawn(rig.mesh, false);
     initActorUserData(rig.mesh);
@@ -165,7 +167,7 @@ export function createActorLifecycle({
     a.deathTilt = 0;
     a.deathFlash = -1;
     a.deathFinished = false;
-    pool.release(a.meshId, a.rig);
+    pool.release(a.rigKey, a.rig);
     if (a === roster.playerActor) roster.playerActor = null;
   }
 
@@ -177,12 +179,13 @@ export function createActorLifecycle({
     kind: EnemyKind | null,
     sizeMul: number,
   ): Actor {
-    const rig = acquire(meshId, role);
+    const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
+    const key = rigKey(meshId, isLean(kitId));
+    const rig = acquire(key, role);
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
     rig.loopPhase = type === 'player' ? 0 : seed;
-    const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
     const kit = kitId ? kits.attach(rig, kitId, seed) : null;
     const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);
     return {
@@ -190,6 +193,7 @@ export function createActorLifecycle({
       type,
       role,
       meshId,
+      rigKey: key,
       rig,
       kind,
       elite: false,

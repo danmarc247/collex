@@ -94,6 +94,7 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
 
   internal.prologue = createPrologueState({ skipPrologue: false });
   internal.rarityPacing = undefined;
+  internal.provingTrials = undefined;
   refreshStats(internal);
   const pe = internal.player;
   const h = pe?.get(Health);

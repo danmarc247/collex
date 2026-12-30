@@ -70,7 +70,7 @@ stateDiagram-v2
   windup --> stagger: stagger bar at 100
   recover --> stagger: stagger bar at 100
   stagger --> chase: 40 steps
-  chase --> frozen: Missed Mark
+  chase --> frozen: Freeze Dodge Cue
   frozen --> chase: 108 steps
   chase --> idle: player dead or absent
   chase --> dead: health 0
@@ -268,7 +268,7 @@ The Drone SHALL be a flying ranged body that ignores floor paint. It SHALL keep 
 - **THEN** the drone closes in before it telegraphs
 
 ### Requirement: Understudy
-The Understudy SHALL be the boss of the foundry's boss room. It SHALL alternate a triple slam and a wide sweep, summon four Proxy Frames at 60 percent and again at 30 percent of its health, and pause with a bark when the player leaves its 14 m leash. It SHALL be immune to Missed Mark. The generator SHALL place it as an elite in the foundry's boss room. The boss a campaign Zone summons SHALL NOT be an elite; its health and damage come from the floor of that Zone.
+The Understudy SHALL be the boss of the foundry's boss room. It SHALL alternate a triple slam and a wide sweep, summon four Proxy Frames at 60 percent and again at 30 percent of its health, and pause with a bark when the player leaves its 14 m leash. It SHALL be immune to Freeze Dodge Cue. The generator SHALL place it as an elite in the foundry's boss room. The boss a campaign Zone summons SHALL NOT be an elite; its health and damage come from the floor of that Zone.
 
 #### Scenario: Reference values <!-- scenario-id: enemies-understudy-reference-values -->
 - **WHEN** the values of this requirement are read
@@ -300,8 +300,8 @@ At level 3 as elite the boss has 4514 health and deals 52.1 per hit with armour 
 - **WHEN** the player runs beyond 14 m after being closer
 - **THEN** the boss idles for 90 steps and emits the bark "...line?"
 
-#### Scenario: Missed Mark does nothing
-- **WHEN** the boss strikes into the player's iframes with Missed Mark socketed
+#### Scenario: Freeze Dodge Cue does nothing
+- **WHEN** the boss strikes into the player's iframes with Freeze Dodge Cue socketed
 - **THEN** it is not frozen
 
 ### Requirement: Packs sleep and wake together

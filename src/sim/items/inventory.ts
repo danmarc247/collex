@@ -37,7 +37,7 @@ export function unequip(inv: InventoryState, slot: ItemSlot): boolean {
 }
 
 /** An item the player owns, in the bag or equipped. */
-export function findOwned(inv: InventoryState, itemId: number): Item | null {
+export function findOwned(inv: Pick<InventoryState, 'items' | 'equipped'>, itemId: number): Item | null {
   const bag = inv.items.find((it) => it.id === itemId);
   if (bag) return bag;
   for (const slot of ITEM_SLOTS) {

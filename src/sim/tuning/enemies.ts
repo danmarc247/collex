@@ -191,7 +191,11 @@ export const ENEMY = {
   eliteDamage: 1.4,
   eliteRadius: 1.2,
   wakeRange: 9,
+  /** Stagger of elites and bosses. */
   staggerSteps: 40,
+  /** Stagger of lesser enemies, and how long nothing staggers them after it. */
+  flinchSteps: 12,
+  firmSteps: 60,
   /** Hit-flinch: damage taken without stagger does not interrupt. */
   separation: 1,
   /** Turn rate rad/step; multiplied by cyanTurn on cyan paint. */
@@ -224,3 +228,7 @@ export const ENEMY = {
   levelFoundry: 3,
   levelStacks: 3,
 } as const;
+
+/** Steps an enemy stands still when it staggers. */
+export const staggerStepsOf = (kind: EnemyKind, elite: boolean): number =>
+  elite || kind === 'understudy' ? ENEMY.staggerSteps : ENEMY.flinchSteps;

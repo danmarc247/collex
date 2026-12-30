@@ -4,10 +4,12 @@ import { observeWorld } from '../../sim/observations';
  * boss on the floor, the last hostiles for the pings and the minimap lists, so no other module queries enemies.
  */
 
+import { readInspector } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import { BOSS_STAGGER_MAX, type BossHudState } from '../contracts/bossHudState';
 import type { EnemyBarView } from '../contracts/floats';
+import { inspectorText } from '../contracts/strings/rogueInspectors';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
 import type { Project } from './project';
@@ -137,6 +139,7 @@ export function createEnemyPass(
       boss.id = -1;
       bars.length = 0;
       const allBars = nameplatesEnabled ? nameplatesEnabled() : true;
+      const rival = readInspector(sim);
       for (const row of observeWorld(sim).enemies) {
         const { id, enemy: E, position: p, health: h } = row;
         if (!h || h.hp <= 0 || E.state === 'dead') continue;
@@ -174,7 +177,7 @@ export function createEnemyPass(
           s.y,
           healthPercent(h.hp, h.max),
           E.elite,
-          barName(E, live),
+          id === rival?.id ? inspectorText.plate(rival.name) : barName(E, live),
           barLevel(E, live, runLevel),
           Math.sqrt(d2),
           hasEnergy,

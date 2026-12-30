@@ -35,6 +35,24 @@ export const HAZARD_SOUNDS: Record<string, SectorSoundDef> = {
     ...FLOOR,
     minGapTicks: 60,
   },
+  // The mains hum sags while the lamps around the circle light up.
+  power_sag: {
+    layers: [
+      z({ freq: 110, attack: 0.04, sustain: 0.4, release: 0.3, shape: 1, slide: -0.5, volume: 0.5 }),
+      n('pink', 0.6, bp(900, 2), { attack: 0.1, tremolo: 7, gain: 0.4 }),
+    ],
+    gain: 0.45,
+    ...FLOOR,
+  },
+  // The breaker snaps back.
+  power_back: {
+    layers: [
+      n('white', 0.05, hp(2400), { attack: 0.001, gain: 0.6 }),
+      z({ freq: 72, attack: 0.002, sustain: 0.06, release: 0.3, shape: 1, slide: -0.3, volume: 0.8 }),
+    ],
+    gain: 0.55,
+    ...FLOOR,
+  },
   // Two soft tones that rise: the rig is getting too hot. Lower and slower than the alarm.
   heat_warning: {
     layers: [
@@ -112,6 +130,8 @@ export const HAZARD_EVENT_SOUNDS: Record<string, string> = {
   'hazard:vent_telegraph': 'vent_warning',
   'hazard:vent_erupt': 'vent_burst',
   'hazard:ferro_surge': 'floor_surge',
+  'hazard:power_warning': 'power_sag',
+  'hazard:power_surge': 'power_back',
   'hazard:thermal_warning': 'heat_warning',
   'hazard:thermal_overheat': 'heat_alarm',
   'hazard:heat_shield_absorb': 'heat_shield_hit',
@@ -129,4 +149,5 @@ export const HAZARD_EVENT_SOUNDS: Record<string, string> = {
   'outpost_service:calibrate': 'vendor_calibrate',
   'outpost_service:repair': 'vendor_calibrate',
   'outpost_service:denied': 'vendor_denied',
+  outpost_repair: 'vendor_calibrate',
 };

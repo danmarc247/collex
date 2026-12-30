@@ -46,7 +46,7 @@ export interface WorldObservation extends ObservationHeader {
   readonly corpses: readonly MotionOf<'corpse', TraitRecord<typeof T.Corpse>>[];
   readonly projectiles: readonly MotionOf<'projectile', TraitRecord<typeof T.Projectile>>[];
   readonly drops: readonly (ObservedEntity & { readonly drop: TraitRecord<typeof T.Drop> })[];
-  readonly decoys: readonly (ObservedEntity & { readonly steps: number })[];
+  readonly decoys: readonly (ObservedEntity & { readonly steps: number; readonly ailments: number })[];
   readonly props: readonly (ObservedEntity & { readonly prop: TraitRecord<typeof T.PropEntity> })[];
 }
 
@@ -57,14 +57,14 @@ const Q_CORPSE_POS = createQuery(T.Corpse, T.Position);
 const Q_DROP_POS = createQuery(T.Drop, T.Position);
 const Q_NPC = createQuery(T.Npc);
 const EMPTY: readonly never[] = Object.freeze([]);
-const NO_EFFECTS = Object.freeze({ gallery: null, bleach: null, collapse: null, zone: null });
+const NO_EFFECTS = Object.freeze({ gallery: null, bleach: null, collapse: null, zone: null, contract: null });
 const EQUIP_SLOTS = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
 const STOCK_LISTS = ['merchant', 'gaffer', 'supervisor', 'buyback'] as const;
 const K_STOCK = 'stimPrice gamblePrice restockPrice'.split(' ');
 const K_INV = 'stims nextId sovereignCatalysts'.split(' ');
 const K_CUR = 'scrip tape redactions'.split(' ');
 const K_AIL = 'buildup active stacks remainingSteps tickTimer immunitySteps sinceBuildupSteps'.split(' ');
-const K_PT = 'kind x z seen used near ambush friction'.split(' ');
+const K_PT = 'kind x z seen used near ambush friction progress started'.split(' ');
 const K_LIVE1 = 'shieldPool maxShieldPool shieldRegenDelaySteps ferroArmor'.split(' ');
 const K_LIVE2 = 'regenCooldownSteps arcChainCooldownSteps slamArmorShredSteps'.split(' ');
 const GROUP_DEF = {
@@ -196,7 +196,7 @@ function copyPick<O extends object, K extends keyof O>(o: O, keys: readonly K[])
   for (const k of keys) out[k as string] = copyVal(o[k]);
   return out as Pick<O, K>;
 }
-type FxCache = { tick: number; g: unknown; b: unknown; c: unknown; z: unknown; val: Obj };
+type FxCache = { tick: number; g: unknown; b: unknown; c: unknown; z: unknown; k: unknown; val: Obj };
 function sameFx(r: unknown, v: unknown, ks: readonly string[]): boolean {
   if (!r || !v) return !r;
   const a = r as Obj;
@@ -212,14 +212,15 @@ function observeEffects(sim: Sim, tick = 0, cache: SimCache | null = null) {
   const b = S.readSector4Behaviours(sim);
   const c = S.readSector5Behaviours(sim);
   const z = S.readLateZoneHazards(sim);
-  if (!g && !b && !c && !z) {
+  const k = S.readPowerCuts(sim);
+  if (!g && !b && !c && !z && !k) {
     if (cache) cache.fx = null;
     return NO_EFFECTS;
   }
   const fx = cache?.fx;
-  if (fx && fx.tick === tick && fx.g === g && fx.b === b && fx.c === c && fx.z === z) {
+  if (fx && fx.tick === tick && fx.g === g && fx.b === b && fx.c === c && fx.z === z && fx.k === k) {
     const v = fx.val;
-    const ok = sameFx(g, v.gallery, EF_G) && sameFx(b, v.bleach, EF_B);
+    const ok = sameFx(g, v.gallery, EF_G) && sameFx(b, v.bleach, EF_B) && sameFx(k, v.contract, EF_ZH);
     if (ok && sameFx(c, v.collapse, EF_C) && sameFx(z, v.zone, EF_ZH)) return v as typeof val;
   }
   const val = {
@@ -227,8 +228,9 @@ function observeEffects(sim: Sim, tick = 0, cache: SimCache | null = null) {
     bleach: b ? { enemies: abilities(b.enemies), ...copyPick(b, EF_B) } : null,
     collapse: c ? { enemies: abilities(c.enemies), ...copyPick(c, EF_C) } : null,
     zone: z ? copyPick(z, ['spec', 'hazards']) : null,
+    contract: k ? copyPick(k, ['spec', 'hazards']) : null,
   };
-  if (cache) cache.fx = { tick, g, b, c, z, val };
+  if (cache) cache.fx = { tick, g, b, c, z, k, val };
   return val;
 }
 type Stores = { [k: string]: Record<string, unknown[]> | undefined };
@@ -324,7 +326,7 @@ function projectGroup<R>(sim: Sim, q: readonly Entity[], s: Stores, gp: Pool | n
         extra.item = raw ? (hit && sameItem(raw, hit) ? hit : copyRecord(raw)) : null;
       }
       dst[tag] = extra;
-    } else if (st) dst.steps = st.steps?.[r];
+    } else if (st) copyCols(st, r, ['steps', 'ailments'], dst);
     out[i] = dst as R;
   }
   return out;

@@ -1,0 +1,1917 @@
+{
+  "v": 2,
+  "seed": 7,
+  "inventory": {
+    "items": [
+      {
+        "id": 2,
+        "kind": "weapon",
+        "base": "telephoto_rifle",
+        "name": "Telephoto Rifle",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": "rifle",
+        "stats": {
+          "damage": 199,
+          "attackSpeedPct": -35,
+          "stillCritPct": 40
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Still sealed in cloudy polythene, serial 5329 identical to the catwalk chassis.",
+        "value": 54,
+        "grantedSkills": ["rail_overwatch"]
+      },
+      {
+        "id": 3,
+        "kind": "head",
+        "base": "plastic_visor",
+        "name": "Plastic Visor",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 19,
+          "detection": 1
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Ministry stencil 1522 under chipped grey enamel.",
+        "value": 54,
+        "grantedSkills": []
+      },
+      {
+        "id": 4,
+        "kind": "chest",
+        "base": "kevlar_rig",
+        "name": "Kevlar Rig",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 75,
+          "retention": 62
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "STAMP: DR-6340 / CORRIDOR PATROL",
+        "value": 54,
+        "grantedSkills": []
+      },
+      {
+        "id": 5,
+        "kind": "gloves",
+        "base": "rigging_gloves",
+        "name": "Rigging Gloves",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 19,
+          "splatterPct": 8
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Fresh out of factory oil; serial 3616 matches the drone idling overhead.",
+        "value": 54,
+        "grantedSkills": []
+      },
+      {
+        "id": 6,
+        "kind": "boots",
+        "base": "rubber_treads",
+        "name": "Rubber Treads",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 19,
+          "moveSpeedPct": 3
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Fresh out of factory oil; serial 8882 matches the drone idling overhead.",
+        "value": 54,
+        "grantedSkills": []
+      },
+      {
+        "id": 7,
+        "kind": "lanyard",
+        "base": "press_credentials",
+        "name": "Press Credentials",
+        "tier": 1,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "retention": 93,
+          "detection": 1
+        },
+        "affixes": [],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Ministry stencil 9569 under chipped grey enamel.",
+        "value": 54,
+        "grantedSkills": []
+      },
+      {
+        "id": 8,
+        "kind": "weapon",
+        "base": "shock_baton",
+        "name": "Rewired Shock Baton",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": "baton",
+        "stats": {
+          "damage": 64,
+          "attackSpeedPct": 20,
+          "staggerPct": 25
+        },
+        "affixes": [
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "crit_damage",
+            "stat": "critDamagePct",
+            "value": 28,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "QA-PASSED // BATCH 6990 (INK STILL TACKY)",
+        "value": 169,
+        "grantedSkills": ["arc_discharge"]
+      },
+      {
+        "id": 9,
+        "kind": "head",
+        "base": "safety_goggles",
+        "name": "Reclaimed Safety Goggles",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 28,
+          "detection": 1
+        },
+        "affixes": [
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 8,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Re-drilled, signed off on ticket 2211, then shimmed again with brass foil.",
+        "value": 169,
+        "grantedSkills": []
+      },
+      {
+        "id": 10,
+        "kind": "chest",
+        "base": "utility_coat",
+        "name": "Shimmed Utility Coat",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 57,
+          "retention": 142
+        },
+        "affixes": [
+          {
+            "id": "resist_burn",
+            "stat": "resistBurnPct",
+            "value": 15,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Bench check 3605/12 — hand-wired lead, fresh Ministry pass seal on the seam.",
+        "value": 152,
+        "grantedSkills": []
+      },
+      {
+        "id": 11,
+        "kind": "gloves",
+        "base": "work_grips",
+        "name": "Reclaimed Work Grips",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 14,
+          "attackSpeedPct": 3
+        },
+        "affixes": [
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 31,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "\"SCAVENGED\" in broad felt-tip — Ministry supply ink, indelible black.",
+        "value": 152,
+        "grantedSkills": []
+      },
+      {
+        "id": 12,
+        "kind": "boots",
+        "base": "rubber_treads",
+        "name": "Patched Rubber Treads",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 21,
+          "moveSpeedPct": 3
+        },
+        "affixes": [
+          {
+            "id": "dodge_distance",
+            "stat": "dodgeDistancePct",
+            "value": 19,
+            "paradox": false
+          },
+          {
+            "id": "resist_burn",
+            "stat": "resistBurnPct",
+            "value": 14,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Honest solder work under a crooked PASSED decal in Ministry type.",
+        "value": 169,
+        "grantedSkills": []
+      },
+      {
+        "id": 13,
+        "kind": "lanyard",
+        "base": "visitor_pass",
+        "name": "Rewired Visitor Pass",
+        "tier": 2,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 7,
+          "scripPct": 3
+        },
+        "affixes": [
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 17,
+            "paradox": false
+          },
+          {
+            "id": "caffeine",
+            "stat": "caffeine",
+            "value": 18,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Ditch salvage — stamped QA-9082 after the mud dried.",
+        "value": 169,
+        "grantedSkills": []
+      },
+      {
+        "id": 14,
+        "kind": "weapon",
+        "base": "taped_shocker",
+        "name": "Back-Channel Taped Shocker",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": "baton",
+        "stats": {
+          "damage": 66,
+          "attackSpeedPct": 25,
+          "staggerPct": 30
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 7,
+            "paradox": false
+          },
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 18,
+            "paradox": false
+          },
+          {
+            "id": "stagger",
+            "stat": "staggerPct",
+            "value": 16,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "DRILL MEMO: DISSENT EXERCISE / 90s CAP",
+        "value": 604,
+        "grantedSkills": ["arc_discharge"]
+      },
+      {
+        "id": 15,
+        "kind": "head",
+        "base": "ranging_optic",
+        "name": "Headcount",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 16,
+          "critPct": 2,
+          "detection": 2
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 16,
+            "paradox": false
+          },
+          {
+            "id": "detection",
+            "stat": "detection",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Counts every warm body in the room. Yours appears twice. DROP SPEC // K-04 LEAVES AT LINE — NO IMPROVISING",
+        "value": 604,
+        "grantedSkills": ["telemetry_ping"],
+        "reserveAction": true
+      },
+      {
+        "id": 16,
+        "kind": "chest",
+        "base": "utility_coat",
+        "name": "Defector’s Utility Coat",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 66,
+          "retention": 164
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 2,
+            "paradox": false
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 8,
+            "paradox": false
+          },
+          {
+            "id": "caffeine",
+            "stat": "caffeine",
+            "value": 15,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Dispatch p.4511 — defector loses unit at barricade; keep pursuit believable.",
+        "value": 555,
+        "grantedSkills": ["cryo_vent"]
+      },
+      {
+        "id": 17,
+        "kind": "gloves",
+        "base": "foam_mitts",
+        "name": "Off-Book Foam Mitts",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 8,
+          "attackSpeedPct": 5,
+          "splatterPct": 4
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 13,
+            "paradox": false
+          },
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 37,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Rationed to defectors on purpose so the district buys the hardware.",
+        "value": 555,
+        "grantedSkills": ["void_shutter"],
+        "reserveAction": true
+      },
+      {
+        "id": 18,
+        "kind": "boots",
+        "base": "slurry_waders",
+        "name": "Deniable Slurry Waders",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 33,
+          "dodgeDistancePct": 6
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "retention",
+            "stat": "retention",
+            "value": 82,
+            "paradox": false
+          },
+          {
+            "id": "dodge_distance",
+            "stat": "dodgeDistancePct",
+            "value": 12,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "DRILL MEMO: DISSENT EXERCISE / 90s CAP",
+        "value": 604,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 19,
+        "kind": "lanyard",
+        "base": "unpaid_intern",
+        "name": "Cell Leader’s Unpaid Intern Badge",
+        "tier": 3,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "retention": 82,
+          "caffeine": 5,
+          "scripPct": 5
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 8,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 14,
+            "paradox": false
+          },
+          {
+            "id": "retention",
+            "stat": "retention",
+            "value": 63,
+            "paradox": false
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 3,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Dispatch p.9408 — defector loses unit at barricade; keep pursuit believable.",
+        "value": 604,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 20,
+        "kind": "weapon",
+        "base": "telephoto_rifle",
+        "name": "Focal Length: Adequate",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": "rifle",
+        "stats": {
+          "damage": 311,
+          "attackSpeedPct": -35,
+          "stillCritPct": 40
+        },
+        "affixes": [
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 5,
+            "paradox": false
+          },
+          {
+            "id": "flat_damage",
+            "stat": "damage",
+            "value": 22,
+            "paradox": false
+          }
+        ],
+        "effects": ["cardboard_decoy"],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Crosshair ground for a narrower bridge of the nose, serviceable if you squint. The Optics Technician lowers his goggles, says nothing, and marks the price up.",
+        "value": 2035,
+        "grantedSkills": ["rail_overwatch", "rail_lock"]
+      },
+      {
+        "id": 21,
+        "kind": "head",
+        "base": "ranging_optic",
+        "name": "Body Double’s Visor",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 19,
+          "critPct": 2,
+          "detection": 2
+        },
+        "affixes": [
+          {
+            "id": "crit_damage",
+            "stat": "critDamagePct",
+            "value": 40,
+            "paradox": false
+          },
+          {
+            "id": "flat_move_speed",
+            "stat": "moveSpeedPct",
+            "value": 5,
+            "paradox": false
+          },
+          {
+            "id": "retention",
+            "stat": "retention",
+            "value": 60,
+            "paradox": false
+          }
+        ],
+        "effects": ["cardboard_decoy"],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Sweat-darkened foam along the inner rim, worn smooth by someone who absorbs hits for you. Assigned its own duty roster, with your code pencilled in.",
+        "value": 2035,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 22,
+        "kind": "chest",
+        "base": "utility_coat",
+        "name": "Last Shift Overcoat",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 78,
+          "retention": 194
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 2,
+            "paradox": false
+          },
+          {
+            "id": "caffeine",
+            "stat": "caffeine",
+            "value": 24,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 19,
+            "paradox": false
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 26,
+            "paradox": false
+          }
+        ],
+        "effects": ["cardboard_decoy"],
+        "sockets": null,
+        "calibration": 7,
+        "flavor": "Lining heavy with unredeemed ration slips and chalk dust from the loading bay. Assigned its own duty roster, with your code pencilled in.",
+        "value": 2214,
+        "grantedSkills": ["rig_overclock"]
+      },
+      {
+        "id": 23,
+        "kind": "gloves",
+        "base": "rigging_gloves",
+        "name": "Line Rigger’s Grips",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 29,
+          "splatterPct": 8
+        },
+        "affixes": [
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 10,
+            "paradox": false
+          },
+          {
+            "id": "attack_speed",
+            "stat": "attackSpeedPct",
+            "value": 9,
+            "paradox": false
+          },
+          {
+            "id": "resist_shock",
+            "stat": "resistShockPct",
+            "value": 8,
+            "paradox": false
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 9,
+            "paradox": false
+          }
+        ],
+        "effects": ["static_debt"],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Palm leather grooved from a decade of cable pulls; your grip pattern is already on file. Asset register ref: file missing.",
+        "value": 2214,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 24,
+        "kind": "boots",
+        "base": "rubber_treads",
+        "name": "Proxy Frame’s Sneakers",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 29,
+          "moveSpeedPct": 3
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 9,
+            "paradox": false
+          },
+          {
+            "id": "caffeine",
+            "stat": "caffeine",
+            "value": 20,
+            "paradox": false
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 29,
+            "paradox": false
+          },
+          {
+            "id": "flat_move_speed",
+            "stat": "moveSpeedPct",
+            "value": 4,
+            "paradox": false
+          }
+        ],
+        "effects": ["cardboard_decoy"],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Vulcanized soles scuffed to your stride by a paid lookalike, leaving a trailing decoy. (Price sheet 7219 updated on sight.)",
+        "value": 2214,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 25,
+        "kind": "lanyard",
+        "base": "visitor_pass",
+        "name": "Lifetime Pass",
+        "tier": 4,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 10,
+          "scripPct": 3
+        },
+        "affixes": [
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "caffeine",
+            "stat": "caffeine",
+            "value": 24,
+            "paradox": false
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 23,
+            "paradox": false
+          }
+        ],
+        "effects": ["cardboard_decoy"],
+        "sockets": null,
+        "calibration": 0,
+        "flavor": "Laminated badge punched with a pre-printed expiry date. Cleared above your grade; vendors straighten up when it hits the counter.",
+        "value": 2035,
+        "grantedSkills": ["telemetry_ping"]
+      },
+      {
+        "id": 26,
+        "kind": "weapon",
+        "base": "rebar_halberd",
+        "name": "Rebar Pole-Cannon, Lot 21",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": "halberd",
+        "stats": {
+          "damage": 281,
+          "attackSpeedPct": -25,
+          "splatterPct": 10
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 16,
+            "paradox": false
+          },
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 26,
+            "paradox": false
+          },
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 7,
+            "paradox": false
+          },
+          {
+            "id": "dmg_vs_elites",
+            "stat": "damagePct",
+            "value": 33,
+            "paradox": false
+          },
+          {
+            "id": "crit_vs_staggered",
+            "stat": "critPct",
+            "value": 31,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "SERIES 30 // HARMONIC HUM AT SHIFT-BELL PITCH",
+        "value": 6528,
+        "grantedSkills": ["rebar_sweep", "arc_discharge", "sodium_flare", "telemetry_ping"]
+      },
+      {
+        "id": 27,
+        "kind": "head",
+        "base": "ranging_optic",
+        "name": "Ranging Optic, Batch 19",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 23,
+          "critPct": 2,
+          "detection": 2
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 3,
+            "paradox": false
+          },
+          {
+            "id": "crit_damage",
+            "stat": "critDamagePct",
+            "value": 25,
+            "paradox": false
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 8,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 19,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "Brushed titanium frame cinched with duct tape — Batch 25.",
+        "value": 6038,
+        "grantedSkills": ["telemetry_ping"]
+      },
+      {
+        "id": 28,
+        "kind": "chest",
+        "base": "hivis_vest",
+        "name": "Hi-Vis Vest, Unit 12",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 58,
+          "retention": 409
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 17,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 19,
+            "paradox": false
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 3,
+            "paradox": false
+          },
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 13,
+            "paradox": false
+          },
+          {
+            "id": "retention",
+            "stat": "retention",
+            "value": 52,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "SERIES 5 // HARMONIC HUM AT SHIFT-BELL PITCH",
+        "value": 6528,
+        "grantedSkills": ["cryo_vent"]
+      },
+      {
+        "id": 29,
+        "kind": "gloves",
+        "base": "rigging_gloves",
+        "name": "Picket Line",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 35,
+          "splatterPct": 8
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 14,
+            "paradox": false
+          },
+          {
+            "id": "attack_speed",
+            "stat": "attackSpeedPct",
+            "value": 6,
+            "paradox": false
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 29,
+            "paradox": false
+          },
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 20,
+            "paradox": false
+          }
+        ],
+        "effects": ["static_debt"],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "First they hear the compressors. Then they read the demands. Grey tape over milled titanium, LENS and CUE scribed beside the sockets in a steady hand.",
+        "value": 6528,
+        "grantedSkills": ["pneumatic_breach"]
+      },
+      {
+        "id": 30,
+        "kind": "boots",
+        "base": "rubber_treads",
+        "name": "Rubber Treads, Lot 26",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 35,
+          "moveSpeedPct": 3
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "dodge_distance",
+            "stat": "dodgeDistancePct",
+            "value": 9,
+            "paradox": false
+          },
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "resist_shock",
+            "stat": "resistShockPct",
+            "value": 10,
+            "paradox": false
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 12,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "Inspector chalk on the spar: \"more of this, less of that\" (Batch 12).",
+        "value": 6528,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 31,
+        "kind": "lanyard",
+        "base": "unpaid_intern",
+        "name": "Unpaid Intern Badge, Lot 32",
+        "tier": 5,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "retention": 117,
+          "caffeine": 5,
+          "scripPct": 5
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "flat_move_speed",
+            "stat": "moveSpeedPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 13,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 11,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 0,
+        "flavor": "SERIES 15 // HARMONIC HUM AT SHIFT-BELL PITCH",
+        "value": 6528,
+        "grantedSkills": ["void_shutter"]
+      },
+      {
+        "id": 36,
+        "kind": "boots",
+        "base": "steel_toe_treads",
+        "name": "Null Index: Steel-Toe Treads",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 73,
+          "moveSpeedPct": 1
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 3,
+            "paradox": false
+          },
+          {
+            "id": "paradox_armor",
+            "stat": "armor",
+            "value": 60,
+            "paradox": true
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 25,
+            "paradox": false
+          },
+          {
+            "id": "retention",
+            "stat": "retention",
+            "value": 91,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "No requisition, no signature, balanced to the exact span of your knuckles.",
+        "value": 16320,
+        "grantedSkills": ["hydraulic_surge"]
+      }
+    ],
+    "equipped": {
+      "weapon": {
+        "id": 32,
+        "kind": "weapon",
+        "base": "shock_baton",
+        "name": "Shock Baton (Unregistered)",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": "baton",
+        "stats": {
+          "damage": 132,
+          "attackSpeedPct": 20,
+          "staggerPct": 25
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 2,
+            "paradox": false
+          },
+          {
+            "id": "paradox_damage",
+            "stat": "damagePct",
+            "value": 67,
+            "paradox": true
+          },
+          {
+            "id": "paradox_attack_speed",
+            "stat": "attackSpeedPct",
+            "value": 51,
+            "paradox": true
+          },
+          {
+            "id": "crit_damage",
+            "stat": "critDamagePct",
+            "value": 25,
+            "paradox": false
+          },
+          {
+            "id": "splatter",
+            "stat": "splatterPct",
+            "value": 31,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "Alloy grain shifting between two metals, one absent from the metallurgical wall chart.",
+        "value": 16320,
+        "grantedSkills": ["arc_discharge", "telemetry_ping", "return_policy", "capacitor_overdrive"]
+      },
+      "head": {
+        "id": 33,
+        "kind": "head",
+        "base": "safety_goggles",
+        "name": "Safety Goggles [REDACTED]",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 58,
+          "detection": 1
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 2,
+            "paradox": false
+          },
+          {
+            "id": "paradox_crit_damage",
+            "stat": "critDamagePct",
+            "value": 109,
+            "paradox": true
+          },
+          {
+            "id": "paradox_retention",
+            "stat": "retention",
+            "value": 295,
+            "paradox": true
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 25,
+            "paradox": false
+          },
+          {
+            "id": "crit_chance",
+            "stat": "critPct",
+            "value": 9,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "Patrol sweeps straight over it without logging a contact.",
+        "value": 16320,
+        "grantedSkills": ["cryo_vent"]
+      },
+      "chest": {
+        "id": 34,
+        "kind": "chest",
+        "base": "utility_coat",
+        "name": "The White Room",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 117,
+          "retention": 292
+        },
+        "affixes": [
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 3,
+            "paradox": false
+          },
+          {
+            "id": "paradox_retention",
+            "stat": "retention",
+            "value": 349,
+            "paradox": true
+          },
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 11,
+            "paradox": false
+          },
+          {
+            "id": "resist_poison",
+            "stat": "resistPoisonPct",
+            "value": 15,
+            "paradox": false
+          },
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 13,
+            "paradox": false
+          }
+        ],
+        "effects": ["monochrome_bleach"],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "No trace of a struggle. Full marks on the inspection. Alloy grain shifting between two metals, one absent from the metallurgical wall chart.",
+        "value": 16320,
+        "grantedSkills": ["rig_overclock"]
+      },
+      "gloves": {
+        "id": 35,
+        "kind": "gloves",
+        "base": "rigging_gloves",
+        "name": "Rigging Gloves (Unregistered)",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 44,
+          "splatterPct": 8
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 17,
+            "paradox": false
+          },
+          {
+            "id": "paradox_splatter",
+            "stat": "splatterPct",
+            "value": 459,
+            "paradox": true
+          },
+          {
+            "id": "armor_in_paint",
+            "stat": "armor",
+            "value": 18,
+            "paradox": false
+          },
+          {
+            "id": "scrip_find",
+            "stat": "scripPct",
+            "value": 18,
+            "paradox": false
+          },
+          {
+            "id": "resist_shock",
+            "stat": "resistShockPct",
+            "value": 14,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "E-ink data plate rewriting itself mid-glance, colder every revision.",
+        "value": 16320,
+        "grantedSkills": ["void_shutter"]
+      },
+      "boots": null,
+      "lanyard": {
+        "id": 37,
+        "kind": "lanyard",
+        "base": "visitor_pass",
+        "name": "Null Index: Visitor Pass",
+        "tier": 6,
+        "level": 30,
+        "weaponClass": null,
+        "stats": {
+          "armor": 15,
+          "scripPct": 3
+        },
+        "affixes": [
+          {
+            "id": "cooldown_refund",
+            "stat": "cooldownPct",
+            "value": 15,
+            "paradox": false
+          },
+          {
+            "id": "paradox_retention",
+            "stat": "retention",
+            "value": 225,
+            "paradox": true
+          },
+          {
+            "id": "leech",
+            "stat": "leechPct",
+            "value": 4,
+            "paradox": false
+          },
+          {
+            "id": "detection",
+            "stat": "detection",
+            "value": 5,
+            "paradox": false
+          },
+          {
+            "id": "flat_armor",
+            "stat": "armor",
+            "value": 12,
+            "paradox": false
+          },
+          {
+            "id": "speed_after_dodge",
+            "stat": "moveSpeedPct",
+            "value": 10,
+            "paradox": false
+          }
+        ],
+        "effects": [],
+        "sockets": {
+          "lens": null,
+          "cue": null
+        },
+        "calibration": 7,
+        "flavor": "Patrol sweeps straight over it without logging a contact.",
+        "value": 17544,
+        "grantedSkills": ["void_shutter"]
+      }
+    },
+    "stims": 0,
+    "currencies": {
+      "scrip": 0,
+      "tape": 0,
+      "redactions": 0
+    },
+    "nextId": 38
+  },
+  "run": {
+    "kills": 0,
+    "deaths": 0,
+    "sectorsCleared": 0,
+    "outpost": 0,
+    "compliance": 0,
+    "friction": 0,
+    "fellFor": 0,
+    "level": 30,
+    "xp": 0
+  },
+  "chassisProfile": "vanguard_breacher",
+  "skillLoadout": ["rebar_sweep", null, null, null],
+  "stash": {
+    "activeTab": 0,
+    "tabs": [
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    ]
+  },
+  "loadouts": [null, null, null],
+  "hubBounties": {
+    "seed": 7,
+    "runCount": 0,
+    "bounties": [
+      {
+        "id": "shift-0-b1-break_crates",
+        "kind": "break_crates",
+        "title": "Junction Reclaim // Ordnance Crates",
+        "description": "Breach 11 supply crates in Sector 01 corridors.",
+        "target": 11,
+        "progress": 0,
+        "status": "active",
+        "rewardScrip": 85,
+        "rewardTier": 1,
+        "rewardSlot": "gloves",
+        "rewardLevel": 1
+      },
+      {
+        "id": "shift-0-b2-kill_enemies",
+        "kind": "kill_enemies",
+        "title": "Corroded Noir // Chassis Clearance",
+        "description": "Neutralize 20 hostile units in the Zones of Sector 01.",
+        "target": 20,
+        "progress": 0,
+        "status": "active",
+        "rewardScrip": 75,
+        "rewardTier": 1,
+        "rewardSlot": "boots",
+        "rewardLevel": 1
+      },
+      {
+        "id": "shift-0-b3-kill_rares",
+        "kind": "kill_rares",
+        "title": "Priority Threat // Affixed Targets",
+        "description": "Eliminate 3 Rare affixed champions in Sector 01.",
+        "target": 3,
+        "progress": 0,
+        "status": "active",
+        "rewardScrip": 127,
+        "rewardTier": 1,
+        "rewardSlot": "chest",
+        "rewardLevel": 1
+      }
+    ],
+    "highestUnlockedWing": 1,
+    "selectedDeployWing": 1
+  },
+  "prologue": {
+    "step": "complete",
+    "distanceMovedMeters": 4,
+    "dashesTriggered": 1,
+    "hostilesDefeated": 3,
+    "sampleItemSpawned": true,
+    "sampleItemPickedUp": true,
+    "sampleItemEquipped": true,
+    "outpostGateOpen": true,
+    "prologueCompleted": true,
+    "firstHubBriefingComplete": true,
+    "guaranteedItemId": null,
+    "placesReached": 0
+  },
+  "outpostServices": {
+    "seed": 7,
+    "maxSector": 1,
+    "hubs": {
+      "hub_foundry": {
+        "hubId": "hub_foundry",
+        "unlocked": false,
+        "standingPoints": 0,
+        "standingTier": 1,
+        "restockCycle": 0,
+        "tradesCompleted": 0,
+        "craftsCompleted": 0,
+        "purchasedOfferIndices": []
+      },
+      "hub_gallery": {
+        "hubId": "hub_gallery",
+        "unlocked": false,
+        "standingPoints": 0,
+        "standingTier": 1,
+        "restockCycle": 0,
+        "tradesCompleted": 0,
+        "craftsCompleted": 0,
+        "purchasedOfferIndices": []
+      },
+      "hub_bleach": {
+        "hubId": "hub_bleach",
+        "unlocked": false,
+        "standingPoints": 0,
+        "standingTier": 1,
+        "restockCycle": 0,
+        "tradesCompleted": 0,
+        "craftsCompleted": 0,
+        "purchasedOfferIndices": []
+      },
+      "hub_collapse": {
+        "hubId": "hub_collapse",
+        "unlocked": false,
+        "standingPoints": 0,
+        "standingTier": 1,
+        "restockCycle": 0,
+        "tradesCompleted": 0,
+        "craftsCompleted": 0,
+        "purchasedOfferIndices": []
+      }
+    }
+  },
+  "sector2Progress": {
+    "zones": {
+      "sodium_lightbox": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      },
+      "ferrofluid_forge": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      },
+      "amber_dew": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      }
+    },
+    "outpost3GateState": "locked_zones",
+    "foundryTransitAuthorized": false,
+    "foundryTelemetrySealSigned": false,
+    "canAccessOutpost3": false,
+    "unlockedHubs": ["projection_sanctuary", "hub_foundry"],
+    "floorCheckpoints": {}
+  },
+  "sector3Progress": {
+    "zones": {
+      "bloom_gallery": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      },
+      "triptych_monolith": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      },
+      "polarized_prism": {
+        "status": "uncleared",
+        "bossDefeated": false,
+        "mapEmptied": false
+      }
+    },
+    "outpost3Authorized": false,
+    "outpost4GateState": "locked_zones",
+    "galleryTransitAuthorized": false,
+    "galleryTelemetrySealSigned": false,
+    "canAccessOutpost4": false,
+    "unlockedHubs": ["projection_sanctuary", "hub_foundry"],
+    "floorCheckpoints": {}
+  },
+  "sectorTransientStateById": {
+    "sector2": {
+      "outpost2Hub": {
+        "hubId": "hub_foundry",
+        "restockTier": 1,
+        "unlockedConsumableIds": ["sodium_coolant_vial"],
+        "consumableInventory": {},
+        "repairCount": 0,
+        "operatorInteractions": {
+          "supply_quartermaster": 0,
+          "furnace_calibrator": 0,
+          "armor_smith": 0
+        },
+        "heatShield": {
+          "active": false,
+          "tier": 0,
+          "label": "Uncalibrated",
+          "remainingSteps": 0,
+          "maxSteps": 0,
+          "thermalResistancePct": 0,
+          "ventDamageMitigationPct": 0,
+          "surgeSlipDampeningPct": 0,
+          "shieldCharge": 0,
+          "maxShieldCharge": 0,
+          "calibrationCount": 0
+        }
+      }
+    }
+  },
+  "outpost2Hub": {
+    "hubId": "hub_foundry",
+    "restockTier": 1,
+    "unlockedConsumableIds": ["sodium_coolant_vial"],
+    "consumableInventory": {},
+    "repairCount": 0,
+    "operatorInteractions": {
+      "supply_quartermaster": 0,
+      "furnace_calibrator": 0,
+      "armor_smith": 0
+    },
+    "heatShield": {
+      "active": false,
+      "tier": 0,
+      "label": "Uncalibrated",
+      "remainingSteps": 0,
+      "maxSteps": 0,
+      "thermalResistancePct": 0,
+      "ventDamageMitigationPct": 0,
+      "surgeSlipDampeningPct": 0,
+      "shieldCharge": 0,
+      "maxShieldCharge": 0,
+      "calibrationCount": 0
+    }
+  },
+  "sectorProgressById": {
+    "sector4": {
+      "zones": {
+        "white_void": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        },
+        "schematic_vellum": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        },
+        "frost_monolith": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        }
+      },
+      "canAccessOutpost5": false,
+      "unlockedHubs": ["projection_sanctuary", "hub_foundry", "hub_gallery", "hub_bleach"],
+      "floorCheckpoints": {}
+    },
+    "sector5": {
+      "zones": {
+        "splintered_web": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        },
+        "astrolabe_abyss": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        },
+        "synaptic_cortex": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        },
+        "wet_room_finale": {
+          "status": "uncleared",
+          "bossDefeated": false,
+          "mapEmptied": false
+        }
+      },
+      "finaleBossDefeated": false,
+      "floorCheckpoints": {}
+    }
+  },
+  "sectorProgress": {
+    "clearedZones": [],
+    "floorCheckpoints": {},
+    "outpost2GateState": "locked_zones",
+    "krollTransitAuthorized": false,
+    "telemetrySealSigned": false
+  },
+  "sector1Progress": {
+    "clearedZones": [],
+    "floorCheckpoints": {},
+    "outpost2GateState": "locked_zones",
+    "krollTransitAuthorized": false,
+    "telemetrySealSigned": false
+  }
+}

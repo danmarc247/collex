@@ -2,6 +2,7 @@
 
 import { STASH_SLOTS_PER_TAB, STASH_TABS, type StashItem } from '../../../sim/economy';
 import { h, setAttr, setText, toggleClass } from '../dom';
+import { spotOf, switchTab } from '../menuMotion';
 import { createSlot, describeItem, focusedSlot, refocusSlot, renderSlot } from './slots';
 import type { StashData, StashPanelCallbacks } from './types';
 
@@ -101,9 +102,11 @@ export function createLocker(
   );
 
   function selectTab(tab: number): void {
+    const from = tab === activeTab ? null : spotOf(tabButtons[activeTab]);
     activeTab = tab;
     syncTabButtons();
     renderStashGrid();
+    switchTab(from, tabButtons[tab], gridEl);
     onTab(tab);
   }
 

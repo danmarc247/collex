@@ -4,6 +4,7 @@ import { skillCooldownSteps } from '../sheetNumbers';
 import { SKILL_DEFS } from './definitions.data';
 import { isForeignChassisSlot } from './eligibility';
 import { isValidSlotIndex, syncCooldownRecord } from './loadout';
+import { skillNow } from './skillChange';
 import type { SkillEvent, SkillLoadoutState, SkillSlotIndex } from './types';
 
 export function scaledCooldownSteps(sim: SimInternal, baseSteps: number): number {
@@ -47,7 +48,7 @@ export function castSkillSlot(
 
   const s = loadout.slots[slot];
   if (!s.skillId || isForeignChassisSlot(sim, s)) return null;
-  const def = SKILL_DEFS[s.skillId];
+  const def = skillNow(sim, s.skillId);
   if (s.charges < 1 || P.energy < def.energyCost) return null;
 
   const pos = must(pe.get(Position));

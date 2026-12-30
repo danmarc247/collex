@@ -195,7 +195,7 @@ describe('Attack phases and attack speed', () => {
     expect([sim.p.windup, sim.p.active, sim.p.recover]).toEqual([4, 3, 5]);
   });
 
-  test('Halberd timing', () => {
+  test('Hammer timing', () => {
     const sim = refSim();
     equipCustomWeapon(sim, 'halberd', must(BASE_BY_ID.get('rebar_halberd')).stats);
     const log = run(sim, pressUp(), 1);
@@ -339,7 +339,7 @@ describe('Three-hit combo chain', () => {
   });
 });
 
-describe('Rebar-Halberd cleaves and paints', () => {
+describe('Rebar-Hammer cleaves and paints', () => {
   test('Hit test', () => {
     const checkHit = (x: number, z: number, comboIdx: 0 | 2) => {
       const sim = refSim();
@@ -381,7 +381,7 @@ describe('Rebar-Halberd cleaves and paints', () => {
     expect(pushElite).toBeCloseTo(0.49, 2);
   });
 
-  test('Halberd cleaves a group', () => {
+  test('Hammer cleaves a group', () => {
     const sim = refSim();
     equipCustomWeapon(sim, 'halberd', { damage: 24 });
     sim.p.stats.critPct = -1000;
@@ -456,7 +456,7 @@ describe('Rebar-Halberd cleaves and paints', () => {
   });
 });
 
-describe('Shock-Baton builds Static Debt', () => {
+describe('Shock-Baton builds Static Charge', () => {
   /** Three sleeping understudies inside the baton arc, player at the reference centre. */
   function batonTrio(): ReturnType<typeof refSim> {
     const sim = refSim();
@@ -487,13 +487,17 @@ describe('Shock-Baton builds Static Debt', () => {
     equipCustomWeapon(sim, 'baton', { damage: 9 });
     sim.p.stats.critPct = -1000;
     invulnerable(sim);
-    spawn(sim, 'understudy', 12, 13.0, { awake: false });
+    const boss = spawn(sim, 'understudy', 12, 13.0, { awake: false });
     // Stand-in 2.5 m behind the player: within the 3.5 m detonation radius, outside the baton arc.
     const bystander = spawn(sim, 'standin', 12, 9.5, { level: 50, awake: true });
 
     // Eight single-target hits leave 96 debt and no detonation.
     const log8 = run(sim, pressUp(), 113);
-    expect(ofType(log8, 'hit').filter((h) => !h.ev.player)).toHaveLength(8);
+    const hits8 = ofType(log8, 'hit').filter((h) => !h.ev.player);
+    expect(hits8.filter((h) => h.ev.target === (boss as number))).toHaveLength(8);
+    // The sixth hit is a finisher on an enemy the baton has shocked: it arcs once, and adds no debt.
+    expect(hits8.filter((h) => h.ev.target === (bystander as number))).toHaveLength(1);
+    expect(ofType(log8, 'heroEffect').filter((e) => e.ev.effect === 'arc')).toHaveLength(1);
     expect(ofType(log8, 'static')).toHaveLength(0);
     expect(playerRec(sim).staticDebt).toBe(96);
 
@@ -564,8 +568,8 @@ describe('Shock-Baton builds Static Debt', () => {
         break;
       }
     }
-    // The stagger lasts 40 enemy steps: the detonation step counts as the first and the 40th ends it.
-    expect(unStaggeredAt - stagStart).toBe(ENEMY.staggerSteps - 1);
+    // A lesser enemy flinches 12 steps: the detonation step counts as the first and the 12th ends it.
+    expect(unStaggeredAt - stagStart).toBe(11);
   });
 
   test('Respawn clears the debt', () => {
@@ -714,7 +718,7 @@ describe('Pneumatic Shotgun burst and knockback', () => {
   });
 });
 
-describe('Telephoto Rifle rewards stillness', () => {
+describe('Scoped Rifle rewards stillness', () => {
   test('Ramp values', () => {
     expect(rifleDamage(0, true)).toBe(32);
     expect(rifleDamage(60)).toBe(44);
@@ -954,7 +958,7 @@ describe('Lens gems', () => {
       expect(sim.p.effects.has(lens.effect)).toBe(true);
     }
 
-    // Industrial Cyan paint: the player walks faster on it than on plain floor.
+    // Speed Paint Lens paint: the player walks faster on it than on plain floor.
     const topSpeed = (cyan: boolean) => {
       const sim = refSim();
       placePlayer(sim, 12, 12);
@@ -1050,7 +1054,7 @@ describe('Cue cores', () => {
     }
   });
 
-  test('Missed Mark freezes', () => {
+  test('Freeze Dodge Cue freezes', () => {
     const sim = refSim();
     socketChest(sim, 'cue_missed_mark', 'cue');
     const standin = spawn(sim, 'standin', 12, 13.5, { awake: true });
@@ -1065,7 +1069,7 @@ describe('Cue cores', () => {
     expect(must(standin.get(Enemy)).state).toBe('chase');
   });
 
-  test('Boss is immune to Missed Mark', () => {
+  test('Boss is immune to Freeze Dodge Cue', () => {
     const sim = refSim();
     socketChest(sim, 'cue_missed_mark', 'cue');
     const boss = spawn(sim, 'understudy', 14, 14, { awake: true });
@@ -1074,7 +1078,7 @@ describe('Cue cores', () => {
     expect(must(boss.get(Enemy)).state).not.toBe('frozen');
   });
 
-  test('Austerity arms after five fast kills', () => {
+  test('Cardboard Pack Cue arms after five fast kills', () => {
     const sim = refSim();
     socketChest(sim, 'cue_budget_cut', 'cue');
     for (let k = 0; k < 5; k++) {
@@ -1114,7 +1118,7 @@ describe('Cue cores', () => {
     expect(sim.fragileNext).toBe(true);
   });
 
-  test('Blackout leaves a void', () => {
+  test('Void Tile Cue leaves a void', () => {
     const sim = refSim();
     socketChest(sim, 'cue_cut_to_black', 'cue');
     sim.p.stats.critPct = 1000;

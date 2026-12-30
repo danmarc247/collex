@@ -8,6 +8,7 @@ import type { Sim } from '../../../../sim/world/sim';
 import type { DecalBatch } from '../decals';
 import { bossShock } from './bossShock';
 import { playerPosition, type SectorFrame } from './frame';
+import { inspectorMarks } from './inspector';
 import { Marks } from './marks';
 import { createEnergyMaterial, createHardwareMaterial } from './materials';
 import { Sector3Effects } from './sector3';
@@ -69,6 +70,7 @@ export class SectorFx {
     this.sector4.update(frame);
     this.sector5.update(frame);
     bossShock(frame, whiteFloor);
+    inspectorMarks(frame, whiteFloor);
   }
 
   dispose(): void {

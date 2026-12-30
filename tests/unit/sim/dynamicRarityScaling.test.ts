@@ -18,7 +18,6 @@ describe('DYNAMIC_RARITY_TIERS metadata', () => {
       peakLevel: 1,
       startShare: 1.0,
       capShare: 1.0,
-      statMultiplier: 1.0,
     });
     expect(DYNAMIC_RARITY_TIERS[2].unlockLevel).toBe(3);
     expect(DYNAMIC_RARITY_TIERS[2].label).toBe('Uncommon');

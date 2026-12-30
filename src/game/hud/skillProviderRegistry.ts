@@ -20,6 +20,7 @@ import {
   type SkillEligibilityResult,
   type SkillId,
   skillAilments,
+  skillWith,
 } from '../../sim/systems';
 
 export interface SkillAugmentationNode {
@@ -207,7 +208,7 @@ const builtinChassisCategoryProvider: SkillCategoryProvider = {
   description: 'Active skills unlocked by your active Chassis Profile and Unit Level.',
   getSkills(ctx) {
     const grants = CHASSIS_SKILL_UNLOCKS[ctx.chassisProfileId] ?? [];
-    return grants.map((g) => buildCatalogItemFromDef(SKILL_DEFS[g.skillId], 'chassis', ctx));
+    return grants.map((g) => buildCatalogItemFromDef(skillWith(ctx.equipped, g.skillId), 'chassis', ctx));
   },
 };
 
@@ -221,7 +222,7 @@ const builtinItemCategoryProvider: SkillCategoryProvider = {
     const items: SkillCatalogItem[] = [];
     for (const id of Object.keys(SKILL_DEFS) as SkillId[]) {
       if (chassisIds.has(id)) continue;
-      items.push(buildCatalogItemFromDef(SKILL_DEFS[id], 'item_granted', ctx));
+      items.push(buildCatalogItemFromDef(skillWith(ctx.equipped, id), 'item_granted', ctx));
     }
     return items;
   },

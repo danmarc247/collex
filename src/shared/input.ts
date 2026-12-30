@@ -31,6 +31,19 @@ export type DebugCommand =
   | { type: 'paint_burst'; count?: number }
   | { type: 'deploy_scene'; scene: 'tenement' | 'foundry' };
 
+/** One order at the workshop. `affix` is an index into the item's affixes. */
+export type WorkshopOrder =
+  /** Destroys the item and stores the affix. `replace` gives up the one already in store. */
+  | { op: 'extract'; itemId: number; affix: number; replace: boolean }
+  /** Puts the stored affix in place of `affix`; a Common gets it added and ignores `affix`. */
+  | { op: 'imprint'; itemId: number; affix: number }
+  | { op: 'protect'; itemId: number; affix: number }
+  | { op: 'overclock'; itemId: number }
+  /** Pays for a roll. `take` or `keep` answers it. */
+  | { op: 'reroll'; itemId: number; affix: number }
+  | { op: 'take'; itemId: number; affix: number; choice: number }
+  | { op: 'keep'; itemId: number; affix: number };
+
 /** Debug: while on, the player cannot die and health and energy refill every step. */
 export type GodModeCommand = { type: 'god_mode'; on: boolean };
 
@@ -70,8 +83,8 @@ export type Command<CraftRequest, ProvingMode> =
   | { type: 'scrap'; itemId: number }
   /** Prop Table: raise calibration by one. */
   | { type: 'calibrate'; itemId: number }
-  /** Dubbing Booth: reroll one affix. */
-  | { type: 'reroll'; itemId: number; affixIndex: number }
+  /** Reforge Terminal: confirm the workshop preview that carries this token. */
+  | { type: 'workshop'; order: WorkshopOrder; token: number }
   /** Put a lens gem or cue core (an inventory item) into a Rig Frame socket. */
   | { type: 'socket'; frameId: number; gemId: number }
   /** Remove a socketed lens gem or cue core from a Rig Frame back into the bag. */
@@ -90,6 +103,10 @@ export type Command<CraftRequest, ProvingMode> =
   | { type: 'apply_ailment'; ailment: 'burn' | 'poison' | 'shock'; amount: number }
   /** Switch the hub Proving Bay target configuration. */
   | { type: 'proving_mode'; mode: ProvingMode | 'cycle' }
+  /** Start or leave the trial of the active chassis in the Proving Bay of Outpost-04. */
+  | { type: 'proving_trial'; action: 'start' | 'leave' }
+  /** Take an operator on the line for the next scaled replay, or nobody (outposts only, after 15 clears). */
+  | { type: 'choose_partner'; operator: 'kroll' | 'solis' | 'pell' | null }
   /** Calibration Bench: reconfigure the active Chassis Profile in the Hub. */
   | { type: 'respec_chassis'; profileId: ChassisProfileId }
   /** Outpost stash locker, loadout presets, quick services and bounty board (hub only, `hubStorage.ts`). */
@@ -126,8 +143,11 @@ export type Command<CraftRequest, ProvingMode> =
       zoneId: 'sodium_lightbox' | 'ferrofluid_forge' | 'amber_dew';
       floorIndex?: number;
     }
-  /** Deploy into a Zone of Sectors III to V from the gate of its own outpost; locked Zones are refused. */
-  | { type: 'deploy_zone'; zoneId: string }
+  /**
+   * Deploy into a Zone from the gate of its own outpost, or into any cleared one after all 15 first clears;
+   * locked Zones are refused. `contract` is the id of an offer on the replay board.
+   */
+  | { type: 'deploy_zone'; zoneId: string; contract?: string | undefined }
   /** Enter the finale from the gate of Outpost V. Carries what only the story knows; the gate checks it. */
   | {
       type: 'deploy_finale';

@@ -27,7 +27,7 @@ export interface WeaponStats {
     pierce: number;
     share: number;
   };
-  /** Batons: Static Debt gained per hit. */
+  /** Batons: Static Charge gained per hit. */
   staticPerHit: number;
 }
 
@@ -123,5 +123,5 @@ export const UNARMED_DAMAGE_SHARE = 0.5;
 
 export const STATIC_DEBT = { max: 100, radius: 3.5, damageMult: 3, stagger: 100 } as const;
 
-/** Chromatic Shearing lens: extra delayed hits per strike. */
+/** Triple Strike Lens lens: extra delayed hits per strike. */
 export const SHEARING = { hits: 3, share: 0.4, gap: 9 } as const;

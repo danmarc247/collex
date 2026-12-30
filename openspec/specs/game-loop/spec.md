@@ -59,7 +59,7 @@ Every `step()` SHALL run its systems in this order: clear events, advance the ti
 
 #### Scenario: Commands before player
 - **WHEN** an equip command for a rifle and an attack action arrive in the same step
-- **THEN** the attack that starts uses the rifle's timings (windup 12 steps with the Telephoto Rifle's attack speed of minus 35 percent)
+- **THEN** the attack that starts uses the rifle's timings (windup 12 steps with the Scoped Rifle's attack speed of minus 35 percent)
 
 #### Scenario: Dodge beats a same-step strike
 - **WHEN** the dodge action is pressed in the step in which an enemy strike would land on the player

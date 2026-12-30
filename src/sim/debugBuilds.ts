@@ -9,6 +9,7 @@ import {
   createSkillLoadout,
   getSkillLoadout,
   inventory,
+  isStarterPairSkill,
   refreshStats,
   run,
   type SimInternal,
@@ -47,7 +48,9 @@ export function applyDebugBuild(sim: SimInternal, profile: ChassisProfileId, lev
   const loadout = getSkillLoadout(sim);
   Object.assign(loadout, createSkillLoadout());
   for (const [i, grant] of CHASSIS_SKILL_UNLOCKS[profile].entries()) {
-    if (grant.unlockLevel <= level) assignSkill(loadout, i as SkillSlotIndex, grant.skillId);
+    // The pair of every chassis comes last, onto keys that gear leaves empty.
+    if (grant.unlockLevel <= level && !isStarterPairSkill(grant.skillId))
+      assignSkill(loadout, i as SkillSlotIndex, grant.skillId);
   }
   // Standard equipment sync fills unclaimed slots from actual item grants.
   refreshStats(sim);

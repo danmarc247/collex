@@ -13,7 +13,7 @@ A baton hit on an enemy SHALL add 12 static debt (WEAPONS.baton.staticPerHit); e
 - **WHEN** one baton swing hits 3 enemies
 - **THEN** staticDebt rises by 36
 
-#### Scenario: Halberd
+#### Scenario: Hammer
 - **WHEN** a halberd swing hits an enemy and the `static_debt` relic is not held
 - **THEN** staticDebt does not change
 

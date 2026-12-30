@@ -25,6 +25,8 @@ export interface StationPalette {
   readonly tint: readonly [number, number, number];
   /** Share of colour taken out of the surfaces, so that rust and olive fit in. */
   readonly grey: number;
+  /** Share of chalk over the surfaces: it closes the dark, blotchy parts of the picture. */
+  readonly chalk?: number;
   /** Lamps and screens, and the warning lamps. */
   readonly lamp: number;
   readonly alert: number;
@@ -50,10 +52,11 @@ export const STATION_PALETTES: Partial<Record<TilesetId, StationPalette>> = {
     jacket: 0x24123f,
     visor: 0xb088ff,
   },
-  // The room is white: the models stay darker than it, with light edges instead of black masses.
+  // The room is white: the models are pale stone and nickel, a step darker than the walls.
   hub_bleach: {
-    tint: [1.5, 1.6, 1.75],
-    grey: 0.8,
+    tint: [2.3, 2.35, 2.45],
+    grey: 0.9,
+    chalk: 0.42,
     lamp: 0x1888b8,
     alert: 0xd41c34,
     jacket: 0x5e1018,
@@ -92,7 +95,8 @@ export function createStationMaterial(
   // The file has amber lamps, a teal screen and red warning lamps.
   const colour = select(lit.g.greaterThan(lit.r.mul(0.3)), color(palette.lamp), color(palette.alert));
   const plain = mix(surface, vec3(luminance(surface)), palette.grey).mul(vec3(...palette.tint));
-  material.colorNode = min(plain, vec3(0.9)).mul(float(1).sub(clamp(glow.mul(2), 0, 1)));
+  const body = palette.chalk ? mix(plain, vec3(0.6, 0.61, 0.64), palette.chalk) : plain;
+  material.colorNode = min(body, vec3(0.9)).mul(float(1).sub(clamp(glow.mul(2), 0, 1)));
   material.emissiveNode = colour.mul(glow).mul(source.emissiveIntensity * 2.6);
   return material;
 }

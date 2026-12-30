@@ -258,14 +258,14 @@ describe('Affix groups and roll ranges', () => {
   });
 
   test('Flat damage growth: maxima at levels 1, 10 and 20', () => {
-    const maxAt = (level: number) =>
-      valuesOf(genItems(3000, { tier: 2, level, kind: 'weapon' }, 200 + level), 'flat_damage').reduce(
+    const maxAt = (tier: Tier, level: number) =>
+      valuesOf(genItems(3000, { tier, level, kind: 'weapon' }, 200 + level), 'flat_damage').reduce(
         (a, b) => Math.max(a, b),
         0,
       );
-    expect(maxAt(1)).toBe(5);
-    expect(maxAt(10)).toBe(12);
-    expect(maxAt(20)).toBe(19);
+    expect([1, 10, 20].map((level) => maxAt(3, level))).toEqual([5, 12, 19]);
+    // A peak roll of Tier 2 goes up to a quarter higher.
+    expect([1, 10, 20].map((level) => maxAt(2, level))).toEqual([6, 15, 24]);
   });
 
   test('Conditional and refund ranges: conditional affixes at level 1', () => {
@@ -576,17 +576,17 @@ describe('Item kinds, bases and exotics', () => {
   test('Weapon bases: damage of every halberd, baton, shotgun, rifle and Prop-Tool base at level 1 tier 1', () => {
     const damage: [string, number, string][] = [
       ['rebar_halberd', 24, 'Rebar'],
-      ['conduit_halberd', 27, 'Conduit'],
-      ['boom_halberd', 22, 'Boom-Pole'],
+      ['conduit_halberd', 27, 'Pipe'],
+      ['boom_halberd', 22, 'Speaker'],
       ['shock_baton', 9, 'Shock'],
-      ['taped_shocker', 8, 'Taped Shocker'],
-      ['cable_truncheon', 10, 'Cable Truncheon'],
+      ['taped_shocker', 8, 'Stun Baton'],
+      ['cable_truncheon', 10, 'Cable Baton'],
       ['pneumatic_shotgun', 14, 'Pneumatic'],
-      ['slurry_shotgun', 12, 'Slurry Canister Gun'],
-      ['telephoto_rifle', 32, 'Telephoto'],
-      ['longlens_rifle', 36, 'Long-Lens'],
-      ['leaky_floodlight', 11, 'Leaking Floodlight'],
-      ['rigged_megaphone', 13, 'Rigged Megaphone'],
+      ['slurry_shotgun', 12, 'Slurry Shotgun'],
+      ['telephoto_rifle', 32, 'Scoped'],
+      ['longlens_rifle', 36, 'Sniper'],
+      ['leaky_floodlight', 11, 'Floodlight'],
+      ['rigged_megaphone', 13, 'Megaphone'],
     ];
     for (const [id, dmg, word] of damage) {
       expect(scaledBaseStats(baseOf(id), 1, 1).damage, id).toBe(dmg);
@@ -650,7 +650,7 @@ describe('Item kinds, bases and exotics', () => {
 /* ---------- Requirement: Rig Frames and sockets ---------- */
 
 describe('Rig Frames and sockets', () => {
-  test('Gem stats: Sodium Overdrive, Chromatic Shearing, Cyan, Bleach, Missed Mark, Austerity, Afterimage, Blackout at levels 1, 10, 30', () => {
+  test('Gem stats: Glare Lens, Triple Strike Lens, Cyan, Bleach, Freeze Dodge Cue, Cardboard Pack Cue, Exploding Decoy Cue, Void Tile Cue at levels 1, 10, 30', () => {
     const rng = createRng(SEED);
     const inv = freshInv();
     const cases: [string, 'lens' | 'cue', string, [number, number, number]][] = [
@@ -675,7 +675,7 @@ describe('Rig Frames and sockets', () => {
     expect(frame.sockets).toEqual({ lens: null, cue: null });
   });
 
-  test('Gem adds its stat: a level 1 Sodium Overdrive socketed in an equipped frame adds 5 damage percent', () => {
+  test('Gem adds its stat: a level 1 Glare Lens socketed in an equipped frame adds 5 damage percent', () => {
     const rng = createRng(SEED);
     const i = freshInv();
     const frame = generateItem(rng, i, { tier: 5, level: 1, kind: 'chest' });
@@ -759,9 +759,15 @@ describe('Tier 6 paradox rules', () => {
   });
 
   test('Ordinary affixes stay capped: level 1 non-paradox flat damage affixes never exceed 5', () => {
-    const values = valuesOf(genItems(2000, { tier: 2, level: 1, kind: 'weapon' }, 620), 'flat_damage');
+    const items = [3, 4, 5, 6].flatMap((tier) =>
+      genItems(500, { tier: tier as Tier, level: 1, kind: 'weapon' }, 620 + tier),
+    );
+    const values = valuesOf(items, 'flat_damage');
     expect(values.length).toBeGreaterThan(200);
     expect(values.every((v) => v <= 5)).toBe(true);
+    // Only a peak roll of Tier 2 exceeds it, by one at this level.
+    const peaks = valuesOf(genItems(2000, { tier: 2, level: 1, kind: 'weapon' }, 620), 'flat_damage');
+    expect(Math.max(...peaks)).toBe(6);
   });
 
   test('Paradox survives a reroll: a rerolled paradox affix is another paradox affix', () => {
@@ -973,7 +979,7 @@ describe('Pickup, scatter and bag limits', () => {
 /* ---------- Requirement: Starter kit ---------- */
 
 describe('Starter kit', () => {
-  test('New run inventory: equipped weapon is the Rebar Halberd base, everything else is empty', () => {
+  test('New run inventory: equipped weapon is the Rebar Hammer base, everything else is empty', () => {
     const sim = refSim();
     const i = inv(sim);
     expect(i.equipped.weapon?.base).toBe('rebar_halberd');
@@ -983,8 +989,8 @@ describe('Starter kit', () => {
     expect(i.currencies.scrip).toBe(0);
   });
 
-  test('New run inventory: the equipped weapon is displayed as Rebar Pole-Cannon', () => {
-    expect(inv(refSim()).equipped.weapon?.name).toBe('Rebar Pole-Cannon');
+  test('New run inventory: the equipped weapon is displayed as Rebar Hammer', () => {
+    expect(inv(refSim()).equipped.weapon?.name).toBe('Rebar Hammer');
   });
 
   test('Stim floor in the hub: arriving in the hub with 0 stims gives 2', () => {

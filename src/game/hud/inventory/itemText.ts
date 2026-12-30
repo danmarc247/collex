@@ -16,13 +16,3 @@ export function socketPipsText(item: Item): string {
   const cuePip = item.sockets.cue ? '●' : '○';
   return `${lensPip}${cuePip}`;
 }
-
-export function shortName(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  if (words.length === 1) return name.slice(0, 7);
-  return words
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-}

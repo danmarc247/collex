@@ -1,4 +1,5 @@
 import type { SkillId } from '../core';
+import { AILMENT_COMBO_UNLOCK_LEVEL } from './ailmentCombos/definitions.data';
 import {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
@@ -11,7 +12,20 @@ export interface ChassisSkillGrant {
   readonly unlockLevel: number;
 }
 
-/** Signature active skills unlocked by character level per Chassis Profile. */
+/**
+ * Poison, then burn: together they set off Volatile Slag. Every chassis learns both at the level that
+ * opens combos, so the first combo needs no drop. Spec: tactical-combat.
+ */
+export const STARTER_PAIR = ['slurry_trench', 'blood_orbit'] as const satisfies readonly SkillId[];
+
+export const isStarterPairSkill = (id: string): boolean => (STARTER_PAIR as readonly string[]).includes(id);
+
+const starterPair = (profileId: ChassisProfileId): readonly ChassisSkillGrant[] =>
+  STARTER_PAIR.map((skillId) =>
+    Object.freeze({ skillId, profileId, unlockLevel: AILMENT_COMBO_UNLOCK_LEVEL }),
+  );
+
+/** Signature skills of each Chassis Profile by character level, then the pair every chassis shares. */
 export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly ChassisSkillGrant[]>> =
   Object.freeze({
     vanguard_breacher: Object.freeze([
@@ -26,6 +40,7 @@ export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly C
         profileId: 'vanguard_breacher',
         unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
       }),
+      ...starterPair('vanguard_breacher'),
     ]),
     arc_technician: Object.freeze([
       Object.freeze({ skillId: 'arc_discharge', profileId: 'arc_technician', unlockLevel: 1 }),
@@ -39,6 +54,7 @@ export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly C
         profileId: 'arc_technician',
         unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
       }),
+      ...starterPair('arc_technician'),
     ]),
     optic_marksman: Object.freeze([
       Object.freeze({ skillId: 'telemetry_ping', profileId: 'optic_marksman', unlockLevel: 1 }),
@@ -52,5 +68,6 @@ export const CHASSIS_SKILL_UNLOCKS: Readonly<Record<ChassisProfileId, readonly C
         profileId: 'optic_marksman',
         unlockLevel: CHASSIS_ENDGAME_STAGE_LEVEL,
       }),
+      ...starterPair('optic_marksman'),
     ]),
   });

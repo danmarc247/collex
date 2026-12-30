@@ -10,7 +10,6 @@ import {
   OUTPOST_RECIPE_CATALOG,
   type OutpostRecipeId,
   type OutpostVendorOffer,
-  rerollCost,
   type StandingTier,
   SUPERVISOR_TIER,
 } from '../../sim/economy';
@@ -82,8 +81,6 @@ export const calibrateOffer = (s: HudState, item: Item): Offer =>
   item.calibration >= MAX_CALIBRATION
     ? { cost: {}, blocked: 'Fully calibrated' }
     : offer(s, { tape: calibrateCost(item) });
-
-export const rerollOffer = (s: HudState, item: Item): Offer => offer(s, { scrip: rerollCost(item) });
 
 const levelOf = (s: HudState): number => s.character?.level ?? 1;
 const needsStanding = (tier: StandingTier) => `Needs Standing Tier ${tier}`;

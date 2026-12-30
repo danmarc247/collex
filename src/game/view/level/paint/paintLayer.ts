@@ -1,150 +1,193 @@
 /**
- * Paint layer: one canvas texture over the whole level holding every splat ever thrown.
+ * Paint layer: every splash ever thrown on a level, and how the floor reads it.
  *
- * World metre (x, z) maps to canvas pixel (x * ppm, z * ppm); the texture is sampled at
- * uv = (x / w, z / h) with flipY off. RGB is paint colour (sRGB), A is coverage. Floor
- * materials read it through `paintSample()`; the texture uploads only when something changed.
+ * Events queue up; `flush()` once per frame lands a few of them and uploads the touched tiles, both
+ * bounded, so a burst of kills costs several cheap frames instead of one expensive one.
  */
-import { texture, uniform } from 'three/tsl';
+
+import { float, floor, int, texture, uniform, vec2 } from 'three/tsl';
 import type { UniformNode } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { Vec2Node } from '../../../../engine/fx';
+import type { TierName } from '../../../../engine/quality';
 import { HEX_R, hexToWorld } from '../../../../sim/core';
 import { Paint } from '../../../../sim/world/events';
+import { seedOf } from '../rng';
 import { PAINT } from '../tuning';
-import { type BrushStamps, createBrushStamps, drawFoam, drawSplat, type SplatShape } from './brushes';
+import { PaintAge } from './paintAge';
+import { paintGrain } from './paintGrain';
+import { type PaintNodes, shadePaint } from './paintShade';
+import { type PaintShapeKind, paintShapes, STROKE_HALF } from './paintShapes';
+import { PAINT_EDGE, PaintTiles, TILE_INNER, TILE_TEXELS } from './paintTiles';
 
-export interface DirtyRect {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
+/** A `splat` event as the view needs it. */
+export interface Splash {
+  x: number;
+  z: number;
+  radius: number;
+  angle: number;
+  streak: number;
+  kill?: true;
 }
 
-export class PaintLayer {
-  readonly canvas: HTMLCanvasElement;
-  readonly texture: THREE.CanvasTexture;
-  /** Pixels per metre. */
-  readonly ppm: number;
-  /** True when the canvas changed since the last upload. */
-  dirty = false;
-  /** Pixel bounding box of modifications since the last `flush()`. */
-  readonly dirtyRect: DirtyRect = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  /** Count of splats and foams drawn. */
-  marks = 0;
-  private readonly g: CanvasRenderingContext2D;
-  private readonly stamps: BrushStamps;
-  private readonly worldSize: UniformNode<'vec2', THREE.Vector2>;
+type Mark =
+  | { kind: PaintShapeKind; x: number; z: number; scale: number; angle: number; reach: number; color: number }
+  | { kind: 'erase'; x: number; z: number };
 
-  constructor(
-    readonly w: number,
-    readonly h: number,
-  ) {
-    this.worldSize = uniform(new THREE.Vector2(w, h));
-    // Cap dynamic paint canvas at 512px per side (1 MB RGBA vs 4 MB at 1024px) to cut per-combat
-    // texture re-upload bandwidth by 4x while preserving smooth linear-filtered floor paint.
-    const maxDim = Math.min(PAINT.maxSize, 512);
-    this.ppm = Math.min(PAINT.pixelsPerMetre, maxDim / Math.max(w, h));
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = Math.max(4, Math.ceil(w * this.ppm));
-    this.canvas.height = Math.max(4, Math.ceil(h * this.ppm));
-    // Combat copies this canvas into a texture after every dirty frame. CPU raster avoids
-    // a synchronous GPU raster flush on the first burst of splats in Chromium.
-    const g = this.canvas.getContext('2d', { willReadFrequently: true });
-    if (!g) throw new Error('paint layer: 2D canvas unavailable');
-    this.g = g;
-    this.stamps = createBrushStamps(PAINT.colors);
-    this.texture = new THREE.CanvasTexture(this.canvas);
+const TILE_BYTES = TILE_TEXELS * TILE_TEXELS * 4;
+
+export class PaintLayer {
+  readonly texture: THREE.DataArrayTexture;
+  /** Texels per metre: the same on every level of a quality tier. */
+  readonly ppm: number;
+  /** Splashes drawn so far. */
+  marks = 0;
+  /** Bytes the last `flush()` handed to the graphics card. */
+  uploadedBytes = 0;
+  private readonly tiles: PaintTiles;
+  private readonly age: PaintAge;
+  private readonly queue: Mark[] = [];
+  private readonly cols: UniformNode<'float', number>;
+  private readonly world: UniformNode<'vec2', THREE.Vector2>;
+  /** Simulation time relative to the epoch of the age map. */
+  private readonly now: UniformNode<'float', number>;
+
+  constructor(w: number, h: number, tier: TierName) {
+    this.ppm = PAINT.texelsPerMetre[tier];
+    this.tiles = new PaintTiles(w, h, this.ppm);
+    this.age = new PaintAge(w, h);
+    this.cols = uniform(this.tiles.cols);
+    this.world = uniform(new THREE.Vector2(this.age.cols, this.age.rows));
+    this.now = uniform(0);
+    const { cols, rows, data } = this.tiles;
+    this.texture = new THREE.DataArrayTexture(data, TILE_TEXELS, TILE_TEXELS, cols * rows);
     this.texture.name = 'level-paint';
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.flipY = false;
-    this.texture.generateMipmaps = false;
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
-    this.texture.wrapS = THREE.ClampToEdgeWrapping;
-    this.texture.wrapT = THREE.ClampToEdgeWrapping;
+    this.texture.needsUpdate = true;
+    for (const kind of ['kill', 'pool', 'stroke', 'foam'] as const) paintShapes(kind);
   }
 
-  private expandDirty(cx: number, cy: number, radiusPx: number): void {
-    const pad = Math.ceil(radiusPx) + 2;
-    const x0 = Math.max(0, Math.floor(cx) - pad);
-    const y0 = Math.max(0, Math.floor(cy) - pad);
-    const x1 = Math.min(this.canvas.width, Math.ceil(cx) + pad);
-    const y1 = Math.min(this.canvas.height, Math.ceil(cy) + pad);
-    if (!this.dirty) {
-      this.dirtyRect.x0 = x0;
-      this.dirtyRect.y0 = y0;
-      this.dirtyRect.x1 = x1;
-      this.dirtyRect.y1 = y1;
-    } else {
-      if (x0 < this.dirtyRect.x0) this.dirtyRect.x0 = x0;
-      if (y0 < this.dirtyRect.y0) this.dirtyRect.y0 = y0;
-      if (x1 > this.dirtyRect.x1) this.dirtyRect.x1 = x1;
-      if (y1 > this.dirtyRect.y1) this.dirtyRect.y1 = y1;
-    }
-    this.dirty = true;
+  /** True while paint waits to be drawn or uploaded. */
+  get busy(): boolean {
+    return this.queue.length > 0 || this.tiles.dirty.size > 0 || this.age.dirty;
   }
 
-  splat(shape: SplatShape, paint: number): void {
+  splat(e: Splash, paint: number): void {
     if (paint === Paint.NONE) return;
-    const hex = PAINT.colors[paint] ?? 0xffffff;
-    drawSplat(this.g, this.ppm, shape, hex, this.stamps);
-    const reachPx = Math.max(shape.radius * this.ppm, 1.5) * 3.5 + shape.streak * this.ppm;
-    this.expandDirty(shape.x * this.ppm, shape.z * this.ppm, reachPx);
-    this.marks++;
-  }
-
-  /** Concentric hexes soften the outer three pixels without a canvas-wide filter. */
-  erase(col: number, row: number): void {
-    const p = hexToWorld(col, row);
-    const g = this.g;
-    const radius = HEX_R * 1.1 * this.ppm;
-    const feather = Math.min(3, radius * 0.8);
-    g.save();
-    g.translate(p.x * this.ppm, p.z * this.ppm);
-    g.globalCompositeOperation = 'destination-out';
-    g.fillStyle = '#000';
-    for (let i = 0; i < 4; i++) {
-      const r = radius - (feather * i) / 3;
-      g.globalAlpha = 1 / (4 - i);
-      g.beginPath();
-      for (let j = 0; j < 6; j++) {
-        const a = ((j + 0.5) * Math.PI) / 3;
-        g.lineTo(r * Math.cos(a), r * Math.sin(a));
-      }
-      g.closePath();
-      g.fill();
+    const color = PAINT.colors[paint] ?? 0xffffff;
+    if (!e.kill && e.streak > 0) {
+      // A swing: the event names the middle of the arc at (sin, cos) of the angle, the stroke runs across.
+      const scale = Math.max(e.streak / 2 / STROKE_HALF, 0.12);
+      this.queue.push({
+        kind: 'stroke',
+        x: e.x,
+        z: e.z,
+        scale,
+        angle: -e.angle,
+        reach: e.streak / 2 + 1,
+        color,
+      });
+      return;
     }
-    g.restore();
-    this.expandDirty(p.x * this.ppm, p.z * this.ppm, radius);
+    const radius = Math.max(e.radius, 0.2);
+    const kind = e.kill ? 'kill' : 'pool';
+    const reach = radius * (e.kill ? 2.4 : 1.7) + 1;
+    this.queue.push({ kind, x: e.x, z: e.z, scale: radius, angle: e.angle, reach, color });
   }
 
   foam(x: number, z: number): void {
-    drawFoam(this.g, this.ppm, x, z, PAINT.colors[Paint.FOAM] ?? 0x9aa1a6, this.stamps);
-    this.expandDirty(x * this.ppm, z * this.ppm, 1.6 * this.ppm);
+    const color = PAINT.colors[Paint.FOAM] ?? 0x9aa1a6;
+    this.queue.push({ kind: 'foam', x, z, scale: 0.9, angle: 0, reach: 2, color });
+  }
+
+  erase(col: number, row: number): void {
+    const p = hexToWorld(col, row);
+    this.queue.push({ kind: 'erase', x: p.x, z: p.z });
+  }
+
+  /** Lands waiting paint and uploads what changed. Call once per frame with the simulation time. */
+  flush(time: number): void {
+    this.uploadedBytes = 0;
+    this.age.rebase(time);
+    this.now.value = time - this.age.epoch;
+    let throws = PAINT.throwsPerFrame;
+    let taken = 0;
+    for (const mark of this.queue) {
+      if (mark.kind === 'erase') this.tiles.eraseHex(mark.x, mark.z, HEX_R * 1.1);
+      else {
+        if (throws-- === 0) break;
+        this.land(mark, time);
+      }
+      taken++;
+    }
+    if (taken > 0) this.queue.splice(0, taken);
+    this.upload();
+  }
+
+  private land(m: Exclude<Mark, { kind: 'erase' }>, time: number): void {
+    const list = paintShapes(m.kind);
+    const shape = list[seedOf(m.x, m.z, m.angle, m.scale) % list.length];
+    if (!shape) return;
+    this.tiles.stamp({ shape, x: m.x, z: m.z, scale: m.scale, angle: m.angle, color: m.color });
+    this.age.mark(m.x, m.z, m.reach, m.angle, time);
     this.marks++;
   }
 
-  /** Uploads the canvas if it changed. Call once per frame. */
-  flush(): void {
-    if (!this.dirty) return;
+  private upload(): void {
+    if (this.age.dirty) {
+      this.age.dirty = false;
+      this.age.texture.needsUpdate = true;
+      this.uploadedBytes += this.age.bytes;
+    }
+    const { dirty } = this.tiles;
+    if (dirty.size === 0) return;
+    for (const tile of dirty) {
+      if (this.uploadedBytes + TILE_BYTES > PAINT.uploadBytesPerFrame) break;
+      this.texture.addLayerUpdate(tile);
+      dirty.delete(tile);
+      this.uploadedBytes += TILE_BYTES;
+    }
     this.texture.needsUpdate = true;
-    this.dirty = false;
-    this.dirtyRect.x0 = 0;
-    this.dirtyRect.y0 = 0;
-    this.dirtyRect.x1 = 0;
-    this.dirtyRect.y1 = 0;
   }
 
-  /** TSL: paint RGBA at world xz. Uses a uniform world size so ShaderKeeper reuses shaders across map sizes. */
-  sample(world: Vec2Node) {
-    return texture(this.texture, world.div(this.worldSize));
+  /** TSL: the paint at world xz as the floor needs it. Uniform sizes keep one shader for all levels. */
+  shade(world: Vec2Node, relief: boolean): PaintNodes {
+    const px = world.mul(this.ppm);
+    const tile = floor(px.div(TILE_INNER)).max(vec2(0, 0));
+    const uv = px.sub(tile.mul(TILE_INNER)).add(1).div(TILE_TEXELS);
+    const layer = int(tile.y.mul(this.cols).add(tile.x));
+    const stored = texture(this.texture, uv).depth(layer);
+    const thrown = texture(this.age.texture, world.div(this.world));
+    return shadePaint({
+      world,
+      color: stored.rgb,
+      distance: stored.a.sub(0.5).mul(2 * PAINT_EDGE),
+      age: float(this.now).sub(thrown.r),
+      direction: thrown.gb,
+      grain: paintGrain(),
+      relief,
+    });
+  }
+
+  /** Metres from the outline, positive inside paint. For tests and tools. */
+  distanceAt(x: number, z: number): number {
+    return (this.tiles.read(x, z)[3] / 255 - 0.5) * 2 * PAINT_EDGE;
+  }
+
+  colorAt(x: number, z: number): [number, number, number] {
+    const [r, g, b] = this.tiles.read(x, z);
+    return [r, g, b];
+  }
+
+  ageAt(x: number, z: number, time: number): number {
+    return this.age.at(x, z, time);
   }
 
   dispose(): void {
-    this.stamps.dispose();
+    this.queue.length = 0;
     this.texture.dispose();
-    this.canvas.width = 1;
-    this.canvas.height = 1;
+    this.age.dispose();
   }
 }

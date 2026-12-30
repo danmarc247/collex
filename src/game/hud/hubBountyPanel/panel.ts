@@ -11,13 +11,7 @@ import { outpostAt } from '../../outpostNames';
 import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';
 import { createBountiesSection } from './bounties';
-import {
-  captureFocusKey,
-  maybeAnimateReveal,
-  maybeCancelReveal,
-  restoreFocusKey,
-  safeFocus,
-} from './domGuards';
+import { captureFocusKey, restoreFocusKey, safeFocus } from './domGuards';
 import { createSector1DossierSection } from './sector1Dossier';
 import { createSector2Sections } from './sector2';
 import { HUB_BOUNTY_PANEL_CSS, HUB_BOUNTY_PANEL_STYLE_TESTID } from './styles';
@@ -167,14 +161,12 @@ export function createHubBountyPanel(
             ? (active as HTMLElement)
             : null;
       }
-      maybeAnimateReveal(el);
       if (typeof (closeBtn as { closest?: unknown }).closest === 'function') {
         focusFirst(el);
       } else {
         safeFocus(closeBtn);
       }
     } else {
-      maybeCancelReveal(el);
       if (returnFocusEl && returnFocusEl.isConnected !== false) {
         safeFocus(returnFocusEl);
       }
@@ -226,7 +218,6 @@ export function createHubBountyPanel(
     if (disposed) return;
     disposed = true;
     visible = false;
-    maybeCancelReveal(el);
     detachNode(el);
     removeStyleWithLastPanel(HUB_BOUNTY_PANEL_STYLE_TESTID, '.hub-bounty-panel', injectedStyle, root);
   }

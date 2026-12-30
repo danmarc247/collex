@@ -1,12 +1,9 @@
-/* "fade": a plain cross-fade without any light. */
+/* "fade": a plain cross-fade, nothing travels. */
 .hud[data-screen-style="fade"] {
-  --screen-in: 120ms;
-  --screen-out: 90ms;
+  --screen-in: var(--mm-close);
+  --screen-out: var(--mm-close);
   --screen-open: collex-screen-fade-in;
   --screen-close: collex-screen-fade-out;
-  --screen-light: transparent;
-  --screen-light-open: none;
-  --screen-light-close: none;
 }
 
 @keyframes collex-screen-fade-in {

@@ -1,30 +1,24 @@
 /**
  * Signs over the locked store and the rigged offer. The furniture itself is an ordinary prop of the kit.
- * Store: a padlock that springs open, and an arrow over every living guard. Offer: the item over a
+ * Store and breach: a padlock that springs open, and an arrow over every living guard. Offer: the item over a
  * three-sided warning sign; both are gone once it is taken. Shape tells the states apart, not only colour.
  */
 
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
-import type { Sim } from '../../../sim/world/sim';
 import { castModel } from '../actors/foundry';
-import type { FrameInfo } from '../types';
+import { createHeldPointView } from './heldPointView';
+import type { PointOfInterestView } from './pointView.types';
 
 const AMBER = 0xffb347;
 const STEEL = 0x8a929b;
-const HEIGHT = { store: 2.5, offer: 1.75 } as const;
+const HEIGHT = { store: 2.5, breach: 2.5, offer: 1.75 } as const;
 /**
  * Arrow over a guard: height above the floor in metres. Unlit and with a dark outline,
  * so it keeps its colour and edge in front of lamps, fires and pale floors.
  */
 const ARROW = { height: 2.85, color: 0xff9a1f, outline: 1.45 } as const;
-
-export interface PointOfInterestView {
-  readonly group: THREE.Group;
-  update(sim: Sim, frame: FrameInfo, reducedMotion: boolean): void;
-  dispose(): void;
-}
 
 const lamp = (color: number) =>
   new THREE.MeshStandardNodeMaterial({ color, emissive: color, emissiveIntensity: 0.9, roughness: 0.5 });
@@ -32,10 +26,12 @@ const lamp = (color: number) =>
 export function createPointOfInterestView(parent: THREE.Object3D, level: Level): PointOfInterestView | null {
   const { point } = level;
   if (!point) return null;
+  const { kind } = point;
+  if (kind === 'defence' || kind === 'salvage') return createHeldPointView(parent, point, kind);
   const group = new THREE.Group();
   group.name = 'point_of_interest';
   const sign = new THREE.Group();
-  sign.position.set(point.x, HEIGHT[point.kind], point.z);
+  sign.position.set(point.x, HEIGHT[kind], point.z);
   group.add(sign);
   parent.add(group);
 
@@ -50,7 +46,7 @@ export function createPointOfInterestView(parent: THREE.Object3D, level: Level):
     return mesh;
   };
 
-  const store = point.kind === 'store';
+  const store = kind !== 'offer';
   const arrows: THREE.Mesh[] = [];
   const lock: THREE.Mesh[] = [];
   let shackle: THREE.Mesh | null = null;

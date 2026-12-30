@@ -130,7 +130,7 @@ describe('the registry as specified', () => {
       core: [0.88, 1.1, 0.85, 1.25, 0.92, 1.18],
       heavy: [1.42, 1.58, 2.1, 2.6, 0.74, 0.88],
       elite: [1.78, 1.85, 4.2, 4.6, 1.04, 1.08],
-      boss: [2.55, 2.55, 2.5, 29, 0.95, 0.95],
+      boss: [2.55, 2.55, 3, 29, 0.95, 0.95],
     } as const;
     for (const [tier, [s0, s1, h0, h1, v0, v1]] of Object.entries(bands)) {
       const species = all.flatMap((eco) => eco[tier as keyof typeof bands]);

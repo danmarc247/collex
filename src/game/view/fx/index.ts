@@ -227,6 +227,7 @@ export class Fx {
   onEvents(events: readonly SimEvent[], time: number, look: ActorLookup, prefix = ''): void {
     const P = this.particles;
     const m = this.countMul;
+    const calm = this.deaths.reducedMotion;
     this.time = time;
     this.splatPaint = -1;
     for (const e of events) {
@@ -300,11 +301,11 @@ export class Fx {
             P.burst('smoke', e.x, 1.2, e.z, 0, -1, m * 0.4);
             this.lights.flash('zap', e.x, e.z, time);
           }
+          if (e.kind === 'understudy' || e.elite) this.trails.shock('elite', e.x, e.z, 2, time);
           if (e.kind === 'understudy') {
             const deathArchetype: BossDeathArchetype = isSector2BossDeathArchetype(e.archetype)
               ? 'cobalt_leviathan'
               : this.deaths.bossArchetype;
-            this.trails.shock('elite', e.x, e.z, 2, time);
             this.worldText.spawn('SECTOR BOSS NEUTRALIZED', e.x, 2.2, e.z, 'boss', time, this.rng.next());
             this.startDeathChoreography({
               entity: e.entity,
@@ -315,7 +316,6 @@ export class Fx {
               bossArchetype: deathArchetype,
             });
           } else if (e.elite) {
-            this.trails.shock('elite', e.x, e.z, 2, time);
             this.worldText.spawn('ELITE DOWN', e.x, 2.0, e.z, 'event', time, this.rng.next());
             this.startDeathChoreography({ entity: e.entity, x: e.x, z: e.z, rarity: 'rare', kind: e.kind });
           }
@@ -323,7 +323,7 @@ export class Fx {
         }
         case 'playerDeath':
           P.burst('paintKill', e.x, 1.0, e.z, 0, PAL.crimson, m * 1.5);
-          this.trails.shock('elite', e.x, e.z, 2.5, time);
+          this.trails.shock('threat', e.x, e.z, 2.5, time);
           break;
         case 'dodge':
           P.burst('dust', e.x, 0.15, e.z, e.angle + Math.PI, -1, m);
@@ -382,14 +382,14 @@ export class Fx {
           break;
         case 'phase':
           if (typeof e.x === 'number' && typeof e.z === 'number') {
-            this.trails.shock('elite', e.x, e.z, 2.4, time);
+            this.trails.shock('threat', e.x, e.z, 2.4, time);
             this.lights.flash('static', e.x, e.z, time);
             P.burst('staticSparks', e.x, 0.9, e.z, 0, PAL.cyan, m * 1.2);
           }
           break;
         case 'boss':
           if (e.action === 'phase' && typeof e.x === 'number' && typeof e.z === 'number') {
-            this.trails.shock('elite', e.x, e.z, 2.6, time);
+            this.trails.shock('threat', e.x, e.z, 2.6, time);
             this.lights.flash('static', e.x, e.z, time);
             P.burst('staticSparks', e.x, 1.0, e.z, 0, PAL.cyan, m * 1.3);
           }
@@ -418,7 +418,8 @@ export class Fx {
           calibrationCue(e, look.stations, this.trails, P, m, time, this.deaths.reducedMotion);
           break;
         case 'passiveProc':
-          passiveCue(e.phase, look.player, this.trails, time, this.deaths.reducedMotion);
+        case 'preciseDodge':
+          passiveCue('phase' in e ? e.phase : e.type, look.player, this.trails, time, calm);
           break;
         case 'level':
           this.clear();

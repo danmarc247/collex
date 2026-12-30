@@ -162,7 +162,7 @@ describe('Sheet equals fight', () => {
     expect(Math.abs(mean(hits.map((h) => h.amount)) / shown.averageHit - 1)).toBeLessThan(0.02);
   });
 
-  test('Chromatic Shearing splits a strike into parts, of which the first can crit', () => {
+  test('Triple Strike Lens splits a strike into parts, of which the first can crit', () => {
     const items = build('halberd');
     items.head = gear('head', { stats: { critPct: 200 } });
     const lens = gear('lens', { effects: ['chromatic_shearing'] });

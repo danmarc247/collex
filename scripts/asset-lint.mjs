@@ -49,7 +49,7 @@ export async function lintModel(io, file, cls) {
   if (bones.length) fails.push(`missing bones: ${bones.join(', ')}`);
 
   // Bounding boxes of skinned models come from the bind pose and are not reliable.
-  if (joints === 0 && cls !== 'parts' && scene && Math.abs(scene.bboxMin[1]) > 0.05) {
+  if (joints === 0 && cls !== 'parts' && cls !== 'figure' && scene && Math.abs(scene.bboxMin[1]) > 0.05) {
     fails.push(`pivot not on the ground (lowest point y = ${scene.bboxMin[1].toFixed(3)})`);
   }
   return { doc, facts, fails };

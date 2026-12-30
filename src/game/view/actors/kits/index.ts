@@ -1,10 +1,11 @@
 /**
- * Bodies of the named enemies of Sectors II to V: `public/assets/enemies/parts/<id>.glb`, built by
- * scripts/forge-enemy-kits.mjs, which also describes the file format. A kit replaces the plain
+ * Bodies of the enemies of Sectors I to V: `public/assets/enemies/parts/<id>.glb`, built by
+ * scripts/forge-figures.mjs (a finish on every piece, lean skeleton) or, until they are rebuilt, by
+ * scripts/forge-enemy-kits.mjs. Both describe their file format. A kit replaces the plain
  * chassis (../enemyMesh.ts) and is drawn through the same batches, so a crowd stays cheap.
  *
  * The kits of a zone load before its first frame (see `prepare` in ../index.ts) and stay for the whole
- * level. Hubs and Sector I have none. A kit that does not load leaves its enemies on the chassis.
+ * level. Hubs and the finale have none. A kit that does not load leaves its enemies on the chassis.
  */
 
 import * as THREE from 'three/webgpu';
@@ -81,7 +82,7 @@ export class EnemyKits {
         if (this.kits.has(id)) return;
         try {
           const kit = await readKit(id, this.compact);
-          liftColors(kit.parts, look);
+          if (!kit.pieced) liftColors(kit.parts, look);
           await this.readClips(kit);
           if (turn !== this.wanted || this.kits.has(id)) {
             for (const g of kit.geometries) g.dispose();
@@ -169,6 +170,8 @@ export class EnemyKits {
       readonly scale: number;
       readonly hidden: number;
       readonly ailments: number;
+      /** Brightness of its lamps, 1 at rest. */
+      readonly glow?: number;
     },
     turn: THREE.Quaternion,
     time: number,
@@ -188,8 +191,12 @@ export class EnemyKits {
     const world = this.node.matrixWorld.compose(_v.set(at.x, y, at.z), turn, _scale.setScalar(at.scale));
     world.multiply(_m.makeTranslation(0, -kit.middle, 0));
     const parts = this.droneParts(kit);
-    for (let i = 0; i < parts.length; i++)
-      moved(kit.parts[i] as KitPart, t, parts[i]?.local as THREE.Matrix4);
+    for (let i = 0; i < parts.length; i++) {
+      const from = kit.parts[i] as KitPart;
+      const part = parts[i] as FigurePart;
+      moved(from, t, part.local as THREE.Matrix4);
+      if (kit.pieced && from.lamp) part.color?.setScalar(at.glow ?? 1);
+    }
     this.batches.pushFigure(
       parts,
       at.hidden,
@@ -230,7 +237,7 @@ export class EnemyKits {
         key: p.key,
         node: this.node,
         local: new THREE.Matrix4(),
-        color: p.color,
+        color: p.lamp ? p.color.clone() : p.color,
       }));
       this.flying.set(kit, parts);
     }

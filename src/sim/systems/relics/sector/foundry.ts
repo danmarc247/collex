@@ -1,4 +1,4 @@
-/** Sector II: Clean Acquittal, Opposite Poles, Overflow Valve. */
+/** Sector II: Double Dodge Goggles, Magnet Gloves, Contagion Badge. */
 import type { Entity } from 'koota';
 import { Body, Enemy, Player, Position } from '../../../world/traits';
 import { moveEnemy } from '../../collide';
@@ -68,8 +68,8 @@ export function polesStep(sim: SimInternal): void {
       moveEnemy(sim.nav, from, (dx / d) * pull, (dz / d) * pull, radius);
       other.set(Position, from);
     }
-    setStaggered(target);
-    setStaggered(other);
+    setStaggered(sim, target);
+    setStaggered(sim, other);
     emit(sim, {
       type: 'relic',
       effect: 'opposite_poles',

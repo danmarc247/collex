@@ -1,4 +1,4 @@
-/** Sector III: Ultraviolet Reserve, Three-Party Accord, Return Angle. */
+/** Sector III: Charged Strike Baton, Triple Target Vest, Ricochet Shotgun. */
 import type { Entity } from 'koota';
 import { Tile } from '../../../level';
 import { cellAt } from '../../../world/nav';
@@ -74,7 +74,7 @@ export function accordStep(sim: SimInternal): void {
   rt.openers = [];
   if (tick < rt.accordReadyAt) return;
   rt.accordReadyAt = tick + rule.againSteps;
-  for (const e of parties) if (sim.world.has(e) && isNormalEnemy(e)) setStaggered(e);
+  for (const e of parties) if (sim.world.has(e) && isNormalEnemy(e)) setStaggered(sim, e);
   emit(sim, { type: 'relic', effect: 'three_party_accord', x: from.x, z: from.z, radius: 1.6 });
 }
 

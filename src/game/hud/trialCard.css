@@ -1,0 +1,52 @@
+.trial-card {
+  width: 296px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px 10px;
+  pointer-events: none;
+  background: var(--ui-surface-panel);
+  border: 1px solid var(--ui-border-mid);
+  color: var(--ui-ink);
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.trial-card p {
+  margin: 6px 0 0;
+}
+.trial-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.trial-room {
+  white-space: nowrap;
+  color: var(--ui-ink-soft);
+}
+.trial-order {
+  font-size: 16px;
+  font-weight: 700;
+}
+.trial-incoming {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ui-accent-warn);
+}
+.trial-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.trial-pip {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ui-ink);
+}
+.trial-pip.is-done {
+  background: var(--ui-ink);
+}
+.trial-retry {
+  color: var(--ui-ink-soft);
+}

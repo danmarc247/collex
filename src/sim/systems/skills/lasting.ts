@@ -36,6 +36,8 @@ export interface LastingEffect {
   /** Fixed at the cast. */
   readonly damage: number;
   hitEntities: number[];
+  /** Pulses that built up an ailment, per target. */
+  readonly builtUp: Map<number, number>;
 }
 
 /** Steps a returned shot flies at most. */
@@ -107,6 +109,7 @@ export function beginLasting(
     total: must(def.lastsSteps),
     damage,
     hitEntities: [],
+    builtUp: new Map(),
   };
   // A guard and a buff are renewed; marks and zones lie side by side.
   const others = getLastingEffects(sim).filter((e) => aimed || e.skillId !== def.id);

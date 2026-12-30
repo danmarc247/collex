@@ -25,17 +25,17 @@ const LIMITS = {
   maxScale: 6,
 } as const;
 
-/** Figures with feet of their own (../enemyMesh.ts). */
-export const CHASSIS_GAIT: GaitTable = {
+/** Figures on the lean skeleton (leanRig.ts), with feet of their own. */
+export const LEAN_GAIT: GaitTable = {
   gaits: [
-    { clip: 'Walking_A', ground: 0.68, upTo: 1.2 },
-    { clip: 'Running_B', ground: 2, upTo: 2.3 },
-    { clip: 'Running_A', ground: 3.6, upTo: Number.POSITIVE_INFINITY },
+    { clip: 'Walking_A', ground: 1.13, upTo: 1.6 },
+    { clip: 'Running_B', ground: 2.35, upTo: 3.2 },
+    { clip: 'Running_A', ground: 3.9, upTo: Number.POSITIVE_INFINITY },
   ],
   ...LIMITS,
 };
 
-/** Named enemies: their boots are one piece with the shin and reach further on the same clips. */
+/** Kits on the short skeleton of the source files (STOCK_KITS in kits/table.ts): their boots are one piece with the shin and reach further on the same clips. */
 export const KIT_GAIT: GaitTable = {
   gaits: [
     { clip: 'Walking_A', ground: 0.74, upTo: 1.4 },

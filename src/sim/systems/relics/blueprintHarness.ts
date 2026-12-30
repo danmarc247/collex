@@ -1,4 +1,4 @@
-/** Blueprint Harness: heavy losses within a second block projectiles for a while. */
+/** Emergency Shield Vest: heavy losses within a second block projectiles for a while. */
 import { Health, Position } from '../../world/traits';
 import { emit, must, type SimInternal } from '../internal';
 import { relicRuntime, tickOf } from './runtime';

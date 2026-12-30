@@ -4,7 +4,15 @@ import { CAMERA } from '../../../src/game/camera';
 import { TILESETS } from '../../../src/game/view/level/tilesets';
 import { wallHeight } from '../../../src/game/view/level/walls/wallGeometry';
 import { HEX_DIRS, HEX_W, worldToHex } from '../../../src/sim/core';
-import { buildLevel, type Level, levelRoute, roomAt, Tile, validateLevel } from '../../../src/sim/level';
+import {
+  buildLevel,
+  type Level,
+  levelRoute,
+  type PointOfInterest,
+  roomAt,
+  Tile,
+  validateLevel,
+} from '../../../src/sim/level';
 import { calmOpening } from '../../../src/sim/level/calmOpening';
 import { clearOfWalls, PLAY_VIEW } from '../../../src/sim/level/playView';
 import { placePointOfInterest } from '../../../src/sim/level/pointsOfInterest';
@@ -85,7 +93,13 @@ test('the rule for hidden places uses the angle of the play camera and the heigh
 test.each(TRIAL)(
   'Off the path: every floor of %s holds one point on 100 seeds',
   (zone, floors) => {
-    const kinds = { store: 0, offer: 0 };
+    const kinds: Record<PointOfInterest['kind'], number> = {
+      store: 0,
+      offer: 0,
+      breach: 0,
+      defence: 0,
+      salvage: 0,
+    };
     const hidden: string[] = [];
     for (let seed = 0; seed < SEEDS; seed++) {
       // One floor per seed keeps 100 seeds affordable; every floor number still gets its share.

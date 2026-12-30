@@ -10,6 +10,8 @@ import { addChassisBatches, attachSciFiChassis, type SciFiChassis } from '../act
 import { FigureBatches } from '../actors/figureBatches';
 import { playGait } from '../actors/gait';
 import { EnemyKits, type KitBody } from '../actors/kits';
+import { isLean } from '../actors/kits/table';
+import { leanCharacter } from '../actors/leanRig';
 import { mergeCharacter } from '../actors/rig';
 import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
 import { OperatorFigure } from '../level/stations/operatorFigure';
@@ -176,7 +178,9 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
       : body.type === 'boss'
         ? 'enforcer'
         : ENEMY_MESH[body.kind === 'drone' ? 'runner' : body.kind];
-  const merged = mergeCharacter(await loadCharacter(mesh, 'core'), mesh);
+  const stock = mergeCharacter(await loadCharacter(mesh, 'core'), mesh);
+  const lean = body.type === 'chassis' || (body.type === 'kit' && isLean(body.id));
+  const merged = lean ? leanCharacter(stock) : stock;
   const hidden = new THREE.MeshBasicMaterial();
   const rig = new CharacterRig(merged, hidden);
   const scale = figureScale(mesh, model.height / PLAYER_HEIGHT);

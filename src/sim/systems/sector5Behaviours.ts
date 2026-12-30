@@ -31,7 +31,7 @@ import { applyAilmentBuildup } from './ailments';
 import { BARRAGE_WARN_STEPS, type BarrageState, stepBarrage } from './arbiterBarrage';
 import { type BossPhase, resolveBossPhaseFromRatio } from './bossChoreography';
 import { circleFree, moveCircle } from './collide';
-import { enemyDamage, hurtPlayer } from './combat';
+import { enemyDamage } from './combat';
 import { registerCombatHooks } from './combatHooks';
 import { DEATH_BLAST_WARN_STEPS } from './deathBlasts';
 import { emit, must, run, type SimInternal } from './internal';
@@ -40,6 +40,7 @@ import { warnStepsAgainst } from './levelGap';
 import {
   type AbilityBudget,
   type Blast,
+  blowAround,
   canSpend,
   createBudget,
   reflectPlayerAilments,
@@ -483,8 +484,7 @@ const pounceDamage = (st: Sector5EnemyState) =>
 
 function land(sim: SimInternal, s: Sector5Behaviours, e: Entity, st: Sector5EnemyState, pp: Spot): void {
   const reach = SECTOR5_BEHAVIOUR.pounceRadius + (sim.player?.get(Body)?.radius ?? 0.4);
-  if (Math.hypot(pp.x - st.x, pp.z - st.z) <= reach)
-    hurtPlayer(sim, pounceDamage(st), st.x, st.z, ACT5_ENEMY_ROSTER.void_fracture_hound.knockback, e);
+  blowAround(sim, e, st, reach, pounceDamage(st), ACT5_ENEMY_ROSTER.void_fracture_hound.knockback, pp);
   // A hound renews its own field instead of stacking them.
   const id = `${e as number}_distortion`;
   s.fields = [

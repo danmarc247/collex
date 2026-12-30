@@ -10,20 +10,24 @@ import {
   SECTOR2_ZONE_BOSS_PROFILES,
 } from '../../enemies';
 import { HIT_LIMITS } from '../hitLimits';
+import type { PatternSource } from '../replayContracts/recursion';
 import { ACT2_TO_BASE_BOSS_PATTERN, DEFAULT_SECTOR2_ZONE_ID, getSector1ZoneBossSpec } from './specs';
 import type { LiveBossChoreographyState } from './types';
 
+/** `source`: a replay contract picks another list and place; without it any attack of the phase is right. */
 export function alignAttackToZonePhasePool(
   state: LiveBossChoreographyState,
   attack: BossAttackInstance,
+  source: PatternSource | null = null,
 ): BossAttackInstance {
   const allowed = state.lateZoneId
-    ? LATE_ZONE_BOSS_PROFILES[state.lateZoneId].phasePatterns[state.phase]
-    : getSector1ZoneBossSpec(state.zoneId).phasePatterns[state.phase];
-  if (allowed.includes(attack.pattern)) {
+    ? LATE_ZONE_BOSS_PROFILES[state.lateZoneId].phasePatterns[source?.phase ?? state.phase]
+    : getSector1ZoneBossSpec(state.zoneId).phasePatterns[source?.phase ?? state.phase];
+  if (!source && allowed.includes(attack.pattern)) {
     return attack;
   }
-  const picked = allowed[attack.attackIndex % allowed.length] ?? attack.pattern;
+  const picked = allowed[(source?.index ?? attack.attackIndex) % allowed.length] ?? attack.pattern;
+  if (picked === attack.pattern) return attack;
   const mapped = createBossAttackInstance(
     picked,
     state.phase,
@@ -42,13 +46,14 @@ export function alignAttackToZonePhasePool(
 export function pickSector2Act2Pattern(
   state: LiveBossChoreographyState,
   attackIndex: number,
+  phase: LiveBossChoreographyState['phase'] = state.phase,
 ): Act2BossPatternId {
   if (state.isCapstone) {
-    const seq = ACT2_CAPSTONE_BOSS_SPEC.phases[state.phase].attackSequence;
+    const seq = ACT2_CAPSTONE_BOSS_SPEC.phases[phase].attackSequence;
     return seq[Math.abs(attackIndex) % seq.length] ?? 'slag_cleave';
   }
   const zoneId = state.sector2ZoneId ?? DEFAULT_SECTOR2_ZONE_ID;
-  const seq = SECTOR2_ZONE_BOSS_PROFILES[zoneId].phases[state.phase].foundrySignatures;
+  const seq = SECTOR2_ZONE_BOSS_PROFILES[zoneId].phases[phase].foundrySignatures;
   return seq[Math.abs(attackIndex) % seq.length] ?? 'slag_cleave';
 }
 

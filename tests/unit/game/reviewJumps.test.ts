@@ -11,10 +11,12 @@ import { createShownFrom } from '../../../src/game/view/level/shownFrom';
 import { resolveTileset } from '../../../src/game/view/level/tilesets';
 import { hexToWorld } from '../../../src/sim/core';
 import { destroySim } from '../../../src/sim/create';
-import { BASES, describeItem } from '../../../src/sim/items';
+import { TRADEOFF_RELICS } from '../../../src/sim/debugTradeoffRelics';
+import { BASES, describeItem, type Item, peakRollOf } from '../../../src/sim/items';
 import { SIGNATURE_RELICS } from '../../../src/sim/items/signatureRelics.data';
 import { observeWorld } from '../../../src/sim/observations';
 import { step } from '../../../src/sim/step';
+import { getAilmentState } from '../../../src/sim/systems/ailments';
 import { getPlayerArmorShredSteps } from '../../../src/sim/systems/combat';
 import { finaleRuntime, finaleSilence } from '../../../src/sim/systems/finaleRuntime';
 import { inventory, run, type SimInternal } from '../../../src/sim/systems/internal';
@@ -144,12 +146,28 @@ test('all jumps load a distinct, reproducible live preset without a character', 
         expect(BASES.filter((base) => !owned.has(base.id))).toEqual([]);
       }
       if (review.id === 'sector-relics') {
-        const own = SIGNATURE_RELICS.slice(6).map((r) => r.effect);
+        const own = SIGNATURE_RELICS.slice(6, 15).map((r) => r.effect);
         const { items, equipped } = inventory(sim.world);
         const worn = Object.values(equipped).flatMap((item) => item?.effects ?? []);
         expect([...items.flatMap((item) => item.effects), ...worn].sort()).toEqual([...own].sort());
         expect(worn).toHaveLength(5);
         expect(sim.world.query(Enemy).length).toBe(17);
+      }
+      if (review.id === 'relics-return' || review.id === 'relics-pull') {
+        const { items, equipped } = inventory(sim.world);
+        const worn = Object.values(equipped).flatMap((item) => item?.effects ?? []);
+        const held = [...items.flatMap((item) => item.effects), ...worn];
+        for (const effect of TRADEOFF_RELICS) expect(held).toContain(effect);
+        const two = review.id === 'relics-return' ? [0, 3] : [1, 2];
+        expect(worn.filter((e) => (TRADEOFF_RELICS as readonly string[]).includes(e)).sort()).toEqual(
+          two.map((i) => TRADEOFF_RELICS[i]).sort(),
+        );
+        expect(items.filter((item) => item.calibration === 5)).toHaveLength(4);
+        expect(sim.world.query(Enemy).length).toBe(12);
+        const { burn } = getAilmentState(sim);
+        expect(burn.active).toBe(review.id === 'relics-pull');
+        const ailing = observeWorld(sim).enemies.filter((e) => e.ailments > 0);
+        expect(ailing).toHaveLength(review.id === 'relics-return' ? 12 : 0);
       }
       if (review.id === 'burst') expect(sim.world.query(Enemy).length).toBe(30);
       if (review.id === 'health') {
@@ -206,6 +224,42 @@ test('the item text jump packs four paradox items and all three resistances', ()
         name,
       ).toBe(true);
     expect(inventory(sim.world).items.filter((item) => item.tier === 6)).toHaveLength(4);
+  } finally {
+    destroySim(sim);
+  }
+});
+test('the rarity jump wears an Epic and packs one chest piece of each rarity, a peak roll among them', () => {
+  const review = reviews.find((r) => r.id === 'tier-roles');
+  const { sim } = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions);
+  try {
+    const { equipped, items } = inventory(sim.world);
+    expect(equipped.chest?.tier).toBe(4);
+    const packed = items.filter((item) => item.kind === 'chest' && item.id !== equipped.chest?.id);
+    expect(packed.map((item) => item.tier)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(peakRollOf(packed[1] as Item)).toBeDefined();
+  } finally {
+    destroySim(sim);
+  }
+});
+test('the menu jump packs one item of each rarity, so that the bag has something to compare', () => {
+  const review = reviews.find((r) => r.id === 'menu-motion');
+  const { sim } = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions);
+  try {
+    expect(new Set(inventory(sim.world).items.map((item) => item.tier)).size).toBe(6);
+  } finally {
+    destroySim(sim);
+  }
+});
+test('the workshop jump stands at the terminal with something for every order', () => {
+  const review = reviews.find((r) => r.id === 'workshop-bench');
+  const { sim } = createStartState({ review, settings: DEFAULT_SETTINGS } as unknown as GameOptions);
+  try {
+    step(sim, noActions());
+    expect(run(sim.world).nearStation).toBe('dubbing');
+    const { equipped, items, currencies } = inventory(sim.world);
+    expect(equipped.boots?.workshop?.rerolls?.[0]?.rejected).toBe(4);
+    expect(items.filter((item) => item.kind === 'boots').map((item) => item.tier)).toEqual([2, 1, 2]);
+    expect(currencies.redactions).toBeGreaterThan(0);
   } finally {
     destroySim(sim);
   }

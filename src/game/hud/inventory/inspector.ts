@@ -6,6 +6,7 @@ import { keepFocus } from '../dialog';
 import { clear, h } from '../dom';
 import { actionBar, itemActionButtons } from '../itemActions';
 import { equipmentSig, itemSig, tierBadge } from '../itemview';
+import { beginChange } from '../menuMotion';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -33,6 +34,16 @@ function renderItemPane(tag: string, item: Item): HTMLElement {
   if (d.flavor) pane.append(h('p', { class: 'tt-flavor', text: d.flavor }));
   return pane;
 }
+
+/** With another item the values count, its card cross-fades and what is the same stands still. */
+const CHANGES = {
+  values: { box: '.ucs-cmp-value', name: 'data-cmp-value', text: '.ucs-cmp-after' },
+  cards: {
+    box: '.ucs-compare-pane',
+    name: (card: HTMLElement) => card.querySelector('.ucs-compare-pane-tag')?.textContent ?? '',
+  },
+  rows: 'data-delta-stat',
+};
 
 interface InspectorOptions {
   readonly ui: Ui;
@@ -134,6 +145,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     inspectedSig = keyOf;
 
     const restore = keepFocus(inspector);
+    const moved = beginChange(inspector, CHANGES);
     clear(inspector);
     if (!item) {
       inspector.append(h('p', { class: 'muted', text: STR.inventory.inspectHint }));
@@ -154,6 +166,7 @@ export function createInspector(inspector: HTMLElement, options: InspectorOption
     if (comparison) inspector.append(renderComparison(comparison));
     inspector.append(actionBar(actionButtons(item, s, equippedSlot ? (inspected?.slot ?? null) : null)));
     restore();
+    moved();
   }
 
   return {

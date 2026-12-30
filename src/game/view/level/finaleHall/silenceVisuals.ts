@@ -11,7 +11,6 @@ import { FINALE_CHAIR, type Level } from '../../../../sim/level';
 import { finaleSilence } from '../../../../sim/systems';
 import type { Sim } from '../../../../sim/world/sim';
 import { volume } from '../../atmosphere';
-import { paintGlow } from '../floor/floorMaterial';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { LevelUniforms } from '../uniforms';
 import { isFinaleArena } from './layout';
@@ -57,9 +56,9 @@ export function createFinaleSilenceVisuals(
     .mul(u.paintHover);
   material.positionNode = vec3(positionLocal.x, positionLocal.y.add(lift).add(bob), positionLocal.z);
 
-  const pc = paint.sample(positionWorld.xz);
-  material.colorNode = pc.rgb.add(paintGlow(pc.rgb, pc.a).mul(0.65));
-  material.opacityNode = pc.a.mul(u.paintHover);
+  const pigment = paint.shade(positionWorld.xz, false);
+  material.colorNode = pigment.color.add(pigment.glow);
+  material.opacityNode = pigment.coverage.mul(u.paintHover);
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'finale-hover-paint';

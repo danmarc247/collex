@@ -1,6 +1,8 @@
 import {
+  changeableAffixes,
   findOwned,
   freezeReturns,
+  grantTierRole,
   isItemLockedForCrafting,
   isItemOrSocketLocked,
   recomputeValue,
@@ -88,10 +90,12 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
       }
       const rng = craftRngFor(state, hubId, req.recipeId, item.id);
       const foundryCap = CALIBRATION_TIER_SPECS[1].maxPip;
+      // From Rare on the furnace rolls the first affix a bench may change.
+      const affix = changeableAffixes(item)[0];
       if (item.tier >= 3 && item.calibration >= foundryCap) {
         const prevResale = item.resale;
         freezeReturns(item);
-        if (item.affixes.length === 0 || !rerollAffix(rng, item, 0)) {
+        if (affix === undefined || !rerollAffix(rng, item, affix)) {
           if (prevResale === undefined) delete item.resale;
           else item.resale = prevResale;
           return failCraft(hubId, req.recipeId, 'no_alternative', progress.standingTier);
@@ -105,8 +109,9 @@ export function craftAtFoundry(bench: CraftBench, req: RequestAt<'foundry'>): Ou
           item.tier = nextTier;
           rebuildGearStatsForTier(item, nextTier);
           fillAffixesToTier(rng, item, nextTier);
-        } else if (item.affixes.length > 0) {
-          rerollAffix(rng, item, 0);
+          grantTierRole(item);
+        } else if (affix !== undefined) {
+          rerollAffix(rng, item, affix);
         }
         if (item.calibration < foundryCap) {
           item.calibration += 1;

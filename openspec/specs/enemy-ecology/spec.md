@@ -99,7 +99,7 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 
 Method: `tests/unit/sim/bossFightLength.test.ts`. A scripted player who cannot die walks up to the boss and attacks all the time, two levels above the zone, with gear of that level and of tier 3 at most. The boss has the health factor of the zone's last floor, and the abilities of the zone run. Median seconds of seeds 7, 11 and 23:
 
-| Zone | Health factor | Halberd | Baton | Shotgun | Rifle |
+| Zone | Health factor | Hammer | Baton | Shotgun | Rifle |
 |---|---|---|---|---|---|
 | white_void | 22 | 139 | 100 | 77 | 34 |
 | schematic_vellum | 23 | 134 | 97 | 74 | 34 |

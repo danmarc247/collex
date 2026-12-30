@@ -19,10 +19,24 @@ An item SHALL receive its name and its flavour text when it is generated, drawin
 
 #### Scenario: Saved under an earlier name
 - **WHEN** a saved item is called "Rubber Treads, Take 12"
-- **THEN** it loads as "Rubber Treads, Batch 12" with its saved flavour text
+- **THEN** it loads as "Prototype Rubber Boots" with its saved flavour text
+
+### Requirement: Plain item names
+Every item name SHALL end with the plain word for the thing: a weapon with Hammer, Baton, Shotgun, Rifle, Floodlight or Megaphone, head gear with Visor or Goggles, chest gear with Coat or Vest, gloves with Gloves, boots with Boots or Waders, a badge with Badge, a lens with Lens and a cue with Cue.
+
+#### Scenario: A name says what the thing is
+- **WHEN** the names of every base, relic, named piece and boss trophy are read
+- **THEN** each ends with a word of its slot
+
+### Requirement: Names that tell designs apart
+The name of a relic or of named action gear SHALL also say what it does, or on Artifact tier SHALL refer to a person, group, place or rule of the story. No two item designs SHALL share a name. The bag and the equipment slots SHALL show the whole name.
+
+#### Scenario: Whole name in the bag
+- **WHEN** the bag holds a "Smuggled Speaker Hammer"
+- **THEN** its cell shows those three words, not letters or a cut word
 
 ### Requirement: Name tables by tier
-Named action gear SHALL keep its authored name. For other gear, tier 1 SHALL keep the base name; tier 2 SHALL prefix one of 8 words to the base name; tier 3 SHALL prefix one of 8 other words; tier 5 SHALL append a suffix chosen from 4 (Batch, Lot, Series, Unit, each with a batch number); tier 6 SHALL use one of 6 name templates that contain the base name.
+Named action gear SHALL keep its authored name. For other gear, tier 1 SHALL keep the base name; tier 2 SHALL prefix one of 8 words to the base name; tier 3 SHALL prefix one of 8 other words; tier 5 SHALL prefix one of 4 words (Prototype, Precision, Masterwork, Experimental); tier 6 SHALL prefix one of 6 references to the story (K-03’s, Cell Seven’s, Ordinance 114, Anselm Tern’s, Low Tide, Quarters 4-K).
 
 #### Scenario: Tier 2 name
 - **WHEN** a tier 2 item is generated from base "Shock Baton"
@@ -30,17 +44,21 @@ Named action gear SHALL keep its authored name. For other gear, tier 1 SHALL kee
 
 #### Scenario: Tier 5 name
 - **WHEN** an ordinary tier 5 item is generated
-- **THEN** its name is the base name, a comma, one of the 4 suffix words and a batch number from 2 to 40
+- **THEN** its name is one of the 4 tier 5 words, a space, then the base name
+
+#### Scenario: Artifact name
+- **WHEN** an ordinary tier 6 item is generated
+- **THEN** its name is one of the 6 story references, a space, then the base name
 
 ### Requirement: Relic table
 Tier 4 items SHALL be one of 12 relics, each with a fixed name, a fixed base item, one effect (cardboard_decoy for 8, static_debt for 4) and one flavour sentence; a relic roll SHALL pick only relics of the requested slot and weapon class, falling back to any relic of the slot.
 
 #### Scenario: Relic of a slot
 - **WHEN** a tier 4 weapon of class baton is requested
-- **THEN** the relic is Static Debt Collector or Apology Prod
+- **THEN** the relic is Static Baton or Spark Baton
 
 #### Scenario: Relic effect
-- **WHEN** Static Debt Collector is generated
+- **WHEN** Static Baton is generated
 - **THEN** the item has the effect static_debt and its base is shock_baton
 
 ### Requirement: Tell tables

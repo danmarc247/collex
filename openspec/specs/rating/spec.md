@@ -24,7 +24,7 @@ Every kill SHALL raise Compliance by 1 plus the current streak length divided by
 | 15 | 6.000 | 55.00 |
 | 20 | 7.667 | 90.00 |
 
-With Monochrome Bleach every gain is times 1.5: five kills in a streak give 15.00 and 17 kills reach 100 (102 before the clamp).
+With Compliance Lens every gain is times 1.5: five kills in a streak give 15.00 and 17 kills reach 100 (102 before the clamp).
 
 Spread-out kills: ten kills 4 seconds apart each restart the streak (gain 1.333) and give 13.3, while ten kills 1 second apart give 28.3.
 

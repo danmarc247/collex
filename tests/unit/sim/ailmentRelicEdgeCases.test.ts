@@ -191,8 +191,8 @@ describe('Class/Build Edge-Case Regressions (Collex-c0zf.5b)', () => {
     });
   });
 
-  describe('4. Load-Bearing Line with same-hit Shatter & blocked 0-damage projectile shots', () => {
-    it('draws a Load-Bearing Line on a critical rifle hit even when Shatter detonates on the same hit', () => {
+  describe('4. Tripwire Rifle with same-hit Shatter & blocked 0-damage projectile shots', () => {
+    it('draws a Tripwire Rifle on a critical rifle hit even when Shatter detonates on the same hit', () => {
       const sim = refSim(7);
       const r = runState(sim);
       r.level = 10;
@@ -230,7 +230,7 @@ describe('Class/Build Edge-Case Regressions (Collex-c0zf.5b)', () => {
       sim.events.length = 0;
       projectileStep(sim);
 
-      // Confirm Shatter detonated (explosion + follow-up crit:false hit) AND Load-Bearing Line drew!
+      // Confirm Shatter detonated (explosion + follow-up crit:false hit) AND Tripwire Rifle drew!
       const enemyHits = sim.events.filter((ev) => ev.type === 'hit' && ev.target === (enemy as number));
       expect(enemyHits.length).toBeGreaterThanOrEqual(2);
       expect(sim.events.some((ev) => ev.type === 'relic' && ev.effect === 'load_bearing_line')).toBe(true);

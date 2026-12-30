@@ -20,8 +20,8 @@ import {
   bossSpecForTileset,
   drawnBossHeight,
 } from '../actors/bossSpecs';
-import { CHASSIS_GAIT, type GaitTable, KIT_GAIT } from '../actors/gait';
-import { SECTOR_KITS } from '../actors/kits/table';
+import { type GaitTable, KIT_GAIT, LEAN_GAIT } from '../actors/gait';
+import { isLean, SECTOR_KITS } from '../actors/kits/table';
 import type { AssetClass } from '../actors/modelBar';
 import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
 import { SECTORS, type TilesetId } from '../level/tilesets';
@@ -58,6 +58,7 @@ const FLYERS: ReadonlySet<string> = new Set([
   'astrolabe_arbiter',
   'drafting_drone',
   'monochrome_auditor',
+  'noir_drone',
   'prism_caster',
   'sodium_arc_drone',
   'synaptic_weaver',
@@ -70,7 +71,7 @@ const figures: ReviewModel[] = (['standin', 'runner', 'enforcer', 'heretic'] as 
   body: { type: 'chassis', mesh: ENEMY_MESH[kind], kind },
   height: PLAYER_HEIGHT * KIND_SIZE[kind],
   speed: ENEMY_STATS[kind].speed,
-  gait: CHASSIS_GAIT,
+  gait: LEAN_GAIT,
   clips: [...enemyClips(kind)],
 }));
 
@@ -100,11 +101,11 @@ function kitModels(compact = false): ReviewModel[] {
       out.set(id, {
         id: compact ? `${id}_low` : id,
         file: `assets/enemies/${compact ? 'crowd' : 'parts'}/${id}.glb`,
-        cls: 'parts',
+        cls: isLean(id) ? 'figure' : 'parts',
         body: { type: 'kit', id, compact, kind, zone },
         height: PLAYER_HEIGHT * KIND_SIZE[kind],
         speed: own?.speed ?? ENEMY_STATS[kind].speed,
-        gait: flies ? null : hound ? HOUND_STYLE.gait : KIT_GAIT,
+        gait: flies ? null : hound ? HOUND_STYLE.gait : isLean(id) ? LEAN_GAIT : KIT_GAIT,
         clips: flies
           ? []
           : hound

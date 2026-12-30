@@ -17,7 +17,7 @@ function makeItem(id: number, over: Partial<Item> = {}): Item {
     id,
     kind: 'weapon',
     base: 'rebar_halberd',
-    name: 'Rebar Pole-Cannon',
+    name: 'Rebar Hammer',
     tier: 3,
     level: 5,
     weaponClass: 'halberd',
@@ -62,13 +62,13 @@ afterEach(() => {
 });
 
 describe('item icons in the HUD', () => {
-  test('Inventory cell shows the icon: a tier 3 Rebar Pole-Cannon cell holds its icon and names item and tier', async () => {
+  test('Inventory cell shows the icon: a tier 3 Rebar Hammer cell holds its icon and names item and tier', async () => {
     store.setState({ flow: 'playing', items: [makeItem(11)] });
     hud.toggleInventory(true);
     const cell = q('[data-item-id="11"]');
     expect(cell.querySelector('svg.item-icon')?.getAttribute('data-icon')).toBe('rebar_halberd');
     const button = page.elementLocator(cell);
-    await expect.element(button).toHaveAccessibleName(/Rebar Pole-Cannon/);
+    await expect.element(button).toHaveAccessibleName(/Rebar Hammer/);
     await expect.element(button).toHaveAccessibleName(new RegExp(TIER_NAMES[3], 'i'));
     // Tooltip shows the 32 px icon and still the tier badge in words.
     cell.focus();
@@ -99,7 +99,7 @@ describe('item icons in the HUD', () => {
         item: makeItem(50, {
           kind: 'lanyard',
           base: 'visitor_pass',
-          name: 'Visitor Pass',
+          name: 'Visitor Badge',
           weaponClass: null,
         }),
         price: 30,

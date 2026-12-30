@@ -14,9 +14,11 @@ import { getWorldFloorHazardsState } from './floorHazardState';
 import { strikeHazardAt } from './hazardStrikes';
 import type { SimInternal } from './internal';
 import { splatBlob } from './paint';
+import { creditDodge, preciseDodgeFrom, shotThreat, strikeReaches } from './preciseDodge';
 import { EnemyIndex, PropIndex } from './projectilesIndex';
 import { damageProp } from './props';
 import { bounceShot, columnStops, harnessBlocks, relicShotHit } from './relics';
+import { isReturning, passDamage, steerBack, turnBack } from './relics/tradeoffs/deadChannel';
 import { shieldStops } from './supportRoles';
 import type { TrapSimState } from './trapsAndDestructibles';
 
@@ -78,6 +80,7 @@ export function projectileStep(sim: SimInternal): void {
   let enemyStore: ReturnType<typeof getStore<typeof Enemy>> | null = null;
   const playerRow = pe ? (pe as number) & 0xfffff : -1;
   const playerR = pe ? (pe.get(Body)?.radius ?? 0) : 0;
+  const dodgedFrom = preciseDodgeFrom(sim);
   const hazards = getWorldFloorHazardsState(sim);
   const pos = { x: 0, z: 0 };
   const vel = { x: 0, z: 0 };
@@ -110,8 +113,10 @@ export function projectileStep(sim: SimInternal): void {
     const fromPlayer = shot.fromPlayer[row] as boolean;
     const radius = shot.radius[row] as number;
     let damage = shot.damage[row] as number;
-    const ttl = (shot.ttl[row] as number) - 1;
+    let ttl = (shot.ttl[row] as number) - 1;
     const ex = sim.projExtra.get(e);
+    if (fromPlayer) damage = passDamage(sim, ex, kind, damage);
+    const returning = fromPlayer && isReturning(ex);
     pos.x = position.x[row] as number;
     pos.z = position.z[row] as number;
     if (ex && !fromPlayer && !ex.by && world.has(ex.source as Entity))
@@ -134,17 +139,21 @@ export function projectileStep(sim: SimInternal): void {
       if (pe) {
         const px = position.x[playerRow] as number;
         const pz = position.z[playerRow] as number;
-        const inPool = Math.hypot(px - pos.x, pz - pos.z) <= ENEMY.canisterPool + playerR;
-        if (
-          inPool &&
-          lineOfSight(sim.nav, sim.level, pos.x, pos.z, px, pz) &&
-          !harnessBlocks(sim, pos.x, pos.z)
-        ) {
+        const inPool = strikeReaches(
+          sim,
+          shotThreat(e),
+          { x: px, z: pz },
+          (at) =>
+            Math.hypot(at.x - pos.x, at.z - pos.z) <= ENEMY.canisterPool + playerR &&
+            lineOfSight(sim.nav, sim.level, pos.x, pos.z, at.x, at.z),
+        );
+        if (inPool && !harnessBlocks(sim, pos.x, pos.z)) {
           const src = resolveEnemySource(ex);
           hurtPlayer(sim, damage, pos.x, pos.z, 0.4, src, {
             attackerLevel: ex?.level,
             gapLevel: ex?.gapLevel,
             cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
+            threat: shotThreat(e),
           });
         }
       }
@@ -156,18 +165,19 @@ export function projectileStep(sim: SimInternal): void {
 
     vel.x = velocity.x[row] as number;
     vel.z = velocity.z[row] as number;
+    const home = returning && steerBack(sim, pos, vel);
     const travel = Math.hypot(vel.x, vel.z) * STEP_S;
     const n = Math.max(1, Math.ceil(travel / 0.25));
     const playerX = !fromPlayer && playerRow >= 0 ? (position.x[playerRow] as number) : 0;
     const playerZ = !fromPlayer && playerRow >= 0 ? (position.z[playerRow] as number) : 0;
     const startCell = cellAt(sim.nav, pos.x, pos.z);
-    let dead = startCell < 0 || sim.level.tiles[startCell] === _TILE_WALL;
+    let dead = home || startCell < 0 || sim.level.tiles[startCell] === _TILE_WALL;
     for (let s = 0; s < n && !dead; s++) {
       pos.x += (vel.x * STEP_S) / n;
       pos.z += (vel.z * STEP_S) / n;
       const c = cellAt(sim.nav, pos.x, pos.z);
       if (c < 0 || sim.level.tiles[c] === _TILE_WALL) {
-        if (fromPlayer && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
+        if (fromPlayer && !returning && bounceShot(sim, ex, pos, vel, STEP_S / n)) {
           velocity.x[row] = vel.x;
           velocity.z[row] = vel.z;
           continue;
@@ -251,7 +261,8 @@ export function projectileStep(sim: SimInternal): void {
             hitDmg *= roundScale(sim, enemyStore, tRow);
           }
           damageEnemy(sim, t, hitDmg, {
-            crit: true,
+            crit: !returning,
+            secondary: returning,
             dirX: vel.x / len,
             dirZ: vel.z / len,
             knockback: ex?.knockback ?? 0,
@@ -276,7 +287,7 @@ export function projectileStep(sim: SimInternal): void {
               worldChanged = true;
             }
           }
-          if (shotHitCrit !== null) {
+          if (shotHitCrit !== null && !returning) {
             relicShotHit(sim, t, kind, { x: tx, z: tz }, shotHitCrit);
             for (let ei = afterDamageEnd; ei < sim.events.length; ei++) {
               const ev = sim.events[ei];
@@ -320,7 +331,7 @@ export function projectileStep(sim: SimInternal): void {
               continue;
             }
             hitProvingTarget(sim, target, damage, {
-              crit: true,
+              crit: !returning,
               stagger: ex?.stagger ?? 0,
               leech: true,
             });
@@ -361,14 +372,26 @@ export function projectileStep(sim: SimInternal): void {
                 attackerLevel: ex?.level,
                 gapLevel: ex?.gapLevel,
                 cause: { kind: 'projectile', source: ex?.by ?? UNKNOWN },
+                threat: shotThreat(e),
               },
             )
           )
             dead = true;
+        } else if (
+          dodgedFrom &&
+          (dodgedFrom.x - pos.x) ** 2 + (dodgedFrom.z - pos.z) ** 2 <= (playerR + radius) ** 2 &&
+          lineOfSight(sim.nav, sim.level, pos.x, pos.z, dodgedFrom.x, dodgedFrom.z)
+        ) {
+          creditDodge(sim, shotThreat(e));
         }
       }
     }
-    if (dead || ttl <= 0) {
+    const back = fromPlayer && (dead || ttl <= 0) ? turnBack(sim, ex, pos, vel) : null;
+    if (back) {
+      ({ damage, ttl } = back);
+      velocity.x[row] = vel.x;
+      velocity.z[row] = vel.z;
+    } else if (dead || ttl <= 0) {
       sim.projExtra.delete(e);
       e.destroy();
       removed = true;

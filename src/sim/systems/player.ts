@@ -23,6 +23,7 @@ import { shedBurnOnDodge } from './ailments';
 import { noteClickMoveProgress, resolveMoveIntent } from './clickDirection';
 import { clampMuzzle, moveAndSlidePlayer } from './collide';
 import { damageEnemy, hitProvingTarget } from './combat';
+import { swingBlow } from './combat/finisherArc';
 import { playerMoveMult } from './combatHooks';
 import { awakeNear } from './enemies/columns';
 import { footfalls } from './footfalls';
@@ -32,6 +33,7 @@ import { splatArc } from './paint';
 import { provingAilments, weaponAilments } from './playerAilments';
 import { healPlayer } from './playerRecovery';
 import { playerTraction } from './playerTraction';
+import { noteDodgeStart } from './preciseDodge';
 import { breakPropsInRadius, damagePropsInArc } from './props';
 import { addFriction } from './rating';
 import { noteThirdHit } from './relics/mirrorClause';
@@ -172,6 +174,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   });
   const shearing = sim.p.effects.has('chromatic_shearing');
   const charge = staticPerHit(sim, P.weaponClass);
+  const blow = swingBlow(W, k);
   let hits = 0;
   sim.world.query(Q_ENEMY_POS_BODY).useStores(([, positions, bodies], enemies) => {
     for (const e of enemies) {
@@ -196,14 +199,10 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
       const len = d || 1;
       const amount = shearing ? base * SHEARING.share : base;
       damageEnemy(sim, e, amount, {
-        crit: true,
+        ...blow,
         dirX: dx / len,
         dirZ: dz / len,
-        knockback: W.knockback,
-        stagger: W.stagger,
         armorShare: shearing ? SHEARING.share : 1,
-        leech: true,
-        ailments: weaponAilments(W),
       });
       if (shearing) {
         for (let j = 1; j < SHEARING.hits; j++)
@@ -345,6 +344,7 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
     emit(sim, { type: 'dodge', x: pos.x, z: pos.z, angle: fac.angle });
     shedBurnOnDodge(sim);
     sim.p.sinceDodge = 0;
+    noteDodgeStart(sim, pos);
     if (sim.p.effects.has('cardboard_decoy')) {
       sim.world.spawn(Decoy({ steps: DODGE.decoySteps }), Position({ x: pos.x, z: pos.z }));
     }

@@ -68,7 +68,7 @@ describe('Armour counts once per attack', () => {
     expect(hit(14)).toBe(8);
   });
 
-  test('Chromatic Shearing: three parts of 0.4 take off 0.4 of the armour each', () => {
+  test('Triple Strike Lens: three parts of 0.4 take off 0.4 of the armour each', () => {
     const { bare, armoured } = pair('enforcer', (sim, kind) => {
       sim.p.effects.add('chromatic_shearing');
       const e = target(sim, kind, 13.6);

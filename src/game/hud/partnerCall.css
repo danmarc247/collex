@@ -1,0 +1,43 @@
+/* The operator on the line: a chip under the clearance gauge, and what they say below it. Nothing moves. */
+.partner-call {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: min(520px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.partner-call > p {
+  margin: 0;
+}
+.partner-call > .partner-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  background: var(--ui-surface-panel);
+  border: 1px solid var(--cyan);
+  color: var(--ui-ink);
+  font: 700 14px / 1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.partner-arrow {
+  color: var(--cyan);
+  font-size: 18px;
+  line-height: 1;
+}
+.partner-call > .partner-line {
+  padding: 3px 12px;
+  background: var(--night);
+  border-left: 2px solid var(--cyan);
+  font-size: 13px;
+}
+.partner-speaker {
+  margin-right: 10px;
+  color: var(--cyan);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+/* Specificity: `display` above would show what `hidden` takes away. */
+.partner-call > [hidden] {
+  display: none;
+}

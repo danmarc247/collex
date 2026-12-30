@@ -1,6 +1,6 @@
 # Collex
 
-**Build 130** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 131** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`LORE.md`](LORE.md) (full spoilers) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -20,7 +20,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
   - **Rating (Sync)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating sector response.
   - **Entropy** climbs when you push past containment limits—drawing tougher elites, unlocking rare **Cipher Keys**, and opening the door to unstable endgame hardware.
 - **Five Weapon Classes & Six Gear Tiers:**
-  - **Weapons:** *Acoustic Sonic Pole-Cannons* (wide cleave + persistent energy arcs), *Arc-Batons* (fast combo + Static Debt bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Rail Rifles* (precision damage ramping while holding still), and *Industrial Multi-Tools* (converted heavy hardware).
+  - **Weapons:** *Acoustic Sonic Hammers* (wide cleave + persistent energy arcs), *Arc-Batons* (fast combo + Static Charge bursts), *Pneumatic Shotguns* (concussive short-range knockback), *Rail Rifles* (precision damage ramping while holding still), and *Industrial Multi-Tools* (converted heavy hardware).
   - **Armor & Modules:** Headgear (optics/visors), Chest (carapace/rig), Gloves (grips), Boots (treads), and ID Lanyards.
   - **Inventory and skills** use local Blender portraits. Open the comparison's skill summary for the skills a swap adds or removes, including socket grants. Press K to see available skills and the next unlock, then choose All skills for the full list.
   - **Ground loot** shows EMPTY for an unfilled slot or a projected gain. Hover or focus a full label for changes to DPS, HP and armor. These estimates exclude conditional effects. Click to pick up the item. Comparable drops stay in a scrollable list after combat. Compact and hidden labels follow your loot filter.
@@ -242,6 +242,8 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 131 | 30 Dec 2026 | **New floor paint, calmer neon and moving menus.** Paint on the floor keeps a sharp edge on every level size, runs along the blow and dries in 18 seconds. Furniture in the white Zones is chalk, nickel and ink, and each Zone keeps to two neon hues. Wet floors mirror lamps softly. Every menu comes from its own edge, the selection frame travels and changed values count. Also new: Outpost repairs, Relay partners, rogue inspectors, chassis trials, four relics with a real price, a replay board with contracts, and a preview of each result at the workbench. Sector I enemies have new bodies with layered plates and one hot lens. Items say what they are, and Artifacts carry names from the story. **Fixed:** the service stations start their story chapters again, so a new character can reach the ending. |
+| 130 | 30 Dec 2026 | **Ailment combos open at level 3.** |
 | 129 | 30 Dec 2026 | Action Combat callouts, buffered attacks and skills, gear portraits, skill comparisons and a shorter skill list. Reworked Blender furniture, leaking coolant returns, jointed crew, directional recoil and world-anchored rain. Improved collision recovery and target selection. |
 | 128 | 30 Dec 2026 | New Outpost-04 ticket terminal, light volumes, recessed wall joints and concrete apertures in the finale. Flat floor tiles now use four triangles each. Low and Minimal use lighter versions of all 42 furniture and debris models, 15 enemy kits and 15 combat devices. |
 | 127 | 30 Dec 2026 | The tutorial exit, guard arrows and trapped offers use machined signal markers. |
@@ -290,7 +292,7 @@ These rows describe the game as it was then. Later builds replaced some of it.
 | 109 | Complete 5-tier per-tileset enemy ecology registry across all 16 regional Zone tilesets (`src/sim/enemies/ecology.ts`), symmetrical chrome-white Rorschach horned boss crowns (`2.45x` scale), orbiting calligraphic filigree elite shards (`1.52x` scale), and swirling concentric grainy portal vortex shader on Hub Gates & Zone Exits |
 | 110 | In-game WIP Debug & World Atlas Inspector (`[DBG]` / `F9`) with live telemetry, all 16 Zone tilesets + 5 Hub variants with palette swatches & one-click jumps, 5-tier enemy ecology browser, texture/shader status (`LIVE` / `COMING SOON`), and a file picker to audition the owner's `.mp3` loops (`src/engine/audio/musicPlayer.ts`) |
 | 111 | Abstract Swiss-telemetry boot loader (`src/game/hud/introLoader.ts`) with animated dot-matrix, barcode histogram, hex dump, oscilloscope wave, and rotating hex radar that smoothly fades into the live 3D Splintered-Web title screen |
-| 112 | Bespoke couture-sci-fi Unit K-04 hero mesh (`src/game/view/actors/heroMesh.ts` — gloss-white bubble-visor helmet with Sputnik wire antennae, matte-black sculpted carapace with crimson shoulder pauldron, split crimson-lined coat-tails, contrasting white armored legs) mounted onto the live 41-bone animated rig, plus full industrial sci-fi weapon overhaul (Acoustic Sonic Pole-Cannon, zero medieval blades) |
+| 112 | Bespoke couture-sci-fi Unit K-04 hero mesh (`src/game/view/actors/heroMesh.ts` — gloss-white bubble-visor helmet with Sputnik wire antennae, matte-black sculpted carapace with crimson shoulder pauldron, split crimson-lined coat-tails, contrasting white armored legs) mounted onto the live 41-bone animated rig, plus full industrial sci-fi weapon overhaul (Acoustic Sonic Hammer, zero medieval blades) |
 | 113 | Generative moiré silk-ribbon & astrolabe boot loader (`ref-10`, `ref-25`, `ref-34`), refined artful `Cormorant Garamond` light serif `COLLEX` title typography, and K-04 limb bone alignment polish |
 | 114 | Tab-toggled Debug Sandbox Console, logarithmic rotating intro, staged title reveal, and `ref-72` to `ref-76` updates |
 | 115 | Preload hang fix, solid void borders (`ref-77`), 6 to 12 times larger macro hex maps with 6 layouts, Bodoni Moda logo, enemy chain-pull, HMR hot-swap and a performance pass |

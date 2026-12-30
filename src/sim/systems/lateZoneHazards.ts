@@ -21,7 +21,13 @@ import { must, run, type SimInternal } from './internal';
 export const LATE_ZONE_HAZARDS_IN_PLAY = true;
 
 export type LateHazardKind =
-  'glare_flash' | 'drafting_grid' | 'cryo_field' | 'overloaded_floor' | 'ring_beam' | 'synaptic_surge';
+  | 'glare_flash'
+  | 'drafting_grid'
+  | 'cryo_field'
+  | 'overloaded_floor'
+  | 'ring_beam'
+  | 'synaptic_surge'
+  | 'power_cut';
 
 export interface LateHazardSpec {
   readonly kind: LateHazardKind;
@@ -117,7 +123,8 @@ export function ringRadius(spec: LateHazardSpec, h: LateHazard): number {
   return (spec.radius * (h.steps + 1)) / spec.activeSteps;
 }
 
-function floorShare(sim: SimInternal, x: number, z: number, radius: number): number {
+/** Share of a circle that is floor, 0 to 1. */
+export function floorShare(sim: SimInternal, x: number, z: number, radius: number): number {
   let floor = 0;
   let all = 0;
   for (let dx = -radius; dx <= radius; dx++) {
@@ -145,7 +152,7 @@ export function placeLateHazards(sim: Sim, radius: number): { x: number; z: numb
   if (from < 0 || to < 0) return [];
   const ids = level.rooms.map((r) => r.id);
   const route = routeRooms(Math.max(...ids) + 1, level.links, ids[from] ?? 0, ids[to] ?? 0);
-  const free = [level.start, level.exit, ...level.stations];
+  const free = [level.start, level.exit, ...level.stations, ...(level.point ? [level.point] : [])];
   const spots: { x: number; z: number; room: number }[] = [];
   for (const id of route) {
     const room = level.rooms[ids.indexOf(id)];
@@ -271,6 +278,9 @@ function applyEffect(
       if (!h.hit && gap <= T.ringHalfWidth + radius) h.hit = hurt();
       return;
     }
+    // Not a hazard of a Zone: replayContracts/blackout.ts runs it.
+    case 'power_cut':
+      return;
     case 'synaptic_surge':
       if (h.steps % Math.ceil(spec.activeSteps / T.surgePulses) !== 0) return;
       if (hurt()) applyAilmentBuildup(sim, 'shock', T.surgeShock, spec.kind);

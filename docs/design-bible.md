@@ -69,10 +69,10 @@ Equipment in **Collex** is both a deep ARPG stat puzzle and a piece of physical 
 
 | Class | Archetype | Feel and signature mechanic |
 |---|---|---|
-| **Rebar-Halberds (2H)** | Wide cleave / crowd control | Heavy, rattling poles wrapped in wiring. Swings leave thick, persistent paint/oil arcs that slow or slide enemies. |
+| **Rebar-Hammers (2H)** | Wide cleave / crowd control | Heavy, rattling poles wrapped in wiring. Swings leave thick, persistent paint/oil arcs that slow or slide enemies. |
 | **Shock-Batons (1H + offhand)** | Fast combo / stagger | Snappy melee hits that build _Static Debt_, detonating in noisy blue sparks when full. |
 | **Pneumatic Shotguns** | Short-range burst | Fires concussive industrial slugs and pressurized slurry canisters. Massive knockback into props/walls. |
-| **Telephoto Rifles** | Long-range precision | Rewards deadpan stillness; damage ramps up sharply if you do not move or blink your aim cone. |
+| **Scoped Rifles** | Long-range precision | Rewards deadpan stillness; damage ramps up sharply if you do not move or blink your aim cone. |
 | **Prop-Tools (exotic)** | Utility / chaos | Converted stage equipment (e.g., leaking floodlights, rigged megaphones, pressurized paint sprayers) that alter arena physics. |
 
 ### Armor slots and visuals
@@ -134,7 +134,7 @@ Dropped only when you **deliberately disobey** scripted objectives (killing ques
   - _Weapon:_ **Rebar of the Unpaid Intern** (2H halberd): `+240% Splash Radius; Attacks spray permanent physics sludge that boosts slide speed by +80%.`
   - _Sockets:_ **Lens:** _Industrial Cyan_ + **Cue Core:** _Afterimage_ (resurrects slain trash mobs as translucent stand-ins that burst into paint when bumped).
 - **Example build 2, the "Dead Air" sniper:**
-  - _Weapon:_ **Telephoto Rifle "Focal Length: God"**: `+180% Crit Damage while standing completely still for >4s. Stillness forces nearby actors to nervously check their watches (+30% vulnerability).`
+  - _Weapon:_ **Scoped Rifle "Focal Length: God"**: `+180% Crit Damage while standing completely still for >4s. Stillness forces nearby actors to nervously check their watches (+30% vulnerability).`
   - _Sockets:_ **Lens:** _Monochrome Bleach_ + **Cue Core:** _Blackout_ (headshots turn the enemy's floor tile into a dead black void).
 
 ## 6. Upgrades, crafting and economy

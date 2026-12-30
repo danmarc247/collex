@@ -1,0 +1,60 @@
+.ws-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+}
+.ws-ops .btn {
+  flex: 1 0 auto;
+}
+.hud .ws-ops .btn-on {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.ws-store {
+  color: var(--amber);
+}
+.ws-done {
+  color: var(--cyan);
+}
+.ws-done:empty {
+  display: none;
+}
+.ws-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2xs, 2px);
+}
+.ws-row .btn-pick {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ws-card {
+  padding: var(--sp-sm);
+  border: 1px solid var(--cyan);
+}
+.ws-line {
+  display: grid;
+  grid-template-columns: 6.6em 1fr;
+  gap: var(--sp-sm);
+  padding-left: var(--sp-sm);
+  border-left: 3px solid var(--ui-border-subtle);
+}
+.ws-line.is-gain {
+  border-left-color: var(--cyan);
+}
+.ws-line.is-loss {
+  border-left-color: var(--amber);
+}
+.ws-tag {
+  color: var(--muted);
+}
+.ws-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ws-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-sm);
+}

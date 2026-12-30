@@ -33,7 +33,7 @@ import {
 } from '../../../src/sim/systems/flow';
 import { projectileStep } from '../../../src/sim/systems/projectiles';
 import { grantXp, maxHpFor, xpForLevel } from '../../../src/sim/systems/rating';
-import { skillRelicStep } from '../../../src/sim/systems/relics/skillRelics';
+import { tradeoffsAfterPlayer } from '../../../src/sim/systems/relics/tradeoffs';
 import { assignSkill, getSkillLoadout } from '../../../src/sim/systems/skills';
 import { setSupportRole } from '../../../src/sim/systems/supportRoles/state';
 import { getPassiveSkillsState } from '../../../src/sim/systems/survivalPassives';
@@ -602,7 +602,7 @@ describe('8. runReplay preserves record.zoneId and protects current.moveTo from 
   });
 });
 
-describe('9. feedback_loop multi-slot lasting tracking & dead_channel skips fixed turrets', () => {
+describe('9. feedback_loop multi-slot lasting tracking & negative_space skips fixed turrets', () => {
   test('feedback_loop preserves lasting rail_lock tracking when another skill is cast before impact', () => {
     const runTrial = (withRelic: boolean) => {
       const sim = refSim(7);
@@ -648,12 +648,12 @@ describe('9. feedback_loop multi-slot lasting tracking & dead_channel skips fixe
     expect(withRelic.recharge).toBeLessThan(without.recharge * 0.7);
   });
 
-  test('dead_channel pulls normal enemies but never pulls fixed turrets', () => {
+  test('negative_space pulls normal enemies but never pulls fixed turrets', () => {
     const sim = refSim(7);
-    sim.p.effects.add('dead_channel');
+    sim.p.effects.add('negative_space');
     const pe = player(sim);
     const pos = must(pe.get(Position));
-    pe.set(Player, { ...playerRec(sim), stillSteps: 61 });
+    pe.set(Player, { ...playerRec(sim), energy: 100 });
 
     const normal = spawn(sim, 'standin', pos.x + 3.5, pos.z, { pack: 95, awake: true });
     const turret = spawn(sim, 'drone', pos.x - 3.5, pos.z, { pack: 96, awake: true });
@@ -662,10 +662,13 @@ describe('9. feedback_loop multi-slot lasting tracking & dead_channel skips fixe
     const normalBefore = { ...must(normal.get(Position)) };
     const turretBefore = { ...must(turret.get(Position)) };
 
-    // Emit a skillCast directly and run skillRelicStep (before enemyStep/holdPosts).
-    sim.events.length = 0;
-    (sim.events as unknown[]).push({ type: 'skillCast', slot: 0, skillId: 'sodium_flare' });
-    skillRelicStep(sim, getSkillLoadout(sim));
+    const swing = { type: 'swing', weapon: 'rebar_halberd', combo: 1, x: pos.x, z: pos.z, angle: 0 } as const;
+    // The third strike of a row pulls. Only the relic step runs, before enemyStep/holdPosts.
+    for (let i = 0; i < 3; i++) {
+      sim.events.length = 0;
+      (sim.events as unknown[]).push({ ...swing, entity: pe as number });
+      tradeoffsAfterPlayer(sim);
+    }
 
     const normalAfter = must(normal.get(Position));
     const turretAfter = must(turret.get(Position));

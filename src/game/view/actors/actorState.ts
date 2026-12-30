@@ -21,6 +21,8 @@ export interface Actor {
   type: ActorType;
   role: Role;
   meshId: CharacterId;
+  /** Where its rig goes back to, see `rigKey`. */
+  rigKey: string;
   rig: CharacterRig;
   kind: EnemyKind | null;
   elite: boolean;
@@ -68,6 +70,9 @@ export const ENEMY_WEAPON_KEY: Record<SkinnedEnemy, string> = {
   heretic: 'enemy:heretic',
   understudy: 'enemy:understudy',
 };
+
+/** Name of a kind of rig in the pool: the lean skeleton (leanRig.ts) or the short one of the source file. */
+export const rigKey = (meshId: CharacterId, lean: boolean): string => (lean ? meshId : `${meshId}:stock`);
 
 export function figureScale(meshId: CharacterId, mul: number): number {
   return (PLAYER_HEIGHT / CHARACTERS[meshId].height) * mul;

@@ -386,7 +386,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
         text: '[DONE] 16 Regional Hex Tilesets + 5 Sector Hubs + 5-Level Detail Options (Minimal -> Ultra High)',
       }),
       h('li', {
-        text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Pole-Cannon + Tab Live Sandbox Console',
+        text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Hammer + Tab Live Sandbox Console',
       }),
       h('li', {
         text: '[DONE] Solid Opaque Ground, Pure Black Outside + 6-12x Macro Hex Maps + 6 Layout Archetypes (Maze/Prairie/Cave)',

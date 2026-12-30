@@ -35,7 +35,12 @@ import { beginPoint } from '../pointOfInterest';
 import { inActivePrologue } from '../prologueStep';
 import { spawnProps } from '../props';
 import { createProvingBay, resolveProvingBayCenter } from '../provingBay';
+import { endTrial } from '../provingBay/trials/session';
 import { recoverFloor } from '../recovery';
+import { beginReplayFloor } from '../replayContracts/begin';
+import { contractPopulation } from '../replayContracts/population';
+import { addSideRoom } from '../replayContracts/sideRoom';
+import { placeInspector } from '../rogueInspectors/place';
 import type { Sector1PacingProfile } from '../sectorFloorDescent';
 import { cancelActiveSkill, getSkillLoadout } from '../skills';
 import { setSupportRole, supportState } from '../supportRoles/state';
@@ -71,6 +76,7 @@ export function enterLevel(
   options?: { readonly skipOutpostUnlock?: boolean },
 ): void {
   const world = sim.world;
+  endTrial(sim);
   recoverFloor(sim, inventory(world));
   clearFloorStores(sim);
   for (const e of world.query(Position)) if (e !== sim.player) e.destroy();
@@ -125,6 +131,17 @@ export function enterLevel(
   sim.provingBay =
     scene === 'hub' ? createProvingBay({ seed: clockSeed, center: resolveProvingBayCenter(built) }) : null;
   if (scene === 'hub' && depth === 2) built.tilesetId = 'hub_gallery';
+  const transitioningZone =
+    s1.transitioningSector1 || s2.transitioningSector2 || s3.transitioningSector3 || late !== null;
+  const profile = s1.transitioningSector1
+    ? s1.pendingDifficultyProfile
+    : s2.transitioningSector2
+      ? s2.pendingDifficultyProfile
+      : s3.transitioningSector3
+        ? s3.pendingDifficultyProfile
+        : (late?.profile ?? null);
+  const zoneHere = s2.transitioningSector2 ? s2.pendingZoneId : (built.zoneId ?? built.tilesetId);
+  if (transitioningZone && profile) addSideRoom(sim, built, zoneHere, profile);
   sim.level = built;
   sim.nav = buildNav(sim.level);
   resetNpcs(sim, scene);
@@ -157,15 +174,6 @@ export function enterLevel(
 
   spawnProps(sim);
   prepareBossRoutes(sim.nav);
-  const transitioningZone =
-    s1.transitioningSector1 || s2.transitioningSector2 || s3.transitioningSector3 || late !== null;
-  const profile = s1.transitioningSector1
-    ? s1.pendingDifficultyProfile
-    : s2.transitioningSector2
-      ? s2.pendingDifficultyProfile
-      : s3.transitioningSector3
-        ? s3.pendingDifficultyProfile
-        : (late?.profile ?? null);
   const rawLevel =
     s2.transitioningSector2 && s2.pendingZoneLevel !== null
       ? s2.pendingZoneLevel
@@ -203,9 +211,18 @@ export function enterLevel(
     unlockOutpostsForSector(sim.outpostServices, unlockedSector);
   }
 
-  if (transitioningZone) built.spawns = campaignPopulation(built, r.level);
+  const zoneFloor = profile && {
+    zoneId:
+      (s1.transitioningSector1
+        ? (profile as Partial<Sector1PacingProfile>).zoneId
+        : (resolvedFoundryZone ?? built.tilesetId)) ?? '',
+    floor: profile.floorIndex,
+    totalFloors: profile.totalFloors,
+  };
+  beginReplayFloor(sim, built, zoneFloor);
+  if (transitioningZone) built.spawns = contractPopulation(sim, built, campaignPopulation(built, r.level));
   const roomKind = new Map(sim.level.rooms.map((room) => [room.id, room.kind]));
-  const placed: { entity: Entity; elite: boolean }[] = [];
+  const placed: { entity: Entity; elite: boolean; contractElite?: boolean | undefined }[] = [];
   const spawnedFoundryEntries: {
     entity: number;
     kind: string;
@@ -236,7 +253,7 @@ export function enterLevel(
     // Sector II bosses follow from their metadata below
     if (s.kind === 'understudy' && !resolvedFoundryZone)
       registerLiveBoss(sim, e, { zoneId: built.tilesetId });
-    placed.push({ entity: e, elite: s.elite });
+    placed.push({ entity: e, elite: s.elite && !s.contractElite, contractElite: s.contractElite });
     if (resolvedFoundryZone) {
       spawnedFoundryEntries.push({
         entity: e as number,
@@ -263,19 +280,15 @@ export function enterLevel(
     }
   }
 
-  if (profile) {
-    const zoneId = s1.transitioningSector1
-      ? (profile as Partial<Sector1PacingProfile>).zoneId
-      : (resolvedFoundryZone ?? built.tilesetId);
+  if (zoneFloor) {
     beginCampaignFloor(sim, {
-      zoneId: zoneId ?? '',
-      floor: profile.floorIndex,
-      totalFloors: profile.totalFloors,
+      ...zoneFloor,
       layout: scene === 'tenement' ? 'tenement' : 'foundry',
       placed,
     });
   }
   beginPoint(sim, { level, hpMult: profile?.enemyHpMultiplier, damageMult: profile?.enemyDamageMult });
+  placeInspector(sim, placed);
 
   r.scene = scene;
   r.depth = depth;

@@ -70,9 +70,9 @@ describe('weaponMounts — 5 Sector 01 hard sci-fi weapon classes', () => {
   });
 
   test('maps Sector 01 archetypes to hard sci-fi tools and firearms (zero medieval swords/axes)', () => {
-    expect(WEAPON_MOUNT_META.halberd.archetype).toBe('Sonic Pole-Cannon');
+    expect(WEAPON_MOUNT_META.halberd.archetype).toBe('Sonic Hammer');
     expect(WEAPON_MOUNT_META.baton.archetype).toBe('Arc-Baton');
-    expect(WEAPON_MOUNT_META.shotgun.archetype).toBe('Pneumatic Cannon');
+    expect(WEAPON_MOUNT_META.shotgun.archetype).toBe('Pneumatic Shotgun');
     expect(WEAPON_MOUNT_META.rifle.archetype).toBe('Rail Rifle');
     expect(WEAPON_MOUNT_META.proptool.archetype).toBe('Rigged Floodlight');
 

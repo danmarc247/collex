@@ -1,36 +1,30 @@
 /** Items keep their name in the save. An item saved under an earlier name shows its present one. */
 
-const RENAMED: ReadonlyMap<string, string> = new Map([
-  ['Stand-In\u2019s Sneakers', 'Proxy Frame\u2019s Sneakers'],
-  ['The Boom Operator\u2019s Regret', 'The Signal Rigger\u2019s Regret'],
-  ['Continuity Error', 'Checksum Error'],
-  ['Hero Prop Slug Gun', 'Decommissioned Slug Gun'],
-  ['Stunt Double\u2019s Visor', 'Body Double\u2019s Visor'],
-  ['Last Reel Overcoat', 'Last Shift Overcoat'],
-  ['Best Boy\u2019s Grips', 'Line Rigger\u2019s Grips'],
-  ['Prop Brick', 'Foam Brick'],
-  ['Budget Cut', 'Austerity'],
-  ['Second Take', 'Afterimage'],
-  ['Cut to Black', 'Blackout'],
-  // A relic, not the tier 6 template of the same form below.
-  ['Focal Length: Adequate', 'Focal Length: Adequate'],
-]);
+import { RENAMED_BASES, RENAMED_ITEMS } from './renamedItems.data';
 
-/** Name parts that the generator used to add around a base name. */
+const RENAMED: ReadonlyMap<string, string> = new Map(RENAMED_ITEMS);
+
+/** Words that the generator used to add around a base name: tier 5 at the end, tier 6 on either side. */
 const RENAMED_PARTS: readonly (readonly [RegExp, string])[] = [
-  [/^Re-Gaffed (?=.)/, 'Re-Soldered '],
-  [/, Take (?=\d+$)/, ', Batch '],
-  [/, Cut (?=\d+$)/, ', Lot '],
-  [/, Reel (?=\d+$)/, ', Series '],
-  [/, Slate (?=\d+$)/, ', Unit '],
-  [/ \(Unscripted\)$/, ' (Unregistered)'],
-  [/^Focal Length: (?=.)/, 'Null Index: '],
-  [/^Off-Camera (?=.)/, 'Off-Grid '],
-  [/ of No Fixed Scene$/, ' of No Fixed Address'],
+  [/^(.+), (?:Take|Batch) \d+$/, 'Prototype $1'],
+  [/^(.+), (?:Cut|Lot) \d+$/, 'Precision $1'],
+  [/^(.+), (?:Reel|Series) \d+$/, 'Masterwork $1'],
+  [/^(.+), (?:Slate|Unit) \d+$/, 'Experimental $1'],
+  [/^(.+) of the Unpaid Intern$/, 'K-03\u2019s $1'],
+  [/^(.+) \[REDACTED\]$/, 'Cell Seven\u2019s $1'],
+  [/^(.+) \((?:Unscripted|Unregistered)\)$/, 'Ordinance 114 $1'],
+  [/^(?:Focal Length|Null Index): (?=.)/, 'Anselm Tern\u2019s '],
+  [/^(?:Off-Camera|Off-Grid) (?=.)/, 'Low Tide '],
+  [/^(.+) of No Fixed (?:Scene|Address)$/, 'Quarters 4-K $1'],
+  [/^Re-Gaffed (?=.)/, 'Rewired '],
 ];
 
 export function presentItemName(name: string): string {
-  return (
-    RENAMED.get(name) ?? RENAMED_PARTS.reduce((text, [before, after]) => text.replace(before, after), name)
-  );
+  const whole = RENAMED.get(name);
+  if (whole) return whole;
+  let text = name;
+  for (const [before, now] of RENAMED_PARTS) text = text.replace(before, now);
+  for (const [before, now] of RENAMED_BASES)
+    if (text.endsWith(before)) return text.slice(0, -before.length) + now;
+  return text;
 }

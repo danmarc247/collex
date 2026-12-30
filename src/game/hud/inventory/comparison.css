@@ -38,6 +38,25 @@
   gap: 0 var(--sp-sm);
   font-size: max(var(--ucs-font-min), 0.86em);
 }
+/* What the swap costs or breaks: a full row with a mark on its edge, so it does not rest on colour. */
+.hud .ucs-cmp-price {
+  flex: 1 0 100%;
+  display: flex;
+  gap: 0 var(--sp-sm);
+  padding-left: var(--sp-sm);
+  border-left: 3px solid var(--ucs-delta-down);
+  font-size: max(var(--ucs-font-min), 0.86em);
+}
+.hud .ucs-cmp-price > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+.hud .ucs-cmp-price[data-cmp-price="gain"] {
+  border-left-color: var(--ucs-delta-up);
+}
+.hud .tt-role {
+  overflow-wrap: anywhere;
+}
 .hud .ucs-cmp-tag,
 .hud .tt-range {
   font-family: var(--ucs-font-mono);

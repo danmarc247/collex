@@ -1,6 +1,7 @@
 /** The words of floating texts. The simulation names pickups and reasons by id. */
 import { CURRENCY_NAMES, ONE_CIPHER_KEY } from '../../sim/items';
 import type { SimEvent } from '../../sim/world/events';
+import { STAT_LABELS } from '../contracts/strings';
 
 type Pickup = Extract<SimEvent, { type: 'pickup' }>;
 
@@ -23,4 +24,8 @@ export function pickupText(what: Pickup['what'], amount: number): string {
 
 export function meterText(meter: 'Rating' | 'Entropy', delta: number, reason: string): string {
   return `${delta > 0 ? '+' : ''}${Math.round(delta)} ${meter}: ${REASONS[reason] ?? reason}`;
+}
+
+export function energyText(amount: number): string {
+  return `+${Math.round(amount)} ${STAT_LABELS.caffeine}`;
 }

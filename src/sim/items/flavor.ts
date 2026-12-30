@@ -2,36 +2,39 @@ import type { EffectId, StatKey, Tier } from './types';
 
 /** Player-facing item text. Placeholders: {n} serial, {n2} second serial, {k} crew code, {t} batch number. */
 
+/** Every name says what the thing is: these words only stand in front of a plain base name. */
 export const T2_PREFIXES = [
-  'Taped',
   'Patched',
-  'Scavenged',
+  'Repaired',
+  'Salvaged',
   'Rewired',
-  'Re-Soldered',
-  'Hand-Labelled',
-  'Reclaimed',
-  'Shimmed',
+  'Reinforced',
+  'Refitted',
+  'Restored',
+  'Tuned',
 ];
 
 export const T3_PREFIXES = [
   'Contraband',
-  'Off-Book',
-  'Unsanctioned',
-  'Cell Leader\u2019s',
   'Smuggled',
-  'Deniable',
-  'Back-Channel',
+  'Black-Market',
+  'Stolen',
+  'Restricted',
+  'Modified',
+  'Officer\u2019s',
   'Defector\u2019s',
 ];
 
-export const T5_SUFFIX = ['Batch {t}', 'Lot {t}', 'Series {t}', 'Unit {t}'];
-export const T6_NAMES = [
-  '{base} of the Unpaid Intern',
-  '{base} [REDACTED]',
-  '{base} (Unregistered)',
-  'Null Index: {base}',
-  'Off-Grid {base}',
-  '{base} of No Fixed Address',
+export const T5_PREFIXES = ['Prototype', 'Precision', 'Masterwork', 'Experimental'];
+
+/** Artifacts carry people, groups and rules of Sector Zero (see LORE.md). */
+export const T6_PREFIXES = [
+  'K-03\u2019s',
+  'Cell Seven\u2019s',
+  'Ordinance 114',
+  'Anselm Tern\u2019s',
+  'Low Tide',
+  'Quarters 4-K',
 ];
 
 export const TELLS: Record<Tier, string[]> = {
@@ -123,76 +126,76 @@ export interface RelicDef {
 
 export const RELICS: readonly RelicDef[] = [
   {
-    name: 'The Signal Rigger\u2019s Regret',
+    name: 'Decoy Hammer',
     base: 'boom_halberd',
     effect: 'cardboard_decoy',
     flavor: 'Leaves a corrugated cardboard decoy trimmed to your exact silhouette on dodge.',
   },
   {
-    name: 'Checksum Error',
+    name: 'Phantom Hammer',
     base: 'conduit_halberd',
     effect: 'cardboard_decoy',
     flavor:
       'Logged out of last Tuesday\u2019s count and sitting warm in your grip, unconfirmed by either office.',
   },
   {
-    name: 'Static Debt Collector',
+    name: 'Static Baton',
     base: 'shock_baton',
     effect: 'static_debt',
     flavor:
       'Copper windings smell of ozone; every impact builds toward a blue-arc discharge billed to your ledger.',
   },
   {
-    name: 'Apology Prod',
+    name: 'Spark Baton',
     base: 'cable_truncheon',
     effect: 'static_debt',
     flavor: 'Thermal paper jammed in the pommel spits an automated apology slip with every strike.',
   },
   {
-    name: 'Decommissioned Slug Gun',
+    name: 'Decoy Shotgun',
     base: 'pneumatic_shotgun',
     effect: 'cardboard_decoy',
     flavor:
       'Pulled from service over an unfiled corridor incident, still dropping an uncannily steady decoy.',
   },
   {
-    name: 'Focal Length: Adequate',
+    name: 'Decoy Rifle',
     base: 'telephoto_rifle',
     effect: 'cardboard_decoy',
     flavor: 'Crosshair ground for a narrower bridge of the nose, serviceable if you squint.',
   },
   {
-    name: 'Union Megaphone',
+    name: 'Static Megaphone',
     base: 'rigged_megaphone',
     effect: 'static_debt',
     flavor: 'Dented aluminum bell packs a stray capacitor charge into every blast \u2014 overtime excluded.',
   },
   {
-    name: 'Body Double\u2019s Visor',
+    name: 'Decoy Visor',
     base: 'ranging_optic',
     effect: 'cardboard_decoy',
     flavor: 'Sweat-darkened foam along the inner rim, worn smooth by someone who absorbs hits for you.',
   },
   {
-    name: 'Last Shift Overcoat',
+    name: 'Decoy Coat',
     base: 'utility_coat',
     effect: 'cardboard_decoy',
     flavor: 'Lining heavy with unredeemed ration slips and chalk dust from the loading bay.',
   },
   {
-    name: 'Line Rigger\u2019s Grips',
+    name: 'Static Gloves',
     base: 'rigging_gloves',
     effect: 'static_debt',
     flavor: 'Palm leather grooved from a decade of cable pulls; your grip pattern is already on file.',
   },
   {
-    name: 'Proxy Frame\u2019s Sneakers',
+    name: 'Decoy Boots',
     base: 'rubber_treads',
     effect: 'cardboard_decoy',
     flavor: 'Vulcanized soles scuffed to your stride by a paid lookalike, leaving a trailing decoy.',
   },
   {
-    name: 'Lifetime Pass',
+    name: 'Decoy Badge',
     base: 'visitor_pass',
     effect: 'cardboard_decoy',
     flavor: 'Laminated badge punched with a pre-printed expiry date.',
@@ -203,43 +206,51 @@ export const RELICS: readonly RelicDef[] = [
 
 export const EFFECT_TEXT: Record<EffectId, string> = {
   sodium_overdrive:
-    'Sodium Overdrive: crits leave a permanent amber smear. Its glare keeps normal enemies from attacking for a moment.',
-  chromatic_shearing: 'Chromatic Shearing: each melee strike hits three times, for 40 % of its damage each.',
-  industrial_cyan: 'Industrial Cyan: your paint is cyan and speeds you up.',
-  monochrome_bleach: 'Monochrome Bleach: your paint is white and kills raise more Compliance.',
-  missed_mark: 'Missed Mark: enemies that hit your dodge shadow freeze and apologize.',
-  budget_cut: 'Austerity: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
-  second_take: 'Afterimage: every 4 s, a slain normal enemy returns as a decoy that bursts into paint.',
-  cut_to_black: 'Blackout: crit kills leave a black void tile.',
+    'Glare Lens: crits leave a permanent amber smear. Its glare keeps normal enemies from attacking for a moment.',
+  chromatic_shearing: 'Triple Strike Lens: each melee strike hits three times, for 40 % of its damage each.',
+  industrial_cyan: 'Speed Paint Lens: your paint is cyan and speeds you up.',
+  monochrome_bleach: 'Compliance Lens: your paint is white and kills raise more Compliance.',
+  missed_mark: 'Freeze Dodge Cue: enemies that hit your dodge shadow freeze and apologize.',
+  budget_cut: 'Cardboard Pack Cue: 5 kills in 3 s turn the next pack into painted cardboard (fragile).',
+  second_take:
+    'Exploding Decoy Cue: every 4 s, a slain normal enemy returns as a decoy that bursts into paint.',
+  cut_to_black: 'Void Tile Cue: crit kills leave a black void tile.',
   cardboard_decoy: 'Dodge leaves a cardboard decoy that draws aggro for 2 seconds.',
-  static_debt: 'Static Debt: hits with any weapon build extra charge that detonates in blue sparks.',
+  static_debt: 'Static Charge: hits with any weapon build extra charge that detonates in blue sparks.',
   mirror_clause:
-    'Mirror Clause: the third hit of a combo strikes again from the opposite side for half damage.',
-  blot_treads: 'Blot Treads: a dodge that crosses paint staggers normal enemies within 1 m of its path.',
-  feedback_loop: 'Feedback Loop: a skill that hits 4 or more enemies gets back half its remaining cooldown.',
+    'Mirror Strike Hammer: the third hit of a combo strikes again from the opposite side for half damage.',
+  blot_treads:
+    'Paint Shock Boots: a dodge that crosses paint staggers normal enemies within 1 m of its path.',
+  feedback_loop:
+    'Quick Recharge Gloves: a skill that hits 4 or more enemies gets back half its remaining cooldown.',
   dead_channel:
-    'Dead Channel: after 1 s without moving, your next skill first pulls normal enemies within 5 m by 2 m.',
+    'Returning Shot Visor: your shots fly back to you and hit again. Each way deals 70 % damage; the way back never crits.',
   load_bearing_line:
-    'Load-Bearing Line: a critical hit leaves a line to the target for 2 s. It staggers each normal enemy that crosses it once.',
+    'Tripwire Rifle: a critical hit leaves a line to the target for 2 s. It staggers each normal enemy that crosses it once.',
   blueprint_harness:
-    'Blueprint Harness: losing 30 % of your maximum health within 1 s blocks projectiles for 1.5 s. Once every 10 s.',
+    'Emergency Shield Vest: losing 30 % of your maximum health within 1 s blocks projectiles for 1.5 s. Once every 10 s.',
   clean_acquittal:
-    'Clean Acquittal: when an attack passes through your dodge, you can dodge again at once. Once every 3 s.',
+    'Double Dodge Goggles: when an attack passes through your dodge, you can dodge again at once. Once every 3 s.',
   opposite_poles:
-    'Opposite Poles: a weapon hit on a normal enemy pulls the nearest other one within 4 m into it and staggers both. Once every 2.5 s.',
+    'Magnet Gloves: a weapon hit on a normal enemy pulls the nearest other one within 4 m into it and staggers both. Once every 2.5 s.',
   overflow_valve:
-    'Overflow Valve: a slain enemy passes its ailments to the nearest enemy within 4 m. Once every 1.5 s. What was passed on is not passed on again.',
+    'Contagion Badge: a slain enemy passes its ailments to the nearest enemy within 4 m. Once every 1.5 s. What was passed on is not passed on again.',
   uv_reserve:
-    'Ultraviolet Reserve: after 1.5 s without a weapon hit or skill, your next weapon hit also strikes up to 3 enemies within 6 m behind the target for half damage.',
+    'Charged Strike Baton: after 1.5 s without a weapon hit or skill, your next weapon hit also strikes up to 3 enemies within 6 m behind the target for half damage.',
   three_party_accord:
-    'Three-Party Accord: three attacks within 3 s that each have a different nearest target stagger those three, unless they are elites or bosses. Once every 3 s.',
-  return_angle: 'Return Angle: your shots bounce off a wall once.',
+    'Triple Target Vest: three attacks within 3 s that each have a different nearest target stagger those three, unless they are elites or bosses. Once every 3 s.',
+  return_angle: 'Ricochet Shotgun: your shots bounce off a wall once.',
   blank_allowance:
-    'Blank Allowance: a stim erases enemy shots within 6 m and pushes normal enemies within 4 m away by 3 m.',
+    'Stim Blast Gloves: a stim erases enemy shots within 6 m and pushes normal enemies within 4 m away by 3 m.',
   plotted_course:
-    'Plotted Course: after you run 8 m without stopping, your next weapon hit throws a normal enemy 4 m and staggers the normal enemies it passes.',
+    'Running Charge Boots: after you run 8 m without stopping, your next weapon hit throws a normal enemy 4 m and staggers the normal enemies it passes.',
   frost_escrow:
-    'Frost Escrow: every 2 s, a slain normal enemy leaves a column of ice for 3 s that stops enemy shots. Yours pass. At most 2 stand at once.',
+    'Ice Pillar Rifle: every 2 s, a slain normal enemy leaves a column of ice for 3 s that stops enemy shots. Yours pass. At most 2 stand at once.',
+  borrowed_skin:
+    'Contagious Decoy Coat: a dodge leaves a decoy that carries your ailments for the time they have left. Enemies within 1.6 m of it catch them.',
+  negative_space:
+    'Undertow Hammer: every third melee strike pulls normal enemies within 5 m by 2 m. Each strike costs 6 energy.',
+  fault_memory: 'Second Blast Badge: a detonation goes off once more after 0.7 s, for half its damage.',
 };
 
 export const STAT_LABEL: Record<StatKey, string> = {

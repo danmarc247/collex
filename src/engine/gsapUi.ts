@@ -34,6 +34,14 @@ function splitChars(el: HTMLElement): HTMLElement[] {
   return chars;
 }
 
+const titleReveals = new WeakMap<HTMLElement, gsap.core.Timeline>();
+
+/** Ends a running title reveal in its final state. */
+export function cancelTitleScreen(root: HTMLElement): void {
+  titleReveals.get(root)?.progress(1).kill();
+  titleReveals.delete(root);
+}
+
 /** Choreographed title-screen reveal: wave glyph -> split Bodoni Moda logo -> tagline -> menu buttons. */
 export function animateTitleScreen(root: HTMLElement): void {
   markUsed('gsap');
@@ -44,8 +52,10 @@ export function animateTitleScreen(root: HTMLElement): void {
   const buttons = Array.from(root.querySelectorAll<HTMLElement>('.menu-buttons > button'));
   const footer = Array.from(root.querySelectorAll<HTMLElement>('.muted.small, .build-label'));
 
+  cancelTitleScreen(root);
   killTweens([root, glyph, logo, tagline, ...buttons, ...footer]);
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  titleReveals.set(root, tl);
 
   if (glyph) {
     tl.fromTo(
@@ -102,94 +112,21 @@ function killTweens(targets: readonly (Element | null | undefined)[]): void {
   for (const target of targets) if (target) gsap.killTweensOf(target);
 }
 
-/** Cancels any running dialog reveal tween cleanly on close so hidden dialogs never linger. */
-export function cancelDialogReveal(dialogEl: HTMLElement): void {
-  if (!dialogEl) return;
-  const title =
-    typeof dialogEl.querySelector === 'function' ? dialogEl.querySelector<HTMLElement>('.dlg-title') : null;
-  const buttons =
-    typeof dialogEl.querySelectorAll === 'function'
-      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8)
-      : [];
-  const lines =
-    typeof dialogEl.querySelectorAll === 'function'
-      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-line'))
-      : [];
-  const choices =
-    typeof dialogEl.querySelectorAll === 'function'
-      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.story-choice'))
-      : [];
-  killTweens([dialogEl, title, ...buttons, ...lines, ...choices]);
-  for (const el of [dialogEl, title, ...buttons, ...lines, ...choices]) {
-    if (el?.style && typeof el.style.removeProperty === 'function') {
-      for (const prop of ['opacity', 'transform', 'translate', 'rotate', 'scale', 'letter-spacing']) {
-        el.style.removeProperty(prop);
-      }
-    }
-  }
+/** Ends running conversation reveals on close and clears their inline styles. */
+export function cancelConversationLines(dialogEl: HTMLElement): void {
+  if (typeof dialogEl?.querySelectorAll !== 'function') return;
+  const parts = ['.story-line', '.story-choice'].flatMap((part) =>
+    Array.from(dialogEl.querySelectorAll<HTMLElement>(part)),
+  );
+  killTweens(parts);
+  for (const el of parts)
+    for (const prop of ['opacity', 'transform', 'translate']) el.style?.removeProperty?.(prop);
 }
 
 function isMotionReducedFor(el?: HTMLElement | null): boolean {
   if (isReducedMotion()) return true;
   if (el && typeof el.closest === 'function') return isReducedMotion(el);
   return false;
-}
-
-/** Kinetic header + staggered controls for any modal dialog (pause, death, vendor, inventory, debug). */
-export function animateDialogReveal(dialogEl: HTMLElement): void {
-  markUsed('gsap');
-  if (!dialogEl || isMotionReducedFor(dialogEl)) return;
-  if (dialogEl.classList?.contains('dlg-title-screen')) {
-    animateTitleScreen(dialogEl);
-    return;
-  }
-  const title =
-    typeof dialogEl.querySelector === 'function' ? dialogEl.querySelector<HTMLElement>('.dlg-title') : null;
-  const buttons =
-    typeof dialogEl.querySelectorAll === 'function'
-      ? Array.from(dialogEl.querySelectorAll<HTMLElement>('.menu-buttons > button')).slice(0, 8)
-      : [];
-
-  killTweens([dialogEl, title, ...buttons]);
-  // Animate opacity only on the dialog container so CSS `transform: translate(-50%, -50%)`
-  // is never overwritten or shifted while the user clicks controls inside the dialog.
-  gsap.fromTo(
-    dialogEl,
-    { opacity: 0 },
-    {
-      opacity: 1,
-      duration: 0.18,
-      ease: 'expo.out',
-      clearProps: 'opacity',
-    },
-  );
-  if (title) {
-    gsap.fromTo(
-      title,
-      { opacity: 0, letterSpacing: '0.26em' },
-      {
-        opacity: 1,
-        letterSpacing: '0.14em',
-        duration: 0.18,
-        ease: 'expo.out',
-        clearProps: 'letterSpacing,opacity',
-      },
-    );
-  }
-  if (buttons.length > 0) {
-    gsap.fromTo(
-      buttons,
-      { opacity: 0, y: 6 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.16,
-        stagger: { amount: 0.03 },
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-      },
-    );
-  }
 }
 
 /** Staggered kinetic entrance for conversation dialogue lines and choice buttons. */

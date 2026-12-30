@@ -65,6 +65,7 @@ function resolveInventory(inv: InventoryState): ResolvedInventoryState {
   return {
     ...(inv.sovereignCatalysts ? { sovereignCatalysts: inv.sovereignCatalysts } : {}),
     ...(inv.recovery?.length ? { recovery: inv.recovery.map((it) => resolveItemDefaults(it)) } : {}),
+    ...(inv.workshop ? { workshop: structuredClone(inv.workshop) } : {}),
     items: inv.items.map((it) => resolveItemDefaults(it)),
     equipped: {
       weapon: inv.equipped.weapon ? resolveItemDefaults(inv.equipped.weapon) : null,
@@ -292,7 +293,9 @@ export function resolveSaveDefaults(save: ExtendedSaveData): ResolvedSaveData {
     finaleBossDefeated,
     outpostServices,
     outpost2Hub,
+    provingTrials: [...(save.provingTrials ?? [])],
     // Absent without an open Zone run: there is no default to fill in.
+    ...(save.comboHintSeen ? { comboHintSeen: true } : {}),
     ...(save.paidEnemies ? { paidEnemies: structuredClone(save.paidEnemies) } : {}),
     ...(save.zoneRuns ? { zoneRuns: structuredClone(save.zoneRuns) } : {}),
     ...(save.resume ? { resume: { ...save.resume } } : {}),

@@ -36,11 +36,19 @@
 .hud .ucs-compare-pane .gear-portrait {
   width: clamp(44px, 4vw, 82px);
 }
-.hud .ucs-slot-main .cell-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* The whole name, on as many lines as it needs: it says what the thing is. */
+.hud .ucs-slot-main .cell-name,
+.hud .ucs-bag .cell-name {
   min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  line-height: 1.15;
+}
+.hud .ucs-bag:not(.is-list) .cell-name {
+  text-align: center;
+  font-size: max(var(--font-min), 0.82em);
 }
 .hud .ucs-bag .cell.bag-item,
 .hud .ucs-slot-main:has(.gear-portrait) {

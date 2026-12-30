@@ -1,5 +1,5 @@
 export type { SkillId } from '../core';
-export { CHASSIS_SKILL_UNLOCKS, type ChassisSkillGrant } from './chassisSkillGrants';
+export { CHASSIS_SKILL_UNLOCKS, type ChassisSkillGrant, isStarterPairSkill } from './chassisSkillGrants';
 export { applySkillLoadoutSave, assignSkillToSlot, serializeSkillLoadout } from './skills/bindings';
 export { cancelSkillOnDodge, castSkillSlot } from './skills/cast';
 export { SKILL_DEFS } from './skills/definitions.data';
@@ -23,6 +23,7 @@ export {
   swapSkillSlots,
   syncGrantedSkills,
 } from './skills/loadout';
+export { skillChangeOf, skillWith } from './skills/skillChange';
 export { findGrantedSkillSource } from './skills/sources';
 export { skillsStep } from './skills/step';
 export type {

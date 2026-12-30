@@ -140,7 +140,7 @@ describe('Dodge roll', () => {
 });
 
 describe('Weapon attacks', () => {
-  test('Halberd cleaves a group', () => {
+  test('Hammer cleaves a group', () => {
     const sim = refSim();
     equipWeapon(sim, 'halberd');
     invulnerable(sim);
@@ -196,7 +196,7 @@ describe('Weapon attacks', () => {
     expect(after).toBeGreaterThan(before + 0.5);
   });
 
-  test('baton hits build Static Debt that detonates', () => {
+  test('baton hits build Static Charge that detonates', () => {
     const sim = refSim();
     equipWeapon(sim, 'baton');
     invulnerable(sim);

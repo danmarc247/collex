@@ -37,7 +37,7 @@ Every icon SHALL follow the set's design language: a 24 by 24 grid with the draw
 Inventory cells, equipment slots, vendor entries and the item tooltip SHALL show the item's icon, coloured by the item's tier colour. The tier SHALL still be readable without colour.
 
 #### Scenario: Inventory cell shows the icon
-- **WHEN** a bag holds a Rebar Pole-Cannon of tier 3
+- **WHEN** a bag holds a Rebar Hammer of tier 3
 - **THEN** its cell contains that base's icon and the cell's label still names the item and its tier in words
 
 #### Scenario: Icons are decorative

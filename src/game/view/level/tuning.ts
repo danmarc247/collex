@@ -167,19 +167,29 @@ export const WATER = {
 
 /** Paint left on the floor by kills and spills. */
 export const PAINT = {
-  /** Pixels per metre of the paint texture (capped by maxSize). */
-  pixelsPerMetre: 8,
-  maxSize: 1024,
+  /** Texels per metre, the same on every level size. The shader draws the outline, so this sets shape only. */
+  texelsPerMetre: { minimal: 6, low: 8, mid: 12, high: 16, ultra: 16 } satisfies Record<TierName, number>,
+  /** Splashes landed per frame; later ones wait a frame. */
+  throwsPerFrame: 5,
+  uploadBytesPerFrame: 4 * 1024 * 1024,
   /** Colours by Paint id (index), sRGB. Index 0 unused. */
   colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
-  /** Emissive gain per paint id (bioluminescent paint glows, foam and void do not). */
-  glow: [0, 1.85, 1.45, 0.95, 1.5, 0.65, 0.05, 0],
-  roughness: 0.14,
-  /** Drips and speckles per splat. */
-  speckles: 3,
-  drips: 2,
-  poolSpeckles: 14,
-  poolDrips: 5,
+  /** Self-light as a share of the pigment: red, ochre and amber stay paint, cyan keeps a faint charge. */
+  glow: { warm: 0.05, cold: 0.3 },
+  roughness: { wet: 0.34, damp: 0.74, dry: 0.86 },
+  /** Seconds of simulation until paint is dry. */
+  drySeconds: 18,
+  /** Width of the thick rim (metres) and its shade. */
+  rim: 0.05,
+  rimShade: 0.55,
+  /** How far the outline follows the scrape hairs (metres). */
+  torn: 0.07,
+  /** Height of the edge (metres, exaggerated for the light). */
+  relief: 0.02,
+  /** Size of one tile of the scrape grain (metres). */
+  grainMetres: 3.4,
+  /** Length of one dragged hair (metres). */
+  hairMetres: 0.3,
 } as const;
 
 /** Walls. */
@@ -220,8 +230,9 @@ export const GLOW = {
   poolGain: 0.1,
   /** Glow left under a light that also has a real light (0 hides the pool). */
   poolUnderReal: 0.3,
-  streakGain: 1.15,
-  streakWidth: 0.58,
+  /** Low enough that a red reflection never passes for an attack warning. */
+  streakGain: 0.3,
+  streakWidth: 1.25,
   streakLength: 4.8,
   /** Emissive multiplier of fixture glowing parts. */
   fixtureEmissive: 4.4,

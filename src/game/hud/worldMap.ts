@@ -67,7 +67,7 @@ export interface AtlasNodeAccess {
   readonly note: string | null;
 }
 
-type AtlasPlace = Pick<HudState, 'scene' | 'depth' | 'campaign' | 'outpostGate'>;
+type AtlasPlace = Pick<HudState, 'scene' | 'depth' | 'campaign' | 'outpostGate' | 'replayBoard'>;
 
 const LOCKED: AtlasNodeAccess = { locked: true, command: null, note: null };
 const HERE: AtlasNodeAccess = { locked: false, command: null, note: 'You are here' };
@@ -107,6 +107,9 @@ export function atlasZoneAccess(zone: TilesetId, place: AtlasPlace): AtlasNodeAc
     ? gate?.finale?.missing.length === 0
     : (gate?.zones.find((z) => z.id === zone)?.unlocked ?? place.campaign?.openZones.includes(zone));
   if (!unlocked && !place.campaign?.freeRoam) return LOCKED;
+  // Once the campaign is cleared every gate leads to every Zone.
+  if (place.scene === 'hub' && place.replayBoard?.zones.some((z) => z.id === zone))
+    return { locked: false, command: { type: 'deploy_zone', zoneId: zone }, note: null };
   if (place.scene !== 'hub' || place.depth !== depth)
     return { locked: false, command: null, note: `Deploy at ${OUTPOST_NAMES[depth]}` };
   if (finale) {
@@ -175,6 +178,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
       depth: lastState?.depth ?? 0,
       campaign: lastState?.campaign,
       outpostGate: lastState?.outpostGate,
+      replayBoard: lastState?.replayBoard,
     };
     const travel = (from: HTMLElement, access: AtlasNodeAccess, scene: string, tileset: TilesetId): void => {
       if (devUnlocked) {
@@ -351,7 +355,8 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
         lastState.depth !== s.depth ||
         lastState.character?.level !== s.character?.level ||
         lastState.campaign !== s.campaign ||
-        lastState.outpostGate !== s.outpostGate;
+        lastState.outpostGate !== s.outpostGate ||
+        lastState.replayBoard !== s.replayBoard;
       lastState = s;
       if (changed && open) render();
     },

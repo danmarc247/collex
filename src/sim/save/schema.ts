@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { OutpostServicesStateSchema } from '../economy';
 import { RarityPacingSchema } from '../items';
 import { HubTelemetryWallSchema } from '../npc/hubProgression';
-import { ChassisProfileIdSchema, HubBountiesSchema, xpForLevel, zoneSaveShape } from '../systems';
+import {
+  ChassisProfileIdSchema,
+  HubBountiesSchema,
+  ProvingTrialsSchema,
+  xpForLevel,
+  zoneSaveShape,
+} from '../systems';
 import type { ExtendedSaveData } from '../systems/saveBridges/types';
 import { XP } from '../tuning';
 import { Count, collectInventoryIds, InventorySchema } from './schemas/inventory';
@@ -67,10 +73,12 @@ export const SaveSchema: z.ZodType<ExtendedSaveData> = z
     unlockedLoreIds: SaveIdListSchema.optional(),
     chassisProfile: ChassisProfileIdSchema.optional(),
     skillLoadout: SkillSlotBindingsSaveSchema.optional(),
+    comboHintSeen: z.boolean().optional().catch(undefined),
     finaleBossDefeated: z.boolean().optional(),
     ...zoneSaveShape,
     outpostServices: OutpostServicesStateSchema.optional(),
     outpost2Hub: Outpost2HubSaveSchema.optional(),
+    provingTrials: ProvingTrialsSchema.optional(),
   })
   .refine((s) => (s.run.level === MAX_LEVEL ? s.run.xp === 0 : s.run.xp < xpForLevel(s.run.level)), {
     message: 'xp must be below the XP needed for the level',

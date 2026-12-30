@@ -1,0 +1,54 @@
+/* One line over the fight. Only the button takes the mouse. */
+.combo-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, 92vw);
+  margin-top: 0.5rem;
+  padding: 8px 12px;
+  background: var(--ui-surface-panel);
+  border: 1px solid var(--ui-border-mid);
+  color: var(--ui-ink);
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: combo-hint-in 0.18s ease-out;
+}
+.combo-hint[hidden] {
+  display: none;
+}
+.combo-hint p {
+  margin: 0;
+}
+.combo-hint-text {
+  font-weight: 700;
+}
+.combo-hint-why {
+  color: var(--ui-ink-soft);
+  font-size: 12px;
+}
+.combo-hint-close {
+  min-width: 44px;
+  min-height: 28px;
+  padding: 0 8px;
+  background: none;
+  border: 1px solid var(--ui-border-mid);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+@keyframes combo-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+.hud[data-reduced-motion="true"] .combo-hint {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .combo-hint {
+    animation: none;
+  }
+}

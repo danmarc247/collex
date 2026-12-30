@@ -1,6 +1,8 @@
 import {
+  changeableAffixes,
   findOwned,
   freezeReturns,
+  grantTierRole,
   isItemLockedForCrafting,
   recomputeValue,
   rerollAffix,
@@ -74,6 +76,9 @@ export function craftAtBleach(bench: CraftBench, req: RequestAt<'bleach'>): Outp
       if (!item.affixes[req.affixIndex]) {
         return failCraft(hubId, req.recipeId, 'invalid_affix_index', progress.standingTier);
       }
+      if (!changeableAffixes(item).includes(req.affixIndex)) {
+        return failCraft(hubId, req.recipeId, 'affix_fixed', progress.standingTier);
+      }
       if (!canAffordServiceCost(inv.currencies, cost)) {
         return failCraft(hubId, req.recipeId, 'insufficient_currencies', progress.standingTier);
       }
@@ -115,6 +120,7 @@ export function craftAtBleach(bench: CraftBench, req: RequestAt<'bleach'>): Outp
       item.tier = 5;
       rebuildGearStatsForTier(item, 5);
       fillAffixesToTier(rng, item, 5);
+      grantTierRole(item);
       if (item.sockets === null) {
         item.sockets = { lens: null, cue: null };
       }

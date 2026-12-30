@@ -4,9 +4,8 @@
  * dismissal helpers.
  */
 
-import { animateDialogReveal, cancelDialogReveal } from '../../engine/gsapUi';
-import { animatePanelIn, cancelPanelMotion } from '../../engine/motion';
 import { focusFirst, h, setAttr, setHidden, trapTab } from './dom';
+import { enterPanel, leavePanel } from './menuMotion';
 import { createOutsidePress } from './outsidePress';
 
 export interface Dialog {
@@ -27,6 +26,8 @@ export interface DialogOptions {
   labelId: string;
   onBackdropDismiss?: (() => void) | null;
   backdropEl?: HTMLElement | null;
+  /** An entrance of its own instead of the one all panels share. */
+  onReveal?: (el: HTMLElement) => void;
 }
 
 export interface ModalBackdropOptions {
@@ -309,13 +310,11 @@ export function createDialog(opts: DialogOptions): Dialog {
       open = next;
       setHidden(el, !next);
       if (!next) {
-        cancelDialogReveal(el);
-        cancelPanelMotion(body);
+        leavePanel(el);
         syncBackdropBinding();
         focusSession.restore();
       } else {
-        animateDialogReveal(el);
-        animatePanelIn(body);
+        opts.onReveal ? opts.onReveal(el) : enterPanel(el);
         focusSession.focusInto(el);
         syncBackdropBinding();
       }

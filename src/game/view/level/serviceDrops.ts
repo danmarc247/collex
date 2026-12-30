@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { HEX_DIRS, hexToWorld } from '../../../sim/core';
 import { type Level, Tile } from '../../../sim/level';
+import { recolour } from './harmony/finishes';
+import type { ZonePalette } from './harmony/zonePalettes';
 import { FX } from './kit/partKit';
 import { castKit } from './props/propBuilders';
 import { viewRng } from './rng';
@@ -57,13 +59,15 @@ export function serviceSites(level: Level) {
 }
 
 /** One draw per casting, shared with the level's normal-mapped prop material. */
-export function mountFittings(sites: readonly Fitting[], material: THREE.Material) {
+export function mountFittings(sites: readonly Fitting[], material: THREE.Material, palette?: ZonePalette) {
   const meshes: THREE.InstancedMesh[] = [];
   const matrix = new THREE.Matrix4();
   for (const variant of [0, 1]) {
     const batch = sites.filter((s) => s.variant === variant);
     if (!batch.length) continue;
-    const mesh = new THREE.InstancedMesh(castKit(`service_drop${variant}`, FX.FAULT), material, batch.length);
+    const geometry = castKit(`service_drop${variant}`, FX.FAULT);
+    if (palette) recolour(geometry, palette);
+    const mesh = new THREE.InstancedMesh(geometry, material, batch.length);
     mesh.name = `coolant-return-${variant}`;
     batch.forEach(({ x, z, yaw }, i) => {
       mesh.setMatrixAt(i, matrix.makeRotationY(yaw).setPosition(x, 0, z));

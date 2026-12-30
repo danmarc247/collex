@@ -21,6 +21,8 @@ const store: ObservedPoint = {
   item: null,
   ambush: 0,
   friction: 10,
+  progress: 0,
+  started: false,
 };
 const offer: ObservedPoint = { ...store, kind: 'offer', guards: [], ambush: 4 };
 
@@ -30,6 +32,17 @@ test('the prompt says what the point is waiting for', () => {
   expect(pointPrompt({ ...offer, near: false })).toBeNull();
   expect(pointPrompt({ ...offer, used: true })).toBeNull();
   expect(pointPrompt(null)).toBeNull();
+});
+
+test('the side room of a replay names its work, then how far it is', () => {
+  const room = { ...store, guards: [] };
+  expect(pointPrompt({ ...store, kind: 'breach' })?.text).toBe('Locked. 1 marked guard left.');
+  expect(pointPrompt({ ...room, kind: 'defence' })?.text).toMatch(/^F {2}Start the pump.*Optional\.$/);
+  expect(pointPrompt({ ...room, kind: 'salvage' })?.text).toMatch(/^F {2}Cut the locker open.*Optional\.$/);
+  const half = { ...room, started: true, progress: 0.5 };
+  expect(pointPrompt({ ...half, kind: 'defence' })?.text).toBe('Hold the ring: 50 %');
+  expect(pointPrompt({ ...half, kind: 'salvage' })?.text).toBe('Stay beside the locker: 50 %');
+  expect(pointPrompt({ ...half, kind: 'defence', used: true })).toBeNull();
 });
 
 test('the marker shows by shape as well as colour what the point is and whether it is used', () => {

@@ -4,6 +4,7 @@ import { createDialog, keepFocus } from '../dialog';
 import { clear, h, setHidden, setStyle, setText } from '../dom';
 import { glyph, stationGlyph } from '../glyphs';
 import { itemSig } from '../itemview';
+import { beginChange } from '../menuMotion';
 import type { HudIntents, HudState } from '../state';
 import { STR, stationTitle } from '../strings';
 import type { Ui } from '../ui';
@@ -13,10 +14,13 @@ import { buildDubbing } from './dubbing';
 import { buildGate } from './gate';
 import { buildMerchant } from './merchant';
 import { outpostSignature } from './outpostShop';
+import { partnerSignature } from './partnerPick';
 import { buildPropTable } from './proptable';
+import { trialSignature } from './provingTrial';
 import { buildGaffer, buildSupervisor } from './stockvendor';
 import { buildVending } from './vending';
 import { vendorServices } from './vendorServices';
+import { workshopSignature } from './workshop';
 import './sidePanel.css';
 
 const BUILDERS: Partial<Record<StationKind, (c: StationCtx) => HTMLElement[]>> = {
@@ -38,6 +42,9 @@ const ACT2_TALK_STATIONS = new Set<StationKind>([
   'dubbing',
   'gate',
 ]);
+
+/** After a purchase or another choice only what differs moves. */
+const CHANGES = { rows: 'data-item-id', chosen: '[aria-pressed="true"][data-key]' };
 
 const refIds = new WeakMap<object, number>();
 let nextRefId = 1;
@@ -121,7 +128,7 @@ export function createStationPanel(
       kind,
       s.depth,
       greetingFor(s, kind),
-      kind === 'dubbing' ? s.provingMode : '',
+      kind === 'dubbing' ? `${s.provingMode}.${trialSignature(s)}.${workshopSignature({ s, local })}` : '',
       s.currencies.scrip,
       s.currencies.tape,
       s.currencies.redactions,
@@ -147,12 +154,15 @@ export function createStationPanel(
       s2 ? `${s2.heatShieldTier}.${s2.heatShieldCharge}` : '',
       refId(s.sector1Gate),
       refId(s.outpostGate),
+      refId(s.replayBoard),
+      kind === 'gate' ? partnerSignature(s) : '',
       outpostSignature(s.outpostServices, s.friction),
     ].join('|');
   }
 
   function rebuild(s: HudState, kind: StationKind): void {
     const restore = keepFocus(dialog.body);
+    const moved = beginChange(dialog.body, CHANGES);
     clear(dialog.body);
     const build = BUILDERS[kind];
     if (build) {
@@ -171,6 +181,7 @@ export function createStationPanel(
       for (const n of vendor ? services.group(sections) : sections) dialog.body.append(n);
     }
     restore();
+    moved();
   }
 
   function update(s: HudState): void {
@@ -187,6 +198,8 @@ export function createStationPanel(
     if (kind !== lastKind || s.depth !== lastDepth) {
       if (kind !== lastKind) {
         local.frameId = local.gemId = local.dubId = null;
+        local.replayZoneId = undefined;
+        local.workshop = undefined;
       }
       calibrated.reset();
       services.reset();

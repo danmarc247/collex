@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { texture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import type { SurfaceMaps } from '../../../src/engine/assets/loader';
-import type { Vec2Node } from '../../../src/engine/fx';
 import {
   createFloorMaterial,
   DRY_FLOOR_MIN_ROUGHNESS,
@@ -12,7 +10,7 @@ import {
   PUDDLE_MIN_ROUGHNESS,
 } from '../../../src/game/view/level/floor/floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from '../../../src/game/view/level/floor/floorSurfaces';
-import type { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
+import { PaintLayer } from '../../../src/game/view/level/paint/paintLayer';
 import { TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { FLOOR } from '../../../src/game/view/level/tuning';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
@@ -31,14 +29,6 @@ function makeDummyMaps(tile = 3): SurfaceMaps {
   normal.needsUpdate = true;
   orm.needsUpdate = true;
   return { color, normal, orm, tile };
-}
-
-function makeDummyPaint(): PaintLayer {
-  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
-  tex.needsUpdate = true;
-  return {
-    sample: (world: Vec2Node) => texture(tex, world),
-  } as unknown as PaintLayer;
 }
 
 describe('floorMaterial roughness floors & specular blowout guard', () => {
@@ -69,7 +59,7 @@ describe('floorMaterial roughness floors & specular blowout guard', () => {
 
   test('constructs floor materials cleanly across dry, flooded, detail, and tileset variants', () => {
     const maps = makeDummyMaps();
-    const paint = makeDummyPaint();
+    const paint = new PaintLayer(8, 8, 'low');
     const uniforms = createLevelUniforms();
 
     const cases: Array<{

@@ -545,7 +545,7 @@ describe('Requirement: Target defence', () => {
   test('Fragile stays on the pack', () => {
     const sim = fresh();
     const pack = [0, 1, 2, 3, 4].map((i) => tough(spawn(sim, 'standin', 6 + i, 6, { pack: 100 })));
-    sim.fragileNext = true; // what Austerity sets after five kills
+    sim.fragileNext = true; // what Cardboard Pack Cue sets after five kills
     wakePack(sim, 100);
     expect(pack.every((e) => enemyOf(e).fragile)).toBe(true);
     // One pack member dies; the other four keep the 1.65 factor.
@@ -759,15 +759,18 @@ describe('Requirement: Stagger and knockback', () => {
     expect(enemyOf(foe).state).toBe('stagger');
   });
 
-  test('Stagger lasts 40 steps', () => {
+  test.each([
+    ['Stagger lasts 40 steps', true, 40],
+    ['Flinch of a lesser enemy: 12 steps', false, 12],
+  ])('%s', (_, elite, steps) => {
     const sim = fresh();
-    const foe = tough(spawn(sim, 'standin', 4, 4, { awake: true }));
-    plainHit(sim, foe, 1, { stagger: 100 });
+    const foe = tough(spawn(sim, 'standin', 4, 4, { awake: true, elite }));
+    plainHit(sim, foe, 1, { stagger: 200 });
     expect(enemyOf(foe).state).toBe('stagger');
     const t0 = tick(sim);
-    run(sim, actions(), 39);
+    run(sim, actions(), steps - 1);
     expect(enemyOf(foe).state).toBe('stagger');
-    expect(tick(sim) - t0).toBe(39);
+    expect(tick(sim) - t0).toBe(steps - 1);
     run(sim, actions(), 1);
     expect(enemyOf(foe).state).not.toBe('stagger');
   });
@@ -988,7 +991,7 @@ describe('Requirement: Worked damage examples', () => {
     expect(RIFLE_STILL.fullSteps).toBe(240);
   });
 
-  test('Example F, Austerity fragile pack', () => {
+  test('Example F, Cardboard Pack Cue fragile pack', () => {
     const sim = fresh();
     bareHands(sim);
     weapon(sim, 'halberd', { damage: 24 });
@@ -999,7 +1002,7 @@ describe('Requirement: Worked damage examples', () => {
     expect(plainHit(sim, fragile, weaponDamage(sim))).toBeCloseTo(39.6, 6);
   });
 
-  test('Example G, Chromatic Shearing against armour', () => {
+  test('Example G, Triple Strike Lens against armour', () => {
     const sim = fresh();
     const part = 24 * SHEARING.share; // 9.6 per part before armour
     const cases: { kind: 'standin' | 'enforcer' | 'understudy'; parts: number; total: number }[] = [
@@ -1018,7 +1021,7 @@ describe('Requirement: Worked damage examples', () => {
     });
   });
 
-  test('Example H, Static Debt detonation', () => {
+  test('Example H, Static Charge detonation', () => {
     const sim = fresh();
     bareHands(sim);
     weapon(sim, 'baton', { damage: 9 });

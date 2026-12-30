@@ -141,7 +141,7 @@ function clearArmor(sim: SimInternal): void {
   refreshStats(sim);
 }
 
-/** Puts a Missed Mark cue frame on the chest slot. */
+/** Puts a Freeze Dodge Cue cue frame on the chest slot. */
 function socketMissedMark(sim: SimInternal): void {
   const gem = makeGem(sim.rng.loot, inv(sim), 'cue', 1, 3, 'cue_missed_mark');
   const rig: Item = {
@@ -334,7 +334,7 @@ describe('Shared behaviour states', () => {
     }
   });
 
-  test('Stagger cancels the strike: a staggered wind-up does not strike and returns to chase after 40 steps', () => {
+  test('Stagger cancels the strike: a staggered wind-up does not strike and returns to chase after 12 steps', () => {
     const sim = refSim();
     clearArmor(sim);
     placePlayer(sim, 12, 13.5);
@@ -343,10 +343,16 @@ describe('Shared behaviour states', () => {
     expect(enemyOf(e).state).toBe('windup');
     hit(sim, e, 1, { stagger: 100 });
     expect(enemyOf(e).state).toBe('stagger');
+    const t0 = tick(sim);
     const { states, logs } = track(sim, e, 60);
-    expect(playerHits(logs)).toHaveLength(0);
-    expect(states[38]).toBe('stagger');
-    expect(states[39]).toBe('chase');
+    expect(states[10]).toBe('stagger');
+    expect(states[11]).toBe('chase');
+    // The next blow is a new strike with a marker of its own.
+    const [again] = ofType(logs, 'telegraph');
+    const hits = playerHits(logs);
+    expect(must(again).tick).toBeGreaterThan(t0 + 11);
+    for (const { tick: at } of hits)
+      expect(at).toBeGreaterThanOrEqual(must(again).tick + must(again).ev.steps);
   });
 
   test('Cooldown spaces attacks: telegraphs of a stand-in come at least 80 steps apart', () => {
@@ -879,7 +885,7 @@ describe('Understudy', () => {
     expect(states[90]).toBe('chase');
   });
 
-  test('Missed Mark does nothing: the boss striking into iframes is not frozen', () => {
+  test('Freeze Dodge Cue does nothing: the boss striking into iframes is not frozen', () => {
     const sim = refSim();
     socketMissedMark(sim);
     expect(sim.p.effects.has('missed_mark')).toBe(true);
@@ -894,7 +900,7 @@ describe('Understudy', () => {
   });
 
   // Control for the boss test above.
-  test('Missed Mark does nothing: control, a stand-in struck into iframes is frozen', () => {
+  test('Freeze Dodge Cue does nothing: control, a stand-in struck into iframes is frozen', () => {
     const control = refSim();
     socketMissedMark(control);
     invulnerable(control);

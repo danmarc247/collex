@@ -25,7 +25,7 @@ The hero's soles SHALL touch and never sink below the floor in idle, walk, run, 
 - **THEN** the left palm is within 0.05 m of the fore-grip point
 
 ### Requirement: Industrial weapon names
-No weapon class label or item base name SHALL use medieval weapon words; the halberd class is labelled "Sonic Pole-Cannon".
+No weapon class label or item base name SHALL use medieval weapon words; the halberd class is labelled "Sonic Hammer".
 
 #### Scenario: Labels
 - **WHEN** the weapon class names and base names are read

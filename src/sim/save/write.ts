@@ -4,6 +4,7 @@ import type { TraitRecord } from 'koota';
 import { ensureDefaultSectorsRegistered } from '../content/registry';
 import type { OutpostServicesState } from '../economy';
 import {
+  comboHintSeen,
   getActiveChassisProfile,
   inventoryWithRecovery,
   type PrologueState,
@@ -80,6 +81,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
     chassisProfile: getActiveChassisProfile(sim),
     skillLoadout: serializeSkillLoadout(sim),
   };
+  if (comboHintSeen(sim)) base.comboHintSeen = true;
   Object.assign(base, zoneFieldsToSave(sim));
   if (sim.stash) base.stash = structuredClone(sim.stash);
   if (sim.loadouts) base.loadouts = structuredClone(sim.loadouts);
@@ -87,6 +89,7 @@ export function toSave(sim: Sim, extras?: SaveExtras): ExtendedSaveData {
   if (sim.hubBounties) base.hubBounties = structuredClone(sim.hubBounties);
   const telemetryWall = sector1RecordToSave(sim);
   if (telemetryWall) base.telemetryWall = telemetryWall;
+  if (sim.provingTrials?.length) base.provingTrials = [...sim.provingTrials];
   if (sim.rarityPacing) base.rarityPacing = structuredClone(sim.rarityPacing);
   const finaleDefeated = extras?.finaleBossDefeated ?? (loaded.finaleBossDefeated || undefined);
   if (finaleDefeated !== undefined) base.finaleBossDefeated = finaleDefeated;

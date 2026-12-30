@@ -300,16 +300,6 @@
   outline: none;
 }
 
-.hud .pause-guide-badge {
-  margin-left: var(--sp-sm);
-  padding: 0 var(--sp-xs);
-  background: var(--ui-accent-primary);
-  color: var(--ui-on-accent);
-  font-family: var(--ui-font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
-
 @media (max-width: 720px) {
   .hud .guide-layout {
     grid-template-columns: minmax(0, 1fr);

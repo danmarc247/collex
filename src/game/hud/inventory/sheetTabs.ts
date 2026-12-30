@@ -7,6 +7,7 @@ import {
   type SheetExtensionHandle,
 } from '../character/sheetRegistry';
 import { clear, h, setAttr, toggleClass } from '../dom';
+import { spotOf, switchTab } from '../menuMotion';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
@@ -104,6 +105,8 @@ export function createSheetTabs(options: SheetTabsOptions) {
     const entries = allTabEntries();
     const target = entries.find((entry) => entry.id === id) ?? entries[0];
     if (!target) return;
+    const from =
+      target.id === activeTabId ? null : spotOf(entries.find((entry) => entry.id === activeTabId)?.button);
     activeTabId = target.id;
     for (const entry of entries) {
       const isSelected = entry.id === activeTabId;
@@ -113,6 +116,7 @@ export function createSheetTabs(options: SheetTabsOptions) {
       entry.panel.hidden = !isSelected;
     }
     if (focus) target.button.focus({ preventScroll: true });
+    switchTab(from, target.button, target.panel);
     options.onSelect();
   }
 

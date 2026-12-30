@@ -89,9 +89,27 @@ motion:
   fast:
     duration: "140ms"
     timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
-  panel:
-    duration: "320ms"
+  open:
+    duration: "200ms"
     timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  close:
+    duration: "120ms"
+    timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  answer:
+    duration: "160ms"
+    timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  travel:
+    duration: "220ms"
+    timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  count:
+    duration: "240ms"
+    timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  line:
+    duration: "280ms"
+    timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+  distance:
+    panel: "24px"
+    content: "8px"
   editorial:
     duration: "680ms"
     timingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
@@ -256,9 +274,22 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 ## Components
 
 - **Buttons (`.btn`, `.btn-big`, `.dbg-btn`):** Pure `#000000` fill, 1px hairline border, uppercase `Inter` bold, crisp cyan focus rail (`2px solid #18E0D0`), Arrow-key + Tab navigation, and ultra-subtle hover micro-glitch on menu/shop panels only.
-- **Modal Dialogs (`.dlg`):** `role="dialog"`, `aria-modal="true"`, Tab focus trap, GSAP editorial header tracking reveal (`animateDialogReveal`), chamfered telemetry border.
+- **Modal Dialogs (`.dlg`):** `role="dialog"`, `aria-modal="true"`, Tab focus trap, the shared entrance of **Motion** below, chamfered telemetry border.
 - **Redaction Highlight Pills (`ref-30.jpg`):** Solid high-contrast rectangular tags (`#FFFFFF` on `#000000` for `LIVE`, `#FF2442` on `#FFFFFF` for `ALERT`/`BOSS`/`WIP`, or tier hex for item rarities).
 - **Debug Sandbox & Library Atlas (`Tab` / `F9`):** Instant toggle overlay for summoning any enemy, swarm, elite, boss, item tier 1–6, weapon class, currency, or inspecting the live `LIBRARIES & GRAPH` architecture tab.
+
+## Motion
+
+Menus speak one language, kept in `src/game/hud/menuMotion/` (values in `tokens.ts`, the same as `motion` above). A menu calls that module and never animates by itself.
+
+- **Only what changed moves**, a short way, and ends within 120 to 280 ms on one ease out. What reads the same stands still.
+- **Panels come from their edge**, 24 px: flow menus and the atlas from the top, bag, skills, guide and conversations from the dock below, counters of the outpost and the local map from the right. They leave faster than they come, and not at all when another panel takes their place.
+- **Selection travels.** A 1 px frame goes from the old item, tab or skill to the new one. State and focus are right before it moves.
+- **Tab content** slides 8 px from the side of the new tab and fades in.
+- **Numbers count** to the new value. A gain, a loss or a new piece tints its box once in cyan, crimson or the rarity colour; neutral changes only count.
+- **Hairlines** under headings draw in once when the panel opens.
+- **One idle mark** per panel at most: the drifting trace in the pause header, the turning unit in the inventory.
+- Only `translate`, `scale`, `transform` and `opacity` are animated. No glow, bounce, glitch or constant pulse. Reduced motion and `?test=1` show the end state in the first frame; *Reduce flashing* fades panels and drops the tints.
 
 ## 3D Art Direction & World Rules
 

@@ -154,6 +154,8 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   m.userData.ailmentStrength = ailmentStrength;
 
   const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
+  // A hit burns along the outline, so that folds, helmet and arms stay readable inside it.
+  const outline = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 2) as N;
   const clampedStrength = clamp(ailmentStrength, 0, HERO_MAX_AILMENT_EMISSIVE) as N;
   const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as N;
   const accentMask = clamp(glow, 0, 1) as N;
@@ -163,7 +165,7 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   brushedAlloy(m);
   const surface = press(m, positionGeometry, 2.4);
   const painted = surface ? surface.apply(c, 0.71, true) : c;
-  m.colorNode = hitSurface(painted.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V3, flash, 0.5);
+  m.colorNode = hitSurface(painted.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V3, flash, 0.16);
   m.roughnessNode = surface ? pbr.x.add(surface.rough).clamp(0.065, 0.95) : pbr.x;
   m.metalnessNode = pbr.y;
   m.clearcoatNode = pbr.z;
@@ -173,7 +175,7 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   const baselineEmissive = c.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
   const ailmentEmissive = ailmentVec.mul(clampedStrength).mul(glowMask);
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
-    hitLight(vec3(1, 0.95, 0.86).mul(2.4) as unknown as V3, flash),
+    hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V3, flash),
   );
   return m;
 }

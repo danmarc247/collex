@@ -13,6 +13,7 @@ import {
 import { catalogue, skillBadge } from './skillCatalogue';
 import './skillLoadoutPanel.css';
 import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
+import { beginChange, enterPanel, spotOf, switchTab, travel } from './menuMotion';
 import {
   createLoadoutDirtyGuard,
   isHudState,
@@ -21,6 +22,7 @@ import {
   type SkillLoadoutPanelState,
 } from './skillLoadoutSignature';
 import { createFixedTiles, loadoutKeys } from './skillLoadoutTiles';
+import { renderSkillModifiers } from './skillModifiers';
 import { renderSkillNumbers, skillCooldownText, skillNumbers } from './skillNumbers';
 import {
   getSkillGlyph,
@@ -34,6 +36,13 @@ import type { HudState } from './state';
 import { refuse } from './ui';
 
 const SLOT_INDICES: readonly SkillSlotIndex[] = [0, 1, 2, 3];
+
+const SELECTED_TAB = '.slc-tab[aria-selected="true"]';
+/** With another skill its numbers count and its texts cross-fade. */
+const INSPECTOR_CHANGES = {
+  values: { box: '.slc-metric', name: 'data-metric', text: '.slc-metric-val' },
+  texts: '.slc-inspector-title-row, .slc-inspector-desc',
+};
 
 export type SkillLoadoutUiSound = 'hover' | 'click' | 'open' | 'close' | 'deny' | 'equip' | 'tab';
 
@@ -299,6 +308,21 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   }
 
   function renderInspector(): void {
+    const moved = beginChange(inspectorPaneEl, INSPECTOR_CHANGES);
+    fillInspector();
+    moved();
+  }
+
+  /** Runs `change` and lets the mark go from the chosen element to the one chosen after it. */
+  function withMark(host: HTMLElement, chosen: string, change: () => void): void {
+    // The small DOM stubs of the unit tests cannot be searched.
+    const find = () => host.querySelector?.<HTMLElement>(chosen);
+    const from = spotOf(find());
+    change();
+    travel(from, find());
+  }
+
+  function fillInspector(): void {
     const item = findCatalogItem(selectedSkillId);
     const slotNum = selectedSlot + 1;
     const slotOccupied = lastBoundSlots[selectedSlot] !== null;
@@ -369,36 +393,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     setText(assignBtn, assignLabel);
     setAttr(assignBtn, 'aria-disabled', item.eligible ? null : 'true');
 
-    // Augmentation & Modifier nodes from registered providers
-    clear(modifierListEl);
-    const modifiers = lastCtx ? resolveSkillModifiers(item.skillId, lastCtx) : [];
-    if (modifiers.length === 0) {
-      modifierListEl.append(
-        h('div', { class: 'slc-modifier-summary', text: 'No augmentation modifiers registered.' }),
-      );
-    } else {
-      for (const node of modifiers) {
-        const statusText = node.active ? 'ACTIVE' : (node.unlockHint ?? 'LOCKED');
-        modifierListEl.append(
-          h(
-            'div',
-            {
-              class: `slc-modifier-node ${node.active ? 'is-active' : 'is-inactive'}`,
-              'data-modifier-id': node.id,
-              'data-modifier-source': node.source,
-              'data-modifier-active': node.active ? 'true' : 'false',
-            },
-            h(
-              'div',
-              { class: 'slc-modifier-top' },
-              h('span', { text: `${node.name} [${node.source.toUpperCase()}]` }),
-              h('span', { class: 'slc-badge', text: statusText }),
-            ),
-            h('p', { class: 'slc-modifier-summary', text: node.summary }),
-          ),
-        );
-      }
-    }
+    renderSkillModifiers(modifierListEl, lastCtx ? resolveSkillModifiers(item.skillId, lastCtx) : []);
   }
 
   function renderCategoryTabsAndGrid(): void {
@@ -430,10 +425,12 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       });
       tabBtn.addEventListener('click', () => {
         if (disposed) return;
+        const from = activeCategoryId === cat.id ? null : spotOf(tabsEl.querySelector?.(SELECTED_TAB));
         activeCategoryId = cat.id;
         showAll = false;
         onUiSound?.('tab');
         renderCategoryTabsAndGrid();
+        switchTab(from, tabsEl.querySelector?.<HTMLElement>(SELECTED_TAB), gridEl);
       });
       if (focusedCategoryId !== null && cat.id === focusedCategoryId) focusTarget = tabBtn;
       tabsEl.append(tabBtn);
@@ -489,7 +486,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         if (disposed) return;
         selectedSkillId = skill.skillId;
         onUiSound?.('click');
-        renderCategoryTabsAndGrid();
+        withMark(gridEl, '.slc-skill-card.is-selected', renderCategoryTabsAndGrid);
         renderInspector();
       });
 
@@ -600,7 +597,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
       const boundId = lastBoundSlots[ref.index];
       if (boundId) selectedSkillId = boundId;
       onUiSound?.('click');
-      renderSlotButtons();
+      withMark(activeBarEl, '.slc-slot-tile.is-selected', renderSlotButtons);
       renderCategoryTabsAndGrid();
       renderInspector();
     };
@@ -699,6 +696,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     renderInspector();
 
     if (wasClosed) {
+      enterPanel(dialogEl);
       focusFirst(dialogEl);
     }
   }

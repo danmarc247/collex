@@ -20,6 +20,8 @@ export const HIT_LIMITS = {
   heavyShare: 0.08,
   heavyWarnSteps: 30,
   lightWarnSteps: 18,
+  /** Shortest warning of any strike of an elite. */
+  eliteWarnSteps: 39,
 } as const;
 
 /** Raw damage of one hit after the limit. An unknown or higher attacker level means no limit. */

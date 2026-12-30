@@ -4,6 +4,7 @@ import { loadCharacter } from '../../src/engine/assets/loader';
 import { CharacterRig } from '../../src/game/view/actors/character';
 import { addChassisBatches, attachSciFiChassis } from '../../src/game/view/actors/enemyMesh';
 import type { FigureBatches, FigureSpec } from '../../src/game/view/actors/figureBatches';
+import { leanCharacter } from '../../src/game/view/actors/leanRig';
 import { mergeCharacter } from '../../src/game/view/actors/rig';
 import { ENEMY_MESH } from '../../src/game/view/actors/tuning';
 
@@ -20,7 +21,10 @@ test.each(KINDS)(
     };
     const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
     const material = new THREE.MeshBasicMaterial();
-    const rig = new CharacterRig(mergeCharacter(await loadCharacter(ENEMY_MESH[kind])), material);
+    const rig = new CharacterRig(
+      leanCharacter(mergeCharacter(await loadCharacter(ENEMY_MESH[kind]))),
+      material,
+    );
     const chassis = attachSciFiChassis(rig, kind);
     rig.root.updateMatrixWorld(true);
 
@@ -51,7 +55,10 @@ test.each(KINDS)(
     const [helm, torso, waist, pelvis] = ['helm', 'torso', 'waist', 'pelvis'].map(
       (k) => boxes(k)[0],
     ) as THREE.Box3[];
-    expect(helm?.intersectsBox(torso as THREE.Box3), 'neck closed').toBe(true);
+    // The neck is the second, thinner copy of the waist.
+    const neck = boxes('waist')[1] as THREE.Box3;
+    expect(helm?.intersectsBox(neck), 'neck meets the head').toBe(true);
+    expect(neck.intersectsBox(torso as THREE.Box3), 'neck meets the torso').toBe(true);
     expect(torso?.intersectsBox(waist as THREE.Box3), 'chest closed').toBe(true);
     expect(waist?.intersectsBox(pelvis as THREE.Box3), 'waist closed').toBe(true);
     const arms = boxes('forearm');

@@ -127,6 +127,7 @@ function makeChassisEnemyActor(ent: number, x: number, z: number, frameSkip = 0)
     type: 'enemy',
     role: 'standin',
     meshId: 'standin',
+    rigKey: 'standin',
     rig,
     kind: 'standin',
     elite: false,

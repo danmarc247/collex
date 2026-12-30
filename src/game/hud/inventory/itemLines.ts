@@ -1,18 +1,29 @@
 /** The text lines of an item, each affix with the lowest and highest value it can roll. */
 
 import type { Item } from '../../../sim/items';
-import { describeItem } from '../../../sim/items/index';
-import { isSkillId, SKILL_DEFS } from '../../../sim/systems';
+import { describeItem, isShielded } from '../../../sim/items/index';
+import { isSkillId, skillWith } from '../../../sim/systems';
 import { affixRange } from '../character/characterMath';
 import { h } from '../dom';
 import { fmtNum } from '../strings';
+import { tierRole } from './tierRoleText';
 
 export function itemLines(item: Item): HTMLElement {
   const { lines, affixesFrom } = describeItem(item);
   const ul = h('ul', { class: 'tt-lines' });
+  const role = tierRole(item);
+  if (role)
+    ul.append(
+      h(
+        'li',
+        { class: 'tt-role', 'data-tier-role': item.tier },
+        h('span', { class: 'ucs-cmp-tag', text: `${role.tag} · ` }),
+        role.text,
+      ),
+    );
   for (const id of item.grantedSkills ?? []) {
     if (!isSkillId(id)) continue;
-    const def = SKILL_DEFS[id];
+    const def = skillWith({ [item.kind]: item }, id);
     ul.append(
       h('li', {
         class: 'tt-active',
@@ -31,6 +42,7 @@ export function itemLines(item: Item): HTMLElement {
     const li = h('li', { text });
     const affix = item.affixes[i - affixesFrom];
     if (affix) {
+      if (isShielded(item, i - affixesFrom)) li.append(h('span', { class: 'tt-range', text: ' PROTECTED' }));
       const range = affixRange(affix, item.level);
       if (range.known) {
         const shown = `${fmtNum(range.min)}–${fmtNum(range.max)}`;

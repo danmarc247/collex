@@ -1,7 +1,7 @@
-import gsap from 'gsap';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { createHubBountyPanel } from '../../src/game/hud/hubBountyPanel';
+import { enterPanel } from '../../src/game/hud/menuMotion';
 import { buildSector1ThreatDossier, createHubBountiesState } from '../../src/sim/systems/hubBounties';
 
 test('Escape closes the bounty panel and restores the opener in the same event', () => {
@@ -23,17 +23,16 @@ test('Escape closes the bounty panel and restores the opener in the same event',
   }
 });
 
-test('the populated dispatch opens with a GSAP reveal and readable text', async () => {
+test('the populated dispatch opens with the shared entrance and readable text', async () => {
   const panel = createHubBountyPanel({}, document.body);
   try {
     const state = createHubBountiesState(77, 1, { level: 3 });
     panel.update(state, buildSector1ThreatDossier(state));
     panel.setVisible(true);
-    const reveal = gsap.getTweensOf(panel.el);
-    expect(reveal).toHaveLength(1);
-    const tween = reveal[0];
-    if (!tween) throw Error('Missing reveal');
-    tween.progress(1);
+    enterPanel(panel.el);
+    const blocks = panel.el.getAnimations({ subtree: true });
+    expect(blocks.length).toBeGreaterThan(1);
+    for (const block of blocks) block.finish();
     expect(getComputedStyle(panel.el).opacity).toBe('1');
     const textNodes = [...panel.el.querySelectorAll<HTMLElement>('*')].filter(
       (el) =>

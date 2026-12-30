@@ -1,7 +1,13 @@
 import type * as THREE from 'three/webgpu';
 import { isTestModeSearch } from '../../engine/reducedMotion';
 import { observeWorld } from '../../sim/observations';
-import { currencyReach, getOnboardingStage, type OnboardingStage } from '../../sim/systems';
+import {
+  activeContract,
+  currencyReach,
+  getOnboardingStage,
+  type OnboardingStage,
+  readRepair,
+} from '../../sim/systems';
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
@@ -11,18 +17,23 @@ import { createBossFeed } from './boss';
 import { createBossBox } from './bossBox';
 import { createCharacterFeed } from './character';
 import { createClearanceFeed } from './clearance';
+import { createComboHintFeed } from './comboHint';
 import { createEnemyPass } from './enemies';
 import { createFloats } from './floats';
 import { createHubLabels } from './hubLabels';
+import { createInspectorFeed } from './inspector';
 import { createInventoryFeed } from './inventory';
 import { createLevelUpFeed } from './levelUp';
 import { createLootLabels } from './loot';
 import { createMinimapFeed } from './minimap';
 import { createOutpostPanels } from './outpostPanels';
+import { createPartnerFeed } from './partner';
 import { inPrologueCorridor, placeText, prologueProgress, stationPrompt } from './place';
 import { pointPrompt } from './pointPrompt';
 import { createProjector } from './project';
 import { createProvingFeed } from './proving';
+import { createTrialFeed } from './provingTrial';
+import { repairPrompt } from './repairPrompt';
 import { createSector2Feed } from './sector2';
 import { createSkillsFeed } from './skills';
 import { type HudSync, type HudSyncOptions, isOutpostHudTarget, type OutpostHudTarget } from './types';
@@ -63,11 +74,15 @@ export function createHudSync(
   const ailmentsFeed = createAilmentsFeed();
   const passives = createPassivesFeed();
   const levelUp = createLevelUpFeed();
+  const comboHint = createComboHintFeed();
   const skills = createSkillsFeed();
   const boss = createBossFeed();
   const bossBox = createBossBox(project);
   const clearance = createClearanceFeed();
   const proving = createProvingFeed();
+  const trial = createTrialFeed();
+  const inspector = createInspectorFeed();
+  const partner = createPartnerFeed();
   const panels = createOutpostPanels(options.seenBeatIds);
   const sector2 = createSector2Feed();
   const me = { x: 0, z: 0, angle: 0 };
@@ -109,6 +124,9 @@ export function createHudSync(
       boss.reset();
       clearance.reset();
       proving.reset();
+      trial.reset();
+      inspector.reset();
+      partner.reset();
       panels.forget();
       sector2.reset();
     },
@@ -162,6 +180,7 @@ export function createHudSync(
       patch.stims = inv.stims;
       patch.currencies = inventory.currencies(inv.currencies);
       patch.kills = run.kills;
+      patch.workshop = inv.workshop;
       patch.items = inv.items;
       patch.equipped = inv.equipped;
       patch.sheet = inventory.sheet(inv.equipped, inv.sovereignCatalysts);
@@ -172,7 +191,7 @@ export function createHudSync(
         chassis,
         inv.sovereignCatalysts,
       );
-      patch.prompt = stationPrompt(run, focus) ?? pointPrompt(world.point);
+      patch.prompt = stationPrompt(run, focus) ?? pointPrompt(world.point) ?? repairPrompt(readRepair(sim));
       patch.point = world.point;
       patch.stock = inventory.stock(stock);
       patch.telemetry = characterFeed.record(run);
@@ -185,6 +204,7 @@ export function createHudSync(
       const gained = levelUp.read(sim, events, dt);
       patch.levelUp = gained.line;
       patch.newUnlocks = gained.unlocks;
+      patch.comboHint = comboHint.read(sim);
       patch.floats = floats.shown;
       patch.enemyBars = enemies.bars;
       patch.hubLabels = hubLabels(
@@ -214,11 +234,15 @@ export function createHudSync(
       patch.outpost2 = sector2.services(sim, run);
       patch.provingMode = inOutpost ? (sim.provingBay?.mode ?? null) : null;
       patch.proving = proving.read(sim, focus, inOutpost);
+      patch.trial = trial.read(sim, events, dt, inOutpost && run.depth === 0);
+      patch.partner = partner.read(sim, focus, rig.azimuth, inOutpost);
+      patch.inspector = inspector.read(sim, focus);
       patch.prologue = prologueProgress(sim);
       patch.onboardingStage = onboardingStage;
       const camp = campaignFeed.read(sim);
       patch.campaign = camp.campaign;
       patch.sector1Gate = camp.sector1Gate;
+      patch.contract = inOutpost ? null : activeContract(sim);
       return patch;
     },
   };

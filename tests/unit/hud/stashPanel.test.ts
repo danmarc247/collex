@@ -277,7 +277,7 @@ function makeBaseViewModel(): StashPanelViewModel {
   const tab1 = stash.tabs[1];
   const tab2 = stash.tabs[2];
   if (tab0) {
-    tab0[0] = makeStashItem(101, { tier: 5, name: 'Experimental Pole-Cannon', locked: true });
+    tab0[0] = makeStashItem(101, { tier: 5, name: 'Experimental Hammer', locked: true });
     tab0[4] = makeStashItem(102, { tier: 2, name: 'Field Baton', locked: false });
   }
   if (tab1) {
@@ -387,7 +387,7 @@ describe('createStashPanel', () => {
     const name0 = asStub(rootEl.querySelector('[data-testid="stash-slot-name-0"]'));
     const lock0 = asStub(rootEl.querySelector('[data-testid="stash-slot-lock-0"]'));
     expect(tierBar0.style.getPropertyValue('background')).toBe('var(--ui-rarity-legendary)');
-    expect(name0.textContent).toBe('Experimental Pole-Cannon');
+    expect(name0.textContent).toBe('Experimental Hammer');
     expect(lock0.hidden).toBe(false);
     expect(lock0.textContent).toBe('LOCKED');
     expect(slot0.hasAttribute('disabled')).toBe(false);

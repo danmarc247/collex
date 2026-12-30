@@ -14,7 +14,9 @@ import type { Currencies, InventoryState, Item, ItemSlot, Stats, WeaponClass } f
 import type { StationKind } from '../../sim/level';
 import type { ObservedPoint } from '../../sim/observations';
 import type {
+  ActiveReplay,
   AilmentsSnapshot,
+  ComboHint,
   PassiveSkillsState,
   PrologueStep,
   ProvingBaySnapshot,
@@ -29,10 +31,14 @@ import type { StockEntry } from '../../sim/world/traits';
 import type { BossHudState } from './bossHudState';
 import type { CampaignProgress } from './campaignProgress';
 import type { FloatTextEntry, HudUiSoundName, LootLabelEntry } from './index';
+import type { InspectorHudState } from './inspectorHud';
 import { DEFAULT_LOOT_FILTER, type LootFilter } from './lootFilter';
 import type { MinimapFeed } from './minimapData';
 import type { OutpostGateState } from './outpostGate';
 import type { OutpostServices } from './outpostServices';
+import type { PartnerHudState } from './partner';
+import type { TrialHudState } from './provingTrial';
+import type { ReplayBoardState } from './replayBoard';
 import type { ScreenBox } from './screenBox';
 import type { Sector1GateState } from './sector1Gate';
 import type { SkillBarViewModel } from './skillBarModel';
@@ -318,6 +324,8 @@ export interface HudState {
   stims: number;
   currencies: Currencies;
   kills: number;
+  /** The extracted module in store and the number of orders at the workshop. */
+  workshop?: InventoryState['workshop'];
   /** Owned, unequipped items. */
   items: Item[];
   equipped: Record<ItemSlot, Item | null>;
@@ -355,6 +363,8 @@ export interface HudState {
   barks: Bark[];
   /** The line of the latest level-up while it shows. */
   levelUp?: LevelUpLine | null;
+  /** The one prompt for the first combination, with the keys 0 to 3 of its skills; -1 is no key. */
+  comboHint?: ComboHint | null;
   /** Everything this character unlocked since the game started, oldest first. */
   newUnlocks?: readonly UnlockInfo[];
   conversation?: StoryConversation | null;
@@ -394,6 +404,12 @@ export interface HudState {
   provingMode?: ProvingMode | null;
   /** Live Ballistics Proving Bay DPS telemetry readout state, or null when inactive/outside Proving Bay. */
   proving?: ProvingReadoutState | null;
+  /** The chassis trial on offer or running in Outpost-04, or null elsewhere. */
+  trial?: TrialHudState | null;
+  /** The operator on the line: the offer at a gate, or the call during a replay. */
+  partner?: PartnerHudState | null;
+  /** The announced rogue inspector of the floor, or null. */
+  inspector?: InspectorHudState | null;
   /** Live Prologue Onboarding Tutorial HUD banner state, or null when complete/inactive. */
   prologue?: PrologueBannerState | null;
   /** Live Sector 2 Foundry hazard & heat-shield calibration telemetry, or null when inactive. */
@@ -404,6 +420,10 @@ export interface HudState {
   sector1Gate?: Sector1GateState | null;
   /** Zones, ways out and the finale at the gate of Outposts II to V, or null elsewhere. */
   outpostGate?: OutpostGateState | null;
+  /** Replays and contracts at every gate, or null until all 15 Zones are cleared. */
+  replayBoard?: ReplayBoardState | null;
+  /** The contract of the replay being played, or null. */
+  contract?: ActiveReplay | null;
   /** Live Outpost II (`hub_foundry`) services, restock, repair, crafting & zone clearance snapshot. */
   outpost2?: Outpost2ServiceHudState | null;
   /** Shop and standing of Outposts III to V, or null elsewhere. */

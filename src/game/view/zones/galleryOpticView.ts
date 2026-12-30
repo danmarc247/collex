@@ -34,6 +34,7 @@ import {
 import { brushedAlloy } from '../actors/alloy';
 import { castModel } from '../actors/foundry';
 import { screenPlate, volume } from '../atmosphere';
+import { createBloomGlassMaterial, createCrystalRefractionMaterial } from './crystalMaterial';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -102,14 +103,6 @@ export interface MirrorFloorMaterialOptions {
   readonly name?: string;
 }
 
-export interface CrystalRefractionMaterialOptions {
-  readonly baseHex?: number;
-  readonly rimCyanHex?: number;
-  readonly rimMagentaHex?: number;
-  readonly ior?: number;
-  readonly name?: string;
-}
-
 export interface GalleryOpticViewOptions {
   readonly floorWidth?: number;
   readonly floorDepth?: number;
@@ -164,40 +157,6 @@ export function createMirrorFloorMaterial(
     .min(vec3(MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE));
   mat.roughness = MIRROR_FLOOR_PHYSICS.roughness;
   mat.metalness = MIRROR_FLOOR_PHYSICS.metalness;
-  return mat;
-}
-
-/**
- * Creates a TSL crystal refraction / prismatic Fresnel sheen material safe on both
- * WebGPU and WebGL 2 fallback backends.
- */
-export function createCrystalRefractionMaterial(
-  uTime: THREE.UniformNode<'float', number>,
-  options: CrystalRefractionMaterialOptions = {},
-): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({
-    color: options.baseHex ?? 0x26325a,
-    roughness: 0.08,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.86,
-  });
-  mat.name = options.name ?? 'gallery_crystal_refraction_mat';
-  const ndotv = clamp(abs(dot(normalView, positionViewDirection)), 0, 1);
-  const fresnel = pow(max(float(0.0001), float(1).sub(ndotv)), 2.4);
-  const dispersionPhase = sin(positionWorld.y.mul(4.5).add(uTime.mul(2.4)))
-    .mul(0.5)
-    .add(0.5);
-  const baseCol = color(options.baseHex ?? 0x26325a);
-  const spectralRim = mix(
-    color(options.rimCyanHex ?? 0x05d9e8),
-    color(options.rimMagentaHex ?? 0xff2a6d),
-    dispersionPhase,
-  );
-  mat.colorNode = vec4(mix(baseCol, spectralRim, fresnel.mul(0.75).add(0.12)), float(0.86));
-  mat.emissiveNode = spectralRim
-    .mul(fresnel.mul(1.25).add(0.2))
-    .min(vec3(MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE));
   return mat;
 }
 
@@ -322,6 +281,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   prismGroup.add(mirrorFloorMesh);
 
   const crystalMaterial = bag.material(createCrystalRefractionMaterial(uTime));
+  const bloomGlass = bag.material(createBloomGlassMaterial(uTime));
   const crystalGeo = bag.geometry(castModel('d1_crystal'));
   const pedGeo = bag.geometry(castModel('d1_ped'));
   const pedMat = stdMat('polarized_prism_pedestal_mat', 0x181a2c, 0.35, 0.78);
@@ -405,7 +365,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
     bloomGroup.clear();
 
     if (layout.floraNodes.length > 0) {
-      const flora = new THREE.InstancedMesh(floraStemGeo, crystalMaterial, layout.floraNodes.length);
+      const flora = new THREE.InstancedMesh(floraStemGeo, bloomGlass, layout.floraNodes.length);
       flora.name = 'bloom_flora_instanced';
       flora.frustumCulled = false;
       writeFlora(flora, layout, 0);
@@ -414,7 +374,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       bloomFloraMesh = flora;
     }
     if (layout.canopyArches.length > 0) {
-      const arches = new THREE.InstancedMesh(archSpanGeo, crystalMaterial, layout.canopyArches.length);
+      const arches = new THREE.InstancedMesh(archSpanGeo, bloomGlass, layout.canopyArches.length);
       arches.name = 'bloom_arches_instanced';
       arches.frustumCulled = false;
       for (let i = 0; i < layout.canopyArches.length; i++) {

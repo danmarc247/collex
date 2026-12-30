@@ -5,12 +5,14 @@ import {
   applyEconomyCommand,
   calibrateCost,
   type EconomyCtx,
+  previewWorkshop,
   priceOf,
   redactionPriceFor,
   restock,
   type StockShape,
   scrapValue,
   stimPrice,
+  type WorkshopOrder,
 } from '../../../src/sim/economy';
 import {
   calibratedStats,
@@ -773,13 +775,17 @@ describe('Prop Table sockets', () => {
 /* ========================================================================== */
 
 describe('Dubbing Booth reroll', () => {
+  const work = (sim: Sim, order: WorkshopOrder) =>
+    send(sim, { type: 'workshop', order, token: previewWorkshop(inv(sim), order).token });
+  const reroll = (sim: Sim, item: Item, affix: number) => work(sim, { op: 'reroll', itemId: item.id, affix });
+
   test('Reroll keeps count: affix 0 of a tier 3 level 5 item costs 58 and the affix count is unchanged', () => {
     const sim = makeSim();
     placeAt(sim, 'dubbing', 1.2);
     const item = bagItem(sim, { tier: 3, level: 5, kind: 'chest' });
     const count = item.affixes.length;
     inv(sim).currencies.scrip = 100;
-    send(sim, { type: 'reroll', itemId: item.id, affixIndex: 0 });
+    reroll(sim, item, 0);
     expect(inv(sim).currencies.scrip).toBe(100 - 58);
     expect(item.affixes.length).toBe(count);
   });
@@ -790,7 +796,9 @@ describe('Dubbing Booth reroll', () => {
     const item = bagItem(sim, { tier: 3, level: 5, kind: 'weapon', weaponClass: 'halberd' });
     item.affixes[0] = { id: 'flat_damage', stat: 'damage', value: 1, paradox: false };
     inv(sim).currencies.scrip = 100;
-    send(sim, { type: 'reroll', itemId: item.id, affixIndex: 0 });
+    reroll(sim, item, 0);
+    expect(item.affixes[0]?.id).toBe('flat_damage');
+    work(sim, { op: 'take', itemId: item.id, affix: 0, choice: 0 });
     expect(item.affixes[0]?.id).not.toBe('flat_damage');
   });
 
@@ -801,7 +809,7 @@ describe('Dubbing Booth reroll', () => {
     item.affixes = item.affixes.slice(0, 3);
     const ids = item.affixes.map((a) => a.id);
     inv(sim).currencies.scrip = 100;
-    const ev = send(sim, { type: 'reroll', itemId: item.id, affixIndex: 7 });
+    const ev = reroll(sim, item, 7);
     expect(ev.map((e) => e.action)).toEqual(['denied']);
     expect(inv(sim).currencies.scrip).toBe(100);
     expect(item.affixes.map((a) => a.id)).toEqual(ids);
@@ -813,7 +821,7 @@ describe('Dubbing Booth reroll', () => {
     const item = bagItem(sim, { tier: 3, level: 5, kind: 'chest' });
     const ids = item.affixes.map((a) => a.id);
     inv(sim).currencies.scrip = 57;
-    const ev = send(sim, { type: 'reroll', itemId: item.id, affixIndex: 0 });
+    const ev = reroll(sim, item, 0);
     expect(ev.map((e) => e.action)).toEqual(['denied']);
     expect(inv(sim).currencies.scrip).toBe(57);
     expect(item.affixes.map((a) => a.id)).toEqual(ids);

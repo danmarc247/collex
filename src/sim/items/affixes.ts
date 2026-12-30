@@ -1,5 +1,6 @@
 import type { AffixDef, AffixGroup } from './affixTypes';
 import { RESIST_AFFIXES } from './resistAffixes.data';
+import { levelScale } from './tuning';
 import type { ItemSlot, Tier, WeaponClass } from './types';
 
 const ARMOR: readonly ItemSlot[] = ['head', 'chest', 'gloves', 'boots', 'lanyard'];
@@ -334,6 +335,11 @@ export function isConditional(id: string): boolean {
 }
 
 const GROUP_MIN_TIER: Record<AffixGroup, Tier> = { flat: 1, plain: 2, conditional: 4, refund: 3, paradox: 6 };
+
+/** The highest value an ordinary roll of this affix can reach at this level. */
+export function affixCap(def: AffixDef, level: number): number {
+  return Math.round(def.max * levelScale(level, def.perLevel));
+}
 
 /** Affix defs that may appear on an item. `group` filters to one or more groups. */
 export function affixPool(

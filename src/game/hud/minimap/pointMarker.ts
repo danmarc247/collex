@@ -1,11 +1,23 @@
-/** Map marker of the locked store or rigged offer: a ring or a star, and a grey cross once it is used. */
+/** Map marker of the locked store, rigged offer or side room: a ring or a star, and a grey cross once it is used. */
 import type { ObservedPoint } from '../../../sim/observations';
 import { type MapMarker, registerMapMarkerProvider } from './registry';
 
-const COLOR = { store: '#ffb347', offer: '#ff6bd6' } as const;
-const SHAPE = { store: 'ring', offer: 'star' } as const;
+const COLOR = {
+  store: '#ffb347',
+  offer: '#ff6bd6',
+  breach: '#18e0d0',
+  defence: '#18e0d0',
+  salvage: '#18e0d0',
+} as const;
+const SHAPE = { store: 'ring', offer: 'star', breach: 'ring', defence: 'ring', salvage: 'ring' } as const;
 const USED = { color: '#8a929b', shape: 'cross' } as const;
-const LABEL = { store: 'LOCKED STORE', offer: 'RIGGED OFFER' } as const;
+const LABEL = {
+  store: 'LOCKED STORE',
+  offer: 'RIGGED OFFER',
+  breach: 'SIDE ROOM // BREACH',
+  defence: 'SIDE ROOM // DEFENCE',
+  salvage: 'SIDE ROOM // SALVAGE',
+} as const;
 
 export function pointMarkers(point: ObservedPoint | null | undefined): MapMarker[] {
   if (!point?.seen) return [];

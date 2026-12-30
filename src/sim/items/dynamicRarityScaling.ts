@@ -10,7 +10,6 @@ export interface DynamicRarityTierMetadata {
   readonly peakLevel: number;
   readonly startShare: number;
   readonly capShare: number;
-  readonly statMultiplier: number;
   readonly logCurvature?: number;
   /** A second, straight rise from `capShare` at `peakLevel` to `share` at `level`. */
   readonly late?: { readonly level: number; readonly share: number };
@@ -25,7 +24,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 1,
     startShare: 1.0,
     capShare: 1.0,
-    statMultiplier: 1.0,
   },
   2: {
     tier: 2,
@@ -35,7 +33,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 22,
     startShare: 0.012,
     capShare: 0.34,
-    statMultiplier: 1.18,
     logCurvature: 0.003,
     // Without it the items above Common stop rising in Sector V, where the rarer tiers are still small.
     late: { level: 27, share: 0.38 },
@@ -48,7 +45,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 30,
     startShare: 0.01,
     capShare: 0.11,
-    statMultiplier: 1.38,
     logCurvature: 0.25,
   },
   4: {
@@ -59,7 +55,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 30,
     startShare: 0.004,
     capShare: 0.045,
-    statMultiplier: 1.62,
     logCurvature: 0.22,
   },
   5: {
@@ -70,7 +65,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 30,
     startShare: 0.0015,
     capShare: 0.018,
-    statMultiplier: 1.9,
     logCurvature: 0.2,
   },
   6: {
@@ -81,7 +75,6 @@ export const DYNAMIC_RARITY_TIERS: Readonly<Record<Tier, DynamicRarityTierMetada
     peakLevel: 30,
     startShare: 0.0004,
     capShare: 0.0045,
-    statMultiplier: 2.25,
     logCurvature: 0.18,
   },
 };

@@ -17,6 +17,7 @@ import {
 import { removeSaveCopies } from '../../../storage';
 import { keepFocus } from '../../dialog';
 import { h } from '../../dom';
+import { arrive, beginChange, MENU_MOTION } from '../../menuMotion';
 import type { Ui } from '../../ui';
 import { applyStyles } from '../keyboard';
 import { createRosterBackup } from './backup';
@@ -127,6 +128,7 @@ export function createTitleRosterSection(
   const backup = createRosterBackup(view);
   let backupsOpen = false;
 
+  let shownForm: number | null = null;
   const section = h('section', {
     class: 'title-roster',
     'data-testid': 'title-roster',
@@ -191,8 +193,12 @@ export function createTitleRosterSection(
       }
     }
 
+    const moved = beginChange(section, { chosen: '[aria-pressed="true"][data-key]' });
     section.replaceChildren(...nodes);
     restoreFocus?.();
+    moved();
+    if (shownForm !== view.pendingCreateSlot) for (const node of nodes) arrive(node, 0, MENU_MOTION.nudge);
+    shownForm = view.pendingCreateSlot;
     if (view.pendingCreateSlot !== null && !section.contains?.(document.activeElement))
       section.querySelector<HTMLInputElement>('[data-testid=roster-callsign-input]')?.focus();
   }

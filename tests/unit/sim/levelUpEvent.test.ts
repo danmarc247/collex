@@ -10,11 +10,16 @@ function atLevel(level: number) {
   sim.events.length = 0;
   return sim;
 }
-test('one grant from 2 to 3 announces the passive and rarity once', () => {
+test('one grant from 2 to 3 announces the passive, the starter pair and the rarity once', () => {
   const sim = atLevel(2);
   grantXp(sim, xpForLevel(2));
   expect(sim.events.filter((e) => e.type === 'levelUp')).toEqual([
-    { type: 'levelUp', from: 2, to: 3, unlocks: ['reinforced_bulkhead', 'tier:2'] },
+    {
+      type: 'levelUp',
+      from: 2,
+      to: 3,
+      unlocks: ['reinforced_bulkhead', 'slurry_trench', 'blood_orbit', 'tier:2'],
+    },
   ]);
   expect(sim.events.filter((e) => e.type === 'rarityUnlock')).toEqual([{ type: 'rarityUnlock', tier: 2 }]);
 });

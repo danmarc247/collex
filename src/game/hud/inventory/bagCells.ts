@@ -11,7 +11,7 @@ import type { HudState } from '../state';
 import { STR } from '../strings';
 import type { BagToolbar } from './bagToolbar';
 import type { CellActions } from './cellActions';
-import { BAG_FILTER_LABELS, shortName } from './itemText';
+import { BAG_FILTER_LABELS } from './itemText';
 import { itemPortrait } from './portrait';
 
 function appearance(item: Item): string {
@@ -67,7 +67,7 @@ function mountCell(id: number, actions: CellActions, getState: () => HudState | 
   return { cell, signature: '' };
 }
 
-function paintCell(cell: HTMLButtonElement, it: Item, bagViewMode: 'grid' | 'list') {
+function paintCell(cell: HTMLButtonElement, it: Item) {
   cell.className = `cell bag-item${it.locked ? ' is-locked' : ''}${it.junk ? ' is-junk' : ''}`;
   cell.dataset.tier = String(it.tier);
   setAttr(cell, 'data-locked', it.locked ? 'true' : null);
@@ -76,7 +76,7 @@ function paintCell(cell: HTMLButtonElement, it: Item, bagViewMode: 'grid' | 'lis
   cell.style.setProperty('--tier', tierCss(it));
   cell.style.setProperty('--rarity-color', tierVar(it.tier));
   cell.append(itemPortrait(it, 24));
-  cell.append(h('span', { class: 'cell-name', text: bagViewMode === 'list' ? it.name : shortName(it.name) }));
+  cell.append(h('span', { class: 'cell-name', text: it.name }));
   cell.append(h('span', { class: 'cell-ilv', text: `ILV ${it.level}` }));
   cell.append(h('span', { class: 'cell-pips', 'aria-hidden': 'true', text: tierPips(it.tier) }));
   if (it.calibration > 0) cell.append(h('span', { class: 'cell-cal', text: `+${it.calibration}` }));
@@ -137,7 +137,7 @@ export function createBagCells(
       }
       const signature = `${mode}|${appearance(item)}`;
       if (view.signature !== signature) {
-        paintCell(view.cell, item, mode);
+        paintCell(view.cell, item);
         view.signature = signature;
       }
       place(view.cell);

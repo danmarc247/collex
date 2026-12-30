@@ -11,6 +11,9 @@ import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, LevelLight } from '../../../../sim/level';
 import { castModel } from '../../actors/foundry';
 import { instanceCapacity } from '../../instances';
+import { recolour } from '../harmony/finishes';
+import { isNeon } from '../harmony/zoneLights';
+import { ZONE_PALETTES, type ZonePalette } from '../harmony/zonePalettes';
 import { FX } from '../kit/partKit';
 import { castKit } from '../props/propBuilders';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
@@ -47,17 +50,15 @@ export function buildHubPoleGeometry(variant: HubFixtureVariant) {
   return castModel(`pole_${variant}`);
 }
 
-function createHubPoleMaterial(variant: HubFixtureVariant): THREE.MeshStandardNodeMaterial {
-  const mat =
-    variant === 'bleach'
-      ? new THREE.MeshStandardNodeMaterial({ color: 0xc2c8d2, roughness: 0.36, metalness: 0.55 })
-      : variant === 'foundry'
-        ? new THREE.MeshStandardNodeMaterial({ color: 0x34281f, roughness: 0.68, metalness: 0.62 })
-        : variant === 'gallery'
-          ? new THREE.MeshStandardNodeMaterial({ color: 0x2a2434, roughness: 0.42, metalness: 0.72 })
-          : new THREE.MeshStandardNodeMaterial({ color: 0x3b2c26, roughness: 0.82, metalness: 0.42 });
-  mat.name = `fixture-poles-${variant}`;
-  return mat;
+/** Lamp posts in the metal of the Zone. */
+export function createPoleMaterial(palette: ZonePalette): THREE.MeshStandardNodeMaterial {
+  const material = new THREE.MeshStandardNodeMaterial({
+    color: palette.pale ? palette.metal : palette.second,
+    roughness: palette.pale ? 0.42 : 0.55,
+    metalness: palette.pale ? 0.35 : 0.6,
+  });
+  material.name = 'fixture-poles';
+  return material;
 }
 
 export function buildHubFixtureGeometry(kind: LightKind, variant: HubFixtureVariant) {
@@ -93,6 +94,7 @@ export function createFixtures(
   material: THREE.Material,
   poleMaterial: THREE.Material,
   barrelFireMaterial?: THREE.Material,
+  palette?: ZonePalette,
 ): FixturesPart {
   const hubVariant = resolveHubFixtureVariant(level);
   const byKind = new Map<LightKind, number[]>();
@@ -110,7 +112,7 @@ export function createFixtures(
   const scale = new THREE.Vector3(1, 1, 1);
   const color = new THREE.Color();
   const poles: { x: number; z: number; h: number; rot: number }[] = [];
-  let ownedPoleMat: THREE.Material | null = null;
+  let hubPoleMat: THREE.Material | null = null;
   let ownedBarrelFireMat: THREE.Material | null = null;
   const fixtureU = getFixtureUniforms(material);
   if (byKind.has('barrel_fire') && !barrelFireMaterial && fixtureU) {
@@ -122,6 +124,7 @@ export function createFixtures(
     const list = byKind.get(kind) ?? [];
     const spec = FIXTURES[kind];
     const geo = hubVariant ? buildHubFixtureGeometry(kind, hubVariant) : buildFixtureGeometry(kind);
+    if (palette) recolour(geo, palette, isNeon(kind) ? 'housing' : 'furniture');
     const tint = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
     const lvl = new THREE.InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1);
     geo.setAttribute('aTint', tint);
@@ -171,15 +174,17 @@ export function createFixtures(
 
   if (poles.length > 0) {
     let poleGeo: THREE.BufferGeometry;
-    let activePoleMat = poleMaterial;
     if (hubVariant) {
       poleGeo = buildHubPoleGeometry(hubVariant);
-      ownedPoleMat = createHubPoleMaterial(hubVariant);
-      activePoleMat = ownedPoleMat;
+      hubPoleMat = createPoleMaterial(ZONE_PALETTES[`hub_${hubVariant}`]);
     } else {
       poleGeo = castModel('pole_base');
     }
-    const poleMesh = new THREE.InstancedMesh(poleGeo, activePoleMat, instanceCapacity(poles.length));
+    const poleMesh = new THREE.InstancedMesh(
+      poleGeo,
+      hubPoleMat ?? poleMaterial,
+      instanceCapacity(poles.length),
+    );
     poleMesh.count = poles.length;
     poleMesh.name = 'fixture-poles';
     poleMesh.castShadow = true;
@@ -267,7 +272,7 @@ export function createFixtures(
         mesh.geometry.dispose();
         (mesh as THREE.InstancedMesh).dispose?.();
       }
-      ownedPoleMat?.dispose();
+      hubPoleMat?.dispose();
       ownedBarrelFireMat?.dispose();
     },
   };

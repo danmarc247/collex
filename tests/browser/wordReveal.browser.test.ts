@@ -71,6 +71,14 @@ test('words appear one after another with one tone each, and the text itself nev
   expect(tone).toHaveBeenCalledTimes(WORDS);
 });
 
+test('a text in a flex box keeps the spaces between its words', () => {
+  const el = text('EXIT GATE UNLOCKED');
+  el.style.display = 'inline-flex';
+  const width = el.getBoundingClientRect().width;
+  reveal.say(el);
+  expect(el.getBoundingClientRect().width).toBeCloseTo(width, 0);
+});
+
 test('a line is complete sooner than the same line in a conversation', () => {
   const row = document.createElement('div');
   row.innerHTML = `<p class="story-line">${LINE}</p>`;

@@ -153,9 +153,12 @@ export function eventKeysInto(e: AudioRoutingEvent, out: string[]): string[] {
       out.push(`telegraph:${e.kind}`, 'telegraph');
       return out;
     case 'hit':
-      if (e.player) out.push('hit:player', 'hit');
-      else if (e.crit) out.push('hit:crit', 'hit');
-      else out.push('hit');
+      if (e.player) out.push('hit:player');
+      else {
+        if (e.element) out.push(`hit:${e.element}`);
+        if (e.crit) out.push('hit:crit');
+      }
+      out.push('hit');
       return out;
     case 'death':
       if (e.archetype) out.push(`death:${e.archetype}`);
@@ -194,6 +197,15 @@ export function eventKeysInto(e: AudioRoutingEvent, out: string[]): string[] {
       return out;
     case 'support':
       out.push(`support:${e.role}:${e.action}`);
+      return out;
+    case 'relic':
+      out.push(`relic:${e.effect}`, 'relic');
+      return out;
+    case 'inspector':
+      out.push(`inspector:${e.action}`);
+      return out;
+    case 'trial':
+      out.push(`trial:${e.cue}`);
       return out;
     case 'hazard':
       out.push(`hazard:${e.kind}`);
@@ -296,8 +308,12 @@ export function eventPosition(e: SimEvent): { x: number; z: number } | null {
 /** Left steps sound a little lower than right ones; more than `pitchVar` of the step sounds apart. */
 const FOOT_PITCH = { l: 0.94, r: 1.06 } as const;
 
+/** A critical hit keeps the sound of its element and rings higher. A plain one has a sound of its own. */
+const ELEMENT_CRIT_PITCH = 1.18;
+
 /** Playback speed that an event asks for, before the random share of the sound. */
 export function pitchFor(e: SimEvent): number {
+  if (e.type === 'hit') return e.crit && e.element && !e.player ? ELEMENT_CRIT_PITCH : 1;
   return e.type === 'step' ? FOOT_PITCH[e.foot] : 1;
 }
 

@@ -20,7 +20,7 @@ import {
   triggerOutpostRestock,
   unlockOutpostsForSector,
 } from '../../../src/sim/economy/outpostServices';
-import { generateItem } from '../../../src/sim/items';
+import { flexibleAffixes, generateItem } from '../../../src/sim/items';
 import { type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
 
 function makeInventory(overrides?: Partial<InventoryState['currencies']>): InventoryState {
@@ -284,14 +284,16 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     expect(declassify.currenciesGained.scrip).toBe(45);
     expect(declassify.currenciesGained.tape).toBe(3);
 
-    const oldAffixId = relic.affixes[0]?.id;
+    // The pair of an Epic is fixed; the bench may change the rest.
+    const affixIndex = flexibleAffixes(relic)[0] ?? -1;
+    const oldAffixId = relic.affixes[affixIndex]?.id;
     const scrub = executeOutpostRecipe(state, inv, 'hub_bleach', {
       recipeId: 'bleach_affix_scrub',
       itemId: relic.id,
-      affixIndex: 0,
+      affixIndex,
     });
     expect(scrub.ok).toBe(true);
-    expect(relic.affixes[0]?.id).not.toBe(oldAffixId);
+    expect(relic.affixes[affixIndex]?.id).not.toBe(oldAffixId);
 
     const ascend = executeOutpostRecipe(state, inv, 'hub_bleach', {
       recipeId: 'bleach_frame_ascend',

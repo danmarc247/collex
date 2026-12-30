@@ -4,7 +4,7 @@
  * Prevents 60 Hz HUD updates with identical loadout inputs from destroying and recreating
  * interactive skill cards, category tabs, and inspector DOM nodes.
  */
-import { ITEM_SLOTS, type Item } from '../../sim/items';
+import { ITEM_SLOTS, type Item, WEAPON_CLASS_NAMES } from '../../sim/items';
 import {
   type ChassisProfileId,
   DEFAULT_CHASSIS_PROFILE_ID,
@@ -57,7 +57,7 @@ export function normalizePanelState(
     return openOverride === undefined ? input : { ...input, open: openOverride };
   }
   const skills: SkillBarViewModel | null | undefined = input.skills;
-  const weaponClass = input.character?.weaponClass ?? input.equipped?.weapon?.weaponClass ?? 'Primary';
+  const weaponClass = input.character?.weaponClass ?? input.equipped?.weapon?.weaponClass;
   return {
     open: openOverride ?? false,
     slots: skills?.slots ?? [],
@@ -68,7 +68,7 @@ export function normalizePanelState(
     eligibilityBySkillId: skills?.eligibilityBySkillId,
     equipped: input.equipped as unknown as EquippedItemsMap,
     sovereignCatalysts: input.character?.sovereignCatalysts,
-    weaponClassName: weaponClass.toUpperCase(),
+    weaponClassName: (weaponClass ? WEAPON_CLASS_NAMES[weaponClass] : 'Primary').toUpperCase(),
     secondaryLabel: 'HEAVY / ALT',
     dashLabel: 'DODGE',
   };

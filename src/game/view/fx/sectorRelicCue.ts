@@ -1,5 +1,5 @@
 /**
- * The floor marks of the relics of Sectors II to IV. Each relic has its own arrangement of rings, so it
+ * The floor marks of the relics of Sectors II to V and of Returning Shot Visor. Each relic has its own arrangement of rings, so it
  * reads without colour and without motion; the sparks are extra and stay off when motion is reduced.
  */
 import type { SimEvent } from '../../../sim/world/events';
@@ -19,6 +19,8 @@ interface Cue {
   readonly rings: (e: RelicEvent) => Ring[];
   /** Glints per ring, 0 to 1 of a full burst. */
   readonly glints: number;
+  /** Fades where it stands instead of running outward. */
+  readonly stands?: boolean;
 }
 
 const end = (e: RelicEvent) => e.line ?? { x: e.x, z: e.z };
@@ -31,6 +33,9 @@ function along(e: RelicEvent, count: number, radius: (t: number) => number): Rin
     return { x: e.x + (to.x - e.x) * t, z: e.z + (to.z - e.z) * t, radius: radius(t) };
   });
 }
+
+const nested = ({ x, z }: RelicEvent, radii: readonly number[]): Ring[] =>
+  radii.map((radius) => ({ x, z, radius }));
 
 const CUES: Partial<Record<RelicEvent['effect'], Cue>> = {
   // Two rings around the player: the second dodge.
@@ -66,10 +71,28 @@ const CUES: Partial<Record<RelicEvent['effect'], Cue>> = {
     ring: 'shatter',
     rings: (e) => [e, { x: e.x, z: e.z, radius: e.radius * 1.4 }],
     glints: 0.6,
+    stands: true,
   },
+  // Two tight rings where the shot turned: it goes out and comes back.
+  dead_channel: { ring: 'static', rings: (e) => nested(e, [0.5, 0.8]), glints: 0.2 },
+  // The reach of the decoy, or three small steps from it to the enemy that catches something.
+  borrowed_skin: {
+    ring: 'corrosiveMelt',
+    rings: (e) => (e.line ? along(e, 3, () => 0.5) : nested(e, [0.6, e.radius])),
+    glints: 0.3,
+  },
+  // Three rings that close in on the player. They stand still: nothing here runs outward.
+  negative_space: {
+    ring: 'sonic',
+    rings: (e) => nested(e, [e.radius, e.radius * 0.6, e.radius * 0.25]),
+    glints: 0,
+    stands: true,
+  },
+  // The area of the detonation with a second one of half its size inside.
+  fault_memory: { ring: 'thermalShock', rings: (e) => nested(e, [e.radius, e.radius / 2]), glints: 0.5 },
 };
 
-/** Draws the mark of a relic of Sectors II to IV. False: the effect belongs to somebody else. */
+/** Draws the mark of one of these relics. False: the effect belongs to somebody else. */
 export function sectorRelicCue(
   e: RelicEvent,
   trails: Pick<Trails, 'shock'>,
@@ -80,8 +103,7 @@ export function sectorRelicCue(
 ): boolean {
   const cue = CUES[e.effect];
   if (!cue) return false;
-  // A column stands still; everything else runs outward unless motion is reduced.
-  const still = calm || e.effect === 'frost_escrow';
+  const still = calm || cue.stands === true;
   for (const r of cue.rings(e)) {
     trails.shock(cue.ring, r.x, r.z, r.radius, time, still);
     if (!calm && cue.glints > 0) particles.burst('glint', r.x, 0.3, r.z, 0, -1, amount * cue.glints);

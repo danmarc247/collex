@@ -7,6 +7,7 @@ import {
   buyStim,
   calibrateCost,
   type EconomyCtx,
+  previewWorkshop,
   priceOf,
   rerollCost,
   restock,
@@ -369,27 +370,20 @@ describe('dubbing booth', () => {
     ctx.inv.currencies.scrip = 1000;
     const n = it.affixes.length;
     const cost = rerollCost(it);
-    assert(
-      applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
-      'rerolling an affix on a valid item must succeed',
-    );
+    const reroll = (affix: number) => {
+      const order = { op: 'reroll', itemId: it.id, affix } as const;
+      const { token } = previewWorkshop(ctx.inv, order);
+      return applyEconomyCommand({ type: 'workshop', order, token }, ctx);
+    };
+    expect(reroll(0)).toBe(true);
     expect(it.affixes).toHaveLength(n);
     expect(ctx.inv.currencies.scrip).toBe(1000 - cost);
     ctx.inv.currencies.scrip = 0;
-    assert(
-      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
-      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)",
-    );
+    expect(reroll(1)).toBe(false);
     ctx.inv.currencies.scrip = 1000;
-    assert(
-      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 99 }, ctx),
-      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 99 }, ctx)",
-    );
+    expect(reroll(99)).toBe(false);
     ctx.near = 'proptable';
-    assert(
-      !applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx),
-      "should not hold: applyEconomyCommand({ type: 'reroll', itemId: it.id, affixIndex: 0 }, ctx)",
-    );
+    expect(reroll(1)).toBe(false);
   });
 });
 
@@ -465,9 +459,16 @@ describe('properties', () => {
     fc.record({ type: fc.constant('scrap' as const), itemId: fc.integer({ min: 0, max: 80 }) }),
     fc.record({ type: fc.constant('calibrate' as const), itemId: fc.integer({ min: 0, max: 80 }) }),
     fc.record({
-      type: fc.constant('reroll' as const),
-      itemId: fc.integer({ min: 0, max: 80 }),
-      affixIndex: fc.integer({ min: -1, max: 6 }),
+      type: fc.constant('workshop' as const),
+      order: fc.record({
+        op: fc.constantFrom('extract', 'imprint', 'protect', 'overclock', 'reroll', 'take', 'keep' as const),
+        itemId: fc.integer({ min: 0, max: 80 }),
+        affix: fc.integer({ min: -1, max: 6 }),
+        choice: fc.integer({ min: -1, max: 3 }),
+        replace: fc.boolean(),
+      }),
+      // The property fills in the token that fits.
+      token: fc.constant(0),
     }),
     fc.record({
       type: fc.constant('socket' as const),
@@ -506,7 +507,8 @@ describe('properties', () => {
           ctx.inv.currencies.redactions = 3;
           for (const [cmd, near] of cmds) {
             ctx.near = near;
-            applyEconomyCommand(cmd, ctx);
+            const token = cmd.type === 'workshop' ? previewWorkshop(ctx.inv, cmd.order).token : 0;
+            applyEconomyCommand(cmd.type === 'workshop' ? { ...cmd, token } : cmd, ctx);
             const c = ctx.inv.currencies;
             if (c.scrip < 0 || c.tape < 0 || c.redactions < 0) throw new Error('negative currency');
             if (ctx.inv.items.length > INVENTORY_CAPACITY) throw new Error('over capacity');

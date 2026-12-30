@@ -29,7 +29,7 @@ export interface Act5StatCatalystMeta {
 export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   {
     id: 'splintered_weaver_filament',
-    name: 'Splintered Weaver Filament',
+    name: 'Splintered Weaver\u2019s Badge',
     action: 'thread_run',
     base: 'press_credentials',
     slot: 'lanyard',
@@ -41,7 +41,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'celestial_parallax_gimbal',
-    name: 'Celestial Parallax Gimbal',
+    name: 'Celestial Parallax Visor',
     action: 'prism_guard',
     base: 'ranging_optic',
     slot: 'head',
@@ -53,7 +53,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'cortex_node_zero_carapace',
-    name: 'Cortex Node Zero Carapace',
+    name: 'Cortex Node Zero Coat',
     action: 'zero_hour',
     base: 'utility_coat',
     slot: 'chest',
@@ -65,7 +65,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'interlocutor_cut_polearm',
-    name: "Sovereign's Pale Pole-Cannon",
+    name: 'Pale Sovereign\u2019s Hammer',
     action: 'pale_divide',
     base: 'boom_halberd',
     slot: 'weapon',
@@ -77,7 +77,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'unredacted_wet_room_singularity',
-    name: 'Unredacted Wet Room Singularity',
+    name: 'Sub-Level 00 Vortex Hammer',
     action: 'event_horizon',
     base: 'conduit_halberd',
     slot: 'weapon',
@@ -89,7 +89,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'paradox_interlocutor_shroud',
-    name: 'Paradox Sovereign Shroud',
+    name: 'Pale Sovereign\u2019s Vest',
     action: 'phase_stitch',
     base: 'kevlar_rig',
     slot: 'chest',
@@ -101,7 +101,7 @@ export const ACT5_RELIC_CATALOG: readonly Act5ParadoxRelicMeta[] = [
   },
   {
     id: 'paradox_astrolabe_crown',
-    name: 'Unredacted Astrolabe Gimbal',
+    name: 'Astrolabe Abyss Goggles',
     action: 'blood_orbit',
     base: 'safety_goggles',
     slot: 'head',
