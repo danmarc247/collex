@@ -6,6 +6,7 @@ import { chromaOf, lightnessOf } from '../../../src/game/view/level/harmony/colo
 import type { HarmonyRole } from '../../../src/game/view/level/harmony/finishes';
 import { TILESET_LANDMARKS } from '../../../src/game/view/level/murals';
 import { fieldFurniture } from '../../../src/game/view/level/props/fieldFurniture';
+import { withVariety } from '../../../src/game/view/level/props/propVariety';
 import { propSpecsFor } from '../../../src/game/view/level/props/tilesetProps';
 import { SECONDARY_LANDMARKS } from '../../../src/game/view/level/stations/landmarkAnchor';
 import { TILESET_IDS, TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
@@ -15,6 +16,8 @@ const ASSETS = resolve(import.meta.dirname, '../../../public/assets');
 export interface ObjectUse {
   readonly zone: TilesetId;
   readonly role: HarmonyRole;
+  /** Kind of prop, or `landmark`. */
+  readonly kind: string;
 }
 
 /** Every object file with the Zones in which the game draws it. The stations bring pictures and are not here. */
@@ -23,18 +26,18 @@ export function objectUses(): Map<string, ObjectUse[]> {
   for (const folder of ['props', 'landmarks'])
     for (const file of readdirSync(join(ASSETS, folder)).sort())
       if (file.endsWith('.glb') && !file.startsWith('grit_station_')) uses.set(`${folder}/${file}`, []);
-  const add = (file: string, zone: TilesetId, role: HarmonyRole) => {
+  const add = (file: string, zone: TilesetId, role: HarmonyRole, kind: string) => {
     const known = uses.get(file);
     if (!known) throw new Error(`${zone} names ${file}, which is not shipped`);
-    known.push({ zone, role });
+    known.push({ zone, role, kind });
   };
   for (const zone of TILESET_IDS) {
     // The shared kit draws these kinds; the file named for them never appears.
-    for (const [kind, model] of propSpecsFor(TILESETS[zone]))
+    for (const [kind, model] of withVariety(zone, propSpecsFor(TILESETS[zone])))
       if (!fieldFurniture.has(kind))
-        add(`props/${model}.glb`, zone, kind === 'barrel_red' ? 'explosive' : 'furniture');
+        add(`props/${model}.glb`, zone, kind === 'barrel_red' ? 'explosive' : 'furniture', kind);
     for (const path of [TILESET_LANDMARKS[zone].landmarkGlb, SECONDARY_LANDMARKS[zone]])
-      if (path) add(`landmarks/${basename(path)}`, zone, 'furniture');
+      if (path) add(`landmarks/${basename(path)}`, zone, 'furniture', 'landmark');
   }
   return uses;
 }

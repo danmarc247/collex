@@ -6,7 +6,7 @@ export const props = {
   // Sector I — Surface & Sub-Deck
   projection_sanctuary: [
     ['crate', 'transit_case', 0.64],
-    ['barrel', 'sump_drum', 0.95],
+    ['barrel', 'grit_b2_oil_drum_cluster', 1.05],
     ['barrel_red', 'fuel_cell', 0.55],
     ['dumpster', 'grit_b2_oil_drum_cluster', 1.05],
     ['ac_unit', 'switch_housing', 1.15],

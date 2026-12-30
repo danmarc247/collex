@@ -31,9 +31,22 @@ const files = new Map(
 );
 
 describe('colours of objects', () => {
-  test('every Zone is covered', () => {
-    expect(uses.length).toBeGreaterThan(70);
-    expect(new Set(uses.flatMap(([, where]) => where.map(({ zone }) => zone)))).toEqual(new Set(TILESET_IDS));
+  test('every Zone draws a file for each of its object kinds', () => {
+    const drawn = uses.flatMap(([, where]) => where);
+    const kinds = [
+      'crate',
+      'barrel',
+      'barrel_red',
+      'dumpster',
+      'ac_unit',
+      'terminal',
+      'floodlight_stand',
+      'rubble',
+    ];
+    for (const id of TILESET_IDS)
+      expect(new Set(drawn.filter(({ zone }) => zone === id).map(({ kind }) => kind)), id).toEqual(
+        new Set([...kinds, 'landmark']),
+      );
   });
 
   // Scenario: Saturation of an object

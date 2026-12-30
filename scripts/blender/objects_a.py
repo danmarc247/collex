@@ -21,8 +21,9 @@ for s in [-1,1]:
     vent(iron,iron,330,130,4,40)
     pop()
 cut(iron,[(552,250,236),(596,240,226),(604,220,206)],50,b=7)
-push((70,634,-20),z=-.13,x=.05)
-cut(slate,[(-10,190,176,-20,0,60),(10,190,176,-20,0,60)],b=5)
+# Slats, not a plate: a flat lid throws the lamp back and looks lit from inside.
+push((40,612,-10),x=-pi/2)
+vent(iron,iron,330,270,5,26)
 pop()
 for x in [-150,20]:strap(tin,[(x,600,120),(x+4,634,60),(x,640,-40),(x,604,-150)],(1,0,0),20,8)
 for x in [-196,196]:

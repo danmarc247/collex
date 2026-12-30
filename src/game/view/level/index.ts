@@ -65,6 +65,7 @@ import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarker
 import { fieldFurniture } from './props/fieldFurniture';
 import { dressProp } from './props/propSurface';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
+import { withVariety } from './props/propVariety';
 import { makeExhibit } from './reliquary';
 import { growAtWalls } from './roots/dress';
 import { mountFittings, serviceSites } from './serviceDrops';
@@ -281,9 +282,7 @@ export function createLevelView(
     if (disposed) return;
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
     walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles, mask);
-    if (finaleHall) {
-      for (const mat of walls.materials) finaleHall.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
-    }
+    for (const mat of walls.materials) finaleHall?.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
     kitMat = createKitMaterial('props', details, uniforms, palette);
   };
 
@@ -291,8 +290,9 @@ export function createLevelView(
     if (!sector) throw new Error(`No sector for ${tileset.id}`);
     sectors.unloadExcept(sector.id);
     const bundle = await sectors.load(sector.id);
-    const specs = bundle.props[tileset.id];
-    if (!specs) throw new Error(`No prop mapping for ${tileset.id}`);
+    const rows = bundle.props[tileset.id];
+    if (!rows) throw new Error(`No prop mapping for ${tileset.id}`);
+    const specs = withVariety(tileset.id, rows);
     if (disposed || !tier.detail) return [];
     const present = new Set<PropKind>(level.props.map((p) => p.kind));
     const needed = specs.filter(([kind]) => present.has(kind) && !fieldFurniture.has(kind));
@@ -318,12 +318,12 @@ export function createLevelView(
     ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
-    const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
+    const propOverrides: Partial<Record<PropKind, PropOverride[]>> = {};
     loadedProps.forEach(({ kind, template }) => {
       if (!template) return;
       const prop = dressProp(kind, template, palette, tileset.id);
       dressed.push(prop);
-      propOverrides[kind] = prop;
+      propOverrides[kind] = [...(propOverrides[kind] ?? []), prop];
     });
     props = createProps(level, kitMat, propOverrides, !tier.detail, palette);
     if (props.contact) group.add(props.contact);

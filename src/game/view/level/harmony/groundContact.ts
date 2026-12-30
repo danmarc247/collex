@@ -52,6 +52,9 @@ export function footprintOf(geometry: THREE.BufferGeometry): Footprint | null {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2 };
 }
 
+export const scaled = (f: Footprint | null, by: number): Footprint | null =>
+  f && { x: f.x * by, z: f.z * by, halfX: f.halfX * by, halfZ: f.halfZ * by };
+
 export interface GroundContact {
   readonly mesh: THREE.Mesh;
   /** Takes away the contact of prop `index`. */
@@ -66,7 +69,8 @@ export function createGroundContact(
 ): GroundContact | null {
   const spots: { x: number; z: number; yaw: number; foot: Footprint; prop: number }[] = [];
   level.props.forEach((p, prop) => {
-    const foot = footprints.get(p.kind);
+    // By kind, or for one prop where its kind has several models.
+    const foot = footprints.get(`${p.kind}#${prop}`) ?? footprints.get(p.kind);
     if (foot) spots.push({ x: p.x, z: p.z, yaw: p.yaw ?? (p.rot * Math.PI) / 2, foot, prop });
   });
   for (const l of level.lights ?? []) {

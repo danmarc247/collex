@@ -3,6 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
+import { fileOrigins } from '../../assets-src/modelOrigins';
 import { loadPropModel } from '../../src/engine/assets/loader';
 import { loadMergedLandmarkTemplate } from '../../src/game/view/level/stations/landmarkAnchor';
 import { landmarkHeight } from '../../src/game/view/level/stations/landmarkHeight';
@@ -55,7 +56,8 @@ function expectSize(got: THREE.Vector3, want: THREE.Vector3): void {
 describe('models keep the shape of their files', () => {
   test('there are files to check', () => {
     expect(LANDMARKS.length).toBeGreaterThan(30);
-    expect(PROPS.length).toBeGreaterThan(60);
+    const listed = fileOrigins.map(([name]) => name).filter((name) => /^props\/.*\.glb$/.test(name));
+    expect(PROPS.map((name) => `props/${name}.glb`).sort()).toEqual(listed.sort());
     expect(STATIONS).toHaveLength(4);
     expect(OPERATORS).toHaveLength(5);
   });

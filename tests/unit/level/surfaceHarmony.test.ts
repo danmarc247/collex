@@ -98,7 +98,7 @@ describe('Props belong to their Zone', () => {
         if (kind === 'barrel_red' || fieldFurniture.has(kind)) continue;
         things.push([model, harmonise(await readFinishes(`props/${model}.glb`), palette)]);
       }
-      for (const kind of [...fieldFurniture, 'barrel', 'rubble'] as const)
+      for (const kind of [...fieldFurniture, 'crate', 'terminal', 'dumpster', 'barrel', 'rubble'] as const)
         for (const variant of [0, 1])
           for (const compact of [false, true])
             things.push([

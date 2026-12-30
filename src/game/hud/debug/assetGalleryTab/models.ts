@@ -171,7 +171,7 @@ export function appendModels(items: GalleryItem[]): void {
   const allProps = new Set<string>([...propSlots.keys(), ...EXTRA_PROPS]);
   for (const file of [...allProps].sort((a, b) => a.localeCompare(b))) {
     const slots = [...(propSlots.get(file) ?? [])];
-    const family = file.startsWith('ph_') ? 'POLY HAVEN CC0' : 'GRIT INDUSTRIAL';
+    const family = 'COLLEX MESH';
     const note = slots.length ? `Slots: ${slots.join(', ')}` : 'Outpost station console GLB';
     items.push({
       category: 'PROPS',

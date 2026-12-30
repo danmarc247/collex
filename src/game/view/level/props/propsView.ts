@@ -16,7 +16,7 @@ import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, PropKind } from '../../../../sim/level';
 import { instanceCapacity } from '../../instances';
 import { type HarmonyRole, recolour } from '../harmony/finishes';
-import { createGroundContact, type Footprint, footprintOf } from '../harmony/groundContact';
+import { createGroundContact, type Footprint, footprintOf, scaled } from '../harmony/groundContact';
 import type { ZonePalette } from '../harmony/zonePalettes';
 import {
   type BatchedKit,
@@ -26,6 +26,7 @@ import {
   type KitEntry,
 } from './kitBatch';
 import { buildPropGeometry, castKit } from './propBuilders';
+import { MOST_SCALE, scaleOf } from './propVariety';
 
 export interface PropsPart {
   readonly meshes: (THREE.InstancedMesh | THREE.BatchedMesh)[];
@@ -94,7 +95,7 @@ interface KindBatch {
 export function createProps(
   level: Level,
   material: THREE.Material,
-  overrides: Partial<Record<PropKind, PropOverride>> = {},
+  overrides: Partial<Record<PropKind, PropOverride | readonly PropOverride[]>> = {},
   compact = false,
   palette?: ZonePalette,
 ): PropsPart {
@@ -113,6 +114,7 @@ export function createProps(
   const up = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
+  const size = new THREE.Vector3();
   const kinds = [...byKind.keys()].sort();
   const ownedGeos: THREE.BufferGeometry[] = [];
   const footprints = new Map<string, Footprint | null>();
@@ -125,14 +127,22 @@ export function createProps(
     list: number[];
     geo: THREE.BufferGeometry;
     mat: THREE.Material;
+    varied?: boolean;
   }[] = [];
 
   for (const kind of kinds) {
     const list = byKind.get(kind) ?? [];
-    const ov = overrides[kind];
-    if (ov) {
-      footprints.set(kind, footprintOf(ov.geometry));
-      instancedEntries.push({ kind, list, geo: ov.geometry, mat: ov.material });
+    const models = [overrides[kind] ?? []].flat();
+    if (models.length) {
+      const varied = models.length > 1;
+      models.forEach(({ geometry: geo, material: mat }, k) => {
+        // Neighbours follow each other in the list, so they get different models.
+        const own = list.filter((_, j) => j % models.length === k);
+        const foot = footprintOf(geo);
+        if (varied) for (const index of own) footprints.set(`${kind}#${index}`, scaled(foot, scaleOf(index)));
+        else footprints.set(kind, foot);
+        if (own.length) instancedEntries.push({ kind, list: own, geo, mat, varied });
+      });
       continue;
     }
     const groups: [number[], number[]] = [[], []];
@@ -189,7 +199,7 @@ export function createProps(
     }
   }
 
-  for (const { kind, list, geo, mat } of instancedEntries) {
+  for (const { kind, list, geo, mat, varied } of instancedEntries) {
     const mesh = new THREE.InstancedMesh(geo, mat, instanceCapacity(list.length));
     mesh.count = list.length;
     mesh.name = `prop-${kind}`;
@@ -201,7 +211,7 @@ export function createProps(
       if (!p) return;
       q.setFromAxisAngle(up, p.yaw ?? (p.rot * Math.PI) / 2);
       pos.set(p.x, 0, p.z);
-      m.compose(pos, q, one);
+      m.compose(pos, q, size.setScalar(varied ? scaleOf(propIndex) : 1));
       m.toArray(home, slot * 16);
       mesh.setMatrixAt(slot, m);
     });
@@ -215,7 +225,7 @@ export function createProps(
       home,
       shown: list.map((_, slot) => slot),
       centerY: bounds.centerY,
-      radius: bounds.radius,
+      radius: bounds.radius * (varied ? MOST_SCALE : 1),
     };
     for (const propIndex of list) batchOf[propIndex] = batch;
     batches.push(batch);

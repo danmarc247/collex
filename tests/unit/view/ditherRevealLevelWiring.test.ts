@@ -259,6 +259,8 @@ describe('LevelView dither reveal wiring', () => {
       'prop-glb-ac_unit',
       'prop-glb-barrel',
       'prop-glb-barrel_red',
+      'prop-glb-crate',
+      'prop-glb-terminal',
     ]);
 
     const uniforms = mats.map((mat) => {
@@ -292,6 +294,8 @@ describe('LevelView dither reveal wiring', () => {
       'prop-glb-ac_unit',
       'prop-glb-barrel',
       'prop-glb-barrel_red',
+      'prop-glb-crate',
+      'prop-glb-terminal',
     ]);
 
     for (const mat of mats) {
@@ -352,6 +356,8 @@ describe('LevelView dither reveal wiring', () => {
       'prop-glb-ac_unit',
       'prop-glb-barrel',
       'prop-glb-barrel_red',
+      'prop-glb-crate',
+      'prop-glb-terminal',
     ]);
     const disposeSpies = mats.map((mat) => vi.spyOn(mat, 'dispose'));
 
