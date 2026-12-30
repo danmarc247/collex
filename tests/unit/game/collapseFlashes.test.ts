@@ -1,7 +1,8 @@
 /** The full-screen pattern of the Collapse keeps to the limits of the photosensitive-safety spec. */
 import type * as THREE from 'three/webgpu';
 import { describe, expect, test, vi } from 'vitest';
-import { CORRIDOR, type PostControls } from '../../../src/engine/look';
+import { CORRIDOR } from '../../../src/engine/collapseNode';
+import type { PostControls } from '../../../src/engine/look';
 import { COLLAPSE, createCollapseController } from '../../../src/game/collapse';
 import { collapseSound } from '../../../src/game/game/audioMix';
 import { DEFAULT_SETTINGS } from '../../../src/game/hud/state';

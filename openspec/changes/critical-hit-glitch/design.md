@@ -17,7 +17,7 @@ One hit that takes at least 18 % of maximum health, or that takes health from ab
 Torn colours come from the palette of the Zone (owner, answer 3a).
 
 ## Where it lives
-A step of the existing picture chain, on the branch that already runs only while an effect is active. At rest it costs nothing. All seven share one displacement: a function of screen position, seed and progress returns an offset, and the scene is read once more at that place. Interface and text are HTML over the picture and stay sharp and readable; the HUD frame gets a jolt of at most 4 px.
+A step of the existing picture chain, on the branch that already runs only while an effect is active. At rest it costs nothing. All seven share one displacement: a function of screen position, seed and progress returns an offset, and the scene is read once more at that place. Interface and text are HTML over the picture and stay sharp and readable.
 
 ## Rules
 - One at a time. A new critical hit within 1.5 seconds of the last start is ignored.

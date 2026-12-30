@@ -334,6 +334,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     rig,
     settings,
     testMode,
+    review: opts.review?.id,
     hero,
     feedback,
     hud,

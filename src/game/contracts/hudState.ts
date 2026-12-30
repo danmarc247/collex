@@ -85,6 +85,8 @@ export interface Settings {
   flashScale: number;
   /** Photosensitive safety: lights dim slowly, no screen flash, no glitch transition. */
   reduceFlashing: boolean;
+  /** How strongly the picture breaks up when the player takes a critical hit. */
+  screenBreak: 'full' | 'half' | 'off';
   subtitles: boolean;
   /** Toggle for 3D world-space hit numbers, crits & special event callouts. */
   combatText: boolean;
@@ -248,6 +250,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shakeScale: 1,
   flashScale: 1,
   reduceFlashing: false,
+  screenBreak: 'full',
   subtitles: true,
   combatText: true,
   paintDecay: 'off',

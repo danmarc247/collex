@@ -350,7 +350,7 @@ describe('GPU shader & post-processing performance optimizations', () => {
     const lookSrc = readFileSync(resolve(process.cwd(), 'src/engine/look.ts'), 'utf8');
     const inlineBlock = lookSrc.slice(
       lookSrc.indexOf('if (!quality.dof && !quality.flares)'),
-      lookSrc.indexOf('const shiftedNode = rgbShift(out, uShift, 0.6);'),
+      lookSrc.indexOf('const picture = convertToTexture(out);'),
     );
     const sampleOutBlock = inlineBlock.slice(
       inlineBlock.indexOf('const sampleOutAt ='),

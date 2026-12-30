@@ -24,6 +24,7 @@ import {
   getPlayerArmorShredSteps,
 } from './combatModifiers';
 import { enemyFightLevel, getEnemyLiveState } from './enemyState';
+import { isHeavyBlow } from './heavyBlow';
 
 export interface HurtPlayerOpts {
   isProjectile?: boolean;
@@ -125,20 +126,15 @@ export function hurtPlayer(
   }
   // Debug god mode: hits still land and show, but never kill; godStep refills at step end.
   const hpLost = Math.max(0, h.hp - dmgRes.hp);
+  const heavy = !dmgRes.killed && isHeavyBlow(h.hp, dmgRes.hp, h.max, opts?.tick);
   h.hp = dmgRes.hp;
   pe.set(Health, h);
   const amount = dmgRes.damageToHp;
   if (!opts?.tick) noteHit(sim, amount, h.max);
   const killed = dmgRes.killed;
   const by = source ? describeEnemy(sim, source) : { id: 'unknown' };
-  recordDamage(
-    sim,
-    opts?.cause ?? { kind: opts?.sourceKind ?? 'melee', source: by },
-    amount,
-    killed,
-    dmgRes.absorbedByShield,
-    hpLost,
-  );
+  const cause = opts?.cause ?? { kind: opts?.sourceKind ?? 'melee', source: by };
+  recordDamage(sim, cause, amount, killed, dmgRes.absorbedByShield, hpLost);
   emit(sim, {
     type: 'hit',
     target: pe as number,
@@ -148,6 +144,7 @@ export function hurtPlayer(
     crit: false,
     player: true,
     killed,
+    ...(heavy && { heavy: cause.kind }),
   });
   if (source && sim.world.has(source) && source.has(Enemy)) {
     const SE = must(source.get(Enemy));

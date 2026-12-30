@@ -222,7 +222,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   };
 
   const makeSelect = (
-    key: 'uiScale' | 'quality' | 'uiSkin' | 'hubNameplates' | 'paintDecay',
+    key: 'uiScale' | 'quality' | 'uiSkin' | 'hubNameplates' | 'paintDecay' | 'screenBreak',
     label: string,
     options: readonly (readonly [string, string])[],
   ) => {
@@ -391,6 +391,7 @@ export function createSettings(ui: Ui, intents: HudIntents, onClose: () => void)
   const gameplayGroup = h(
     'div',
     { class: 'opt-group' },
+    makeSelect('screenBreak', STR.settings.screenBreak, STR.settings.breakModes),
     makeSelect('paintDecay', STR.settings.paintDecay, STR.settings.paintModes),
     makeSelect('hubNameplates', STR.settings.hubNameplates, STR.settings.hubModes),
     makeCheck('enemyNameplates', STR.settings.enemyNameplates),

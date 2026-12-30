@@ -43,7 +43,7 @@ export function syncSettingsFields(
   (inputs.autoPickupScrip as HTMLInputElement).checked = v.autoPickupScrip !== false;
   (inputs.muted as HTMLInputElement).checked = Boolean(v.muted);
 
-  for (const key of ['paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
+  for (const key of ['screenBreak', 'paintDecay', 'hubNameplates', 'quality', 'uiSkin', 'uiScale'] as const) {
     const select = inputs[key] as HTMLSelectElement;
     const value = key === 'uiSkin' ? resolveSkinId(v.uiSkin) : String(v[key]);
     if (select.value !== value) select.value = value;

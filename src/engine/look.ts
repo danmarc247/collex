@@ -3,9 +3,9 @@ import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
-import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
 import {
   abs,
+  convertToTexture,
   cos,
   dither,
   Fn,
@@ -25,10 +25,13 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { drawCollapse } from './collapseNode';
 import { createContactShade } from './contactShade';
 import { glowAbove } from './glow';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
+import type { BreakFrame } from './pictureBreak';
+import { createBreakNode } from './pictureBreakNode';
 import type { Quality, TierName } from './quality';
 import { createShaderKeeper } from './shaderKeeper';
 
@@ -72,13 +75,13 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 }
 
-/** Waves of the Collapse corridor in radians a second. Together they stay at 2.5 full-screen flashes a second. */
-export const CORRIDOR = { x: 7, y: 5 } as const;
-
 /** Live controls of the post stack. Written by the game from feedback, never by materials. */
 export interface PostControls {
   gradeTarget?: GradeParams;
   gradeBlend?: number;
+  /** The whole picture torn by a critical hit on the player, and the colour of its seams. */
+  pictureBreak?: Readonly<BreakFrame>;
+  tornColor?: number;
   /** Extra colour-channel split, 0..1 (hits, Friction, interface decay). */
   shift: number;
   /** Additive screen flash 0..1 and its colour. */
@@ -261,10 +264,10 @@ export function createPipeline(
 
   // On the standard production path (!dof && !flares), sample `sceneTex` (+ `bloomTex`)
   // inline at the 3 shifted UVs and apply `grade.apply` once on the combined RGB.
+  const broken = createBreakNode();
+  const offset = vec2(Math.cos(0.6), Math.sin(0.6)).mul(uShift);
   let shifted: V4;
   if (!quality.dof && !quality.flares) {
-    const baseUV = uv();
-    const offset = vec2(Math.cos(0.6), Math.sin(0.6)).mul(uShift);
     const sampleOutAt = (sampleUV: Node<'vec2'>): V4 => {
       let s: V4 = v4(color.sample(sampleUV));
       if (bloomTex) {
@@ -275,6 +278,7 @@ export function createPipeline(
     };
     shifted = v4(
       Fn(() => {
+        const baseUV = broken.place(uv()).toVar();
         const cr = sampleOutAt(baseUV.add(offset));
         const cga = sampleOutAt(baseUV);
         const cb = sampleOutAt(baseUV.sub(offset));
@@ -283,69 +287,27 @@ export function createPipeline(
       })(),
     );
   } else {
-    const shiftedNode = rgbShift(out, uShift, 0.6);
-    trackRTT(shiftedNode);
-    shifted = v4(shiftedNode);
+    const picture = convertToTexture(out);
+    if (picture.isRTTNode) disposables.add(picture as unknown as Disposable);
+    shifted = v4(
+      Fn(() => {
+        const at = broken.place(uv()).toVar();
+        const middle = v4(picture.sample(at));
+        return vec4(
+          v4(picture.sample(at.add(offset))).r,
+          middle.g,
+          v4(picture.sample(at.sub(offset))).b,
+          middle.a,
+        );
+      })(),
+    );
   }
   const effectBase: V4 = quality.grain ? v4(film(shifted, float(LOOK.grain))) : shifted;
 
   const effectPicture = Fn(() => {
-    const color = effectBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)).toVar();
+    const color = broken.tear(effectBase.rgb, uv()).mul(vig).add(uFlashColor.mul(uFlash)).toVar();
 
-    // finale collapse Sequence (Design Bible Section 9):
-    // Phase A (Sodium Burn -> arterial crimson), Phase B (monochrome slit & edge bleed), Phase C (optical whiteout).
-    If(uCollapse.greaterThan(0), () => {
-      const cProg = uCollapse;
-      const phaseA = smoothstep(0.0, 0.35, cProg);
-      const phaseB = smoothstep(0.32, 0.72, cProg);
-      const phaseC = smoothstep(0.65, 1.0, cProg);
-      const sodiumBurn = vec3(1.0, 0.7, 0.28)
-        .mul(float(1).sub(phaseB))
-        .add(vec3(1.0, 0.14, 0.26).mul(phaseB));
-      const slit = smoothstep(0.0, 0.08, abs(centered.y)).oneMinus().mul(phaseB);
-      const corridor = sin(abs(centered.x).mul(38).sub(uCollapseTime.mul(CORRIDOR.x)))
-        .mul(0.5)
-        .add(0.5)
-        .mul(
-          cos(centered.y.mul(22).add(uCollapseTime.mul(CORRIDOR.y)))
-            .mul(0.5)
-            .add(0.5),
-        );
-      const silverTrace = mix(
-        vec3(0.88, 0.9, 0.92),
-        vec3(0.1, 0.88, 0.82),
-        smoothstep(
-          0.55,
-          0.95,
-          sin(uCollapseTime.mul(5.3).add(d.mul(12)))
-            .mul(0.5)
-            .add(0.5),
-        ),
-      );
-      const burned = mix(color, color.mul(sodiumBurn).add(sodiumBurn.mul(0.28)), phaseA.mul(0.75));
-      const bleached = burned
-        .add(vec3(0.96, 0.96, 0.97).mul(slit.mul(1.8)))
-        .add(silverTrace.mul(corridor).mul(phaseB.mul(1.4)));
-      const overexposed = bleached.add(vec3(0.96, 0.96, 0.97).mul(phaseC.mul(phaseC).mul(5.5)));
-      const shown = mix(color, overexposed, smoothstep(0.0, 0.01, cProg));
-      color.assign(shown.mul(float(1).sub(uCollapseFade)));
-    });
-
-    // The Snap: hairline cyan streak shrinking to a single pixel dot, then pure #000000.
-    If(uCollapseSnap.greaterThan(0), () => {
-      const snapW = float(0.5)
-        .mul(float(1).sub(smoothstep(0.0, 0.85, uCollapseSnap)))
-        .max(0.0012);
-      const snapH = float(0.012)
-        .mul(float(1).sub(smoothstep(0.0, 0.9, uCollapseSnap)))
-        .max(0.0018);
-      const lineMask = smoothstep(snapW.mul(0.35), snapW, abs(centered.x))
-        .oneMinus()
-        .mul(smoothstep(snapH.mul(0.35), snapH, abs(centered.y)).oneMinus())
-        .mul(float(1).sub(smoothstep(0.88, 0.96, uCollapseSnap)));
-      const snapColor = vec3(0.1, 0.95, 0.9).mul(lineMask.mul(3.5));
-      color.assign(mix(color, snapColor, smoothstep(0.0, 0.02, uCollapseSnap)));
-    });
+    drawCollapse(color, centered, d, { uCollapse, uCollapseTime, uCollapseFade, uCollapseSnap });
 
     return vec4(color, 1);
   })();
@@ -476,7 +438,9 @@ export function createPipeline(
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;
       uCollapseFade.value = controls.collapseFade ?? 0;
-      const wantEffect = shouldUseEffectPipeline(uShift.value, controls.collapse, controls.collapseSnap);
+      const torn = broken.set(controls.pictureBreak, controls.tornColor);
+      const wantEffect =
+        torn || shouldUseEffectPipeline(uShift.value, controls.collapse, controls.collapseSnap);
       (wantEffect ? effectPipeline : restPipeline).render();
       shade?.remember();
       if (warmed) reveal();

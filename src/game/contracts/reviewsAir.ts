@@ -1,6 +1,6 @@
 import { outpost } from './reviewsCombat';
 
-/** Steam, sparks and short circuits in place of rain. Part of `reviews`. */
+/** Steam, sparks and short circuits in place of rain, and the picture that breaks up. Part of `reviews`. */
 export const airReviews = [
   {
     ...outpost,
@@ -28,5 +28,14 @@ export const airReviews = [
     look: 'triptych_monolith',
     check:
       'No rain here. Walk along the walls: a short kinked discharge jumps at one broken pipe at a time and fades. It should be a small fault in the corner of your eye, never a warning. Turn on Reduce flashing: it is gone.',
+  },
+  {
+    ...outpost,
+    id: 'heavy-hits',
+    issue: 'Collex-yjfy.5',
+    level: 5,
+    look: 'corroded_noir',
+    check:
+      'Every two seconds the whole picture breaks up in another way: blow, shockwave, beam, shot, explosion, hazard, ailment. In play this happens only when one hit takes a lot of health. Turn on Reduce flashing: only a still torn rim is left. The strength is in the options.',
   },
 ] as const;

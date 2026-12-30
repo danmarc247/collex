@@ -76,6 +76,8 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
       crit: boolean;
       player: boolean;
       killed: boolean;
+      /** Presentation only. A critical hit on the player: what did it. */
+      heavy?: 'melee' | 'shockwave' | 'laser' | 'projectile' | 'explosion' | 'hazard' | 'ailment';
       /** Presentation only. Direct contact with exploding cover or a floor hazard. */
       environment?: true;
       /** Presentation only. The damage type of a hit on an enemy; none: physical. */

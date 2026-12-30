@@ -18,6 +18,7 @@ import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
 import { pictureFocus } from './pictureFocus';
 import type { PlayerInput } from './playerInput';
+import { createScreenBreak } from './screenBreak';
 import type { ScreenFeedback } from './screenFeedback';
 import type { SimSteps } from './simSteps';
 import type { Point } from './targets';
@@ -46,6 +47,8 @@ export function createPresent(deps: {
   flow: Flow;
   settings: LiveSettings;
   testMode: boolean;
+  /** Id of the review being shown, if any. */
+  review?: string;
   steps: Pick<SimSteps, 'takeEvents'>;
   hero: HeroPosition;
   feedback: ScreenFeedback;
@@ -69,6 +72,7 @@ export function createPresent(deps: {
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
   const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
+  const breakScreen = createScreenBreak(pipeline.controls, deps.review === 'heavy-hits');
   const showArrivalHud = createArrivalHud(deps.hudRoot);
 
   const updateLevel = (events: readonly SimEvent[], at: Point, tick: number, alpha: number, dt: number) => {
@@ -141,6 +145,7 @@ export function createPresent(deps: {
       tension.update(at, dt);
       grade?.(sim.level, tick, flow.state === 'title' || hud.worldMapOpen());
       updateScreen(at, friction, dt);
+      breakScreen(events, time, sim.level.tilesetId, deps.settings.current);
       deps.sound(audible, at, tick, dt);
       deps.story(events, at, dt);
       deps.showHud(events, at, decay, dt);

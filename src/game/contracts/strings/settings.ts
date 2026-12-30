@@ -85,6 +85,12 @@ export const settings = {
   reduceFlashing: 'Reduce flashing',
   subtitles: 'Subtitles',
   combatText: 'Damage numbers & 3D event text',
+  screenBreak: 'Screen glitch on heavy hits',
+  breakModes: [
+    ['full', 'Full'],
+    ['half', 'Half'],
+    ['off', 'Off'],
+  ],
   paintDecay: 'FLOOR PAINT',
   paintModes: [
     ['off', 'PERMANENT'],
