@@ -18,11 +18,18 @@ The figure of play and the figure of the character screen SHALL come from one de
 - **THEN** at least 99 % of them face the way their corners do
 
 ### Requirement: Flight suit, not armour
-K-04 SHALL wear a pressure suit with vest, webbing, straps and boot shafts. Chest equipment SHALL be a layered pressure vest with flat plates, webbing, hoses and a worn number. The figure SHALL have no chest muscles, shoulder domes, thigh or shin plates, metal belt or torn hem.
+K-04 SHALL wear a pressure suit with vest, webbing, straps and boot shafts. Chest equipment SHALL be a layered pressure vest with flat plates, webbing, hoses and a worn number. The figure SHALL have no chest muscles, shoulder domes, thigh or shin plates, codpiece, armour skirt, metal belt or torn hem.
 
 #### Scenario: No armour parts
 - **WHEN** the part names of the design are read
 - **THEN** none is a breastplate, pectoral, greave plate, thigh plate, bracer or buckle, and vest, webbing, pockets and boot shafts are present
+
+### Requirement: Layered legs
+The legs SHALL be dressed in layers: patched outer cloth with folds behind the knee, straps that pull it in, one hard worn plate on each knee, a pocket on the left thigh only and a hose on the right one only.
+
+#### Scenario: Legs in layers
+- **WHEN** the parts of the portrait below the belt are read
+- **THEN** there are two knee plates, one thigh pocket, one leg hose, and straps on both legs
 
 ### Requirement: Portrait only when needed
 The portrait and its maps SHALL NOT be requested before play has begun, and SHALL be used on the tiers high and ultra. Lower tiers SHALL show the figure of play in the same pose. The first picture SHALL show the whole figure; if the portrait cannot be loaded, the figure of play SHALL take its place.
@@ -73,9 +80,24 @@ K-04 SHALL carry a few thin light strips on real edges: collar, pack, shoulders,
 - **WHEN** both figures are seen from eight sides at the angle of the game camera
 - **THEN** at most 3 % of the surface turned towards it gives light, and from behind at least 0.5 %
 
-#### Scenario: One strip is faulty
-- **WHEN** twelve seconds pass
-- **THEN** the strip on the left shoulder drops out now and then with at most three flashes a second, and holds one level with reduced motion or reduced flashing
+#### Scenario: Every strip holds its light
+- **WHEN** time passes and neither health nor ailments change
+- **THEN** no strip flickers or drops out; all of them follow the one signal of the visor ring
+
+### Requirement: Polished parts catch the lamps
+The hard outer shells of K-04 (helmet, visor, both shoulder shells, forearms, knee plates, boot shafts) SHALL be polished: roughness 0.10 to 0.22 where they are clean, hardly any relief, broken by a few dull places. Cloth, webbing and hoses SHALL stay matt. Polished parts SHALL mirror the nearest lamps and light bars from their real places, so that the streak travels while K-04 passes them, without another light, pass or texture. They SHALL keep a colour of their own where nothing is mirrored.
+
+#### Scenario: A lamp draws one streak on a polished part
+- **WHEN** a lamp stands beside a polished and a matt part
+- **THEN** the polished one shows a narrow streak below the level where bloom starts, and the matt one nothing
+
+#### Scenario: The streak travels
+- **WHEN** the figure passes the lamp
+- **THEN** the streak moves across the part
+
+#### Scenario: Lamps on a white floor
+- **WHEN** the floor is white
+- **THEN** a lamp shows as a soft dark bar and adds no light
 
 ### Requirement: True size on screen
 The preview SHALL be drawn with the pixels its frame has on screen, at most two per CSS pixel, with smoothed edges.

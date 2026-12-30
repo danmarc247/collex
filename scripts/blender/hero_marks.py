@@ -128,6 +128,36 @@ def weave(pitch=2.6, depth=0.25):
     return mark
 
 
+def folds(pitch, depth, low, high, side=0.0, spread=0.0):
+    """Creases of loose cloth round a limb, between two places along it. They run into each other and never lie level.
+    `side` turns the middle of the creases (degrees, 0 = front); `spread` is how much is left on the far side."""
+
+    def mark(part, u, v, a, b, edge):
+        t = (u - 0.5) * 2 * np.pi
+        near = spread + (1 - spread) * (0.5 + 0.5 * np.cos(t - side * np.pi / 180)) ** 1.5
+        x = b / pitch + 0.55 * np.sin(t + b / 53) + 0.3 * np.sin(2 * t - b / 31 + 1)
+        w = np.abs(np.sin(np.pi * x)) ** 0.75
+        ends = smooth(low, low + pitch, b) * (1 - smooth(high - pitch, high, b))
+        return depth * (w - 1) * near * ends, None, np.zeros(a.shape)
+
+    return mark
+
+
+def sewn(x, y, w, h, paint, lean=0.0, height=1.8, thread="steel_dark"):
+    """A patch with a line of stitches 5 mm inside its rim."""
+    field = patch(x, y, w, h, paint, height, 3, lean)
+
+    def mark(part, u, v, a, b, edge):
+        up, _, cover = field(part, u, v, a, b, edge)
+        q, r = np.abs(a - x - lean * (b - y)) - w / 2 + 5, np.abs(b - y) - h / 2 + 5
+        d = np.abs(np.maximum(q, r))
+        run = np.where(q > r, b, a)
+        dash = (1 - smooth(0.7, 1.3, d)) * (np.sin(run * 1.05) > -0.35)
+        return up - 0.7 * (1 - smooth(1.0, 2.6, d)) + 0.6 * dash, (paint, thread), np.stack([cover, dash], -1)
+
+    return mark
+
+
 def quilt(size=34, depth=2.0):
     """Padded diamonds between stitched lines."""
 

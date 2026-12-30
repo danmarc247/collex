@@ -8,8 +8,10 @@ from hero_mesh import displaced
 
 # colour, roughness, metal, light, how it wears: lacquer chips, metal polishes, cloth fades, none stays
 PAINTS = {
-    "enamel": (0xE6E8EC, 0.2, 0.0, 0, "lacquer"),
-    "crimson": (0x86182A, 0.2, 0.05, 0, "lacquer"),
+    "enamel": (0xE6E8EC, 0.13, 0.0, 0, "lacquer"),
+    "crimson": (0x86182A, 0.14, 0.0, 0, "lacquer"),
+    # Polished dark shell: mirrors the lamps (lampBars.ts), with enough colour of its own not to turn black.
+    "gloss": (0x3B4046, 0.13, 0.0, 0, "lacquer"),
     "crimson_dull": (0x5A1420, 0.45, 0.0, 0, "cloth"),
     "lining": (0x58141F, 0.62, 0.0, 0, "cloth"),
     "carapace": (0x4A5157, 0.38, 0.3, 0, "lacquer"),
@@ -36,6 +38,9 @@ def linear(code):
     c = np.array([code >> 16 & 255, code >> 8 & 255, code & 255]) / 255
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
+
+# Shells that shall show one clean streak: hardly any relief, dirt only in dull patches.
+POLISHED = ("enamel", "crimson", "gloss")
 
 INK, STEEL, PRIMER = linear(0x111214), linear(0x9AA3AB), linear(0x22252A)
 
@@ -112,14 +117,15 @@ def age(part, u, v, p, seed):
     col += (STEEL * 0.85 - col) * bare[:, None]
     metal += (1 - metal) * bare
     rough += (0.46 - rough) * np.maximum(cut * 0.8, bare)
-    h = h - 0.28 * chip * kind["lacquer"] - 0.12 * cuts * (kind["lacquer"] + kind["metal"])
+    calm = 0.35 if part.paint in POLISHED else 1.0
+    h = h - (0.28 * chip * kind["lacquer"] + 0.12 * cuts * (kind["lacquer"] + kind["metal"])) * calm
     # Metal is rubbed bright at its rim and dull in patches. Cloth fades on its folds.
     rub = kind["metal"] * (1 - smooth(0, 6, e)) * smooth(0.35, 0.6, mid)
     col *= (1 + rub * 0.5 + kind["metal"] * (big - 0.5) * 0.5 + kind["cloth"] * (mid - 0.5) * 0.7 + kind["lacquer"] * (big - 0.5) * 0.16)[:, None]
     # The rim of cloth and rubber is rubbed pale, in patches; that draws the shape from afar.
     worn = kind["cloth"] * (1 - smooth(1.5, 8, e)) * smooth(0.36, 0.62, mid * 0.7 + fine * 0.3)
     col += (STEEL * 0.62 - col) * (worn * 0.62)[:, None]
-    rough += kind["metal"] * ((mid - 0.5) * 0.24 - rub * 0.1) + kind["cloth"] * (mid - 0.5) * 0.16 + kind["lacquer"] * ((mid - 0.5) * 0.16 + (big - 0.5) * 0.1)
+    rough += kind["metal"] * ((mid - 0.5) * 0.24 - rub * 0.1) + kind["cloth"] * (mid - 0.5) * 0.16 + kind["lacquer"] * ((mid - 0.5) * 0.16 + (big - 0.5) * 0.1) * calm
     rough += kind["glass"] * (smooth(0.6, 0.85, mid) * 0.09 + cuts * 0.2)
     # Rain draws dirt down from seams; dust climbs the boots; hollows keep it.
     run = noise(p * (1, 0.09, 1), 13, 19, 2)
@@ -130,7 +136,8 @@ def age(part, u, v, p, seed):
     pale = col.mean(1)
     dust = INK + (STEEL * 0.22 - INK) * (smooth(0.02, 0.06, pale) < 0.5)[:, None]
     col += (dust - col) * (dirt * np.where(pale > 0.3, 0.62, 0.5))[:, None]
-    rough += (0.8 - rough) * dirt * 0.7
+    dull = dirt if calm == 1.0 else smooth(0.3, 0.62, dirt)
+    rough += (0.8 - rough) * dull * 0.7
     metal *= 1 - 0.6 * dirt
     return h, col, np.clip(rough, 0.05, 0.95), np.clip(metal, 0, 1), light, seam
 

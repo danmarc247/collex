@@ -107,7 +107,6 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     syncHeroAilmentGlow(couture.rigGroup, {
       emissiveHex: lastGlowState.emissiveHex,
       emissiveStrength: clampedEmissive,
-      stripFault: lastGlowState.stripFault,
     });
     rimLight.color.setHex(lastGlowState.lightHex);
   };

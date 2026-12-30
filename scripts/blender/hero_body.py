@@ -1,12 +1,12 @@
 """Unit K-04: gloss-white bubble helmet, black mirror visor with a cyan ring, matte-black pressure suit under a flight
 vest and webbing, one crimson arm shell, split coat-tails with crimson lining, white boot shafts, dark boots.
 Clothes are sewn, zipped and strapped (owner, 30 December 2026: never like armour of the Middle Ages): no chest muscles,
-no domes on the shoulders, no plates on thighs or shins, no metal belt, no torn hem. Built from hero_kit.py.
+no domes on the shoulders, no plates on thighs or shins (one on each knee), no metal belt, no torn hem. Built from hero_kit.py.
 """
 import numpy as np
 
 from hero_kit import RAD, ball, body, dome, lathe, loft, outward, shell, smooth, spline, tube
-from hero_marks import band, bolt, border, inlay, patch, port, quilt, ribs, seam, slots, stencil, weave
+from hero_marks import band, bolt, border, folds, inlay, patch, port, quilt, ribs, seam, sewn, slots, stencil, weave
 from hero_rig import JOINTS, chain, coat_line, coat_weights, in_place, on_arm, on_leg, rigid
 
 PARTS = []
@@ -107,15 +107,17 @@ def _ring(name, paint, bone, off, lift, r, steps, lod):
 
 
 NECK = loft([(1418, 84, 78, 0, -4), (1450, 70, 68, 0, 0), (1500, 66, 66, 0, 4), (1530, 70, 70, 0, 6)])
-TORSO = loft([(806, 96, 84, 0, 0), (850, 136, 104, 0, -2), (905, 150, 114, 0, -2), (960, 146, 108), (1015, 128, 96, 0, 2), (1070, 117, 90, 0, 3), (1130, 122, 95, 0, 4), (1200, 141, 108, 0, 5), (1290, 164, 121, 0, 6), (1360, 170, 114, 0, 1), (1410, 146, 98, 0, -3), (1448, 100, 82, 0, -4), (1470, 78, 74, 0, -3)], 0.9)
+TORSO = loft([(806, 44, 54, 0, 0), (850, 90, 76, 0, -2), (905, 140, 102, 0, -2), (960, 146, 108), (1015, 128, 96, 0, 2), (1070, 117, 90, 0, 3), (1130, 122, 95, 0, 4), (1200, 141, 108, 0, 5), (1290, 164, 121, 0, 6), (1360, 170, 114, 0, 1), (1410, 146, 98, 0, -3), (1448, 100, 82, 0, -4), (1470, 78, 74, 0, -3)], 0.9)
 SPINE = chain(["hips", "spine", "chest", "head"], ["hips", "spine", "chest"], 70)
 
 
 def torso():
     add(body("neck", "rubber", chain(["chest", "head", C], ["chest", "head"], 40), NECK, 1418, 1528, (16, 5), marks=[ribs(13, 4.0, sharp=0.6)]))
-    add(body("suit", "suit", SPINE, TORSO, 806, 1468, (22, 13), marks=[
-        ribs(16, 2.6, 215, 350, sharp=0.7), weave(2.6, 0.4),
-    ]))
+    add(body("suit", "suit", SPINE, TORSO, 985, 1468, (20, 9), marks=[ribs(16, 2.6, 36, 171, sharp=0.7), weave(2.6, 0.4)]))
+    # Seat of the trousers: the same loose cloth as on the legs, closed off the middle like the vest.
+    add(body("seat", "cloth", "hips", TORSO, 806, 1002, (18, 4), marks=[
+        weave(3.0, 0.45), folds(30, 2.6, 0, 180, 0, 0.6), seam([[-40, 230], [-34, 120], [-12, 0]], 1.5, 1.3), seam([[-50, 230], [-44, 120], [-20, 0]], 1.0, 0.7, "steel_dark"),
+        *[seam([[x * 62, 215], [x * 116, 128]], 1.8, 1.6) for x in (-1, 1)], sewn(66, 120, 58, 54, "suit_quilt", 0.25)]))
     # Collar: a high split ring that swallows the jaw of the helmet at the back.
     ring = loft([(1405, 128, 104, 0, -6), (1440, 112, 100, 0, -10), (1475, 108, 102, 0, -14), (1510, 112, 108, 0, -18)])
     add(shell("collar", "vest", "chest", ring, [[1408, 20, 340], [1442, 26, 334], [1474, 44, 316]], lift=6, thick=9, steps=(18, 5), rim=7, marks=[weave(3.0, 0.3), border(7, 1.0, 0.8), ribs(17, 1.6, 8, 66, sharp=0.4), patch(-150, 34, 20, 40, "leather", 1.6, 2)]))
@@ -193,8 +195,8 @@ def shoulders():
 
     def shells(s, k):
         up = f"upperarm{k}"
-        if s > 0:  # a quilted pad with a cloth patch
-            return [shell("shoulder_pad", "suit_quilt", up, CAP, [[-176, 22, 158], [-120, 2, 178], [-20, -14, 194], [22, -14, 194], [44, 10, 170]], lift=12, thick=11, steps=(13, 10), rim=8, marks=[ribs(20, 2.8, sharp=0.45), border(6, 1.0, 0.8), patch(0, 96, 52, 40, "cloth", 1.4, 3), stencil("K-04", 0, 96, 12, "enamel")])]
+        if s > 0:  # a smooth dark shell, the plain brother of the crimson one
+            return [shell("shoulder_pad", "gloss", up, CAP, [[-176, 22, 158], [-120, 2, 178], [-20, -14, 194], [22, -14, 194], [44, 10, 170]], lift=12, thick=11, steps=(13, 10), rim=8, marks=[border(8, 1.3, 1.1), seam([[-140, 58], [140, 58]], 1.6, 1.5), stencil("K-04", 0, 30, 12, "enamel"), bolt([-70, 78], [70, 78], r=2.8)])]
         # The crimson shell: one lacquered piece round the upper arm, close to it, held by two bands.
         return [
             shell("arm_shell", "crimson", up, CAP, [[-206, 34, 146], [-168, 6, 174], [-80, -14, 194], [0, -22, 202], [26, -18, 198], [45, 8, 172]], lift=15, thick=16, crown=5, steps=(17, 13), rim=11, marks=[
@@ -230,7 +232,7 @@ def arms():
             shell("elbow", "rubber", way, SLEEVE, [[-326, 146, 214], [-284, 138, 222], [-240, 146, 214]], lift=8, thick=8, crown=2, steps=(7, 5), rim=8, marks=[ribs(9, 1.6, sharp=0.6), border(6, 1.0, 0.8)]),
             # Forearm wrapped in three straps of coated cloth, each over the next.
             *[body("wrap", "cloth" if i % 2 else "leather", low, wrap(y), 0, 1, (14, 3), marks=[weave(3.0, 0.3), band(2, 3.2, "gap", -0.5), patch(-46 + 40 * i, 24, 26, 26, "leather", 1.4, 2)]) for i, y in enumerate((-352, -396, -440))],
-            shell("wrist_screen", "carapace2", low, SLEEVE, [[-474, 58, 122], [-462, 54, 126], [-388, 54, 126], [-376, 58, 122]], lift=25, thick=16, steps=(6, 6), rim=5, marks=[patch(0, 52, 38, 58, "glass", -1.8, 3), slots(0, 90, 30, 2.2, 2), bolt([-28, 10], [28, 10], r=2)]) if s < 0 else
+            shell("wrist_screen", "gloss", low, SLEEVE, [[-474, 58, 122], [-462, 54, 126], [-388, 54, 126], [-376, 58, 122]], lift=25, thick=16, steps=(6, 6), rim=5, marks=[patch(0, 52, 38, 58, "glass", -1.8, 3), slots(0, 90, 30, 2.2, 2), bolt([-28, 10], [28, 10], r=2)]) if s < 0 else
             shell("wrist_tag", "enamel", low, SLEEVE, [[-452, 62, 118], [-440, 58, 122], [-396, 58, 122], [-384, 62, 118]], lift=15, thick=8, steps=(6, 4), rim=4, marks=[stencil("K-04", 0, 34, 12, "ink", np.pi / 2), border(4, 0.9, 0.6)]),
             lathe("cuff", "steel", low, (0, -482, 0), (0, -1, 0), [(0, 36), (2, 43), (12, 44), (14, 41), (18, 41), (20, 45), (32, 45), (35, 41), (40, 36)], (18, 0), marks=[band(22, 26, "gap")]),
             tube("arm_hose", "rubber", way, [(20, -150, -50), (30, -210, -58), (28, -280, -60), (30, -350, -56), (26, -400, -48)], 6.5, (7, 9), marks=[ribs(5, 0.7)]),
@@ -277,18 +279,58 @@ def shaft(u, v):
     return q * np.stack([1 + lift / 50, np.ones_like(h), 1 + lift / 56], -1)
 
 
+def trouser(pulls):
+    """Loose cloth over the leg, gathered at the heights `pulls` where a strap lies."""
+    rows = [[380, -3], [430, -3], [452, 10], [484, 7], [530, 7], [570, 11], [650, 10], [780, 10], [860, 11], [930, 6]]
+
+    def at(a, y):
+        slack = np.ones(np.shape(y))
+        for p in pulls:
+            slack = slack * (1 - 0.9 * np.exp(-(((y - p) / 22) ** 2)))
+        t = a * RAD
+        hang = 3.2 * np.sin(y / 15 + 1.4 * np.sin(t + 0.6)) * (0.6 - 0.4 * np.cos(t)) * smooth(424, 460, y) * (1 - smooth(820, 900, y))
+        # The coat tail lies close behind the thigh: less cloth there.
+        room = 1 - 0.75 * smooth(0.1, 0.8, -np.cos(t)) * smooth(520, 600, y)
+        q = LEG(a, y)
+        return q + ((spline(rows, y)[..., 0] + hang) * slack * room)[..., None] * np.stack([np.sin(t), 0 * t, np.cos(t)], -1)
+
+    return at
+
+
+def lay(way, places, lift):
+    """Points [angle, height] on a carrier, lifted off it."""
+    a, y = np.array(places, float).T
+    return list(way(a, y) + outward(way)(a, y) * lift)
+
+
 def legs():
     def make(s, k):
         up, low = f"upperleg{k}", f"lowerleg{k}"
         way = chain([f"upperleg{k}", f"lowerleg{k}", f"foot{k}"], [up, low], 60)
+        pulls = (676, 812) if s > 0 else (636, 738)
+        cloth = trouser((446, 540, *pulls))
+        # Only one thigh carries a pocket, only the other one a hose: he packed the suit himself.
+        side = [
+            shell("pocket", "cloth", up, LEG, [[594, 40, 106], [612, 36, 110], [742, 34, 106], [760, 38, 102]], lift=25, thick=22, steps=(8, 7), rim=9, marks=[
+                weave(), border(6, 1.0, 0.8), patch(0, 128, 90, 50, "cloth", 2.6, 3), patch(0, 104, 18, 28, "leather", 1.6, 2), seam([[0, 10], [0, 92]], 1.4, 1.1), stencil("04", -26, 52, 20, "enamel", 0.06)]),
+            shell("drop_strap", "leather", up, cloth, [[742, 64, 76], [820, 64, 76], [912, 62, 74]], lift=8, thick=6, steps=(3, 6), rim=3, lod=1, marks=[weave(2.6, 0.35), patch(0, 96, 24, 20, "steel_dark", 2.2, 2)]),
+        ] if s > 0 else [
+            tube("leg_hose", "rubber", way, lay(cloth, [(72, 930), (58, 860), (42, 790), (44, 710), (62, 630), (78, 560), (86, 490), (88, 424)], 7), 8.5, (7, 13), marks=[ribs(6, 1.0), band(150, 166, "steel_dark", 0.8), band(404, 420, "steel_dark", 0.8)]),
+        ]
+        wear = [sewn(-34, 330, 74, 82, "suit_quilt", -0.12), sewn(30, 226, 44, 36, "leather", 0.2)] if s > 0 else [sewn(-22, 300, 64, 58, "leather", 0.16), sewn(26, 416, 66, 60, "suit_quilt", -0.1)]
         return [
-            body("trousers", "suit", way, LEG, 84, 926, (16, 17), marks=[ribs(26, 3.4, 400, 560, sharp=0.55), weave(), seam([[60, 300], [66, 830]], 1.4, 1.1), seam([[-70, 300], [-60, 830]], 1.4, 1.1), ribs(34, 1.6, 640, 800, sharp=0.5)]),
-            # Cargo pocket on the side, flat, with a flap; a strap holds it to the leg.
-            shell("pocket", "cloth", up, LEG, [[596, 54, 122], [612, 50, 126], [736, 48, 122], [752, 52, 118]], lift=17, thick=15, steps=(8, 7), rim=8, marks=[weave(), border(6, 1.0, 0.8), patch(0, 122, 84, 46, "cloth", 2.4, 3), patch(0, 100, 18, 26, "leather", 1.6, 2), seam([[0, 10], [0, 92]], 1.4, 1.1)]),
-            body("leg_strap", "leather", up, strap_round(LEG, 676, 24, 6), 0, 1, (16, 3), marks=[weave(2.6, 0.35), patch(-30, 14, 26, 18, "steel_dark", 1.6, 2)]),
-            shell("knee_pad", "rubber", way, LEG, [[426, -46, 46], [440, -52, 52], [520, -50, 50], [536, -44, 44]], lift=13, thick=12, steps=(8, 7), rim=8, marks=[border(7, 1.0, 0.9), *[patch(x, y, 24, 24, "rubber", 2.2, 5) for x in (-15, 15) for y in (28, 56, 84)]]),
+            body("trousers", "cloth", way, cloth, 380, 926, (16, 14), rims=((), tuple((p + d - 380) / 546 for p, d in ((446, 9), (540, -9), (540, 9), *((q, e) for q in pulls for e in (-9, 9)), (426, 0)))), marks=[
+                weave(3.0, 0.45), folds(21, 4.2, 40, 220, 180, 0.12), folds(34, 2.6, 190, 470, 150, 0.45),
+                seam([[78, 60], [70, 260], [96, 540]], 1.5, 1.3), seam([[84, 60], [76, 260], [102, 540]], 1.0, 0.7, "steel_dark"), *wear]),
+            *side,
+            *[body("leg_strap", "leather", up, strap_round(cloth, y, w, 9, 8), 0, 1, (13, 2), lod=i, marks=[weave(2.6, 0.35), patch(-34, w / 2, 30, w * 0.8, "steel_dark", 1.8, 2), slots(-34, w / 2, 18, 2.4, 2)]) for i, (y, w) in enumerate(zip(pulls, (26, 18)))],
+            # Hard plate on a rubber bed, cut like the console and not round like a kneecap; two straps hold it.
+            shell("knee_bed", "rubber", low, LEG, [[432, -52, 52], [446, -58, 58], [534, -58, 58], [548, -50, 50]], lift=15, thick=13, steps=(5, 2), rim=6, lod=1, marks=[ribs(7, 1.2, sharp=0.6)]),
+            shell("knee_plate", "gloss", low, LEG, [[438, -32, 32], [456, -47, 47], [520, -47, 47], [543, -30, 30]], lift=25, thick=20, crown=2, steps=(7, 5), rim=7, marks=[
+                border(8, 1.4, 1.2), patch(0, 34, 46, 26, "rubber", -1.6, 3), slots(0, 34, 40, 2.4, 4, paint="ink"), seam([[-70, 60], [70, 60]], 1.6, 1.5), patch(-22 * s, 76, 22, 7, "crimson_dull", 0.3, 1), bolt([-38, 72], [38, 72], [-38, 26], [38, 26], r=2.8)]),
+            *[body("knee_strap", "leather", bone, strap_round(cloth, y, 16, 8, 7), 0, 1, (10, 2), lod=1, marks=[weave(2.6, 0.35)]) for y, bone in ((446, low), (540, way))],
             # White boot shaft: one smooth tube all round with a side zip and two straps, as on a pressure boot.
-            body("shaft", "enamel", low, shaft, 0, 1, (20, 11), marks=[
+            body("shaft", "enamel", low, shaft, 0, 1, (18, 8), rims=((), (0.955, 0.985)), marks=[
                 seam([[-400, 268], [400, 268]], 1.5, 1.3), seam([[-400, 58], [400, 58]], 1.5, 1.3), seam([[64, 58], [64, 268]], 1.5, 1.3), seam([[-64, 58], [-64, 268]], 1.5, 1.3),
                 stencil("04", 0, 226, 22, "ink", mirror=s < 0), slots(0, 40, 34, 3, 4), patch(0, 196, 40, 8, "crimson_dull", 0.3, 1)]),
             *[body("shaft_strap", "leather", low, strap_round(LEG, y, 20, lift), 0, 1, (16, 3), marks=[weave(2.6, 0.35), patch(38 * s, 12, 30, 16, "steel_dark", 1.6, 2)]) for y, lift in ((176, 19), (372, 23))],
@@ -372,29 +414,24 @@ def coat():
 
 # ------------------------------------------------------------------------------------------------------- light strips
 def strips():
-    """A few thin lights along real edges, seen from above and behind: collar, crimson shell, left pad (this one is
-    faulty, heroMesh.ts), pack, forearms and boot shafts. They are the only lit parts beside the visor ring."""
+    """A few thin lights along real edges, seen from above and behind: collar, crimson shell, left pad, pack, forearms and boot shafts. They are the only lit parts beside the visor ring."""
     ring = loft([(1405, 128, 104, 0, -6), (1440, 112, 100, 0, -10), (1475, 108, 102, 0, -14), (1510, 112, 108, 0, -18)])
-
-    def on(way, places, lift):
-        a, y = np.array(places, float).T
-        return list(way(a, y) + outward(way)(a, y) * lift)
 
     def strip(name, bone, points, r=6.0, steps=(5, 9), side=None):
         return tube(f"strip_{name}", "strip", bone, points, [[0, r * 0.5], [0.04, r], [0.96, r], [1, r * 0.5]], steps, flat=0.55 if side else 1, side=side)
 
-    add(strip("collar", "chest", on(ring, [(a, 1474) for a in (118, 140, 160, 180, 200, 220, 242)], 6), 5, (5, 14)))
+    add(strip("collar", "chest", lay(ring, [(a, 1474) for a in (118, 140, 160, 180, 200, 220, 242)], 6), 5, (5, 14)))
     case = loft([(1205, 62, 36, 0, -150), (1230, 74, 44, 0, -152), (1372, 78, 48, 0, -152), (1396, 64, 38, 0, -148)], 0.42)
     for a in (138, 222):
-        add(strip("pack", "chest", on(case, [(a, y) for y in (1228, 1280, 1330, 1378)], 1), 6, (5, 5), (1 if a < 180 else -1, 0, -1)))
+        add(strip("pack", "chest", lay(case, [(a, y) for y in (1228, 1280, 1330, 1378)], 1), 6, (5, 5), (1 if a < 180 else -1, 0, -1)))
 
     def limbs(s, k):
         up, low = f"upperarm{k}", f"lowerarm{k}"
         if s < 0:
-            edge = strip("shell", up, on(CAP, [(158, -186), (180, -140), (194, -80), (200, -20), (190, 22), (150, 40), (90, 45), (30, 41)], 16), 6, (5, 18))
+            edge = strip("shell", up, lay(CAP, [(158, -186), (180, -140), (194, -80), (200, -20), (190, 22), (150, 40), (90, 45), (30, 41)], 16), 6, (5, 18))
         else:
-            edge = strip("pad", up, on(CAP, [(162, -160), (180, -112), (193, -50), (193, 6), (178, 34)], 13), 6, (5, 12))
-        return [edge, strip("forearm", low, on(SLEEVE, [(118, y) for y in (-316, -360, -410, -458)], 10), 6, (5, 6), (0.88, 0, -0.47))]
+            edge = strip("pad", up, lay(CAP, [(162, -160), (180, -112), (193, -50), (193, 6), (178, 34)], 13), 6, (5, 12))
+        return [edge, strip("forearm", low, lay(SLEEVE, [(118, y) for y in (-316, -360, -410, -458)], 10), 6, (5, 6), (0.88, 0, -0.47))]
 
     both(limbs, on_arm)
     both(lambda s, k: [strip("boot", f"lowerleg{k}", [shaft(np.array(112.0), np.array(v)) + (2, 0, -1) for v in (0.08, 0.3, 0.55, 0.78, 0.93)], 7, (5, 8), (0.93, 0, -0.37))], on_leg)

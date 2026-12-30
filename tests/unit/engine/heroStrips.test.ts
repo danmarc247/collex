@@ -1,10 +1,9 @@
-/** The light strips of K-04: how much of the figure they are, and how the faulty one behaves. */
+/** The light strips of K-04: how much of the figure they are, and that all of them are steady. */
 import sharp from 'sharp';
-import { describe, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { modelReader } from '../../../scripts/asset-lint.mjs';
-import { STRIP, stripFault } from '../../../src/game/view/actors/heroStrips';
+import { STRIP } from '../../../src/game/view/actors/heroStrips';
 import { computePlayerGlowState } from '../../../src/game/view/actors/playerGlow';
-import { mostFlashes } from '../fixtures/flashes';
 
 const DIR = 'public/assets/characters/hero/';
 type P = readonly [number, number, number];
@@ -80,29 +79,13 @@ test.each(['k04', 'k04_portrait'])(
   },
 );
 
-describe('faulty strip', () => {
-  const series = (extra: object) =>
-    Array.from(
-      { length: 60 * 12 },
-      (_, i) => computePlayerGlowState({ hpRatio: 1, time: i / 60, ...extra }).stripFault,
-    );
+test('every strip stays under the level where bloom starts', () => {
+  expect(STRIP.most).toBeLessThan(0.94);
+});
 
-  // Scenario: One strip is faulty
-  test('drops out now and then, with at most three flashes a second', () => {
-    expect(Math.min(...series({}))).toBe(STRIP.faint);
-    expect(mostFlashes(series({}))).toBeLessThanOrEqual(3);
-    expect(mostFlashes(series({}))).toBeGreaterThan(0);
-  });
-
-  test.each([{ reducedMotion: true }, { reduceFlashing: true }])('holds one level with %o', (extra) => {
-    expect(new Set(series(extra)).size).toBe(1);
-  });
-
-  test('never leaves its range, also before time zero', () => {
-    for (const t of [-7.3, 0, 1e6]) expect(stripFault(t, false)).toBeGreaterThanOrEqual(STRIP.faint);
-  });
-
-  test('stays under the level where bloom starts', () => {
-    expect(STRIP.most).toBeLessThan(0.94);
-  });
+// Scenario: Every strip holds its light
+test('no strip has a light of its own that changes with time', () => {
+  const at = (time: number) => computePlayerGlowState({ hpRatio: 1, time, reducedMotion: true });
+  for (const time of [0.7, 1.9, 5.4]) expect(at(time)).toEqual(at(0));
+  expect(Object.keys(at(0)).filter((key) => /strip|fault/i.test(key))).toEqual([]);
 });

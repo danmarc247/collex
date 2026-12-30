@@ -1,4 +1,5 @@
 /** The two shipped figures of K-04 (scripts/blender/hero.py, scripts/forge-hero.mjs). */
+import { readFileSync } from 'node:fs';
 import type { Document } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -92,4 +93,20 @@ test('K-04 is dressed, not plated', () => {
   expect(parts).toEqual(
     expect.arrayContaining(['vest_l', 'vest_r', 'strap', 'pocket', 'shaft', 'arm_shell']),
   );
+});
+
+// Scenario: Legs in layers
+test('the legs wear cloth, straps and plates, and differ from each other', () => {
+  const extras = (docs.get('k04_portrait') as Document).getRoot().listScenes()[0]?.getExtras();
+  const parts = extras?.parts as string[];
+  expect(parts).toEqual(
+    expect.arrayContaining(['trousers', 'seat', 'leg_strap', 'knee_plate', 'knee_strap']),
+  );
+  // The thigh pocket hangs left, the hose runs down the right leg: neither has a twin.
+  const only = (file: string, name: string) =>
+    [...readFileSync(file, 'utf8').matchAll(new RegExp(`"${name}"`, 'g'))].length;
+  for (const one of ['pocket', 'leg_hose']) {
+    expect(parts).toContain(one);
+    expect(only('scripts/blender/hero_body.py', one)).toBe(1);
+  }
 });

@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Both levels in budget | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | k04 9,148 and k04_portrait 31,976 triangles, 30 Dec 2026 |
+| Both levels in budget | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | k04 9,102 and k04_portrait 31,914 triangles, 30 Dec 2026 |
 | Whole figure without holes to the inside | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
 | No armour parts | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
 | Nothing at boot | `tests/unit/hud/rigViewport.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
@@ -19,4 +19,8 @@
 | Opened before everything is ready | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
 | Device decides how much is prepared | `tests/unit/hud/rigPreload.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
 | Few strips on real edges | `tests/unit/engine/heroStrips.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
-| One strip is faulty | `tests/unit/engine/heroStrips.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| Every strip holds its light | `tests/unit/engine/heroStrips.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| Legs in layers | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
+| A lamp draws one streak on a polished part | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| The streak travels | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| Lamps on a white floor | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |

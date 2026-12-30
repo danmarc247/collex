@@ -18,6 +18,7 @@ import {
   max,
   mix,
   normalMap,
+  normalView,
   normalViewGeometry,
   normalWorldGeometry,
   positionGeometry,
@@ -34,6 +35,7 @@ import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import { addContour } from '../ink/contour';
 import { inked } from '../ink/hatch';
+import { lampStreak } from '../lampBars';
 import { brushedAlloy } from './alloy';
 import type { CharacterRig } from './character';
 import { HeroSkeleton } from './hero-rig';
@@ -76,14 +78,10 @@ export interface HeroUniformNode<T> {
 export interface HeroMaterialUserData {
   ailmentColor: HeroUniformNode<THREE.Color>;
   ailmentStrength: HeroUniformNode<number>;
-  stripFault: HeroUniformNode<number>;
 }
 
 export type HeroGlowTarget = THREE.Object3D | null | undefined;
-export type HeroGlowStateInput =
-  | (Pick<PlayerGlowState, 'emissiveHex' | 'emissiveStrength'> & Partial<Pick<PlayerGlowState, 'stripFault'>>)
-  | null
-  | undefined;
+export type HeroGlowStateInput = Pick<PlayerGlowState, 'emissiveHex' | 'emissiveStrength'> | null | undefined;
 
 function clampAilmentEmissive(strength: number): number {
   if (!Number.isFinite(strength)) return 0;
@@ -161,15 +159,12 @@ export function createHeroMaterial(
   const ailmentStrength = shared?.ailmentStrength ?? uniform(0);
   m.userData.ailmentColor = ailmentColor;
   m.userData.ailmentStrength = ailmentStrength;
-  const fault = shared?.stripFault ?? uniform(1);
-  m.userData.stripFault = fault;
 
   const { paint, rough, metal, lacquer, glow, open } = maps ? mapped(m, maps) : pressed(m);
   // The shape alone decides where the outline is: ribs and seams of the maps would light up as well.
   const fres = pow(float(1).sub(clamp(dot(normalViewGeometry, positionViewDirection), 0, 1)), 3).mul(
     open,
   ) as F;
-  // A hit burns along the outline, so that folds, helmet and arms stay readable inside it.
   const outline = pow(float(1).sub(clamp(dot(normalViewGeometry, positionViewDirection), 0, 1)), 2) as F;
   const clampedStrength = clamp(ailmentStrength, 0, HERO_MAX_AILMENT_EMISSIVE) as F;
   const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as F;
@@ -181,8 +176,16 @@ export function createHeroMaterial(
   const alarm = mix(side.mul(0.3), float(1), alert);
   const edge = clampedStrength.mul(fres, alarm);
   const ailmentVec = ailmentColor as unknown as V;
+  // The shape carries the streak; a third of the relief lets scratches break it. The preview has its own lamps.
+  const streak = rimFrom
+    ? { light: vec3(0), shade: float(1) }
+    : lampStreak(mix(normalViewGeometry, normalView, 0.3).normalize() as unknown as V, rough, paint);
 
-  m.colorNode = hitSurface(paint.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V, flash, 0.16);
+  m.colorNode = hitSurface(
+    paint.mul(float(1).sub(glow.min(1).mul(0.6)), streak.shade) as unknown as V,
+    flash,
+    0.16,
+  );
   m.roughnessNode = rough;
   m.metalnessNode = metal;
   m.clearcoatNode = lacquer;
@@ -190,11 +193,12 @@ export function createHeroMaterial(
 
   // Cool rim so the dark suit separates from wet dark floors; ailment glow clamped <= 0.92; hit flash on top.
   const baselineEmissive = paint.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
-  const strips = maps ? stripLight(clampedStrength, fault, !rimFrom) : clampedStrength;
+  const strips = maps ? stripLight(clampedStrength, !rimFrom) : clampedStrength;
   const ailmentEmissive = ailmentVec.mul(max(accentMask.mul(strips), edge));
   const calm = rimFrom ? vec3(0) : offFloor(paint, outline.mul(open) as F).mul(alert.oneMinus());
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
     calm,
+    streak.light.mul(open),
     hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V, flash),
   );
   inked(m, 'apart');
@@ -205,7 +209,6 @@ function syncMaterialAilmentGlow(
   material: THREE.Material | null | undefined,
   emissiveHex: number,
   clampedStrength: number,
-  fault: number,
 ): void {
   if (!material?.userData) return;
   const ud = material.userData as Partial<HeroMaterialUserData>;
@@ -217,30 +220,24 @@ function syncMaterialAilmentGlow(
   if (strengthUniform && typeof strengthUniform.value === 'number') {
     strengthUniform.value = clampedStrength;
   }
-  if (ud.stripFault) ud.stripFault.value = fault;
 }
 
-function syncObjectAilmentGlow(
-  obj: THREE.Object3D,
-  emissiveHex: number,
-  clampedStrength: number,
-  fault: number,
-): void {
+function syncObjectAilmentGlow(obj: THREE.Object3D, emissiveHex: number, clampedStrength: number): void {
   const meshLike = obj as THREE.Object3D & {
     material?: THREE.Material | THREE.Material[] | null;
   };
   const mat = meshLike.material;
   if (Array.isArray(mat)) {
     for (let i = 0; i < mat.length; i++) {
-      syncMaterialAilmentGlow(mat[i], emissiveHex, clampedStrength, fault);
+      syncMaterialAilmentGlow(mat[i], emissiveHex, clampedStrength);
     }
   } else if (mat) {
-    syncMaterialAilmentGlow(mat, emissiveHex, clampedStrength, fault);
+    syncMaterialAilmentGlow(mat, emissiveHex, clampedStrength);
   }
   const children = obj.children;
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
-    if (child) syncObjectAilmentGlow(child, emissiveHex, clampedStrength, fault);
+    if (child) syncObjectAilmentGlow(child, emissiveHex, clampedStrength);
   }
 }
 
@@ -255,7 +252,7 @@ export function syncHeroAilmentGlow(meshOrGroup: HeroGlowTarget, glowState: Hero
       ? glowState.emissiveHex
       : PLAYER_GLOW_COLORS.baselineCyan;
   const clampedStrength = glowState ? clampAilmentEmissive(glowState.emissiveStrength) : 0;
-  syncObjectAilmentGlow(meshOrGroup, emissiveHex, clampedStrength, glowState?.stripFault ?? 1);
+  syncObjectAilmentGlow(meshOrGroup, emissiveHex, clampedStrength);
 }
 
 /**
