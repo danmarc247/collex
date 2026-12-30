@@ -330,10 +330,10 @@ def strands(p):
     p.h+=.0036*np.sin(s*math.pi)**.65; p.dirt=np.maximum(p.dirt,.8*(1-step(0,.25,np.minimum(s,1-s))))
     p.wear=np.maximum(p.wear,.4*step(.6,.8,noise(p.p,24,71)))
 
-def midnight(p,dome=False):
+def midnight(p):
     """Dark street paint over steel: the calm shell of the enamel, but every rim is knocked bare, paint has come off in
     sheets that start at an edge, and soot runs down from the joints."""
-    enamel(p,dome)
+    enamel(p)
     p.worn(.015,.95,True)
     sheet=.62*rough(p.p,13,91)+.38*rough(p.p,64,92,2)+.20*np.exp(-p.out/.03)-.10*np.clip(p.d/.05,0,1)
     lost=step(.615,.632,sheet); lip=step(.585,.615,sheet)*(1-lost)
@@ -350,9 +350,7 @@ def midnight(p,dome=False):
     p.dirt=np.maximum(p.dirt,np.maximum(soot*.62,lip*.55))
     p.scratches(min(10,len(p.u)/8000),.11,.8)
 
-def midnight_dome(p): midnight(p,True)
-
-RECIPE=dict(midnight=midnight,midnight_dome=midnight_dome,enamel=enamel,domed=domed,painted=plate,forged=plate,brushed=metal,ceramic=cracked,bone=grown,rubber=winding,cloth=folds,oxide=eaten,slag=crust,sinew=strands)
+RECIPE=dict(midnight=midnight,enamel=enamel,domed=domed,painted=plate,forged=plate,brushed=metal,ceramic=cracked,bone=grown,rubber=winding,cloth=folds,oxide=eaten,slag=crust,sinew=strands)
 
 def patina(p,dome=False):
     """Shells that stood in heat and acid for years: the calm shell of the enamel, eaten in three layers with a sharp rim, runs
@@ -393,4 +391,33 @@ def molten(p):
     p.dirt=np.maximum(p.dirt,.70*step(.40,.06,ridge)); p.wear=np.maximum(p.wear,step(.78,.95,ridge)*step(.36,.60,noise(p.p,20,119))*.72)
     p.worn(.010,.35)
 
-RECIPE.update(patina=patina,patina_dome=patina_dome,molten=molten)
+def glassy(p):
+    """Melt that cooled to glass: broad calm swells that carry a reflection, broken by a few cracks and patches of soot."""
+    p.h+=.0060*noise(p.p,8,131)+.0010*noise(p.p,22,132)
+    line,name=cells(p.u,p.v,.095,p.rng,[(noise(p.p,18,s)-.5)*.8 for s in (133,134)])
+    crack=(1-step(.0005,.0024,line))*step(.54,.64,rough(p.p,7,135)); p.h-=.0024*crack
+    soot=step(.60,.70,rough(p.p,9,136)+.10*(noise(p.p,70,137)-.5)); p.h+=.0003*soot
+    p.dirt=np.maximum(p.dirt,np.maximum(crack,soot*.85))
+
+RECIPE.update(glassy=glassy,patina=patina,patina_dome=patina_dome,molten=molten)
+
+def polished(p,dome=False):
+    """A part that was rubbed smooth: calm, so that a lamp draws one long streak on it. Scratches, dull patches and a chipped
+    rim break that streak. Paint it at a roughness near .15 on the brushed layer, whose grain adds or takes about .06."""
+    if dome:
+        for x in (.022,-.052): p.cut((p.p[:,0]-x*np.sqrt(np.clip(1.05-((p.p[:,2]-.02)/.165)**2,.2,1)))*.9,.0050,.0022)
+    elif p.r>.03: p.cut(p.d-min(.014,p.r*.3),.0040,.0014)
+    p.worn(.010,.55,True)
+    p.scratches(min(34,len(p.u)/2600),.15,.45)
+    dull=step(.52,.60,rough(p.p,16,131)); p.dirt=np.maximum(p.dirt,dull*(.34+.36*noise(p.p,85,132)))
+    fu,fv=p.fall
+    wiped=step(.56,.70,noise(flat(p.u*fv-p.v*fu,p.u*fu+p.v*fv,70,4),1,133)); p.dirt=np.maximum(p.dirt,.30*wiped)
+    # One blow took the polish off down to the primer: a flat dent with a bright torn rim.
+    if p.r>.03:
+        c=int(p.rng.integers(len(p.u))); q=np.hypot(p.u-p.u[c],p.v-p.v[c])/min(.052,p.r*.6)+.9*(rough(p.p,34,134)-.5)
+        lost=1-step(.62,.68,q); p.h-=.0012*lost; p.dirt=np.maximum(p.dirt,.62*lost)
+        p.wear=np.maximum(p.wear*(1-lost),np.exp(-((q-.70)/.035)**2)*.85)
+
+def polished_dome(p): polished(p,True)
+
+RECIPE.update(polished=polished,polished_dome=polished_dome)

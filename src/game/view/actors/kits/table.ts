@@ -67,6 +67,9 @@ export const TEXTURED_KITS: ReadonlySet<string> = new Set([
   'noir_runner',
   'noir_heretic',
   'noir_enforcer',
+  'slag_brute',
+  'foundry_smelter',
+  'ferrofluid_hound',
   ...Object.values(SECTOR_KITS[4]),
 ]);
 

@@ -194,3 +194,53 @@ def slot(m,a,b,w,deep=26):
     back=Vector((0,0,-deep))
     v=[tuple(p+q+r) for p in (a,b) for q,r in ((-up,back),(-up*.6,Vector()),(up*.6,Vector()),(up,back))]
     part('Slit',m,(0,0,0),v,skin(4,2))
+
+def carry(down=0,forward=0,scale=(1,1,1),pitch=0):
+    """Right after on('head'): moves, scales and tips the head about the top of the neck."""
+    global frame
+    mid=Vector((0,1850,0))
+    frame=Matrix.Translation(mid+Vector((0,-down,forward)))@Matrix.Rotation(pitch,4,'X')@Matrix.Diagonal((*scale,1))@Matrix.Translation(-mid)@frame
+
+def ember(m,points,lit,w=9):
+    """A thin tube of light along an edge. `lit` holds the parts of it that still burn, from 0 to 1; the rest is dead."""
+    p=[Vector(q) for q in points]
+    far=[0]
+    for a,b in zip(p,p[1:]): far.append(far[-1]+(b-a).length)
+    def at(t):
+        t*=far[-1]
+        k=max(i for i in range(len(p)-1) if far[i]<=t+1e-6)
+        return p[k].lerp(p[k+1],(t-far[k])/max(far[k+1]-far[k],1e-6))
+    for a,b in lit: hose(m,[at(a)]+[p[i] for i in range(len(p)) if a+.02<far[i]/far[-1]<b-.02]+[at(b)],w*.5,3)
+
+def pour(m,runs,tris,name='Pour'):
+    """Metal that ran together and froze. runs: lines of (x, y, z, radius); lines that come close flow into one skin.
+    `tris` is the size of the finished skin; the crowd version gets a quarter."""
+    ball=bpy.data.metaballs.new(f'Melt{len(body["pieces"])}{"c" if crowd else ""}{len(bpy.data.metaballs)}')
+    ball.threshold=.6
+    size=min(q[3] for r in runs for q in r)*.01
+    ball.resolution=ball.render_resolution=max(.07,size*.42)
+    for r in runs:
+        for k,a in enumerate(r):
+            b=r[min(k+1,len(r)-1)]
+            n=1 if a is b or a==b else max(1,round((Vector(a[:3])-Vector(b[:3])).length/(.62*min(a[3],b[3]))))
+            for j in range(n):
+                q=[a[i]+(b[i]-a[i])*j/n for i in range(4)]
+                e=ball.elements.new(); e.co=[c*.01 for c in q[:3]]; e.radius=q[3]*.01/.575
+    obj=bpy.data.objects.new(ball.name,ball); bpy.context.scene.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    mesh=bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(obj,do_unlink=True); bpy.data.metaballs.remove(ball)
+    solid=bpy.data.objects.new('Melt',mesh); bpy.context.scene.collection.objects.link(solid)
+    mesh.calc_loop_triangles()
+    mod=solid.modifiers.new('Fewer','DECIMATE'); mod.ratio=min(1,(max(24,tris*.26) if crowd else tris)/len(mesh.loop_triangles)); mod.use_collapse_triangulate=True
+    bpy.context.view_layer.update()
+    few=bpy.data.meshes.new_from_object(solid.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    # Fewer triangles leave some without a surface; those have no place on a map.
+    import bmesh
+    b=bmesh.new(); b.from_mesh(few)
+    bmesh.ops.dissolve_degenerate(b,dist=.06,edges=b.edges[:])
+    bmesh.ops.triangulate(b,faces=b.faces[:])
+    b.to_mesh(few); b.free()
+    v=[tuple(q.co*100) for q in few.vertices]; f=[tuple(q.vertices) for q in few.polygons]
+    bpy.data.objects.remove(solid,do_unlink=True); bpy.data.meshes.remove(mesh); bpy.data.meshes.remove(few)
+    part(name,m,(0,0,0),v,f)
