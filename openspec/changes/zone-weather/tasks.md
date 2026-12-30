@@ -3,4 +3,4 @@
 - [x] 1.2 Let the sound follow the same table (depends: 1.1)
 
 ## 2. Close
-- [ ] 2.1 Add a REVIEW jump for each kind and look at pictures from the graphics card (depends: 1.1)
+- [x] 2.1 Add a REVIEW jump for each kind and look at pictures from the graphics card (depends: 1.1)
