@@ -34,7 +34,9 @@ Every value of this change is a row per tileset, never one overlay for all. A Zo
 
 ## Line and gloss
 
-- The contour comes from the figure's own surface (angle to the camera, and part edges stored per vertex), so it costs no extra full-screen pass. On `high` and above a screen-space line may be added for landmarks if it stays within 0.4 ms at 1080p on the reference card.
+- The contour comes from the figure's own surface, so it costs no extra full-screen pass. The angle to the camera alone draws nothing on flat plates, so the line is the back of the shape: moved outwards by about 1.7 pixels and 35 mm away from the camera, in the direction that all faces of a corner share (`src/game/view/ink/`). A sine along the shape and the slope of the edge make its weight uneven. `low` and `minimal` only darken the surface where it turns away.
+- Landmarks use the same line; a screen-space one was not needed.
+- What grows: ribbed hoses, ribs and tendons on wall faces beside the service fittings, and hoses at the foot of landmarks (`src/game/view/level/roots/`). Landmarks stand 4 to 7 m from the walls of a fight zone, so nothing is strung from them across the floor.
 - Hatching lies in the object's space, only in the shade, and fades out beyond the normal game distance so it never flickers.
 - Polished parts sample the environment that exists; no new reflection passes.
 - Abstract pictures run only on screens, gates and landmarks, slower than one cycle in eight seconds. Reduced motion and reduced flashing show a still.

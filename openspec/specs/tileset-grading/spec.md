@@ -2,7 +2,7 @@
 
 ## Purpose
 
-One colour grade per tileset, how it is computed and how it fades between levels. Regular play has used the grades at a restrained blend since 2026-12-25; the full grades are for reviews and test previews.
+One colour grade per tileset, how it is computed and how it fades between levels. Regular play has had no grade since 2026-12-30; the grades are for reviews and test previews.
 
 ## Requirements
 

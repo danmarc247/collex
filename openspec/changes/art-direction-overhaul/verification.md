@@ -29,16 +29,71 @@ One row per scenario. Rows of the other capabilities are added by the tasks that
 | Surfaces of a body | `tests/unit/actors/minorFigureFiles.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Cost of a crowd | `tests/browser/minorFigures.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Sector I has bodies | `tests/unit/actors/minorFigureFiles.test.ts`, `tests/browser/enemyKits.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| The finale has bodies | `tests/unit/actors/minorFigureFiles.test.ts`: "The finale has bodies: each role that stands there has one that no Sector uses", `tests/browser/enemyKits.browser.test.ts`: "in the finale a standin is a court_standin" and the rows of the other two roles | Collex-xohe | Passed 2026-12-30 |
+| Hard heads and wide shoulders | `tests/unit/view/figures/figureEdge.test.ts`: "Hard heads and wide shoulders", one row for each body on two legs | Collex-xohe | Passed 2026-12-30 |
 | Outlines differ | `tests/browser/glyphRaster.browser.test.ts`, `tests/browser/minorFigures.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Ready to strike | `tests/unit/actors/stance/stance.test.ts`: "Ready to strike", one row for each role, "the runner goes with its back almost level and its hands behind it", "the enforcer never bobs its head, and one arm drags" | Collex-xohe | Passed 2026-12-30 |
+| It stands alert | `tests/unit/actors/stance/motion.test.ts`: "goes from one guard into the other, and is nearly still between", each rhythm with each role | Collex-xohe | Passed 2026-12-30 |
+| Feet stay on the floor | `tests/unit/actors/stance/stance.test.ts`: "Feet stay on the floor", one row for each role. `tests/unit/actors/stance/motion.test.ts`: "no foot scrapes at any speed". `tests/browser/actorReview.browser.test.ts`: "keeps its feet and has its clips" | Collex-xohe | Passed 2026-12-30. The Sector IV stand-in measured 0.026 m of planted-foot travel against a 0.045 m limit. The Sector II enforcer measured 0.008 m against 0.062 m. |
+| A wind-up is seen from the game camera | `tests/unit/actors/stance/stance.test.ts`: "A wind-up is seen from the game camera", two rows for each role. GPU strips in `review/2026-12-30/stance` show 12 frames per row: first attack, second attack, locomotion and idle. | Collex-xohe | Passed 2026-12-30 |
+| Nothing waves or dances | `tests/unit/actors/stance/stance.test.ts`: "Nothing waves or dances", two rows for each role and "aims its raised claws at the player" for stand-in and runner | Collex-xohe | Passed 2026-12-30 |
+| The heretic watches | `tests/unit/actors/stance/stance.test.ts`: "its head is on the player at once, its body follows late" | Collex-xohe | Passed 2026-12-30 |
+| The drone hangs and jerks | `tests/unit/actors/stance/droneStance.test.ts`: "it holds dead still most of the time and corrects in one jerk"; its own parts keep moving: `tests/browser/enemyKits.browser.test.ts`: "moves its parts with the time, holds still while frozen and falls when dead" | Collex-xohe | Passed 2026-12-30 |
+| Menace without twitches | `tests/unit/actors/stance/stance.test.ts`: "Menace without twitches", one row for each role; `tests/unit/actors/stance/droneStance.test.ts`: "reduced motion: no twitch, the wind-up stays readable" | Collex-xohe | Passed 2026-12-30 |
+| Two attacks of one role | `tests/unit/actors/stance/motion.test.ts`: "Two attacks of one role", two rows for each role | Collex-xohe | Passed 2026-12-30 |
+| The body moves in turn | `tests/unit/actors/stance/motion.test.ts`: "The body moves in turn", three rows for each role | Collex-xohe | Passed 2026-12-30 |
+| A rhythm for each Sector | `tests/unit/actors/stance/motion.test.ts`: "A rhythm for each Sector", each rhythm with each role | Collex-xohe | Passed 2026-12-30. At 1080p ultra, three paired GPU runs with 50 extra enemies measured median fight frame times of 7.2 → 8.5 ms in Corroded Noir and 6.6 → 7.9 ms in White Void. Draw counts held at 121 and 95. Raw runs are in `review/2026-12-30/stance/frame-time.txt`. |
+| Layers on top | `tests/unit/actors/stance/motion.test.ts`: "what another layer adds is gone in the next frame", one row for each role | Collex-xohe | Passed 2026-12-30 |
+| A blow pushes the way it goes | `tests/unit/actors/reactions/hits.test.ts`: "A blow pushes the way it goes" across all four roles and directions | Collex-xohe | Passed 2026-12-30 |
+| Hard at once, then it settles | `tests/unit/actors/reactions/hits.test.ts`: "Hard at once, then it settles", enforcer plate jolt and stagger step | Collex-xohe | Passed 2026-12-30 |
+| Quick hits add up | `tests/unit/actors/reactions/hits.test.ts`: "Quick hits add up", 14 rapid hits across all four roles | Collex-xohe | Passed 2026-12-30 |
+| A death shows the blow | `tests/unit/actors/reactions/deaths.test.ts`: "A death shows the blow", wall stop; `tests/unit/actors/reactions/wreck.test.ts`: leg-by-leg drone crash | Collex-xohe | Passed 2026-12-30 |
+| A body stops dead | `tests/unit/actors/reactions/deaths.test.ts`: "A body stops dead", pool reset and determinism; `tests/unit/actors/reactions/wreck.test.ts`: floor rest | Collex-xohe | Passed 2026-12-30 |
+| An entrance costs no time | `tests/unit/actors/reactions/deaths.test.ts`: "An entrance costs no time", rise, drop, wind-up cut and reduced motion | Collex-xohe | Passed 2026-12-30 |
+| Calm reactions | `tests/unit/actors/reactions/hits.test.ts`, `tests/unit/actors/reactions/deaths.test.ts`, `tests/unit/actors/reactions/wreck.test.ts`: reduced motion | Collex-xohe | Passed 2026-12-30 |
+| A strip trails and swings through | `tests/unit/actors/secondary/lag.test.ts`: run/stop overshoot, turn whip, 30/60/144 fps stability, clamp and jump reset | Collex-xohe | Passed 2026-12-30 |
+| Parts of a body are weighed | `tests/unit/actors/secondary/weights.test.ts`: strips, spines, wrist claws vs blades, multi-piece tails, drone legs, baked `_sway` | Collex-xohe | Passed 2026-12-30 |
+| Calm strips | `tests/unit/actors/secondary/lag.test.ts`: "do not move with reduced motion, nor far away" | Collex-xohe | Passed 2026-12-30 |
+| Sixty enemies stay in budget | `tests/unit/actors/reactions/budget.test.ts`: 60 enemies in full detail, each struck every 0.7 s, under 0.3 ms, and nothing left on the heap; `tests/unit/actors/reactions/spring.test.ts`: exact spring stability | Collex-xohe | Passed 2026-12-30: median 0.21 ms on this computer, 0.04 ms while nobody is struck |
+| A reacting enemy keeps its size | `tests/unit/view/crowdAnimLod.test.ts`: "A reacting enemy keeps its size" | Collex-xohe | Passed 2026-12-30 |
 | Each named enemy shows its kit | `tests/browser/enemyKits.browser.test.ts`: "a runner is a noir_runner, in every zone" and the rows of all Sectors | Collex-xohe | Passed 2026-12-30 |
 | Sector II archetype decides | `tests/browser/enemyKits.browser.test.ts`: "in Sector II the simulation names the enemy: a large Proxy Frame is a brute" | Collex-xohe | Passed 2026-12-30 |
+| One name, two roles | `tests/unit/actors/trooperBodies.test.ts`, `tests/browser/enemyKits.browser.test.ts`: "in sodium_lightbox a trooper named foundry_smelter wears a foundry_hand, the caster keeps the name" and the same for Sector III | Collex-xohe | Passed 2026-12-30 |
 | Kits come and go with the zone | `tests/browser/enemyKits.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Kit file missing | `tests/browser/enemyKits.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | White Zones | `tests/unit/level/surfaceHarmony.test.ts`, `tests/unit/view/kitLook.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Every Zone has a palette | `tests/unit/level/surfaceHarmony.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Hues of a Zone | `tests/unit/level/surfaceHarmony.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Warning on a neon floor | `tests/browser/neonFloor.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Body of a person | `tests/unit/actors/people.test.ts`: "one drawing: at most 3,500 triangles, one material and no texture", "has at least five surfaces, and one light" | Collex-xohe | Passed 2026-12-30, 11 bodies: 2,548 to 3,496 triangles |
+| Crew told apart from above | `tests/browser/crewOutlines.browser.test.ts` | Collex-xohe | Passed 2026-12-30: 15 pairs from four sides, each differs by 0.25 to 0.62 of the joint area |
+| Cost of the crew | `tests/unit/engine/hubBatchPerf.test.ts`: "hubNpcView renders 7 people with their lamps and 3 beacons in 2 draw calls total" | Collex-xohe | Passed 2026-12-30 |
+| Who works where | `tests/unit/actors/people.test.ts`: "each post is held by the person the story puts there" | Collex-xohe | Passed 2026-12-30 |
+| Whole person in view | `tests/unit/level/operatorSight.test.ts`: "the camera sees the whole person" | Collex-xohe | Passed 2026-12-30, 15 posts; five of them fail with the lamps at their old places |
+| Post stays lit | `tests/unit/level/operatorSight.test.ts`: "a lamp still lights the post" | Collex-xohe | Passed 2026-12-30 |
+| Free walk | `tests/unit/level/operatorSight.test.ts`: "no lamp stands in the way of the crew" | Collex-xohe | Passed 2026-12-30 |
+| Joints move, Work and rest, Different start | `tests/browser/outpostOperators.browser.test.ts`, `tests/unit/view/operatorMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Work fits the station | `tests/unit/view/operatorMotion.test.ts`: "Work fits the station: the four tasks move, stay small and never jump" | Collex-xohe | Passed 2026-12-30 |
+| Held things stay whole | `tests/unit/actors/people.test.ts`: "hangs every corner on one joint", `tests/browser/outpostOperators.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Models in every outpost, Colours of the Sector | `tests/browser/outpostStations.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| One drawing for all stations | `tests/unit/view/stationAtlas.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Nothing inside the models | `tests/browser/sector3.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Staff works | `tests/browser/outpostOperators.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Files match the level | `tests/browser/lateModels.browser.test.ts`: "Files match the level, and nothing is requested later" | Collex-xohe | Passed 2026-12-30 |
 
 Checked beyond the scenarios:
 
+- Colours of the Sector: `tests/browser/personSurface.browser.test.ts` keeps the dyed cloth finite. The software renderer does not show the fault it guards against (white glare on the people of Outposts II to V); that was seen and cured on the graphics card, `review/2026-12-30/people/after2` against `after3`.
+- REVIEW jumps `people-outpost-one` to `-five`: `tests/unit/game/reviewPeople.test.ts` Passed 2026-12-30. Pictures: `review/2026-12-30/people/before` and `after3`.
+- Talks at the stations, on the graphics card after the lamps moved: `review/2026-12-30/people/talk`, 10 talks and the dialogue room, looked at 2026-12-30.
 - Over budget, Class mapping, Boss budget is one number: `tests/unit/actors/meshBar.test.ts` Passed 2026-12-30
+| Colours of a body | `tests/unit/view/figures/figurePalette.test.ts`: "Colours of a body" for all 28 enemy bodies | Collex-xohe.17 | Passed 2026-12-30 on the vertex colours; to be repeated with the textures |
+| Main palette | `tests/unit/level/mainPalette.test.ts`: "holds the colours of every Zone and no other" | Collex-xohe.17 | Passed 2026-12-30 |
+| No brown floor | `tests/unit/level/mainPalette.test.ts`: "No brown floor" | Collex-xohe.17 | Passed 2026-12-30 |
+| Own light on near-black floors | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Ruby light | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Other tilesets are unchanged | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Saturation of an object | `tests/unit/level/objectColours.test.ts`: every drawn object in each of its Zones | Collex-xohe | Passed 2026-12-30, 78 files; without the Zone colours 51 of its cases fail |
+| Wear has the colour of the Zone, Wood stays in Sector II | `tests/unit/level/coldMaterial.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Grain per material, Worn edges | `tests/unit/level/objectGrain.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Regular play | `tests/unit/engine/grade.test.ts`: "Regular play: no colour filter"; before and after in `review/2026-12-30/palette/filter-before-after.jpg` | Collex-xohe.17 | Passed 2026-12-30 |

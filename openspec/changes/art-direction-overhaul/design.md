@@ -8,7 +8,7 @@ The owner named the taste skill (github.com/Leonxlnx/taste-skill, MIT, commit 03
 
 ## Minor figures
 
-- Keep the shared skeleton, its clips and all attack timings. Change its proportions once, at the template: longer legs, forearms and neck, smaller head, narrower shoulders, about 7.5 heads tall. The total height of each kind stays, so hit boxes, labels and cameras stay right. The table lives in one file that the game and `scripts/forge-enemy-kits.mjs` both read.
+- Keep the shared skeleton, its clips and all attack timings. Change its proportions once, at the template: longer legs, forearms and neck, smaller head, narrower shoulders, about 7.5 heads tall. The total height of each kind stays, so hit boxes, labels and cameras stay right. The table lives in one file that the game and `scripts/forge-figures.mjs` both read.
 - Ground speeds of the walk clips are measured again after the change. The foot sliding limits stay.
 - A kit carries colour, roughness, metal and light per vertex, as the field props do (`aPbr`, `aEmissive`). One material draws every kit, so a body stays one draw call.
 - Bodies are built in Blender with the boss recipe (`workshop.py`: `tailor`, `panel`, `hose`, `beam`, `effigy`). Sector I and the finale get their own; the 15 kits are rebuilt on the new proportions.
@@ -42,3 +42,20 @@ The owner named the taste skill (github.com/Leonxlnx/taste-skill, MIT, commit 03
 
 - One motion language: 120 to 280 ms, exponential ease out, small distances. The object that changed moves, nothing else.
 - Reduced motion goes straight to the result. No movement delays an input.
+
+## Edge pass (owner, 30 December 2026)
+
+"Not too whimsical and goofy, more edgy and amazing." The first bodies of Sectors II to V told their Zone theme as a costume: hats, a tailcoat, a hoop, a compass on legs. A costume is comic. The bodies keep their role, height and timing and lose every prop outline. Heads become wedges and split plates with one narrow slit, shoulders grow to 2.4 head widths, two thirds of a body is near black, and the theme stays in the material and in one abstract shape. The stance follows: weight low, chest forward, hands ready.
+
+## Textures of figures (owner, 30 December 2026)
+
+"You need to vastly improve the textures of the models, too." One colour per piece and one shared scratch print leave the facets flat.
+- **Per body, baked in Blender:** an unwrapped body with a tangent normal map (bevelled edges, seams, rivets, engraved lines, cracks, tendons, taken from a detailed version) and a mask map (occlusion, edge wear, dirt, a free channel). 1024 px, compressed, in the time and size budgets of GAME.md.
+- **Shared by all bodies:** one library of tiling materials as a texture array (black forged steel, brushed nickel, chipped paint, cracked ceramic, bone, rubber and cable, burnt cloth, oxide), chosen per piece. It gives the grain that a baked map is too coarse for.
+- One material still draws every body, and a body kind stays one draw call. The crowd version samples the masks of the full body.
+- Ink line and hatching stay on top. Textures carry the material, ink carries the drawing.
+- The exporter does all of it, so a changed body only needs a new export.
+
+## Motion (owner, 30 December 2026)
+
+"Animate the meshes like ace." Layers over the existing clips, each a small module: stance and locomotion per role, anticipation and follow-through of strikes, directional reactions, deaths and entrances, and secondary motion of spines, cables, cloth strips and claws. The simulation and its timings stay as they are.

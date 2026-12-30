@@ -6,6 +6,10 @@
 - [ ] 1.5 Rebuild the bodies of Sectors IV and V and of the finale (depends: 1.3)
 - [ ] 1.6 Rebuild Outpost people and operators to the same standard (depends: 1.3)
 - [ ] 1.7 Rebuild the crowd versions, check outlines, foot sliding and draw calls, remove the plain chassis (depends: 1.4, 1.5, 1.6)
+- [ ] 1.8 Edge pass on the bodies of all Sectors and the finale: hard heads, wide shoulders, no costume or prop outlines, with measured tests (depends: 1.4, 1.5)
+- [ ] 1.9 Menacing stance and movement per role on the runtime pose layer, timings unchanged, with tests and before/after pictures (depends: 1.4, 1.5)
+- [ ] 1.10 Real textures on every figure: unwrapped bodies, baked normal, occlusion and wear, a shared library of materials, one draw call per body kind (depends: 1.8)
+- [ ] 1.11 Reactions, deaths, entrances and secondary motion of enemies as layers over the clips, timings unchanged (depends: 1.9)
 
 ## 2. Floor paint
 - [ ] 2.1 Store paint at a density that does not depend on the level size, with bounded uploads
