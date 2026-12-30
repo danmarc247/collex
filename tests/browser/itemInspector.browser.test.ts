@@ -176,7 +176,8 @@ test.each([
     if (!image) throw Error('missing portrait');
     await image.decode();
     expect(image.naturalWidth).toBe(1280);
-    expect(image.parentElement?.hasAttribute('data-ready')).toBe(true);
+    // The portrait shows on its load event, which may come after decode() resolves.
+    await expect.poll(() => image.parentElement?.hasAttribute('data-ready')).toBe(true);
     const details = host.querySelector<HTMLDetailsElement>('.ucs-extras');
     expect(details?.open).toBe(false);
     details?.querySelector('summary')?.click();
