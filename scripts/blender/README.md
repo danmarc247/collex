@@ -20,9 +20,21 @@ node scripts/forge-people.mjs crew_pell crew_solis crew_kroll crew_sump_sweeper 
 node scripts/build-asset-gallery.mjs
 ```
 
-`sets.py -- objects` builds the street objects every Zone shares: `objects.py` runs the three lists `objects_a.py` to `objects_c.py` on the shapes of `shells.py` (cut hulls, bent sheets, straps, hoses, vents). These models carry their own soft normals, stay under 3,000 triangles and take their colours from the Zone. In a model used for `barrel_red` the largest painted area must be red or the base colour. `props.py` holds the six machines and rubble heaps that belong to one place. `broken.py` holds dents, chunks, bent rods and rivets.
+`sets.py -- objects` builds the street objects every Zone shares: `objects.py` runs the three lists `objects_a.py` to `objects_c.py` on the shapes of `shells.py` (cut hulls, bent sheets, straps, hoses, vents). These models carry their own soft normals, stay under 3,000 triangles and take their colours from the Zone. In a model used for `barrel_red` the largest painted area must be red or the base colour. `props.py` holds the six machines and rubble heaps that belong to one place. `broken.py` holds dents, chunks, bent rods and rivets, `soft.py` hoses and sacks.
 
 Author in millimetres, with +Y up and +Z forward. Keep pivots at sockets or floor contacts. The editable file spaces collections two metres apart. The exporter removes this offset, bakes cavity shading, shares triangle lists and writes coordinates in tenths of a millimetre. Rebuild the kit after editing any collection loaded by `field_kit.py`. Use the commands above for these assets. Older prop and landmark generators produce earlier versions.
+
+## Weapons
+
+`weapons/` holds the player's weapons. One recipe per weapon builds a master (about 150,000 triangles, with cuts, cables and screws) and the model of the game (at most 2,950 triangles) from the same shapes of `bench.py`. `forge.py` bakes the master onto the model; `forge-arsenal.mjs` puts all meshes into `src/game/view/actors/arsenal/arsenal.kit` and all maps on one sheet. Each lit part needs a surface that stays visible on the model. Processor only.
+
+```bash
+blender -b -t 6 --factory-startup --python-exit-code 1 -P scripts/blender/weapons/look.py -- rifle /tmp hi   # quick picture
+blender -b -t 6 --factory-startup --python-exit-code 1 -P scripts/blender/weapons/forge.py -- rifle 1024
+node scripts/forge-arsenal.mjs
+blender -b -t 6 --factory-startup --python-exit-code 1 -P scripts/blender/weapons/portrait.py -- rifle
+bash scripts/blender/inventory-atlas.sh
+```
 
 ## Stations, lamps and traps
 
@@ -122,7 +134,7 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 ## Surface plates and films
 
-The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage. Rebuild the counters after editing either map.
+The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage.
 
 The sculpture compiler also emits a mid-tier version with a 1024-pixel map set. High and Ultra use a more detailed mesh with 2048-pixel base colour and 1024-pixel normal and metallic-roughness maps. The original masters remain in the foundry directory.
 

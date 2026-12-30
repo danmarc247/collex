@@ -125,7 +125,7 @@ export function createPlaceDownloads(
       if (!active()) return;
       const tasks: Promise<unknown>[] = [
         ...ZONE0_SURFACES.map((id) => assets.loadSurface(id, 'sector-1')),
-        assets.loadPropModel('ph_b8_plastic_crate_02', 0.62, 'sector-1'),
+        assets.loadPropModel('transit_case', 0.64, 'sector-1'),
       ];
       await Promise.allSettled(tasks);
     };

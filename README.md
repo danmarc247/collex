@@ -228,7 +228,7 @@ The game has no telemetry, accounts or trackers. It loads fonts, sounds and mode
 Every asset and its licence is listed in [`assets-src/SOURCES.md`](assets-src/SOURCES.md). Third-party models and textures are CC0:
 
 - **Character rigs and animation** come from the CC0 KayKit Adventures and Skeletons packs. The game dresses these rigs in original Blender meshes. Some old prop identifiers still refer to the scans they replaced.
-- **Field kit** includes five weapons, fitted armor, six crew silhouettes, two versions of each of the 21 common props, light fixtures, machinery and pickups. The [Blender pipeline](scripts/blender/README.md) also builds 15 enemy kits, six bosses, three operators, 67 props and 37 landmarks.
+- **Field kit** includes five weapons, fitted armor, six crew silhouettes, two versions of each of the 21 common props, light fixtures, machinery and pickups. The [Blender pipeline](scripts/blender/README.md) also builds 15 enemy kits, six bosses, three operators, 41 props and 37 landmarks.
 - **Moving art** uses eight six-second silent films. A single patch of walkable glass in the Gallery shares the wall film. Reduced motion leaves the floor still. No music is included in the films.
 - **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_rough_concrete`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 - **Made for the game:** landmarks, outpost operators, enemy parts, murals and several surfaces, built by the `scripts/forge-*.mjs` scripts (AGPL-3.0, like the code).

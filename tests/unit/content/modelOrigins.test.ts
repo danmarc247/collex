@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { fileOrigins, kitOrigins, type ModelOrigin } from '../../../assets-src/modelOrigins';
+import { arsenalOrigins, fileOrigins, kitOrigins, type ModelOrigin } from '../../../assets-src/modelOrigins';
+import { arsenalKeys } from '../../../src/game/view/actors/arsenal/arsenal';
 
-const FOLDERS = ['props', 'landmarks', 'field', 'towers', 'characters', 'enemies', 'bosses'];
+const FOLDERS = ['arsenal', 'props', 'landmarks', 'field', 'towers', 'characters', 'enemies', 'bosses'];
 
 const files = FOLDERS.flatMap((folder) =>
   readdirSync(`public/assets/${folder}`, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    // Surface maps of the figures belong to their model.
+    .filter((entry) => entry.isFile() && !entry.parentPath.endsWith('/maps'))
     .map((entry) => `${entry.parentPath}/${entry.name}`.replace('public/assets/', '')),
 );
 const kit = JSON.parse(readFileSync('src/game/view/actors/foundry.kit', 'utf8')) as {
@@ -19,6 +21,7 @@ const parts = [...new Set(Object.keys(kit.models).map((name) => name.replace(/^e
 describe.each<[string, string[], readonly ModelOrigin[]]>([
   ['published files', files, fileOrigins],
   ['kit parts', parts, kitOrigins],
+  ['weapons', [...arsenalKeys()], arsenalOrigins],
 ])('Origin of the %s', (_, shipped, table) => {
   const listed = table.map(([name]) => name);
 

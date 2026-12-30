@@ -44,7 +44,7 @@ test('20 sector loads restore both renderer resources and loader accounting on e
     for (let round = 0; round < 4; round++) {
       for (const [scope, id] of samples) {
         activateLevelAssets(scope, 'low');
-        const [maps, prop] = await Promise.all([loadSurface(id), loadPropModel('ph_b3_power_box_01', 1)]);
+        const [maps, prop] = await Promise.all([loadSurface(id), loadPropModel('coil_transformer', 1)]);
         if (!prop) throw new Error('Missing power box fixture');
         const mesh = new THREE.Mesh(
           prop.geometry,

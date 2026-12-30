@@ -61,27 +61,5 @@
     "ph_rusty_metal": "rusty_metal_04",
     "ph_slate": "slate_floor",
     "ph_rough_concrete": "rough_concrete"
-  },
-  "polyhavenProps": [
-    "barrel_03",
-    "utility_box_01",
-    "concrete_road_barrier_02",
-    "industrial_pipe_lamp",
-    "street_lamp_01",
-    "barrel_stove",
-    "propane_tank",
-    "steel_frame_shelves_01",
-    "vintage_spacecraft_instrument",
-    "trashbag",
-    "Barrel_01",
-    "Barrel_02",
-    "utility_box_02",
-    "exterior_aircon_unit",
-    "security_light",
-    "concrete_road_barrier",
-    "television_02",
-    "metal_trash_can",
-    "small_lpg_tank",
-    "water_manhole_cover"
-  ]
+  }
 }

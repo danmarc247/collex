@@ -131,7 +131,7 @@ describe('Props belong to their Zone', () => {
   });
 
   test('a file in the cache keeps its colours: every level recolours its own copy', async () => {
-    const file = await readFinishes('props/ph_barrel_01.glb');
+    const file = await readFinishes('props/sump_drum.glb');
     const before = Float32Array.from(file.getAttribute('color').array);
     const zone = harmonise(file, ZONE_PALETTES.white_void);
     expect(zone).not.toBe(file);

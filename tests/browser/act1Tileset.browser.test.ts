@@ -173,7 +173,7 @@ describe('Sector I tilesets in Chromium (detail=true, forceWebGL)', () => {
   }
 
   test('Sector I props retain pigment, roughness, metalness and selective emission', async () => {
-    const crate = await loadPropModel('ph_b8_plastic_crate_02', 0.62);
+    const crate = await loadPropModel('transit_case', 0.64);
     const callbox = await loadPropModel('grit_noir_callbox', 1.28);
     for (const prop of [crate, callbox]) {
       if (!prop) throw new Error('Missing Sector I prop');

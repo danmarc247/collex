@@ -6,6 +6,13 @@ import {
   SECTOR_MANIFESTS,
   type SectorId,
 } from '../../../src/game/sectors/registry';
+import { props as props1 } from '../../../src/game/sectors/sector1';
+import { props as props2 } from '../../../src/game/sectors/sector2';
+import { props as props3 } from '../../../src/game/sectors/sector3';
+import { props as props4 } from '../../../src/game/sectors/sector4';
+import { props as props5 } from '../../../src/game/sectors/sector5';
+
+const sectorProps = { 1: props1, 2: props2, 3: props3, 4: props4, 5: props5 };
 
 describe('5-Sector manifest metadata', () => {
   test('all 5 Sectors have valid manifests, distinct hubs, 3 zones each, and wet_room_finale on Sector 5', () => {
@@ -32,6 +39,12 @@ describe('5-Sector manifest metadata', () => {
       expect(manifest.estimatedVramMB).toBeGreaterThan(0);
       expect(manifest.surfacePrefixes.length).toBeGreaterThan(0);
       expect(manifest.propPrefixes.length).toBeGreaterThan(0);
+      const models = Object.values(sectorProps[manifest.id]).flatMap((rows) => rows.map((row) => row[1]));
+      for (const model of models)
+        expect(
+          manifest.propPrefixes.some((prefix) => model.startsWith(prefix)),
+          model,
+        ).toBe(true);
 
       if (manifest.id === 5) {
         expect(manifest.finaleTileset).toBe('wet_room_finale');

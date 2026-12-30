@@ -14,7 +14,8 @@ const folder = process.argv[2];
 const { output, palette } = JSON.parse(
   fs.readFileSync(`${process.env.HOME}/.cache/collex/foundry/${folder}.json`),
 );
-const path = `public/assets/${folder}/`;
+// `objects` carries soft normals of its own and ships beside the other props.
+const path = `public/assets/${folder === 'objects' ? 'props' : folder}/`;
 const paints = palette.map(([hex]) => new THREE.Color(hex).toArray());
 for (const [id, { body }] of Object.entries(output)) {
   if (body.length > 9000) throw Error(`${id} exceeds prop mesh budget`);
@@ -29,7 +30,15 @@ for (const [id, { body }] of Object.entries(output)) {
     .createPrimitive()
     .setMaterial(doc.createMaterial('Burnished').setMetallicFactor(0.44).setRoughnessFactor(0.47))
     .setAttribute('POSITION', attr('VEC3', pos))
-    .setAttribute('NORMAL', attr('VEC3', g.getAttribute('normal').array))
+    .setAttribute(
+      'NORMAL',
+      attr(
+        'VEC3',
+        body[0].length > 8
+          ? Float32Array.from(body.flatMap((r) => r.slice(8)))
+          : g.getAttribute('normal').array,
+      ),
+    )
     .setAttribute('TEXCOORD_0', attr('VEC2', Float32Array.from(body.flatMap((r) => r.slice(5, 7)))))
     .setAttribute(
       'COLOR_0',
