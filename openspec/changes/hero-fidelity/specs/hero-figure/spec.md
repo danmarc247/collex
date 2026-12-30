@@ -114,8 +114,48 @@ In the character screen body, armour, chassis marks and weapon SHALL be placed b
 - **THEN** the middle of each keeps the distance to its joint that it has on the drawn figure, to 5 mm
 
 ### Requirement: Dark suit under a calm signal
-Without an ailment the cyan rim of body and equipment SHALL have at most a third of its full strength; an ailment SHALL raise it to full strength. The light K-04 carries SHALL give no surface more than it gives at 0.9 m, and SHALL reach the floor unchanged. In play the crown of the helmet SHALL carry no plates. On the character screen the calm rim SHALL lie on one side only, the side of the cyan edge light.
+Without an ailment the cyan rim of body and equipment SHALL have at most a third of its full strength; an ailment SHALL raise it to full strength. The light K-04 carries SHALL give no surface more than it gives at 0.9 m, and SHALL reach the floor unchanged. In play the crown of the helmet SHALL carry no plates. On the character screen the calm rim SHALL lie on one side only, the side of the edge light, in the hue of the current Zone.
 
 #### Scenario: Own light spares the figure
 - **WHEN** a wall stands 0.12 m from the light and another at the distance of the floor
 - **THEN** the near one is at most 2.2 times as bright, and the far one as bright as under a plain point light
+
+### Requirement: Portrait in hard light
+The character screen SHALL light K-04 with one hard cold key from the side, one narrow lamp bar that only polished parts mirror, and one weak edge light in the palette of the current Zone. An ailment or low health SHALL take over the colour of the edge light. Shadows may go nearly black. There SHALL be no bloom, fog or cast shadow map.
+
+#### Scenario: One hard lamp
+- **WHEN** the lights of the character screen are compared
+- **THEN** the key is more than 20 times as strong as the ambient light and more than 3 times as strong as the edge light
+
+#### Scenario: Edge in the palette of the Zone
+- **WHEN** K-04 stands in a Zone, and then loses most of the health
+- **THEN** the edge light has the accent of that Zone, and then the colour of the warning
+
+#### Scenario: The streak travels while the figure turns
+- **WHEN** the figure turns slowly from side to side
+- **THEN** the key stays beside the camera and the streak of the bar moves across helmet, shoulders and knees
+
+### Requirement: Figure fills the frame
+K-04 with the weapon in hand SHALL fill at least 85 % of the height of the frame in the view that opens. Helmet, soles and weapon SHALL NOT be cut off at any angle the player can choose. A weapon that needs the width of the frame when it is seen from the side MAY make the figure smaller there.
+
+#### Scenario: Figure fills the frame
+- **WHEN** each weapon class is held, in a tall and in a nearly square frame, from eight sides and at both ends of the pitch
+- **THEN** no corner of figure or weapon leaves the frame, and the opening view of the tall one is filled to at least 85 %
+
+### Requirement: Portrait shows the work
+The maps of the portrait SHALL show stronger wear than those of play: chipped pale shells, dark matt cloth, bright metal edges, dirt in the seams and a black, clean visor. The design, the triangles and the figure of play SHALL stay the same.
+
+#### Scenario: Materials lie apart
+- **WHEN** the map of the portrait is read on the shells, the cloth and the visor
+- **THEN** the shells are at least 8 times as bright as the cloth, the cloth is matt and the visor is darker than the cloth and polished
+
+### Requirement: Alive at rest
+On the character screen K-04 SHALL breathe, shift the weight slowly from leg to leg, and glance down at the left wrist about every 17 seconds. Equipment, plates, weapon and drawn outline SHALL follow. With reduced motion K-04 SHALL stand still and not turn.
+
+#### Scenario: Alive at rest
+- **WHEN** a minute passes
+- **THEN** chest, hips and glance have moved without a jump, and the glance fills less than 35 % of the time
+
+#### Scenario: Still with reduced motion
+- **WHEN** reduced motion is on and nine seconds pass
+- **THEN** camera, figure and weapon have not moved

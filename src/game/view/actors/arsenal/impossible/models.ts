@@ -10,6 +10,7 @@ import { residencyTracker } from '../../../../../engine/assets/residency';
 import { forgetDrawn } from '../../../../../engine/forgetDrawn';
 import { impossibleFile } from '../../../../contracts/impossibleArsenal';
 import { addContour } from '../../../ink/contour';
+import { type Feelers, feelers } from './evade';
 import type { Figure } from './holder';
 import { createImpossibleMaterial } from './material';
 import { type ImpossibleFacts, poseParts } from './motion';
@@ -24,11 +25,26 @@ interface Model {
   readonly material: THREE.MeshStandardNodeMaterial;
   readonly textures: readonly THREE.Texture[];
   readonly inverses: readonly THREE.Matrix4[];
+  /** Of armour, which has to stay out of the body. */
+  readonly feelers?: readonly Feelers[];
   holders: number;
 }
 
 const models = new Map<string, Model | 'coming' | 'failed'>();
 let loader: GLTFLoader | null = null;
+
+/** Feelers of each moving part. Part 0 is the body in the hand. */
+export function watched(geometry: THREE.BufferGeometry, inverses: readonly THREE.Matrix4[]): Feelers[] {
+  const corners: THREE.Vector3[][] = inverses.map(() => []);
+  const [at, part] = [geometry.getAttribute('position'), geometry.getAttribute('skinIndex')];
+  for (let i = 0; i < at.count; i += 2) {
+    const k = part.getX(i);
+    corners[k]?.push(
+      new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(inverses[k] as THREE.Matrix4),
+    );
+  }
+  return corners.slice(1).map((c) => feelers(c));
+}
 
 async function load(id: string): Promise<void> {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -43,13 +59,15 @@ async function load(id: string): Promise<void> {
   (mesh.material as THREE.Material).dispose();
   for (const t of [map, finish, relief]) t.anisotropy = 4;
   const { geometry, skeleton } = mesh;
+  const facts = mesh.userData as ImpossibleFacts;
   const model: Model = {
     id,
-    facts: mesh.userData as ImpossibleFacts,
+    facts,
     geometry,
     material: createImpossibleMaterial({ map, finish, relief }),
     textures: [map, finish, relief],
     inverses: skeleton.boneInverses,
+    feelers: facts.kind === 'armour' ? watched(geometry, skeleton.boneInverses) : undefined,
     holders: 0,
   };
   models.set(id, model);
@@ -86,7 +104,7 @@ function modelOf(id: string): Model | null {
     models.set(id, 'coming');
     load(id).catch((e: unknown) => {
       models.set(id, 'failed');
-      console.warn(`Weapon model ${id} did not load; the model of its class stays.`, e);
+      console.warn(`Model ${id} did not load; the ordinary one stays.`, e);
     });
   }
   return null;
@@ -113,6 +131,9 @@ function assemble(model: Model): Figure {
   model.holders++;
   return {
     root,
+    parts,
+    moves: facts.moves,
+    feelers: model.feelers,
     pose: (time) => poseParts(parts, facts.moves, time),
     shadow(cast) {
       mesh.castShadow = cast;

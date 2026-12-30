@@ -30,20 +30,23 @@ export function standingAt(name: HeroBoneName): THREE.Vector3 {
 
 /** How far each bone rises with a breath. */
 const BREATH: Partial<Record<HeroBoneName, number>> = { root: 0, hips: 0, spine: 0.45 };
-const lift = DRAWN_BONES.map(
-  (name) => BREATH[name] ?? (/^(upperleg|lowerleg|foot|toes|coat)/.test(name) ? 0 : 1),
-);
+/** Per bone, how much it follows a breath, the turn of the head and the lifted left forearm (heroIdle.ts). */
+const follows = DRAWN_BONES.map((name) => [
+  BREATH[name] ?? (/^(upperleg|lowerleg|foot|toes|coat)/.test(name) ? 0 : 1),
+  name === 'head' ? 1 : 0,
+  /^(lowerarm|wrist|hand|handslot)l$/.test(name) ? 1 : 0,
+]);
 
 /**
  * Moves a geometry whose `skinIndex` counts like `DRAWN_BONES` into the standing pose, for good: no skeleton is
- * needed afterwards. `lift` says how much of a breath each corner takes.
+ * needed afterwards. `idle` says how much of each small movement a corner takes.
  */
 export function stand(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   const position = geometry.getAttribute('position');
   const normal = geometry.getAttribute('normal');
   const index = geometry.getAttribute('skinIndex');
   const weight = geometry.getAttribute('skinWeight');
-  const breath = new Float32Array(position.count);
+  const idle = new Float32Array(position.count * 3);
   const [p, n, at, way, one] = [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) as [
     THREE.Vector3,
     THREE.Vector3,
@@ -56,7 +59,6 @@ export function stand(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
     n.fromBufferAttribute(normal, i);
     at.set(0, 0, 0);
     way.set(0, 0, 0);
-    let rise = 0;
     for (let k = 0; k < 4; k++) {
       const share = weight.getComponent(i, k);
       if (!share) continue;
@@ -64,14 +66,15 @@ export function stand(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
       const m = matrices[bone] as THREE.Matrix4;
       at.addScaledVector(one.copy(p).applyMatrix4(m), share);
       way.addScaledVector(one.copy(n).transformDirection(m), share);
-      rise += share * (lift[bone] as number);
+      (follows[bone] as number[]).forEach((much, j) => {
+        idle[i * 3 + j] = (idle[i * 3 + j] as number) + share * much;
+      });
     }
     position.setXYZ(i, at.x, at.y, at.z);
     way.normalize();
     normal.setXYZ(i, way.x, way.y, way.z);
-    breath[i] = rise;
   }
-  geometry.setAttribute('lift', new THREE.BufferAttribute(breath, 1));
+  geometry.setAttribute('idle', new THREE.BufferAttribute(idle, 3));
   geometry.deleteAttribute('skinIndex');
   geometry.deleteAttribute('skinWeight');
   geometry.computeBoundingSphere();

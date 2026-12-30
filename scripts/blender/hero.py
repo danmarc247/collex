@@ -66,7 +66,7 @@ def version(name):
     print(f"{name}: {scale * size * 1000:.0f} texels a metre", flush=True)
     folder = write(name, mesh, items, size)
     if "--mesh" not in sys.argv:
-        bake(items, mesh, size, folder)
+        bake(items, mesh, size, folder, worn=name != "game")
 
 
 def master():

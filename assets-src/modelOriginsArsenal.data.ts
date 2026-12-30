@@ -21,4 +21,6 @@ export const arsenalOrigins: readonly ModelOrigin[] = [
   ['support-turret', 'blender', 'rebuilt'],
   ['support-repairer', 'blender', 'rebuilt'],
   ['support-caller', 'blender', 'rebuilt'],
+  ['mark-elite', 'blender', 'rebuilt'],
+  ['mark-leader', 'blender', 'rebuilt'],
 ];

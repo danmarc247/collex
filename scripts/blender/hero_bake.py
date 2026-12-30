@@ -12,6 +12,7 @@ import numpy as np
 
 from hero_mesh import displaced
 from hero_paint import age
+from hero_worn import worked_in
 
 
 def unit(v):
@@ -131,7 +132,7 @@ def spread(call, jobs, hands=8):
         yield from pool.imap_unordered(_call, jobs)
 
 
-def texels(i, part, mesh, t, w, face, gu, gv):
+def texels(i, part, mesh, t, w, face, gu, gv, worn):
     """All values of the map on one part."""
     tri, N = mesh["t"], mesh["n"]
     w = np.clip(w, 0, 1).astype(float)
@@ -139,7 +140,10 @@ def texels(i, part, mesh, t, w, face, gu, gv):
     at = np.einsum("ij,ijk->ik", w, mesh["q"][tri[t]])
     u, v = at[:, 0], at[:, 1]
     seed = 97 * i + 13
-    h, colour, rough, metal, light, _ = age(part, u, v, part.at(u, v), seed)
+    h, colour, rough, metal, light, seam = age(part, u, v, part.at(u, v), seed)
+    if worn:
+        rim = part.edge(u, v, *part.metric(u, v))
+        colour, rough, metal = worked_in(part, part.at(u, v), rim, seam, colour, rough, metal, light)
     # Slope of the marks, on the true surface. The step is a fraction of a millimetre.
     e = 0.25
     du, dv = e / np.maximum(np.interp(v, *part.wide_at), 1), np.full(len(v), e / max(part.long, 1))
@@ -163,7 +167,8 @@ def texels(i, part, mesh, t, w, face, gu, gv):
     return np.concatenate([k[:, :2], light[:, None], (1 - 0.55 * np.clip(-h / 3, 0, 1))[:, None], rough[:, None], metal[:, None], colour], 1)
 
 
-def bake(items, mesh, size, folder, fine=2):
+def bake(items, mesh, size, folder, fine=2, worn=False):
+    """`worn`: with the wear that only a portrait is large enough to show."""
     began = time.time()
     res = size * fine
     uv, tri, P, N = mesh["uv"], mesh["t"], mesh["p"], mesh["n"]
@@ -182,7 +187,7 @@ def bake(items, mesh, size, folder, fine=2):
 
     def one(i):
         r, c, t, w = raster(uv, tri[first[i] : first[i + 1]], res)
-        return r, c, texels(i, items[i]["part"], mesh, t + first[i], w, face, gu, gv)
+        return r, c, texels(i, items[i]["part"], mesh, t + first[i], w, face, gu, gv, worn)
 
     used = np.zeros((res, res), bool)
     for r, c, values in spread(one, jobs):

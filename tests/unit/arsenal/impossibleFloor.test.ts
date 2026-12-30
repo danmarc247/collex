@@ -25,7 +25,7 @@ const bar = (): Figure => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.2, 0.1));
   mesh.position.x = 0.35;
   root.add(mesh);
-  return { root, pose: vi.fn(), shadow: vi.fn(), dispose: vi.fn() };
+  return { root, parts: [], moves: [], pose: vi.fn(), shadow: vi.fn(), dispose: vi.fn() };
 };
 const at = new THREE.Vector3(3, 0.12, -2);
 const turn = new THREE.Quaternion();

@@ -24,3 +24,10 @@
 | A lamp draws one streak on a polished part | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
 | The streak travels | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
 | Lamps on a white floor | `tests/browser/lampBars.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| One hard lamp | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Edge in the palette of the Zone | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| The streak travels while the figure turns | `tests/unit/hud/rigStudio.test.ts`, `tests/browser/lampBars.browser.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Figure fills the frame | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Materials lie apart | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Alive at rest | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Still with reduced motion | `tests/unit/hud/rigStudio.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |

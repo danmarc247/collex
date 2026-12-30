@@ -27,8 +27,16 @@ function itemLike(inv: InventoryState, model: string, review: Review): Item {
   throw Error(`No item looks like ${model}`);
 }
 
-/** The weapon of the review goes into the hand. */
+/** The weapon of the review goes into the hand, its armour onto the body. */
 export function packUncanny(inv: InventoryState, review: Review): void {
+  if ('wears' in review) {
+    const rng = createRng(review.seed);
+    for (const kind of ['head', 'chest', 'gloves', 'boots'] as const) {
+      const piece = generateItem(rng, inv, { kind, tier: review.wears, level: review.level });
+      addItem(inv, piece);
+      equip(inv, piece.id);
+    }
+  }
   if (!('model' in review)) return;
   const item = itemLike(inv, review.model, review);
   addItem(inv, item);
@@ -38,7 +46,7 @@ export function packUncanny(inv: InventoryState, review: Review): void {
 /** A step from the start into the middle between the two rows of lamps, so that no lamp covers the weapon. */
 export function spotForUncanny(sim: Sim, review: Review): { x: number; z: number } | undefined {
   // From there the gate would cover one of the weapons on the floor.
-  if (!('model' in review) || review.id === 'arsenal-uncanny-floor') return;
+  if (!('model' in review || 'wears' in review) || review.id === 'arsenal-uncanny-floor') return;
   const at = observeWorld(sim).players[0]?.position;
   return at ? { x: at.x + 0.7, z: at.z - 1.4 } : undefined;
 }

@@ -57,7 +57,14 @@ export interface RigOrbitState {
   stepGamepadOrbit(stickX: number, stickY: number, dt: number, reducedMotionOverride?: boolean): void;
   resetOrbit(reducedMotionOverride?: boolean): void;
   stepDampedOrbit(dt: number, reducedMotionOverride?: boolean): void;
-  applyToCamera(camera: THREE.PerspectiveCamera, targetX?: number, targetY?: number, targetZ?: number): void;
+  /** `turn`: radians added to the yaw for this picture only. */
+  applyToCamera(
+    camera: THREE.PerspectiveCamera,
+    targetX?: number,
+    targetY?: number,
+    targetZ?: number,
+    turn?: number,
+  ): void;
 }
 
 /**
@@ -195,11 +202,11 @@ export function createRigOrbitState(options: RigOrbitOptions = {}): RigOrbitStat
       yaw = Math.abs(dyaw) < 1e-6 ? targetYaw : yaw + dyaw * alpha;
       pitch = clamp(Math.abs(dpitch) < 1e-6 ? targetPitch : pitch + dpitch * alpha, minPitch, maxPitch);
     },
-    applyToCamera(camera, targetX = 0, targetY = ORBIT_CAMERA_TARGET_Y, targetZ = 0) {
+    applyToCamera(camera, targetX = 0, targetY = ORBIT_CAMERA_TARGET_Y, targetZ = 0, turn = 0) {
       const cosP = Math.cos(pitch);
       const sinP = Math.sin(pitch);
-      const sinY = Math.sin(yaw);
-      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw + turn);
+      const cosY = Math.cos(yaw + turn);
       camera.position.set(
         targetX + distance * cosP * sinY,
         targetY + distance * sinP,

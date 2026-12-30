@@ -9,7 +9,7 @@ export const heroReviews = [
     level: 12,
     profile: 'vanguard_breacher',
     check:
-      'Press I. Turn K-04 with the mouse. Judge the round white helmet, the black visor with its cyan ring, the crimson shoulder, the worn plates and the coat. Then take off armour piece by piece and swap the weapon: only that part may change.',
+      'Press I. Turn K-04 with the mouse. Judge the hard light from the side, the streak that runs over helmet, shoulder and knees while the figure turns, and the wear on shells, cloth and metal. Wait six seconds for the glance at the wrist. Then take off armour piece by piece and swap the weapon: only that part may change.',
   },
   {
     ...outpost,

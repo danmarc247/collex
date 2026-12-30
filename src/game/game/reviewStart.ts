@@ -164,7 +164,7 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'assign_skill', slot: 3, skillId: 'hydraulic_surge' },
     );
   }
-  if ('model' in review) {
+  if ('model' in review || 'wears' in review) {
     const inv = sim.world.get(Inventory);
     if (!inv) throw Error('Missing review inventory');
     packUncanny(inv, review);

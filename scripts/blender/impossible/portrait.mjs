@@ -1,8 +1,10 @@
-/** node scripts/blender/impossible/portrait.mjs <id>...   portrait.png to public/assets/arsenal/<id>.webp, 256 pixels */
+/** node scripts/blender/impossible/portrait.mjs <id>[:<slot>]...   portrait.png to public/assets/arsenal/<id>.webp, 256 pixels */
 import sharp from 'sharp';
 
-for (const id of process.argv.slice(2)) {
-  const from = `${process.env.HOME}/.cache/collex/impossible/${id}/portrait.png`;
+for (const name of process.argv.slice(2)) {
+  const [folder, slot] = name.split(':');
+  const id = slot ? `${folder}_${slot}` : folder;
+  const from = `${process.env.HOME}/.cache/collex/impossible/${folder}/portrait${slot ? `_${slot}` : ''}.png`;
   const { size } = await sharp(from)
     .resize(256, 256)
     .webp({ quality: 90, effort: 6 })

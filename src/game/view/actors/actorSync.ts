@@ -1,5 +1,5 @@
 import { dropDrawn } from '../../../engine/forgetDrawn';
-import type { WeaponClass } from '../../../sim/items';
+import type { ItemSlot, WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import { AILMENT_DEFS, AILMENT_IDS, type AilmentsSnapshot, readInspector } from '../../../sim/systems';
@@ -40,6 +40,8 @@ import type { SupportGear } from './supportGear';
 import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT } from './tuning';
 
 interface SyncDependencies {
+  /** Armour slots that show a model of their own instead of the standard piece. */
+  readonly worn: ReadonlySet<ItemSlot>;
   ctx: ViewContext;
   actors: Map<number, Actor>;
   roster: ActorRoster;
@@ -54,6 +56,7 @@ interface SyncDependencies {
 }
 
 export function createActorSync({
+  worn,
   ctx,
   actors,
   roster,
@@ -249,7 +252,7 @@ export function createActorSync({
       const glowState = computePlayerGlowState(playerGlowInput);
       playerGlowRig.sync(playerGlowPos, glowState, a.heroVisual?.mesh ?? null);
       syncHeroAilmentGlow(a.heroVisual?.mesh, glowState);
-      a.heroVisual?.loadout.sync(snapshot.chassis, equipped);
+      a.heroVisual?.loadout.sync(snapshot.chassis, equipped, worn);
     }
     if (!lookup.player.ok) {
       playerGlowRig.light.intensity = 0;

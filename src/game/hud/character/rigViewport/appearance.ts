@@ -2,15 +2,22 @@
 
 import type * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
-import { MAX_CALIBRATION, type WeaponClass } from '../../../../sim/items';
+import { type ItemSlot, MAX_CALIBRATION, type WeaponClass } from '../../../../sim/items';
 import { AILMENT_IDS, type AilmentsSnapshot, DEFAULT_CHASSIS_PROFILE_ID } from '../../../../sim/systems';
 import type { PlayerAnim } from '../../../../sim/world/traits';
+import { wornOwn } from '../../../contracts/impossibleArmour';
 import { impossibleOf } from '../../../contracts/impossibleArsenal';
 import { WeaponHolder } from '../../../view/actors/arsenal/impossible/holder';
 import { figureMaker } from '../../../view/actors/arsenal/impossible/models';
+import { standingWearer } from '../../../view/actors/arsenal/impossible/wearers';
+import { type Wearer, WornCast } from '../../../view/actors/arsenal/impossible/worn';
+import type { HeroBoneName } from '../../../view/actors/hero-rig';
+import { idleJoint } from '../../../view/actors/heroIdle';
 import { syncHeroAilmentGlow } from '../../../view/actors/heroMesh';
+import { studioEdge } from '../../../view/actors/heroStudio';
 import {
   computePlayerGlowState,
+  PLAYER_GLOW_COLORS,
   type PlayerGlowRig,
   type PlayerGlowState,
 } from '../../../view/actors/playerGlow';
@@ -69,6 +76,20 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   let latestHpRatio = 1;
   let ownModel: string | null = null;
   const holder = new WeaponHolder(figureMaker());
+  const cast = new WornCast(figureMaker());
+  const castSlots = new Set<ItemSlot>();
+  const standing = standingWearer(couture.rigGroup);
+  const wearer: Wearer = {
+    root: standing.root,
+    joint: (name, out) => idleJoint(name as HeroBoneName, couture.idle, standing.joint(name, out)),
+  };
+  let latest: RigViewportSyncState = {};
+  const dress = (): boolean =>
+    couture.loadout.sync(
+      latest.character?.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID,
+      latest.equipped,
+      cast.own,
+    );
   let latestPlayerState: PlayerAnim | string = 'idle';
   let latestStaticDebt = 0;
   let latestQualityTier: TierName | undefined;
@@ -108,7 +129,9 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       emissiveHex: lastGlowState.emissiveHex,
       emissiveStrength: clampedEmissive,
     });
-    rimLight.color.setHex(lastGlowState.lightHex);
+    // Calm, it has the hue of the Zone; a warning or an ailment takes it over.
+    if (lastGlowState.lightHex === PLAYER_GLOW_COLORS.baselineCyan) rimLight.color.copy(studioEdge.value);
+    else rimLight.color.setHex(lastGlowState.lightHex);
   };
 
   function sync(state: RigViewportSyncState): boolean {
@@ -129,8 +152,9 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       if (eq.weapon.calibration > peakCal) peakCal = eq.weapon.calibration;
     }
 
-    if (couture.loadout.sync(state.character?.chassisProfileId ?? DEFAULT_CHASSIS_PROFILE_ID, eq))
-      changed = true;
+    latest = state;
+    wornOwn(eq, castSlots);
+    if (dress()) changed = true;
     for (const slot of ARMOR_PREVIEW_SLOTS) {
       const item = eq?.[slot] ?? null;
       if (item) {
@@ -177,19 +201,25 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     return changed;
   }
 
-  /** Shows the own model of a weapon of the two highest tiers. True if the picture has changed. */
+  /** Shows the own models of the two highest tiers. True if the picture has changed. */
   function holdWeapon(time: number): boolean {
     const shown = weaponRig.currentWeapon();
     const mesh = shown ? weaponRig.slots[shown].children[0] : undefined;
-    return holder.hold(mesh ?? null, ownModel, latestReducedMotion ? null : time);
+    const now = latestReducedMotion ? null : time;
+    const worn = cast.wear(wearer, castSlots, null, now);
+    if (worn) dress();
+    return holder.hold(mesh ?? null, ownModel, now) || worn;
   }
 
   return {
     sync,
     holdWeapon,
-    /** The heads of the own poles reach higher than the picture. */
-    zoom: () => (ownModel && weaponRig.currentWeapon() === 'halberd' ? 0.84 : 1),
-    dispose: () => holder.dispose(),
+    /** Whether plates hang around the body. */
+    plated: () => cast.own.size > 0,
+    dispose() {
+      holder.dispose();
+      cast.dispose();
+    },
     qualityTier: () => latestQualityTier,
     applyGlowAtTime,
     reducedMotion: () => latestReducedMotion,

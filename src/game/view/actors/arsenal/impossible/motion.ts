@@ -1,5 +1,6 @@
 /** Movement of the parts that hang on nothing. Follows from the time of the game alone. */
 import * as THREE from 'three/webgpu';
+import type { ItemSlot } from '../../../../../sim/items';
 
 type Three = readonly [number, number, number];
 
@@ -13,6 +14,9 @@ export interface Movement {
   readonly speed: number;
   readonly reach: number;
   readonly phase: number;
+  /** Armour: the joint of the hero it hangs on, and the piece it belongs to. */
+  readonly bone?: string;
+  readonly slot?: ItemSlot;
 }
 
 /** What a model file says about itself. */

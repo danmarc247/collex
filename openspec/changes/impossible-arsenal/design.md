@@ -11,4 +11,4 @@
 
 ## Limits
 
-- Weapon: at most 5,000 triangles, one material, 1024 px, 1 MB. Armour part: at most 1,500 triangles. The hero with weapon and armour stays within the limits in `GAME.md`.
+- Weapon: at most 5,000 triangles, one material, 1024 px, 1 MB. Armour: at most 5,000 triangles for the whole set of a tier, in one file with one material. The hero with weapon and armour stays within the limits in `GAME.md`.

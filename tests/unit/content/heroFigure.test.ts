@@ -110,3 +110,38 @@ test('the legs wear cloth, straps and plates, and differ from each other', () =>
     expect(only('scripts/blender/hero_body.py', one)).toBe(1);
   }
 });
+
+// Scenario: Materials lie apart
+test('the portrait has pale shells, dark matt cloth and a black polished visor', async () => {
+  const { read } = figure('k04_portrait');
+  const [at, uv] = [read('POSITION'), read('TEXCOORD_0')];
+  const map = async (name: string) =>
+    sharp(`${DIR}maps/k04_portrait_${name}.webp`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [color, orm] = [await map('color'), await map('orm')];
+  /** Middle brightness (linear) and roughness of all corners in a place of the drawing pose. */
+  const middle = (inside: (x: number, y: number, z: number) => boolean) => {
+    const seen = at.flatMap(([x = 0, y = 0, z = 0], i) => {
+      if (!inside(x, y, z)) return [];
+      const [u = 0, v = 0] = uv[i] ?? [];
+      const { width, height: rows, channels } = color.info;
+      const k = (Math.floor(v * rows) * width + Math.floor(u * width)) * channels;
+      const [r, g, b] = [0, 1, 2].map((c) => ((color.data[k + c] as number) / 255) ** 2.2) as [
+        number,
+        number,
+        number,
+      ];
+      return [{ light: 0.2126 * r + 0.7152 * g + 0.0722 * b, rough: (orm.data[k + 1] as number) / 255 }];
+    });
+    expect(seen.length).toBeGreaterThan(20);
+    const of = (key: 'light' | 'rough') =>
+      seen.map((s) => s[key]).sort((a, b) => a - b)[seen.length >> 1] as number;
+    return { light: of('light'), rough: of('rough') };
+  };
+  const shell = middle((x, y, z) => y > 1.69 && y < 1.77 && Math.abs(x) < 0.09 && z < 0.02);
+  const cloth = middle((x, y) => y > 0.58 && y < 0.8 && Math.abs(x) < 0.16);
+  const visor = middle((x, y, z) => Math.abs(y - 1.61) < 0.05 && Math.abs(x) < 0.05 && z > 0.1);
+  expect(shell.light).toBeGreaterThan(cloth.light * 8);
+  expect(cloth.rough).toBeGreaterThan(0.75);
+  expect(visor.light).toBeLessThan(cloth.light);
+  expect(visor.rough).toBeLessThan(0.15);
+});

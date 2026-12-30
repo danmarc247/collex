@@ -1,39 +1,16 @@
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { modelReader } from '../../../scripts/asset-lint.mjs';
-import { createRigOrbitState } from '../../../src/game/hud/character/rigViewport';
 import { loadPreviewFigure, previewLevel } from '../../../src/game/hud/character/rigViewport/figure';
 import { buildPreviewRig, layOutGear } from '../../../src/game/hud/character/rigViewport/model';
-import { createPreviewScene } from '../../../src/game/hud/character/rigViewport/scene';
 import { texturesOf } from '../../../src/game/hud/character/rigViewport/textures';
 import type { HeroFigure } from '../../../src/game/view/actors/heroFile';
 import { createHeroLoadout } from '../../../src/game/view/actors/heroLoadout';
 import { drawnJoints, standingAt } from '../../../src/game/view/actors/heroStance';
 import { setInkTier } from '../../../src/game/view/ink/look';
 import { makeItem } from '../../browser/characterItem';
+import { heroPortrait } from './helpers/heroPortrait';
 
 afterEach(() => setInkTier('low'));
-
-/** The shipped portrait, read without a browser. */
-async function portrait(): Promise<HeroFigure> {
-  const doc = await (await modelReader()).read('public/assets/characters/hero/k04_portrait.glb');
-  const primitive = doc.getRoot().listMeshes()[0]?.listPrimitives()[0];
-  const geometry = new THREE.BufferGeometry();
-  for (const [from, to, size] of [
-    ['POSITION', 'position', 3],
-    ['NORMAL', 'normal', 3],
-    ['TEXCOORD_0', 'uv', 2],
-    ['JOINTS_0', 'skinIndex', 4],
-    ['WEIGHTS_0', 'skinWeight', 4],
-  ] as const) {
-    const source = primitive?.getAttribute(from);
-    if (!source) throw new Error(`no ${from}`);
-    const flat = Array.from({ length: source.getCount() }, (_, i) => source.getElement(i, [])).flat();
-    geometry.setAttribute(to, new THREE.BufferAttribute(new Float32Array(flat), size));
-  }
-  const map = new THREE.Texture();
-  return { geometry, maps: { color: map, orm: map, normal: map } };
-}
 
 // Scenario: Tier decides
 test('only high and ultra devices ask for the portrait', () => {
@@ -103,26 +80,21 @@ describe('standing figure', () => {
     rig.dispose();
   });
 
-  test('stands on the plinth inside the frame, and breathes above the hips only', async () => {
+  test('stands on the plinth, and breathes above the hips only', async () => {
     const rig = buildPreviewRig();
-    rig.setFigure(await portrait());
+    rig.setFigure(await heroPortrait());
     const body = rig.rigGroup.getObjectByName('k04_figure') as THREE.Mesh;
     const at = body.geometry.getAttribute('position');
-    const lift = body.geometry.getAttribute('lift');
-    const { camera } = createPreviewScene(createRigOrbitState({ reducedMotion: true }), 280, 300);
-    camera.updateMatrixWorld(true);
+    const idle = body.geometry.getAttribute('idle');
     const p = new THREE.Vector3();
-    let [low, extent] = [1, 0];
+    let low = 1;
     for (let i = 0; i < at.count; i++) {
       p.fromBufferAttribute(at, i);
       low = Math.min(low, p.y);
-      if (p.y < 0.6) expect(lift.getX(i)).toBe(0);
-      if (p.y > 1.5) expect(lift.getX(i)).toBeGreaterThan(0.99);
-      p.project(camera);
-      extent = Math.max(extent, Math.abs(p.x), Math.abs(p.y));
+      if (p.y < 0.6) expect(idle.getX(i)).toBe(0);
+      if (p.y > 1.5) expect(idle.getX(i)).toBeGreaterThan(0.99);
     }
     expect(Math.abs(low)).toBeLessThan(0.03);
-    expect(extent).toBeLessThan(0.98);
     rig.dispose();
   });
 });

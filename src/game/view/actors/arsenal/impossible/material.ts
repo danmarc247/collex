@@ -14,6 +14,7 @@ import {
   mix,
   normalMap,
   normalView,
+  normalViewGeometry,
   normalWorld,
   positionViewDirection,
   pow,
@@ -22,6 +23,7 @@ import {
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { inked } from '../../../ink/hatch';
+import { lampStreak } from '../../../lampBars';
 import { metalBounce } from '../../../level/props/fieldSurface';
 import { whiteFloor } from '../../hitTone';
 
@@ -60,16 +62,21 @@ function createNodes() {
   const edge = vec3(0.62, 0.74, 0.86)
     .mul(pow(away, 2.6).mul(above).mul(look.edge))
     .mul(own.mul(0.7).add(0.1));
+  const rough = clamp(materialRoughness as unknown as F, 0.08, 0.95) as F;
+  // Little of the relief, or the lamps in polished parts break into dots.
+  const shape = mix(normalViewGeometry, normalView, 0.3).normalize() as unknown as V;
+  const streak = lampStreak(shape, rough, own);
   return {
     // The map counts v downwards.
     normal: normalMap(vec3(slope.x, slope.y.negate(), deep).normalize().mul(0.5).add(0.5)),
-    color: own.mul(lamp.mul(0.6).oneMinus()),
-    roughness: clamp(materialRoughness as unknown as F, 0.08, 0.95),
+    color: own.mul(lamp.mul(0.6).oneMinus()).mul(streak.shade),
+    roughness: rough,
     // Polished metal mirrors a dark room and turns black: part of it stays paint on dark floors.
     metalness: metal.mul(mix(float(0.5), float(1), whiteFloor)),
     light: own
       .mul(lamp.mul(look.lamp))
-      .add(fill.add(edge).add(metalBounce().mul(metal)).mul(dark).mul(lamp.oneMinus())),
+      .add(fill.add(edge).add(metalBounce().mul(metal)).mul(dark).mul(lamp.oneMinus()))
+      .add(streak.light.mul(lamp.oneMinus())),
   };
 }
 let nodes: ReturnType<typeof createNodes> | null = null;

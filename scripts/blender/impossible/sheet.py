@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from kit import MODELS, PAINTS, Kit, lin
 
-for m in ("halberds", "batons", "shotguns", "rifles", "lamps", "armour"):
+for m in ("halberds", "batons", "shotguns", "rifles", "lamps", "armour", "cast_body"):
     try:
         importlib.import_module(m)
     except ModuleNotFoundError as e:
@@ -87,7 +87,7 @@ t.nodes.clear()
 e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
 e.inputs[0].default_value = (0, 0, 0, 1)
 t.links.new(e.outputs[0], o.inputs[0])
-VIEW = {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5), "back": (-1.4, 2.0, 1.1)} if which == "hi" else {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5)}
+VIEW = {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5), "back": (-1.4, 2.0, 1.1)} if which == "hi" or "armour_larger" in only else {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5)}
 def whole(tier):
     def make(b):
         for one in MODELS.values():
@@ -96,7 +96,7 @@ def whole(tier):
     return make
 
 
-SETS = {f"set_{word}": {"make": whole(tier), "kind": "chest", "tier": tier, "light": light, "idea": "", "cannot": []} for word, tier, light in (("legendary", 5, "ice"), ("artifact", 6, "pale"))}
+SETS = {f"set_{word}": {"make": whole(tier), "kind": "chest", "tier": tier, "light": light, "idea": "", "cannot": []} for word, tier, light in (("legendary", 5, "ice"),)}
 facts = {}
 for ident, info in (MODELS | SETS).items():
     if only and ident not in only:
@@ -104,7 +104,7 @@ for ident, info in (MODELS | SETS).items():
     b = Kit(which == "hi", info["light"])
     info["make"](b)
     tris, pts = 0, []
-    worn = info["kind"] in ("head", "chest", "gloves", "boots")
+    worn = info["kind"] in ("head", "chest", "gloves", "boots", "armour")
     if worn:
         body(b)
     for o in S.objects:

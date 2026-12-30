@@ -2,16 +2,18 @@
 
 import { isReducedMotion } from '../../../../engine/reducedMotion';
 import { loadHero } from '../../../view/actors/heroFile';
+import { idleAt } from '../../../view/actors/heroIdle';
 import { createPlayerGlowRig } from '../../../view/actors/playerGlow';
 import { createWeaponMountRig } from '../../../view/actors/weaponMounts';
 import { createRigAppearance } from './appearance';
 import { loadPreviewFigure, previewLevel } from './figure';
+import { cornersOf, frameFor, PLATES } from './framing';
 import { buildPreviewRig } from './model';
 import { finiteOr } from './numbers';
-import { createRigOrbitState, ORBIT_CAMERA_TARGET_Y } from './orbit';
+import { createRigOrbitState } from './orbit';
 import { createOrbitInput } from './orbitInput';
 import { createPreviewRenderer } from './renderer';
-import { createPreviewScene } from './scene';
+import { createPreviewScene, TURN, turnAt } from './scene';
 import { texturesOf, unpacked } from './textures';
 import type { RigViewport, RigViewportOptions, RigViewportSyncState, RigViewportTelemetry } from './types';
 
@@ -32,9 +34,9 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     reducedMotion: options.orbit?.reducedMotion ?? initialReducedMotion,
   });
 
-  const { scene, camera, rimLight } = createPreviewScene(orbit, width, height);
+  const { scene, camera, rimLight, studio, light } = createPreviewScene(orbit, width, height);
 
-  const couture = buildPreviewRig();
+  const couture = buildPreviewRig(studio);
   scene.add(couture.rigGroup);
 
   const weaponRig = createWeaponMountRig(couture.handSocketR);
@@ -60,6 +62,28 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   let size = { w: width, h: height };
   let drawnYaw = Number.NaN;
   let drawnPitch = Number.NaN;
+  /** The turn rests while the player turns the figure. */
+  let turnTime = 0;
+  let measured = true;
+  let held = cornersOf(couture.rigGroup, couture.handSocketR);
+
+  const look = (): void => {
+    const turn = appearance.reducedMotion() ? 0 : turnAt(turnTime);
+    const { x, y, zoom } = frameFor(held, {
+      yaw: orbit.yaw,
+      pitch: orbit.pitch,
+      distance: orbit.distance,
+      turn: TURN.most,
+      fov: camera.fov,
+      aspect: camera.aspect,
+    });
+    const yaw = orbit.yaw + turn;
+    orbit.applyToCamera(camera, x * Math.cos(yaw), y, -x * Math.sin(yaw), turn);
+    light(yaw, turn);
+    if (Math.abs(camera.zoom - zoom) < 1e-5) return;
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  };
 
   const scheduleFrameFn =
     options.scheduleFrame ??
@@ -131,7 +155,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       }
       await pause();
       if (disposed) return;
-      orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
+      look();
       await renderer.compileAsync?.(scene, camera);
     },
   );
@@ -147,21 +171,26 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
 
     orbit.stepDampedOrbit(dt);
     // Keep polling input while a static preview reuses its last composited frame.
-    if (appearance.holdWeapon(elapsedTime)) dirty = true;
-    const zoom = appearance.zoom();
-    if (camera.zoom !== zoom) {
-      camera.zoom = zoom;
-      camera.updateProjectionMatrix();
-      dirty = true;
-    }
     const still = appearance.reducedMotion();
+    if (still) couture.idle.set(0, 0, 0);
+    else {
+      idleAt(elapsedTime, couture.idle);
+      if (orbit.isSettled) turnTime += dt;
+    }
+    couture.follow();
+    if (appearance.holdWeapon(elapsedTime)) {
+      dirty = true;
+      measured = false;
+    }
     if (still && !dirty && drawnYaw === orbit.yaw && drawnPitch === orbit.pitch) return true;
     drawnYaw = orbit.yaw;
     drawnPitch = orbit.pitch;
-    orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
-
-    const breath = still ? 0 : 0.0048 * Math.sin(elapsedTime * 1.79 + 0.16 * Math.sin(elapsedTime * 0.61));
-    couture.breathe(breath);
+    if (!measured) {
+      held = cornersOf(couture.rigGroup, couture.handSocketR);
+      if (appearance.plated()) held.push(...PLATES);
+    }
+    measured = true;
+    look();
 
     if (!still) appearance.applyGlowAtTime(elapsedTime);
     preview.draw(scene, camera);
@@ -216,6 +245,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     if (disposed) return;
     if (appearance.sync(state)) {
       dirty = true;
+      measured = false;
       appearance.applyGlowAtTime(elapsedTime);
     }
   };
@@ -229,7 +259,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       if (el) el.dataset.rigActive = '1';
       opened();
       preview.setActive(true);
-      orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
+      look();
       // A prepared figure is there in the frame that opens the view.
       if (preview.ready()) tick(0);
       scheduleNextLoop();

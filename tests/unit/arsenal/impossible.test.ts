@@ -82,6 +82,8 @@ describe('parts that move', () => {
 describe('a weapon in the hand', () => {
   const figure = (): Figure => ({
     root: new THREE.Group(),
+    parts: [],
+    moves: [],
     pose: vi.fn(),
     shadow: vi.fn(),
     dispose: vi.fn(),
@@ -152,6 +154,8 @@ test('the same inputs end in the same state with the class model and with the ow
       };
       const holder = new WeaponHolder(() => ({
         root: new THREE.Group(),
+        parts: [],
+        moves: [],
         pose: (time) => poseParts([bone], [turn], time),
         shadow: () => {},
         dispose: () => {},

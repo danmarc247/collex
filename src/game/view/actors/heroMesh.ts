@@ -43,6 +43,7 @@ import { type HeroMaps, heroInPlay } from './heroFile';
 import { createHeroLoadout } from './heroLoadout';
 import { DRAWN_BONES } from './heroStance';
 import { offFloor, stripLight } from './heroStrips';
+import { type HeroStudio, studioEdge, studioStreak } from './heroStudio';
 import { hitLight, hitSurface } from './hitTone';
 import { press } from './patina';
 import { PLAYER_GLOW_COLORS, type PlayerGlowState } from './playerGlow';
@@ -143,12 +144,12 @@ function pressed(m: THREE.MeshPhysicalNodeMaterial): Surface {
 /**
  * K-04's material: the body with its maps, or the equipment without. Both take the hit flash of the object and
  * the reactive `ailmentColor` / `ailmentStrength` uniforms stored on `material.userData`; `glowOf` shares those of
- * another one. `rimFrom`: where the calm rim comes from; without it, it runs all around.
+ * another one. `studio`: the light of the character screen; without it, the lamps of the level and a rim all around.
  */
 export function createHeroMaterial(
   maps?: HeroMaps,
   glowOf?: THREE.Material,
-  rimFrom?: THREE.Vector3,
+  studio?: HeroStudio,
 ): THREE.MeshPhysicalNodeMaterial {
   const m = new THREE.MeshPhysicalNodeMaterial();
   m.name = 'hero-k04';
@@ -160,7 +161,9 @@ export function createHeroMaterial(
   m.userData.ailmentColor = ailmentColor;
   m.userData.ailmentStrength = ailmentStrength;
 
-  const { paint, rough, metal, lacquer, glow, open } = maps ? mapped(m, maps) : pressed(m);
+  const { paint: worn, rough, metal, lacquer, glow, open } = maps ? mapped(m, maps) : pressed(m);
+  // One hard lamp throws no shadow of its own here: hollows and folds stay black by what little light reaches them.
+  const paint = (studio ? worn.mul(mix(float(0.3), float(1), open)) : worn) as V;
   // The shape alone decides where the outline is: ribs and seams of the maps would light up as well.
   const fres = pow(float(1).sub(clamp(dot(normalViewGeometry, positionViewDirection), 0, 1)), 3).mul(
     open,
@@ -170,16 +173,16 @@ export function createHeroMaterial(
   const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as F;
   const accentMask = clamp(glow, 0, 1) as F;
   // A calm signal only hints at the outline, else every sewn edge of the dark suit is a cyan wire. Ailments fill it.
-  const from = rimFrom?.clone().normalize();
-  const side = from ? smoothstep(0.1, 0.7, dot(normalWorldGeometry, vec3(from.x, from.y, from.z))) : float(1);
+  const side = studio ? smoothstep(0.1, 0.7, dot(normalWorldGeometry, studio.edge)) : float(1);
   const alert = smoothstep(0.42, 0.7, clampedStrength);
   const alarm = mix(side.mul(0.3), float(1), alert);
   const edge = clampedStrength.mul(fres, alarm);
   const ailmentVec = ailmentColor as unknown as V;
-  // The shape carries the streak; a third of the relief lets scratches break it. The preview has its own lamps.
-  const streak = rimFrom
-    ? { light: vec3(0), shade: float(1) }
-    : lampStreak(mix(normalViewGeometry, normalView, 0.3).normalize() as unknown as V, rough, paint);
+  const shape = mix(normalViewGeometry, normalView, 0.3).normalize() as unknown as V;
+  // The shape carries the streak; a third of the relief lets scratches break it.
+  const streak = studio
+    ? { light: studioStreak(studio, shape, rough), shade: float(1) }
+    : lampStreak(shape, rough, paint);
 
   m.colorNode = hitSurface(
     paint.mul(float(1).sub(glow.min(1).mul(0.6)), streak.shade) as unknown as V,
@@ -193,9 +196,13 @@ export function createHeroMaterial(
 
   // Cool rim so the dark suit separates from wet dark floors; ailment glow clamped <= 0.92; hit flash on top.
   const baselineEmissive = paint.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
-  const strips = maps ? stripLight(clampedStrength, !rimFrom) : clampedStrength;
-  const ailmentEmissive = ailmentVec.mul(max(accentMask.mul(strips), edge));
-  const calm = rimFrom ? vec3(0) : offFloor(paint, outline.mul(open) as F).mul(alert.oneMinus());
+  const strips = maps ? stripLight(clampedStrength, !studio) : clampedStrength;
+  const signal = accentMask.mul(strips);
+  // The calm edge of the character screen belongs to the Zone, not to the signal.
+  const ailmentEmissive = studio
+    ? max(ailmentVec.mul(signal), mix(studioEdge, ailmentVec, alert).mul(edge))
+    : ailmentVec.mul(max(signal, edge));
+  const calm = studio ? vec3(0) : offFloor(paint, outline.mul(open) as F).mul(alert.oneMinus());
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
     calm,
     streak.light.mul(open),

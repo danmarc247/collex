@@ -1,6 +1,7 @@
 import { float, normalView, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+import { createHeroStudio, type HeroStudio, studioStreak } from '../../src/game/view/actors/heroStudio';
 import { setWhiteFloor } from '../../src/game/view/actors/hitTone';
 import { LAMP_BAR, type Lamp, lampBars, lampStreak, setLampBars } from '../../src/game/view/lampBars';
 
@@ -20,9 +21,12 @@ const lamp = (x: number, z: number, intensity = 5): Lamp => ({ x, y: 2.4, z, int
 const light = (...lamps: Lamp[]) => setLampBars(lamps, [], 0, 0);
 
 /** A ball at (x, 1, 0), seen from above and in front as in play. Light, or the shade of the paint. */
-async function ball(x: number, rough: number, part: 'light' | 'shade' = 'light') {
+async function ball(x: number, rough: number, part: 'light' | 'shade' = 'light', studio?: HeroStudio) {
   const material = new THREE.MeshBasicNodeMaterial();
-  const streak = lampStreak(normalView as unknown as THREE.Node<'vec3'>, float(rough), vec3(1));
+  const normal = normalView as unknown as THREE.Node<'vec3'>;
+  const streak = studio
+    ? { light: studioStreak(studio, normal, float(rough)), shade: float(1) }
+    : lampStreak(normal, float(rough), vec3(1));
   material.colorNode = part === 'light' ? streak.light : streak.shade;
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), material);
   mesh.position.set(x, 1, 0);
@@ -96,4 +100,21 @@ test('of many lamps the nearest count, and one that leaves is dark before anothe
       if (last.size) expect(Math.abs((now.get(at) ?? 0) - (last.get(at) ?? 0))).toBeLessThan(0.12);
     last = now;
   }
+});
+
+// Scenario: The streak travels while the figure turns
+test('the bar of the character screen draws one narrow streak that moves with it', async () => {
+  const studio = createHeroStudio();
+  const at = async (side: number, rough = 0.14) => {
+    studio.bar.value.set(Math.sin(side), Math.cos(side));
+    return ball(0, rough, 'light', studio);
+  };
+  const [left, right] = [await at(-1.2), await at(1.2)];
+  for (const seen of [left, right]) {
+    expect(seen.most).toBeGreaterThan(0.6);
+    expect(seen.most).toBeLessThan(0.94);
+    expect(seen.lit).toBeLessThan(0.15);
+  }
+  expect(right.middle - left.middle).toBeGreaterThan(8);
+  expect((await at(0.4, 0.6)).most).toBe(0);
 });

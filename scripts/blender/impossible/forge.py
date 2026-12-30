@@ -78,7 +78,7 @@ if only:
     lay(only)
     sys.exit()
 
-for m in ("halberds", "batons", "shotguns", "rifles", "lamps", "armour"):
+for m in ("halberds", "batons", "shotguns", "rifles", "lamps", "armour", "cast_body"):
     importlib.import_module(m)
 info = MODELS[ident]
 bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -34,8 +34,11 @@ PAINTS = {
     "bone": (0x87929C, "ceramic", .36, .1, 0),
     "rib": (0x222227, "sinew", .4, .45, 0),
     "rubber": (0x111214, "rubber", .82, .03, 0),
-    # Polished plates: smooth and without a tile, so that the lamps of a corridor run over them in movement.
-    "polish": (0x5C6064, None, .2, .95, 0),
+    # Polished plates: smooth and without a tile, so that the lamps of a corridor run over them in
+    # movement (src/game/view/lampBars.ts). No metal: it mirrors a dark room and turns black.
+    "polish": (0x5C6064, None, .135, 0, 0),
+    # Armour on dark floors: never darker than this.
+    "cast": (0x3B4046, "painted", .36, .1, 0),
     "liquid": (0x8B9096, None, .14, 1, 0),
     "glass": (0x0A1426, None, .07, .6, 0),
     "ember": (0xA84656, None, .35, .1, 1.5),
@@ -57,25 +60,31 @@ class Kit(Works, Bench):
 
     def __init__(self, hi, light="pale", seed=37):
         super().__init__(hi, seed)
-        self.light, self.moves, self.part, self.bone = light, [], 0, None
+        self.light, self.moves, self.part, self.bone, self.worn = light, [], 0, None, None
 
     # --- moving parts ------------------------------------------------------------------------------------------
     @contextmanager
     def moving(self, pivot, axis, kind="turn", speed=.4, reach=0.0, phase=0.0):
         """What is built inside moves by game time. turn: round and round, `speed` in radians a second.
         sway: there and back by `reach` radians. drift: along the axis by `reach` thousandths of a metre."""
-        self.moves.append({"pivot": list(pivot), "axis": list(Vector(axis).normalized()), "kind": kind, "speed": speed, "reach": reach, "phase": phase} | ({"bone": self.bone} if self.bone else {}))
+        self.moves.append({"pivot": list(pivot), "axis": list(Vector(axis).normalized()), "kind": kind, "speed": speed, "reach": reach, "phase": phase} | ({"bone": self.bone} if self.bone else {}) | ({"slot": self.worn} if self.worn else {}))
         self.part, before = len(self.moves), self.part
         yield
         self.part = before
 
     @contextmanager
     def on(self, bone):
-        """Armour: what is built inside hangs on this joint of the hero."""
+        """Armour: what moves inside hangs on this joint of the hero."""
         self.bone, old = bone, self.bone
-        with self.moving((0, 0, 0), (0, 1, 0), "still", 0):
-            yield
+        yield
         self.bone = old
+
+    @contextmanager
+    def slot(self, name):
+        """Armour: what is built inside belongs to the piece worn in this slot."""
+        self.worn, old = name, self.worn
+        yield
+        self.worn = old
 
     def add(self, bm, paint, bevel=0.0, smooth=True, cuts=()):
         o = super().add(bm, paint, bevel, smooth, cuts)

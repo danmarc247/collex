@@ -28,7 +28,26 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 280 / 300;
+  aspect-ratio: 280 / 380;
+  max-height: 56vh;
+}
+/* Alone in its column, K-04 takes all of its height. The canvas leaves the flow, or its pixels would push the frame. */
+@media (min-width: 1121px) {
+  .hud .inv-col-character:not(:has(.ucs-build)) .inv-rig-preview {
+    flex: 1 1 0;
+    min-height: 0;
+    margin-bottom: 0;
+  }
+  .hud .inv-col-character:not(:has(.ucs-build)) .rig-viewport {
+    flex: 1;
+    min-height: 0;
+  }
+  .hud .inv-col-character:not(:has(.ucs-build)) .rig-viewport-canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: none;
+  }
 }
 .hud .rig-viewport-wait {
   position: absolute;

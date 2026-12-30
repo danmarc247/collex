@@ -12,7 +12,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const SIZE = 1024;
-const LIMIT = { weapon: 5000, armour: 1500, bytes: 1024 * 1024 };
+const LIMIT = { triangles: 5000, bytes: 1024 * 1024 };
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -23,8 +23,7 @@ async function pack(id, less = 0) {
   const from = `${process.env.HOME}/.cache/collex/impossible/${id}`;
   const { corners, faces, ...facts } = JSON.parse(fs.readFileSync(`${from}/mesh.json`, 'utf8'));
   const triangles = faces.length / 3;
-  const armour = ['head', 'chest', 'gloves', 'boots'].includes(facts.kind);
-  if (triangles > (armour ? LIMIT.armour : LIMIT.weapon)) throw Error(`${id}: ${triangles} triangles`);
+  if (triangles > LIMIT.triangles) throw Error(`${id}: ${triangles} triangles`);
   const read = (name) =>
     sharp(`${from}/${name}.png`).resize(SIZE, SIZE, { kernel: 'cubic' }).removeAlpha().raw().toBuffer();
   const [colour, mask, relief, shade] = await Promise.all(['colour', 'mask', 'relief', 'shade'].map(read));

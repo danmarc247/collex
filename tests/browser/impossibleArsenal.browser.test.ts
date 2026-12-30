@@ -1,10 +1,13 @@
 /** openspec: impossible-arsenal, on the WebGL 2 fallback: the real files come into the hand and move. */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { LARGER_BODY } from '../../src/game/contracts/impossibleArmour';
 import { READY } from '../../src/game/contracts/impossibleArsenal';
 import { WeaponHolder } from '../../src/game/view/actors/arsenal/impossible/holder';
 import { figureMaker, releaseImpossible } from '../../src/game/view/actors/arsenal/impossible/models';
 import { warmImpossible } from '../../src/game/view/actors/arsenal/impossible/warm';
+import { standingWearer } from '../../src/game/view/actors/arsenal/impossible/wearers';
+import { WornCast } from '../../src/game/view/actors/arsenal/impossible/worn';
 import { setInkTier } from '../../src/game/view/ink/look';
 
 let renderer: THREE.WebGPURenderer;
@@ -65,6 +68,27 @@ test('every finished model replaces the one of its class, moves by game time and
     holder.hold(anchor, id, null);
   }
   holder.dispose();
+  // The armour: each piece shows its own plates only, from the same material.
+  camera.position.set(1.6, 1.8, -3.4);
+  camera.lookAt(0, 0.95, 0);
+  const bare = await picture();
+  const wearer = standingWearer(slot);
+  const cast = new WornCast(figureMaker());
+  const all = new Set(['head', 'chest', 'gloves', 'boots'] as const);
+  await vi.waitFor(() => expect(cast.wear(wearer, all, null, 0)).toBe(true), {
+    timeout: 15000,
+    interval: 20,
+  });
+  expect(slot.getObjectByName(`impossible_${LARGER_BODY}`)).toBeDefined();
+  const whole = differing(await picture(), bare);
+  cast.wear(wearer, new Set(['head'] as const), null, 0);
+  const one = differing(await picture(), bare);
+  expect(one).toBeGreaterThan(60);
+  expect(whole).toBeGreaterThan(one * 3);
+  cast.dispose();
+  expect(differing(await picture(), bare)).toBe(0);
+  camera.position.set(0.4, 0.6, 3);
+  camera.lookAt(0.2, 0.4, 0);
   releaseImpossible();
   warm.dispose();
   expect(slot.children).toEqual([anchor]);

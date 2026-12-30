@@ -33,6 +33,7 @@ import { Drones } from './drones';
 import { addChassisBatches } from './enemyMesh';
 import { FigureBatches } from './figureBatches';
 import { loadHero } from './heroFile';
+import { setStudioZone } from './heroStudio';
 import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { createInspectorGear } from './inspectorGear';
@@ -281,6 +282,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   };
 
   const { syncEntities, onEvents } = createActorSync({
+    worn: uncanny.worn,
     ctx,
     actors,
     roster,
@@ -342,6 +344,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         const zone = resolveTileset(s.level);
         setWhiteFloor(zone.whiteMode);
         setFigureTones(zone.id);
+        setStudioZone(zone.id);
         setEnemySeam(zone.id);
       }
       if (loaded && levelChanged) {
@@ -363,6 +366,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         uncanny.hold(roster.playerActor?.weapon ?? null, s, frame.time);
         overlays.sync(s, frame);
         runMixers(frame, roster.frameNo);
+        uncanny.wear(roster.playerActor?.heroVisual ?? null, s, frame.time, frame.dt);
         const hero = observeWorld(s).players[0]?.player;
         const previewStep = ctx.effectPreview?.dodgeStep(frame.tick) ?? null;
         afterimages?.update(

@@ -1,8 +1,16 @@
 /** Puts the own model of a weapon where the model of its class is, once it is ready. */
 import type * as THREE from 'three/webgpu';
 
+import type { Feelers } from './evade';
+import type { Movement } from './motion';
+
 export interface Figure {
   readonly root: THREE.Object3D;
+  /** The moving parts, and how each of them moves. */
+  readonly parts: readonly THREE.Object3D[];
+  readonly moves: readonly Movement[];
+  /** Armour: the points of each part that must stay out of the body. */
+  readonly feelers?: readonly Feelers[];
   /** Seconds of the game, or null to stand still. */
   pose(time: number | null): void;
   shadow(cast: boolean): void;
