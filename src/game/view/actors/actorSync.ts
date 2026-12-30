@@ -20,6 +20,8 @@ import type { CloakView } from './cloak';
 import { type GaitTable, KIT_GAIT, LEAN_GAIT } from './gait';
 import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
+import { HeroMotion } from './heroMotion';
+import { HeroTrail } from './heroMotion/trail';
 import type { InspectorGear } from './inspectorGear';
 import type { KitBody } from './kits';
 import { isLean } from './kits/table';
@@ -114,6 +116,10 @@ export function createActorSync({
     dodgeAngle: 0,
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
+    x: 0,
+    z: 0,
+    vx: 0,
+    vz: 0,
   };
   const turns = new Turns();
   const enemyAnimParams = {
@@ -167,6 +173,9 @@ export function createActorSync({
         a = newActor(ent, 'player', 'player', 'auditor', null, 1);
         a.heroVisual = attachHeroMesh(a.rig);
         a.heroLean = new HeroLean();
+        a.heroMotion = new HeroMotion(a.heroVisual.skeleton, () => ctx.reducedMotion);
+        a.heroMotion.trail = new HeroTrail(a.heroVisual.mesh.geometry, a.heroVisual.skeleton);
+        a.heroVisual.skeleton.motion = a.heroMotion.write;
         actors.set(ent, a);
       }
       roster.playerActor = a;
@@ -205,7 +214,12 @@ export function createActorSync({
       playerAnimParams.dodgeAngle = Number.isNaN(a.dodgeAngle) ? moveAngle : a.dodgeAngle;
       playerAnimParams.seed = a.seed;
       playerAnimParams.figureHeight = a.height;
+      playerAnimParams.x = a.x;
+      playerAnimParams.z = a.z;
+      playerAnimParams.vx = vx;
+      playerAnimParams.vz = vz;
       animatePlayer(a.rig, playerAnimParams);
+      a.heroMotion?.read(playerAnimParams);
       if (ctx.reducedMotion) a.heroLean?.rest();
       else a.heroLean?.follow(vx, vz, face, frame.dt, state === 'dodge' || state === 'dead');
 

@@ -26,12 +26,14 @@ const CARRY = 9;
 /** What the blows just before add to the weight of a blow, and seconds in which they are forgotten. */
 const FLURRY = 0.32;
 const FORGETS = 0.3;
+/** What a light blow does with the body against its weight: it has to be seen from above, in a crowd. */
+const LIGHT = { bend: 1.6, twist: 1.7, head: 1.9, most: 0.72 } as const;
 /** Most a spring takes, as a multiple of the heaviest single blow. */
 const MOST = 1.35;
 
 const SPRINGS = {
-  body: new Spring(4.4, 0.46),
-  head: new Spring(5.6, 0.36),
+  body: new Spring(3.2, 0.42),
+  head: new Spring(4.2, 0.34),
   arm: new Spring(5, 0.4),
   plate: new Spring(8.5, 0.2),
   knees: new Spring(3.6, 0.62),
@@ -71,14 +73,19 @@ export class Recoil {
     const side = this.sideOf(blow);
     this.hits++;
     // Light: the struck side snaps back. Heavy: spine and head go with the blow.
-    const bend = build.bend * w * (heavy ? 1 : 0.55);
-    const twist = build.twist * w * (heavy ? 0.7 : 1.5) * (blow.ahead > 0.35 ? -1 : 1);
+    const bend = build.bend * (heavy ? w : Math.min(LIGHT.most, w * LIGHT.bend));
+    const twist =
+      build.twist * (heavy ? w * 0.7 : Math.min(LIGHT.most, w * LIGHT.twist)) * (blow.ahead > 0.35 ? -1 : 1);
     this.kick(AT.pitch, blow.ahead * bend, build.bend);
     this.kick(AT.roll, -blow.left * bend, build.bend);
     this.kick(AT.twist, side * twist, build.twist);
-    this.kick(AT.nod, blow.ahead * build.head * w, build.head);
+    this.kick(
+      AT.nod,
+      blow.ahead * build.head * (heavy ? w : Math.min(LIGHT.most, w * LIGHT.head)),
+      build.head,
+    );
     this.kick(AT.tip, (-blow.left - side * 0.35) * build.head * w, build.head);
-    this.kick(side < 0 ? AT.armR : AT.armL, build.arm * Math.max(w, calm ? 0 : 0.65), build.arm);
+    this.kick(side < 0 ? AT.armR : AT.armL, build.arm * Math.max(w, calm ? 0 : 1), build.arm);
     this.kick(AT.sink, build.sink * w * (heavy ? 1 : 0.4), build.sink);
     if (!calm) this.jolt(w, blow.left, blow.ahead);
     this.active = true;

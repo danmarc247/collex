@@ -93,7 +93,7 @@ export async function puppet(
     play(state: EnemyAnim, count: number, more: Partial<EnemyAnimInput> = {}, each?: (i: number) => void) {
       Object.assign(s, { speed: 0, awake: true, attack: 0 }, more, { state });
       for (let i = 0; i < count; i++) {
-        s.steps = i;
+        s.steps = (more.steps ?? 0) + i;
         this.step();
         each?.(i);
       }

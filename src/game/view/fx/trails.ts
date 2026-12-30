@@ -23,6 +23,8 @@ interface Trail {
   life: number;
   gain: number;
   inner: number;
+  /** 1: swept from the right to the left, -1: from the left, as K-04 swings the hammer. */
+  way: 1 | -1;
   /** Size of a ring that only fades, 0 to 1 of its full size. 0: it runs outward. */
   still: number;
 }
@@ -52,6 +54,7 @@ export class Trails {
         gain: 1,
         inner: 0.4,
         still: 0,
+        way: 1,
       });
     }
   }
@@ -72,6 +75,7 @@ export class Trails {
     t.y = SWING.height;
     t.z = z;
     t.angle = angle;
+    t.way = weapon === 'halberd' ? -1 : 1;
     t.arc = Math.min(Math.PI * 2, Math.max(0.3, arc));
     t.range = Math.max(0.8, range);
     t.color = SWING.color[weapon] ?? SWING.color.halberd ?? 0xffffff;
@@ -127,6 +131,7 @@ export class Trails {
       s.gain = t.gain;
       if (t.kind === 0) {
         s.shape = DECAL.band;
+        s.sx = t.range * t.way;
         s.arc = t.arc;
         s.inner = t.inner;
         // Sweep through the arc quickly, then let the whole ribbon fade.

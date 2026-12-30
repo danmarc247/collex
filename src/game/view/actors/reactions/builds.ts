@@ -25,7 +25,7 @@ const BUILDS: Readonly<Record<Exclude<SkinnedEnemy, 'understudy'>, Build>> = {
   // Light and fast: it is thrown farther than the others and is back sooner.
   runner: { bend: 42, twist: 40, head: 42, arm: 56, jolt: 0.012, step: 0.35, sink: 0.13 },
   // A press does not bend. The blow goes into the plates.
-  enforcer: { bend: 7, twist: 7, head: 16, arm: 8, jolt: 0.078, step: 0, sink: 0.02 },
+  enforcer: { bend: 12, twist: 12, head: 24, arm: 14, jolt: 0.078, step: 0, sink: 0.05 },
   heretic: { bend: 32, twist: 26, head: 46, arm: 44, jolt: 0.014, step: 0.26, sink: 0.06 },
 };
 /** Hounds go on four legs: their back is level, so the same turn throws the shoulders aside. */

@@ -30,6 +30,8 @@ const STANDS = 0.15;
 /** Steps in which a hit or a death throws the body, and in which the death clip takes over. */
 const THROWN = 2;
 const FALLS = [5, 12] as const;
+/** By how much the speed and the steps of two of a kind differ at most. */
+const VARIES = 0.16;
 /** Farthest turn of the head against the chest, degrees. */
 const NECK = 80;
 const RAD = Math.PI / 180;
@@ -64,6 +66,8 @@ export class Stance {
   unit = 1;
   heading = 0;
   private readonly steps: Footwork;
+  /** Its own speed against that of its kind. The simulation is not touched by it. */
+  private readonly own: number;
   private readonly spring = new PoseSpring();
   private readonly rate: PerPart;
   /** The upper body as it was at the last tick of its tempo. */
@@ -93,9 +97,18 @@ export class Stance {
   ) {
     this.sheet = STANCES[role];
     this.solver = new PoseSolver(rig.mesh.skeleton);
-    this.steps = new Footwork(walkIn(this.sheet.walk, tempo.walk), seed, heavy);
+    // No two of a kind move alike: one is a little faster, one takes longer steps.
+    this.own = 1 + (fractional(seed * 7.31) - 0.5) * VARIES;
+    const walk = walkIn(this.sheet.walk, tempo.walk);
+    const long = 1 + (fractional(seed * 3.77 + 0.4) - 0.5) * VARIES;
+    this.steps = new Footwork(
+      { ...walk, length: walk.length * long, lift: walk.lift * this.own },
+      seed,
+      heavy,
+      this.sheet.idle[AT.split],
+    );
     const { rate, settle } = this.sheet;
-    const all = tempo.settle / settle;
+    const all = (tempo.settle / settle) * this.own;
     this.rate = {
       hips: rate.hips * all,
       spine: rate.spine * all,
@@ -150,7 +163,7 @@ export class Stance {
   }
 
   private advance(dt: number): void {
-    this.clock += dt;
+    this.clock += dt * this.own;
     const { held, signs } = this;
     const goal = this.pose();
     if (goal) {
@@ -185,7 +198,7 @@ export class Stance {
     switch (signs.state) {
       case 'windup': {
         const x = Math.min(1, steps / Math.max(1, signs.windup > 0 ? signs.windup : st.windup));
-        windUp(held, began, attack, x, sheet.coiled, tempo);
+        windUp(held, began, attack, x, sheet.coiled * this.own, tempo);
         return null;
       }
       case 'strike':

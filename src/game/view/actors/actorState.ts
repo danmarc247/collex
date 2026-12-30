@@ -10,6 +10,7 @@ import type { CharacterRig } from './character';
 import type { SciFiChassis } from './enemyMesh';
 import type { HeroLean } from './heroLean';
 import type { HeroVisual } from './heroMesh';
+import type { HeroMotion } from './heroMotion';
 import type { KitBody } from './kits';
 import type { Reactions } from './reactions';
 import type { Floating } from './reactions/floating';
@@ -41,6 +42,7 @@ export interface Actor {
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   heroLean?: HeroLean;
+  heroMotion?: HeroMotion;
   /** How an enemy that floats hangs in the air (stance/droneStance.ts). */
   tilt?: DroneTilt | null;
   sciFiChassis?: SciFiChassis | null;

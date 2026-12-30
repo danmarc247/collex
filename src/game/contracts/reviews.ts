@@ -12,6 +12,7 @@ import { inkReviews } from './reviewsInk';
 import { lightReviews } from './reviewsLight';
 import { lowWallReviews } from './reviewsLowWalls';
 import { mediaReviews } from './reviewsMedia';
+import { motionReviews } from './reviewsMotion';
 import { objectReviews } from './reviewsObjects';
 import { operatorReviews } from './reviewsOperators';
 import { patternReviews } from './reviewsPatterns';
@@ -43,6 +44,7 @@ export const reviews = [
   ...objectReviews,
   ...crossfadeReviews,
   ...reactionReviews,
+  ...motionReviews,
   ...inkReviews,
   ...lightReviews,
   ...mediaReviews,

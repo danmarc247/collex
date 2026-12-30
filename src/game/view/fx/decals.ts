@@ -326,6 +326,9 @@ export class DecalBatch {
     mat.name = `fx_decals_${name}`;
     mat.transparent = true;
     mat.depthWrite = false;
+    // A swing from the left is a mirrored one. Both sides in one drawing.
+    mat.side = THREE.DoubleSide;
+    mat.forceSinglePass = true;
     mat.polygonOffset = true;
     mat.polygonOffsetFactor = -2;
     mat.polygonOffsetUnits = -2;

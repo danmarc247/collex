@@ -38,6 +38,7 @@ import { prepareInkReview, spotBesideLandmark } from './reviewInk';
 import { packTierRoles } from './reviewItems';
 import { spotBesideLitter } from './reviewLitter';
 import { prepareLowWallReview, spotBehindWall } from './reviewLowWalls';
+import { prepareMotionReview } from './reviewMotion';
 import { spotAmongObjects } from './reviewObjects';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotBeforePeople } from './reviewPeople';
@@ -303,6 +304,7 @@ export function prepareReview(sim: Sim, review: Review) {
   layUncanny(sim, sim.world.get(Inventory), review);
   layFloorReview(sim, sim.world.get(Inventory), review);
   prepareLowWallReview(sim, review.id);
+  prepareMotionReview(sim, review.id);
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);
     const health = hero?.get(Health);

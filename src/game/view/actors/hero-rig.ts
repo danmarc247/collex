@@ -144,6 +144,7 @@ export class HeroSkeleton {
   grip: { axis: THREE.Vector3; dist: number } | null = null;
   /** Stride lengthening wanted by the locomotion state (1 = the clip as authored). */
   strideTarget = 1;
+  motion: ((dt: number) => void) | null = null; // lays its own pose over the clip's: heroMotion/
   private stride = 1;
 
   private readonly index = new Map<string, number>();
@@ -380,16 +381,14 @@ export class HeroSkeleton {
     fkInto(this.bones, this.fk, this.identity, 0, n);
     this.solveLegs();
 
-    // Ground: the hero's lowest contact (soles, or pelvis, chest, helmet, knees and hands when
-    // lying) rests on the floor. While the source stands and both its feet leave the floor, the
-    // hero lifts by the same amount, scaled down (the source clips bounce like a cartoon).
+    // Ground: the hero's lowest contact (soles; lying also pelvis, chest, helmet, knees, hands) rests on the
+    // floor. While the source stands with both feet in the air, the hero lifts as well, scaled down.
     const B = HERO_BODY;
     const hipsShare = sh.y / this.srcRest.hips;
     const standing = smoothstep(B.standingHips - 0.05, B.standingHips + 0.05, hipsShare);
     // A fading run clip can still be airborne after the player has stopped.
     const want = plantFeet ? 0 : standing * Math.min(Math.max(0, this.srcLift()) * B.liftScale, B.maxLift);
-    // Lying: the hero's torso is longer than the source's, so the same joint angles leave one end
-    // in the air. Tilt the whole body about the pelvis until upper and lower body both rest.
+    // Lying: its longer torso would leave one end in the air. Tilt it about the pelvis until both ends rest.
     const lying = 1 - smoothstep(B.lying[0], B.lying[1], hipsShare);
     if (lying > 0) this.settle(lying);
     const dy = want - this.lowestContact();
@@ -397,8 +396,9 @@ export class HeroSkeleton {
     hips.position.add(_v2.set(0, dy, 0).applyQuaternion(_q));
     fkInto(this.bones, this.fk, this.identity, 0, n);
     this.liftArms();
-
     if (this.grip) this.solveGrip(this.grip.axis, this.grip.dist);
+    this.motion?.(dt);
+    if (this.motion) fkInto(this.bones, this.fk, this.identity, 0, n);
     this.updateCoat(dt);
   }
 

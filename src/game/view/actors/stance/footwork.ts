@@ -60,6 +60,8 @@ export class Footwork {
     seed: number,
     /** Side of the heavy arm: 1 left, -1 right. */
     private readonly heavy: 1 | -1,
+    /** How far apart ahead and behind the feet stand in its guard. A wider or narrower stance moves the front foot alone. */
+    private readonly guard = 0,
   ) {
     this.phase = seed;
   }
@@ -120,7 +122,7 @@ export class Footwork {
       up += ANKLE * (Math.cos(turn) - 1) + TIP * Math.sin(turn);
       along += TIP * (1 - Math.cos(turn)) + ANKLE * Math.sin(turn);
       const x = side * (HIP + wide);
-      const z = -side * heavy * split * -0.5;
+      const z = side * heavy * split * 0.5 + (split - this.guard) * 0.5;
       const from = this.stood[i] as number;
       const moved = Number.isNaN(from) || dt <= 0 ? 0 : Math.abs(z - from) / dt;
       this.stood[i] = z;
