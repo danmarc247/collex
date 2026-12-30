@@ -413,18 +413,24 @@ Kill paint: blob radius is random between 1.5 and 2.5 m times (1 plus splatter p
 - **WHEN** a Proxy Frame dies
 - **THEN** a scrip drop is emitted, the kill counter rises by one and energy rises by 10
 
-### Requirement: Large-radius Ring-2 collision, doorway-safe boss routing, and obstacle-aware spawns
-`resolve()` and `circleFree()` SHALL test Ring-2 hex neighbors whenever body radius exceeds `HEX_R` so `1.1 m` bosses never clip into diagonal walls or pillars. Bosses (`understudy`) SHALL not fall through to the narrow-corridor flow field when `bossDirection()` has reached the closest wide cell. Enemy direct-seek, flank, rally, and corridor patrols SHALL verify `isLineClear`, projectiles and enemy strikes SHALL respect wall `lineOfSight`, boss summons and loot drops SHALL stay on unobstructed walkable cells, and level generation SHALL reject unpassable `0.62 m` prop pinches.
+### Requirement: Large-radius Ring-2 collision
+`resolve()` and `circleFree()` SHALL test Ring-2 hex neighbors whenever body radius exceeds `HEX_R` so `1.1 m` bosses never clip into diagonal walls or pillars.
 
 #### Scenario: Large-radius boss resolves diagonal Ring-2 hex walls without clipping
 - **GIVEN** an `understudy` boss (`r = 1.1 m`) positioned near a diagonal Ring-2 wall hex
 - **WHEN** `circleFree()` and `resolve()` evaluate the boss position
 - **THEN** Ring-2 overlap is detected and resolved outside the wall
 
+### Requirement: Doorway-safe boss routing
+Bosses (`understudy`) SHALL not fall through to the narrow-corridor flow field when `bossDirection()` has reached the closest wide cell.
+
 #### Scenario: Boss routing never jams into a 1-cell corridor when wide path terminates
 - **GIVEN** an `understudy` boss chasing a player standing inside a 1-cell corridor
 - **WHEN** `bossDirection()` reaches the closest wide cell and returns `false`
 - **THEN** `tactics` does not fall through to the narrow flow field and does not wedge the boss into the 1-cell doorway
+
+### Requirement: Obstacle-aware movement, attacks and spawns
+Enemy direct-seek, flank, rally, and corridor patrols SHALL verify `isLineClear`, projectiles and enemy strikes SHALL respect wall `lineOfSight`, boss summons and loot drops SHALL stay on unobstructed walkable cells, and level generation SHALL reject unpassable `0.62 m` prop pinches.
 
 #### Scenario: Boss summons, loot drops, and projectiles respect solid walls
 - **GIVEN** an enemy or boss near a thin solid wall

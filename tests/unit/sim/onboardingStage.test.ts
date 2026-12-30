@@ -68,6 +68,7 @@ describe('getOnboardingStage (src/sim/systems/onboardingStage.ts)', () => {
     expect(getOnboardingStage(byOutpost2)).toBe(3);
   });
 
+  // Scenario: Test mode is at full systems
   test('returns Stage 3 whenever testMode is true (bypasses progressive hiding for ?test=1)', () => {
     const sim = makeSim({ scene: 'tenement', depth: 0 });
     sim.level.zoneId = 'zone0_prologue';

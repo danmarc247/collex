@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How worn gear shows on the hero's body.
+How the gear that the hero wears shows on the hero's body.
 
 ## Requirements
 

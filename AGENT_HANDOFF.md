@@ -279,6 +279,20 @@ The lead session and its helpers share this checkout on `main`; the first part o
 helpers and their areas. Read the live claims with `npx bd list --status in_progress --limit 0`. If this
 file and Beads disagree, Beads is right: fix this file in the same commit.
 
+30 December 2026: the lead session `claude-lead` implements the whole roadmap (owner's order). First wave, one worker each:
+
+| Work | Change | File area |
+|---|---|---|
+| Starter combination, shock finisher | `tactical-combat` 1.1, 1.2, 2.1 | `src/sim/systems/skills`, `ailmentCombos`, `chassisSkillGrants.ts` |
+| Stagger, danger contrast, precision dodge | `tactical-combat` 1.3, 1.4, 2.3 | `src/sim/systems/enemies`, `combat/enemyState.ts`, `player.ts`, telegraph views, hit sounds |
+| Tier roles and compressed table | `rarity-roles` 1.1 to 1.3, 2.1 | `src/sim/items`, item card and comparison |
+| Four relic effects | `signature-tradeoffs` | `src/sim/systems/relics`, `signatureRelics.data.ts`, `flavor.ts` |
+| Replay board and contracts | `scaled-route-board` | `src/sim/systems/replayContracts`, gate panels, `zoneRuns.ts`, points of interest |
+| Chassis trials | `proving-bay-trials` | `src/sim/systems/provingBay`, proving views |
+| Strict spec wording | bead Collex-83ue | 13 files in `openspec/specs` |
+
+Second wave after these land: `bench-preview`, `skill-transformations`, `relay-partners`, `outpost-restoration`, `rogue-inspectors`, `stacks-blackout-routes`.
+
 ## 4. Worth knowing
 
 - Heavy test runs share `flock .git/collex-verify.lock`. Jobs that measure time need a quiet machine.

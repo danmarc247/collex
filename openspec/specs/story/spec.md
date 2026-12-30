@@ -134,23 +134,11 @@ Ink SHALL hold earned `knowledge` (0 to 100) and five trust values (0 to 10; mer
 - **THEN** gaffer trust is still 10, and the clamps return 0 and 10
 
 ### Requirement: Vendor greetings
-When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit. In Outpost I Dr. Maren Solis (`greet_solis`) and Vesper Kroll (`greet_kroll`) SHALL answer for gaffer and supervisor on every visit, because they work there. The panel SHALL show the last line its operator said, whether the story tags it with the job or with the name. For vendors with trust the line row SHALL be `g = band(trust) * 3 + ambient_band()` (12 rows).
-
-#### Scenario: The same person on every visit
-- **WHEN** the optics bench or the archive console of Outpost I is used several times
-- **THEN** Solis or Kroll answers each time, never the holder of that job in another outpost
-
-#### Scenario: The panel repeats the operator
-- **WHEN** an operator of any outpost has said a greeting
-- **THEN** the panel of that station shows this line instead of its stock text
+When a station panel opens and no chapter is ready there, `greet` SHALL visit `greet_<station>` for merchant, gaffer, supervisor, vending, proptable, dubbing and gate, and return no lines for the exit.
 
 #### Scenario: Conditional remarks
 - **WHEN** greetings are drawn with the seeded pick (0 to 99)
 - **THEN** the merchant slips with "Resetting your cooldowns... sorry, restocking." after reaching Outpost III and outside the early wards when pick < 35 and know() >= 25, and with three or more deaths comments on restocking when 35 <= pick < 60; the supervisor comments on friction when friction >= 50 and pick < 40; the vending machine comments on bricks (two or more) and on deaths (four or more)
-
-#### Scenario: Greetings change with trust
-- **WHEN** the merchant is greeted 40 times at trust 3 and again 40 times after 12 purchases (trust 6)
-- **THEN** the two sets of lines (each with at least 3 distinct lines) have no line in common
 
 #### Scenario: The merchant slips from Story phase II knowledge
 - **WHEN** 60 greetings at know() < 25 are compared with 60 greetings at Outpost III after chapter 2 with deaths 12 and friction 20 (know() >= 25)
@@ -163,6 +151,27 @@ When a station panel opens and no chapter is ready there, `greet` SHALL visit `g
 #### Scenario: Vendors without a greeting
 - **WHEN** the exit station opens
 - **THEN** no lines are returned; the vending machine still returns a greeting
+
+### Requirement: Outpost I operators answer every visit
+In Outpost I Dr. Maren Solis (`greet_solis`) and Vesper Kroll (`greet_kroll`) SHALL answer for gaffer and supervisor on every visit, because they work there.
+
+#### Scenario: The same person on every visit
+- **WHEN** the optics bench or the archive console of Outpost I is used several times
+- **THEN** Solis or Kroll answers each time, never the holder of that job in another outpost
+
+### Requirement: The panel repeats its operator's last line
+The panel SHALL show the last line its operator said, whether the story tags it with the job or with the name.
+
+#### Scenario: The panel repeats the operator
+- **WHEN** an operator of any outpost has said a greeting
+- **THEN** the panel of that station shows this line instead of its stock text
+
+### Requirement: Greeting line rows follow trust
+For vendors with trust the line row SHALL be `g = band(trust) * 3 + ambient_band()` (12 rows).
+
+#### Scenario: Greetings change with trust
+- **WHEN** the merchant is greeted 40 times at trust 3 and again 40 times after 12 purchases (trust 6)
+- **THEN** the two sets of lines (each with at least 3 distinct lines) have no line in common
 
 ### Requirement: Reactive barks and rate limits
 `onEvents(events, ctx)` SHALL turn simulation events into at most one bark per call, chosen by priority, with ties broken by the seeded Rng. A bark SHALL be rate-limited to one per 360 steps, except candidates of priority 90 or more. The line variants of every bark SHALL depend on the act (`act()` 1 to 4).

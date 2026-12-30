@@ -7,3 +7,10 @@
 - [ ] 2.1 Test and implement Dead Channel and Borrowed Skin including expiry and return limits (depends: 1.2)
 - [ ] 2.2 Test and implement Negative Space and Fault Memory including energy, echo and zone cleanup (depends: 1.2)
 - [ ] 2.3 Compare all four sidegrades with calibrated peers and show costs in inventory (depends: 2.1, 2.2, 1.3)
+
+## 3. Presentation
+- [ ] 3.1 Give the four effects a visible and audible cue within the effect budget, with a reduced-motion state (depends: 2.1, 2.2)
+- [ ] 3.2 Add a REVIEW pack that holds the four relics and their calibrated peers (depends: 2.3)
+
+## 4. Close
+- [ ] 4.1 Replace the planning checks in `verification.md` with gameplay tests, run `npm run verify` and attach a screenshot (depends: 3.1, 3.2)

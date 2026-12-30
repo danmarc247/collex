@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The hazards of the three Zones of Sector V.
+The hazards that are found in the three Zones of Sector V.
 
 ## Requirements
 

@@ -264,31 +264,40 @@ A station panel SHALL start below the place title and end above the action dock 
 - **THEN** it uses the full height of the window
 
 ### Requirement: Unified Single-Bar Action and 4-Skill Dock
-The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail. `LMB` SHALL name the equipped weapon class (SONIC, BATON, CANNON, RIFLE or LIGHT, and UNARMED without a weapon). A click on `Q`, `I` or `K` SHALL act as the key does. `SPC` SHALL dim while energy is below the cost of a dodge or the dodge cools down. The badge on `I` SHALL show the number of carried items only when it is above 0. The skill slots are specified in `item-skill-bar`.
+The HUD SHALL render core combat actions (`LMB`, `RMB`, `SPC`), the 4 configurable skill slots (`1`–`4`), Stim (`Q`), and compact inventory/skill-loadout utility buttons (`I`, `K`) inside a single horizontal dock in `zone-bc` with an integrated top vitals rail. A click on `Q`, `I` or `K` SHALL act as the key does. The skill slots are specified in `item-skill-bar`.
 
 #### Scenario: Core actions and 4 configurable skills share one horizontal row
 - **WHEN** the HUD mounts in playing mode
 - **THEN** all core action slots, skill slots `0..3`, stim slot, and `[I]`/`[K]` utility buttons render inside one `.action-dock` container in `zone-bc` with total dock height `<= 68px` at standard desktop scale before high-resolution zoom
+
+#### Scenario: Skill slot displays cooldown, energy insufficiency, and empty-slot configurator trigger
+- **WHEN** a configurable skill slot has `energyCost` greater than current player energy
+- **THEN** the slot sets `data-insufficient-energy="true"` and displays its energy cost badge
+- **AND** clicking an empty skill slot invokes the Skill Loadout Configurator intent (`toggleSkillLoadout`)
+
+### Requirement: Dock weapon class name
+The `LMB` slot of the dock SHALL name the equipped weapon class (SONIC, BATON, CANNON, RIFLE or LIGHT, and UNARMED without a weapon).
 
 #### Scenario: Weapon name
 
 - **WHEN** a shotgun is equipped
 - **THEN** the first slot reads CANNON
 
+### Requirement: Dock dodge slot dimming
+The `SPC` slot of the dock SHALL dim while energy is below the cost of a dodge or the dodge cools down.
+
 #### Scenario: Low energy
 
 - **WHEN** energy is one below the cost of a dodge
 - **THEN** the dodge slot is dimmed
 
+### Requirement: Dock inventory badge
+The badge on `I` SHALL show the number of carried items only when it is above 0.
+
 #### Scenario: Empty bag
 
 - **WHEN** the player carries no items
 - **THEN** the badge on `I` is hidden
-
-#### Scenario: Skill slot displays cooldown, energy insufficiency, and empty-slot configurator trigger
-- **WHEN** a configurable skill slot has `energyCost` greater than current player energy
-- **THEN** the slot sets `data-insufficient-energy="true"` and displays its energy cost badge
-- **AND** clicking an empty skill slot invokes the Skill Loadout Configurator intent (`toggleSkillLoadout`)
 
 ### Requirement: Deduplicated Stims and Compact Peripheral Chrome
 The HUD SHALL render the Stim counter once on the unified dock's `Q` slot (preserving `[data-testid="hud-stims"]`), render currencies in a single horizontal ticker row in `zone-tl`, and apply `data-hud-context="hub" | "combat"` for context-aware idle dimming that is disabled under `high-contrast-telemetry`.
@@ -407,11 +416,21 @@ While an enemy effect lowers the hero's armor, the HUD MUST show a chip beside t
 - **THEN** it shows the same armor as before the slam
 
 ### Requirement: Progressive onboarding disclosure
-The HUD and Outpost-04 interactions SHALL introduce systems gradually across four stages (`0` prologue, `1` first Outpost-04 arrival before Zone 1 clear, `2` after Zone 1 clear, `3` full systems / `?test=1` / Debug / veteran saves). During Stage 0 the HUD SHALL hide unused currencies, empty skill slots, compliance/friction bars, and bulk-junk inventory tools, and limit keybind hints to core movement/attack/dodge/inventory controls. During Stage 1, first-arrival intro conversations with Vesper Kroll and Pell Hargreave SHALL advance guidance without auto-opening the Bounty Board or Merchant modal, non-guided Outpost-04 station nameplates SHALL defer to proximity/hover during `shiftIntro`, and manually opening the Merchant panel SHALL hide empty Sell sections and present a compact starter view.
+The HUD and Outpost-04 interactions SHALL introduce systems gradually across four stages (`0` prologue, `1` first Outpost-04 arrival before Zone 1 clear, `2` after Zone 1 clear, `3` full systems / `?test=1` / Debug / veteran saves).
+
+#### Scenario: Test mode is at full systems
+- **WHEN** the game runs with `?test=1`
+- **THEN** the onboarding stage is `3` (full systems)
+
+### Requirement: Stage 0 HUD disclosure
+During Stage 0 the HUD SHALL hide unused currencies, empty skill slots, compliance/friction bars, and bulk-junk inventory tools, and limit keybind hints to core movement/attack/dodge/inventory controls.
 
 #### Scenario: Prologue hides late-game HUD chrome
 - **WHEN** a new character starts at Stage 0 in the prologue corridor
 - **THEN** currencies, compliance/friction meter, and bulk-junk toolbar are hidden and only core controls are hinted
+
+### Requirement: Stage 1 first-arrival guidance
+During Stage 1, first-arrival intro conversations with Vesper Kroll and Pell Hargreave SHALL advance guidance without auto-opening the Bounty Board or Merchant modal, non-guided Outpost-04 station nameplates SHALL defer to proximity/hover during `shiftIntro`, and manually opening the Merchant panel SHALL hide empty Sell sections and present a compact starter view.
 
 #### Scenario: First Outpost-04 vendor and supervisor talks do not hijack with modals
 - **WHEN** a Stage 1 character completes Kroll's first briefing or Pell's arrival greeting during `shiftIntro`

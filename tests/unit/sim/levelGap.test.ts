@@ -131,6 +131,7 @@ describe('XP for enemies far above', () => {
     return (runState(sim).xp - before) / base / computeLevelDeltaCombatModifiers(enemyLevel, LEVEL).xpMult;
   };
 
+  // Scenario: Kill far above the character
   test('A kill far above pays less', () => {
     LEVEL_GAP.xp.forEach((share, i) => {
       expect(gapXpShare(LEVEL_GAP.from + i)).toBe(share);

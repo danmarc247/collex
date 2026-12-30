@@ -47,7 +47,7 @@ Reference values:
 | 0.5 (tab was hidden, clamped to 0.1) | at most 3 | anything above 3 steps' worth is dropped | between 0 and 1 |
 
 ### Requirement: Order of work inside one step
-Every `step()` SHALL run its systems in this order: clear events, advance the tick, copy current transforms to previous transforms, consume commands, refresh derived stats when dirty, decoys, Foundry hazards, player, skills, relics, nav flow field, people of the outposts, enemies, projectiles, delayed hits, enemy ailments, explosions, floor hazards, corpses, pickups, survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, prologue, bounties, Sector I record. While the finale holds the enemies, the systems from enemies to enemy ailments SHALL rest.
+Every `step()` SHALL run its systems in this order: clear events, advance the tick, copy current transforms to previous transforms, consume commands, refresh derived stats when dirty, decoys, Foundry hazards, player, skills, relics, nav flow field, people of the outposts, enemies, projectiles, delayed hits, enemy ailments, explosions, floor hazards, corpses, pickups, and then the closing systems of *Order of the closing systems*.
 
 #### Scenario: Events are cleared first
 - **WHEN** two steps run in a row and the first emitted a swing event
@@ -65,10 +65,6 @@ Every `step()` SHALL run its systems in this order: clear events, advance the ti
 - **WHEN** the dodge action is pressed in the step in which an enemy strike would land on the player
 - **THEN** the player takes no damage and iframes are 12 at the end of the step
 
-#### Scenario: Kill shows in the same step
-- **WHEN** a swing kills a Proxy Frame in step N
-- **THEN** the event list of step N holds a death event and a compliance event and the run's kill counter is already one higher
-
 #### Reference: Order of work inside one step
 
 The order matters for these rules:
@@ -80,6 +76,20 @@ The order matters for these rules:
 | A drop spawned this step cannot be picked up this step | pickups run after kills but a drop needs 20 steps of age |
 | A command that changes equipment takes effect in this step's player system | commands run first and mark stats dirty, then stats refresh before the player system |
 | The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs last and can use it one step later at the earliest |
+
+### Requirement: Order of the closing systems
+After pickups, every `step()` SHALL run the remaining systems in this order: survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, prologue, bounties, Sector I record.
+
+#### Scenario: Kill shows in the same step
+- **WHEN** a swing kills a Proxy Frame in step N
+- **THEN** the event list of step N holds a death event and a compliance event and the run's kill counter is already one higher
+
+### Requirement: Systems rest while the finale holds the enemies
+While the finale holds the enemies, the systems from enemies to enemy ailments SHALL rest.
+
+#### Scenario: The finale holds the enemies
+- **WHEN** a step runs while the finale holds the enemies
+- **THEN** the systems from enemies to enemy ailments rest
 
 ### Requirement: Render sync and interpolation
 Rendering SHALL read the simulation after the steps of a frame and interpolate transforms between the previous and current position with alpha equal to the accumulator divided by 1/60 s. The frame order SHALL be: input to actions, accumulate and step, render sync (ECS to objects, animation, particles, camera), render, copy HUD values into the HUD store.

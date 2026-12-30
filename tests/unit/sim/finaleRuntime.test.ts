@@ -248,6 +248,7 @@ describe('finale in the running simulation', () => {
     },
   );
 
+  // Scenario: The finale holds the enemies
   test('Silence holds the enemies, an attack lets them go on', () => {
     const sim = finaleSim({ chapterTold: true });
     run(sim, actions(), 481);

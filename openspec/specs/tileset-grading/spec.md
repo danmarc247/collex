@@ -146,19 +146,25 @@ The post stack SHALL apply the grade as one step named `grade` in `Pipeline.step
 - **THEN** both apply the grade step and the patch test above passes on each
 
 ### Requirement: Crossfade on level change
-While the grades are on and a level loads, the grade in use SHALL move from the previous level's grade to the new one over 0.9 s (54 fixed steps of 1/60 s) with the ease `u = smoothstep(0, 1, k / 54)`, every number (and each tint in linear colour) interpolated linearly by `u`. The fade SHALL be driven by simulation time, never by `Date.now()` or frame delta. In test mode (`?test=1`) the new grade SHALL apply at once. If a level loads during a crossfade, the new fade SHALL start from the values in use at that moment.
+While the grades are on and a level loads, the grade in use SHALL move from the previous level's grade to the new one over 0.9 s (54 fixed steps of 1/60 s) with the ease `u = smoothstep(0, 1, k / 54)`, every number (and each tint in linear colour) interpolated linearly by `u`. The fade SHALL be driven by simulation time, never by `Date.now()` or frame delta.
 
 #### Scenario: Midpoint
 - **WHEN** a fade from corroded_noir (saturation 0.70) to subdeck_media (saturation 0.90) has run 27 steps
 - **THEN** the saturation in use is 0.80 within 0.001, and after 54 steps it is 0.90
 
-#### Scenario: Interrupted fade
-- **WHEN** a second level load starts at step 20 of a fade and the values in use are v
-- **THEN** the second fade starts from v and no value jumps by more than 0.001 in that step
+### Requirement: No crossfade in test mode
+In test mode (`?test=1`) the new grade SHALL apply at once.
 
 #### Scenario: Test mode
 - **WHEN** a level loads with `?test=1`
 - **THEN** the grade in use equals the target grade on the next frame, and two runs with the same seed produce the same screenshot
+
+### Requirement: Level load during a crossfade
+If a level loads during a crossfade, the new fade SHALL start from the values in use at that moment.
+
+#### Scenario: Interrupted fade
+- **WHEN** a second level load starts at step 20 of a fade and the values in use are v
+- **THEN** the second fade starts from v and no value jumps by more than 0.001 in that step
 
 ### Requirement: Three restrained effects, with a ceiling
 Beyond lift, gain, gamma and saturation, the grade step SHALL contain exactly three effects: split-tone (step 5), bleach bypass (step 6) and bloom tint (the bloom glow term multiplied by the linear `bloomTint` before it is added, only when bloom is on). The step SHALL NOT contain scanlines, moire, waves, noise, blur, extra samples of the scene, per-pixel loops or branches on pixel values.
@@ -183,19 +189,25 @@ The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic node
 - **THEN** the corner pixel of a flat mid grey frame is darker by 20 per cent and 34 per cent respectively, within 0.02
 
 ### Requirement: Regular play uses the neutral grade
-In regular play (`!testMode`) the game SHALL apply the active tileset's colour grade at a restrained blend (`0.65` toward the tileset record) and SHALL disable grading when `?grade=0` is present. A review SHALL use the full tileset grade only when it asks for it (`graded`). In test mode the full grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`. The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade in every case, so their golden screenshots and reference exposure guard do not change.
+In regular play (`!testMode`) the game SHALL apply the active tileset's colour grade at a restrained blend (`0.65` toward the tileset record) and SHALL disable grading when `?grade=0` is present. A review SHALL use the full tileset grade only when it asks for it (`graded`).
 
 #### Scenario: Regular play
 - **WHEN** a player enters any Zone or outpost in regular play without `?grade=0`
 - **THEN** per-tileset grading is enabled (restrained blend) and `?grade=0` disables it
 
-#### Scenario: Reference level
-- **WHEN** the reference level renders with `?test=1&scene=reference`
-- **THEN** the grade in use is the neutral grade and the existing golden screenshot still matches
+### Requirement: Grades in test mode
+In test mode the full grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`.
 
 #### Scenario: Test preview
 - **WHEN** a sector loads with `?test=1&tileset=cyanotype_vault`
 - **THEN** the grade in use is the cyanotype_vault record, and with `&grade=0` added it is the neutral grade
+
+### Requirement: Neutral grade for title, map and reference
+The title scene, the world map view and the reference level (`theme: 'reference'`) SHALL use the neutral grade in every case, so their golden screenshots and reference exposure guard do not change.
+
+#### Scenario: Reference level
+- **WHEN** the reference level renders with `?test=1&scene=reference`
+- **THEN** the grade in use is the neutral grade and the existing golden screenshot still matches
 
 ### Requirement: Exposure bands per class
 Each grade SHALL carry the band of mean luminance (of 255, on the fixed-camera reference capture of that tileset) that its capture must fall in: 25 to 80 for the 4 dark hubs, 20 to 90 for the dark sector zones, 175 to 235 for the 4 white tilesets. Clipped pixels SHALL stay under 1 per cent and crushed pixels under 4 per cent on dark tilesets.

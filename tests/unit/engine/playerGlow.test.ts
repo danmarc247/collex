@@ -194,6 +194,7 @@ describe('computePlayerGlowState — ailment signatures & priority blending', ()
     expect(uniqueHexes.size).toBeGreaterThan(3);
   });
 
+  // Scenario: Several ailments blend
   test('priority-blends multiple active ailments and clamps emissiveStrength <= 1.6 under max stacks', () => {
     const burnOnly = withActive({ burn: { stacks: 3 } });
     const poisonOnly = withActive({ poison: { stacks: 1 } });

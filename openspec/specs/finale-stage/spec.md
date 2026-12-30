@@ -25,19 +25,25 @@ The entry of `wet_room_finale` SHALL be the gate of Outpost V (`hub_collapse`), 
 - **THEN** no travel starts and the gate names the missing condition
 
 ### Requirement: Stage layout
-The zone SHALL be a hand-built level of 38 by 38 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 12 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate that stays shut until the Pale Sovereign is down. When it opens it SHALL move near the player. The minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+The zone SHALL be a hand-built level of 38 by 38 cells. It SHALL hold: the command chair with Anselm Tern at the centre (0 m, 0 m), the player's start 12 m south of it, 12 operative stations on a ring of 9 m radius at every 30 degrees starting at 0 degrees, a flooded floor, and at the start a gate.
 
 #### Scenario: Ring positions
 - **WHEN** the level is built
 - **THEN** operative station k (0 to 11) stands at 9 m x (sin 30k degrees, cos 30k degrees) from the chair, within 0.6 m (the hex cell)
 
-#### Scenario: HUD relabel
-- **WHEN** the scene is entered
-- **THEN** the minimap is hidden and the two bars carry their new labels
+### Requirement: Gate at the start
+The gate at the start SHALL stay shut until the Pale Sovereign is down. When it opens it SHALL move near the player.
 
 #### Scenario: No exit
 - **WHEN** the player stands on the exit cell before the ending
 - **THEN** no travel starts, also when all operatives are down
+
+### Requirement: Finale HUD labels
+In the finale zone the minimap SHALL be hidden, the health bar SHALL read RETENTION INDEX and the stamina bar STIM / ADRENALINE BUFFER.
+
+#### Scenario: HUD relabel
+- **WHEN** the scene is entered
+- **THEN** the minimap is hidden and the two bars carry their new labels
 
 ### Requirement: Reading the last stage
 Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL stand inside the ring of operatives; the light there hangs. The entrance of the Pale Sovereign and the closing lines after its defeat SHALL open as a talk that the player closes. While such a talk is open nobody attacks and no step of the finale passes. The names of the loot and the banner of the victory SHALL appear only after the closing lines are closed.
@@ -55,7 +61,18 @@ Anselm Tern SHALL be drawn seated on the command chair, and no lamp post SHALL s
 - **THEN** all closing lines stand in one talk, no loot name and no victory banner is visible, and both appear once it is closed
 
 ### Requirement: Phase machine
-The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign and Ending in this order. Silence can interrupt Ensemble and Sovereign or follow the pivot, and leads to the last words and Ending unless an attack breaks it. Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
+The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign and Ending in this order. Silence can interrupt Ensemble and Sovereign or follow the pivot, and leads to the last words and Ending unless an attack breaks it. Phase changes SHALL depend only on the tick, the player's actions and story flags passed in as values, so that a run is deterministic per seed and input list.
+
+#### Scenario: Refusing at the pivot is final
+- **WHEN** the player chooses "Do not swing" at the pivot
+- **THEN** the conversation goes on to the last words, an attack no longer changes anything, and the ending is the chosen refusal
+
+#### Scenario: Same hash twice
+- **WHEN** the same seed and input list run twice for 3600 steps
+- **THEN** the two snapshots are equal
+
+### Requirement: Address start and held attacks
+Address SHALL start when the player is within 10 m of the chair or at step 300, whichever is first; attack actions SHALL be ignored during Address and Pivot.
 
 #### Scenario: Address by distance
 - **WHEN** the player walks north at 6 m/s from 16 m south of the chair
@@ -72,14 +89,6 @@ The finale SHALL run the phases Address, Pivot, Ensemble, Sovereign and Ending i
 #### Scenario: No attack in Address
 - **WHEN** the player presses attack during Address
 - **THEN** no swing starts and no operative is awake
-
-#### Scenario: Refusing at the pivot is final
-- **WHEN** the player chooses "Do not swing" at the pivot
-- **THEN** the conversation goes on to the last words, an attack no longer changes anything, and the ending is the chosen refusal
-
-#### Scenario: Same hash twice
-- **WHEN** the same seed and input list run twice for 3600 steps
-- **THEN** the two snapshots are equal
 
 ### Requirement: A new attempt after a death
 Chapter 16 is told once, so an attempt after a death or a reload SHALL NOT wait for it. It SHALL start in the Ensemble when chapter 16 has been told, and directly in the Sovereign phase when the Pale Sovereign has already risen. Refusal by standing still SHALL stay possible in every attempt.

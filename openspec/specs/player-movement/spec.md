@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How K-04 walks, dodges and follows a click.
+How the character K-04 walks, dodges and follows a click.
 
 ## Requirements
 
