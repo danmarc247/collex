@@ -324,3 +324,16 @@ export function throwFor(e: SimEvent): number {
   if (e.type === 'explosion' || e.type === 'playerDeath') return 2;
   return 1;
 }
+
+/** Keep generated routing and voice limits intact when selecting a more specific recording. */
+export function recordingFor(e: SimEvent, name: string): string {
+  if (e.type === 'swing' && name === 'swing_proptool') {
+    if (e.toolBase === 'rigged_megaphone') return 'swing_megaphone';
+    if (e.toolBase === 'leaky_floodlight') return 'swing_floodlight';
+  }
+  if (e.type === 'hit' && (name === 'hit' || name === 'hit_crit')) {
+    if (e.staggered) return 'stagger';
+    if (e.surface) return `hit_${e.surface}_${e.crit ? 'crit' : e.amount >= 25 ? 'heavy' : 'light'}`;
+  }
+  return name;
+}

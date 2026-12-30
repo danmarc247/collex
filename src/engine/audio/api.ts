@@ -85,6 +85,8 @@ export interface AudioEngine {
   dialogueVoice?(name: string | null, glyph?: string): void;
   storySfx?(name: string): void;
   ui(name: UiSoundName): void;
+  /** Review place: plays the generated sound (`null`) or one variant of its recording. */
+  audition?(name: string, variant: number | null): boolean;
   setPaused(paused: boolean): void;
   /** For tests and the debug overlay: names of ambience layers currently audible. */
   debug(): { layers: number; audible: string[]; context: string };

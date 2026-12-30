@@ -3,16 +3,17 @@ import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme } from '../../shared/worldVocab';
 import { AmbienceVoices, type LayerVoice } from './ambienceVoices';
 import type { AudioEngine, AudioMix, AudioVolumes, ListenerState } from './api';
-import { AudioGraph, type LimiterPort, type OneShotVoice } from './audioGraph';
+import { AudioGraph, type LimiterPort } from './audioGraph';
 import { createDialogueVoice } from './dialogueVoice';
 import * as L from './layers';
 import { createMixScratch, smoothCharacter } from './layers/mix';
 import { LightVoices } from './lightVoices';
 import { HUB_PLACES } from './placeAmbience';
 import { buildPrewarmQueue, sectorFor } from './prewarmQueue';
+import type { SampleBank, SampleTake } from './samples/bank';
 import { renderPlaceSound, travelBuffers } from './sectorAcoustics';
 import * as S from './sounds';
-import { pickEventSound } from './sounds/routing';
+import { pickEventSound, recordingFor } from './sounds/routing';
 import { createUiCues, type UiSoundName } from './sounds/uiAndCues';
 import { attenuation, clamp01, mulberry32, panFor } from './spatial';
 import { resumeSafely, stopSafely } from './stopSafely';
@@ -28,6 +29,8 @@ export interface EngineDeps {
   build?: BuildSamples;
   buildRate?: number;
   seed?: number;
+  /** Recorded sounds. Whatever it cannot give is played as a generated sound. */
+  samples?: SampleBank;
   onDispose?: () => void;
 }
 
@@ -113,6 +116,7 @@ export class AudioEngineCore implements AudioEngine {
       this.unlocking = null;
       if (!ok || this.disposed) return;
       this._unlocked = true;
+      this.deps?.samples?.open();
       if (this.paused && isRealtime(this.context) && this.context.state === 'running') {
         return this.context.suspend().catch(() => {
           this.errors++;
@@ -139,6 +143,7 @@ export class AudioEngineCore implements AudioEngine {
       this.sector = nextSector;
       this.prewarm = buildPrewarmQueue(nextSector, this.buffers);
     }
+    this.deps.samples?.enter(nextSector, next);
     this.place = next;
     this.depth = depth;
     this.lastTensionBand = null;
@@ -173,7 +178,10 @@ export class AudioEngineCore implements AudioEngine {
       this.frameCount.delete('ballast_tink');
       const lightsOff = Boolean(mix.finaleSilence?.emitterOff || mix.storyMood === 'void');
       this.lights.update(listener, dt, now, lightsOff);
-      if (mix.combat <= 0.25) this.warmBuffers(WARM_CUES_PER_FRAME);
+      if (mix.combat <= 0.25) {
+        if (this.prewarm.length) this.warmBuffers(WARM_CUES_PER_FRAME);
+        else this.deps.samples?.warm();
+      }
 
       const force = dt > 10;
       this.mixAccum += dt;
@@ -268,7 +276,8 @@ export class AudioEngineCore implements AudioEngine {
         const name = pickEventSound(e, S.EVENT_SOUNDS, this.scratch.keys, this.rnd);
         if (!name) continue;
         const pos = S.eventPosition(e);
-        if (this.play(name, listener, pos?.x, pos?.z, S.throwFor(e), S.pitchFor(e))) plays++;
+        if (this.play(name, listener, pos?.x, pos?.z, S.throwFor(e), S.pitchFor(e), recordingFor(e, name)))
+          plays++;
       }
     } catch {
       this.errors++;
@@ -361,6 +370,7 @@ export class AudioEngineCore implements AudioEngine {
     this.lastPan.clear();
     this.graph.dispose();
     this.buffers.clear();
+    this.deps.samples?.dispose();
     try {
       this.deps.limiter.dispose();
     } catch {
@@ -370,7 +380,15 @@ export class AudioEngineCore implements AudioEngine {
   }
 
   /** Plays a named sound. Returns false when rate-limited, out of range or unknown. */
-  play(name: string, listener: ListenerState | null, x?: number, z?: number, delayThrow = 1, pitch = 1) {
+  play(
+    name: string,
+    listener: ListenerState | null,
+    x?: number,
+    z?: number,
+    delayThrow = 1,
+    pitch = 1,
+    recording = name,
+  ) {
     const def = S.SOUNDS[name];
     if (!def) return false;
     const tick = listener?.tick ?? 0;
@@ -395,16 +413,41 @@ export class AudioEngineCore implements AudioEngine {
     if (att <= 0.002) return false;
     const mg = this.graph.master.gain;
     if (mg.value > 1.0 || !Number.isFinite(mg.value)) mg.value = Math.min(1.0, this.volumes.master);
-    const buffer = this.buffer(name, def);
+    this.start(name, def, this.deps.samples?.pick(recording), att, pan, delayThrow, pitch);
+    this.frameCount.set(name, count + 1);
+    this.lastTick.set(name, tick);
+    return true;
+  }
+
+  /** For the review place: the generated sound, or one variant of the recording. */
+  audition(name: string, variant: number | null): boolean {
+    const def = S.SOUNDS[name];
+    this.deps.samples?.preview(name);
+    const take = variant === null ? undefined : this.deps.samples?.variant(name, variant);
+    if (!def || this.inactive() || (variant !== null && !take)) return false;
+    this.start(name, def, take, 1, 0, 1, 1);
+    return true;
+  }
+
+  private start(
+    name: string,
+    def: S.SoundDef,
+    take: SampleTake | undefined,
+    att: number,
+    pan: number,
+    delayThrow: number,
+    pitch: number,
+  ): void {
+    const buffer = take?.buffer ?? this.buffer(name, def);
+    const level = def.gain * (take?.gain ?? 1);
     const now = this.context.currentTime;
-    const voice = this.freeVoice(now);
+    const voice = this.graph.freeVoice(now);
     stopSafely(voice.src);
-    const rate = pitch + (this.rnd() * 2 - 1) * def.pitchVar;
+    const rate = pitch + (this.rnd() * 2 - 1) * (take?.pitchVar ?? def.pitchVar);
     const src = new AudioBufferSourceNode(this.context, { buffer, playbackRate: rate });
     src.connect(voice.gain);
     const wet = 1 + (1 - att) * 0.6;
-    voice.gain.gain.value =
-      Math.min(1.0, Math.max(0, Number.isFinite(def.gain) ? def.gain : 0)) * clamp01(att);
+    voice.gain.gain.value = clamp01(Number.isFinite(level) ? level : 0) * clamp01(att);
     voice.pan.pan.value = pan;
     voice.rev.gain.value = Math.min(1, def.reverb * wet);
     voice.del.gain.value = Math.min(1, def.delay * delayThrow * wet);
@@ -412,19 +455,8 @@ export class AudioEngineCore implements AudioEngine {
     src.start(now);
     voice.src = src;
     voice.busyUntil = now + buffer.duration / rate + 0.02;
-    this.frameCount.set(name, count + 1);
-    this.lastTick.set(name, tick);
-    return true;
   }
 
-  private freeVoice(now: number): OneShotVoice {
-    let best = this.graph.oneShots[0] as OneShotVoice;
-    for (const v of this.graph.oneShots) {
-      if (v.busyUntil <= now) return v;
-      if (v.busyUntil < best.busyUntil) best = v;
-    }
-    return best;
-  }
   private buffer(name: string, def: S.SoundDef): AudioBuffer {
     let b = this.buffers.get(name);
     if (b) return b;

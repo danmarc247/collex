@@ -259,6 +259,15 @@ export class AudioGraph {
     return this.buffersReady;
   }
 
+  freeVoice(now: number): OneShotVoice {
+    let best = this.oneShots[0] as OneShotVoice;
+    for (const v of this.oneShots) {
+      if (v.busyUntil <= now) return v;
+      if (v.busyUntil < best.busyUntil) best = v;
+    }
+    return best;
+  }
+
   /** True once the 4.2s hall impulse response has been synthesized. */
   get hallImpulseReady(): boolean {
     return this.hallReady;

@@ -2,6 +2,7 @@
 
 import type { LayerDef } from '../../layerTypes';
 import { PLACE_LAYERS } from '../../placeAmbience';
+import { AIR_LAYERS } from '../../weatherAmbience';
 import { BREAKROOM_LAYERS } from './breakroom.data';
 import { CITY_LAYERS } from './city.data';
 import { ELECTRICITY_LAYERS } from './electricity.data';
@@ -21,4 +22,5 @@ export const LAYERS: readonly LayerDef[] = [
   ...RUN_STATE_LAYERS,
   ...FINALE_SILENCE_LAYERS,
   ...PLACE_LAYERS,
+  ...AIR_LAYERS,
 ];

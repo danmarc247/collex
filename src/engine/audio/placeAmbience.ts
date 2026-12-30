@@ -5,6 +5,7 @@
  * hall would otherwise sound like a wet alley. Pure data. Not music: no notes in sequence, no beat.
  */
 import type { LayerDef } from './layerTypes';
+import { hearsRain } from './weatherAmbience';
 
 /** Outpost by hub depth. Outpost-04 (depth 0) has its own spatial soundscape and no entry here. */
 export const HUB_PLACES: Readonly<Record<number, string>> = Object.freeze({
@@ -22,22 +23,22 @@ export interface PlaceBed {
 }
 
 export const PLACE_BEDS: Readonly<Record<string, PlaceBed>> = Object.freeze({
-  hub_foundry: { keep: 0.8, without: ['rain'] },
-  sodium_lightbox: { keep: 0.7, without: ['rain', 'fire'] },
+  hub_foundry: { keep: 0.8, without: [] },
+  sodium_lightbox: { keep: 0.7, without: ['fire'] },
   ferrofluid_forge: { keep: 1, without: [] },
-  amber_dew: { keep: 0.55, without: ['rain', 'wind'] },
-  hub_gallery: { keep: 0.45, without: ['rain', 'fire'] },
-  bloom_gallery: { keep: 0.35, without: ['rain', 'fire', 'city'] },
-  triptych_monolith: { keep: 0.3, without: ['rain', 'fire', 'city'] },
-  polarized_prism: { keep: 0.35, without: ['rain', 'fire', 'city'] },
+  amber_dew: { keep: 0.55, without: ['wind'] },
+  hub_gallery: { keep: 0.45, without: ['fire'] },
+  bloom_gallery: { keep: 0.35, without: ['fire', 'city'] },
+  triptych_monolith: { keep: 0.3, without: ['fire', 'city'] },
+  polarized_prism: { keep: 0.35, without: ['fire', 'city'] },
   hub_bleach: { keep: 0.3, without: ['weather', 'water', 'fire', 'city'] },
   white_void: { keep: 0.08, without: ['weather', 'water', 'fire', 'city', 'machine'] },
   schematic_vellum: { keep: 0.2, without: ['weather', 'water', 'fire', 'city'] },
-  frost_monolith: { keep: 0.35, without: ['rain', 'water', 'fire', 'city'] },
-  hub_collapse: { keep: 0.5, without: ['rain', 'fire'] },
-  splintered_web: { keep: 0.4, without: ['rain', 'fire', 'city'] },
-  astrolabe_abyss: { keep: 0.3, without: ['rain', 'fire', 'city'] },
-  synaptic_cortex: { keep: 0.35, without: ['rain', 'fire', 'city'] },
+  frost_monolith: { keep: 0.35, without: ['water', 'fire', 'city'] },
+  hub_collapse: { keep: 0.5, without: ['fire'] },
+  splintered_web: { keep: 0.4, without: ['fire', 'city'] },
+  astrolabe_abyss: { keep: 0.3, without: ['fire', 'city'] },
+  synaptic_cortex: { keep: 0.35, without: ['fire', 'city'] },
   wet_room_finale: { keep: 0.15, without: ['fire', 'city', 'machine', 'wind'] },
 });
 
@@ -723,6 +724,7 @@ export const PLACE_LAYERS: readonly LayerDef[] = [
 
 /** How much of a shared layer a place keeps. 1 everywhere without an entry. */
 export function placeKeep(place: string | undefined, layer: Pick<LayerDef, 'tags' | 'reactsTo'>): number {
+  if (layer.tags.includes('rain') && !hearsRain(place)) return 0;
   const bed = place === undefined ? undefined : PLACE_BEDS[place];
   if (!bed || layer.reactsTo !== undefined) return 1;
   return layer.tags.some((tag) => bed.without.includes(tag)) ? 0 : bed.keep;

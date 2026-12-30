@@ -151,7 +151,14 @@ function action(name: string) {
   if (name.startsWith('step_')) return [0.17, 0.52, 1.14] as const;
   if (name.startsWith('pickup_') || name.startsWith('drop_')) return [0.19, 0.7, 1.39] as const;
   if (name.startsWith('swing') || name === 'dodge') return [0.22, 0.88, 0.84] as const;
-  if (name.startsWith('shot') || name === 'hit' || name === 'hit_crit' || name === 'explosion')
+  if (
+    name.startsWith('shot') ||
+    name === 'hit' ||
+    name === 'hit_crit' ||
+    name === 'stagger' ||
+    /^hit_(armour|shield|flesh)_/.test(name) ||
+    name === 'explosion'
+  )
     return [0.24, 0.76, 0.71] as const;
   if (name.startsWith('propBreak_') || name.startsWith('furniture_break_') || name === 'splat')
     return [0.21, 0.86, 0.92] as const;
@@ -261,5 +268,9 @@ export function renderPlaceSound(
   build: BuildSamples | undefined,
   place: string | undefined,
 ) {
+  // The comparison aliases must reproduce the same noise seed as their in-game fallbacks.
+  if (name === 'swing_floodlight' || name === 'swing_megaphone') name = 'swing_proptool';
+  if (/^hit_(armour|shield|flesh)_/.test(name)) name = name.endsWith('_crit') ? 'hit_crit' : 'hit';
+  if (name === 'stagger') name = 'hit';
   return respond(renderSound(def, rate, hashName(name), build), rate, name, place);
 }

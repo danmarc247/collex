@@ -68,6 +68,17 @@ export function zzfxArray(s: ZzfxSpec): number[] {
 
 export const SOUNDS: Record<string, SoundDef> = {
   ...COMBAT_SOUNDS,
+  swing_megaphone: COMBAT_SOUNDS.swing_proptool,
+  swing_floodlight: COMBAT_SOUNDS.swing_proptool,
+  stagger: COMBAT_SOUNDS.hit,
+  ...Object.fromEntries(
+    ['armour', 'shield', 'flesh'].flatMap((surface) =>
+      ['light', 'heavy', 'crit'].map((weight) => [
+        `hit_${surface}_${weight}`,
+        weight === 'crit' ? COMBAT_SOUNDS.hit_crit : COMBAT_SOUNDS.hit,
+      ]),
+    ),
+  ),
   ...MOVEMENT_SOUNDS,
   ...LOOT_SOUNDS,
   ...SERVICES_SOUNDS,
