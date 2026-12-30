@@ -3,9 +3,14 @@ import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { CAMERA } from '../../../../src/game/camera';
+import { reviews } from '../../../../src/game/contracts/reviews';
+import { prepareReview } from '../../../../src/game/game/reviewStart';
 import { spotAmongTowers } from '../../../../src/game/game/reviewTowers';
+import { createStartState } from '../../../../src/game/game/startState';
+import type { GameOptions } from '../../../../src/game/game/types';
+import { DEFAULT_SETTINGS } from '../../../../src/game/hud/state';
 import { createFloorMask } from '../../../../src/game/view/level/floor/floorMask';
 import { ZONE_PALETTES } from '../../../../src/game/view/level/harmony/zonePalettes';
 import { createGlowDecals } from '../../../../src/game/view/level/lights/glowDecals';
@@ -16,12 +21,19 @@ import { createMonoliths } from '../../../../src/game/view/level/towers';
 import { barLamps, placeBars } from '../../../../src/game/view/level/towers/lightBars';
 import { sightCut } from '../../../../src/game/view/level/towers/sightLine';
 import { MOST_TOWERS } from '../../../../src/game/view/level/towers/towerMaterial';
-import { createTowers, type PartShapes, partShapes } from '../../../../src/game/view/level/towers/towersView';
+import {
+  createTowers,
+  loadTowerParts,
+  type PartShapes,
+  partShapes,
+  trianglesOf,
+} from '../../../../src/game/view/level/towers/towersView';
 import { TOWER_FILE, TOWER_ROWS } from '../../../../src/game/view/level/towers/towerTable';
 import { createLevelUniforms } from '../../../../src/game/view/level/uniforms';
 import { hexToWorld } from '../../../../src/sim/core';
 import { destroySim } from '../../../../src/sim/create';
 import { clearOfWalls, type Level, Tile } from '../../../../src/sim/level';
+import { Enemy } from '../../../../src/sim/world/traits';
 import { zoneSim } from '../litter/zoneSims';
 
 const uniforms = { focus: uniform(new THREE.Vector3()) } as never;
@@ -219,3 +231,48 @@ test.each(['noir-gate', 'noir-towers'] as const)(
     destroySim(sim);
   },
 );
+
+test('no enemy stands in the jump to the towers, so nobody pushes the hero behind a wall', () => {
+  const review = reviews.find((r) => r.id === 'noir-towers');
+  const opts = {
+    review,
+    settings: DEFAULT_SETTINGS,
+    seed: 7,
+    scene: 'hub',
+    testMode: false,
+    useSaves: false,
+  };
+  const { sim } = createStartState(opts as unknown as GameOptions, prepareReview);
+  expect(sim.level.tilesetId).toBe('corroded_noir');
+  expect([...sim.world.query(Enemy)]).toHaveLength(0);
+  destroySim(sim);
+});
+
+test('a Zone starts without towers when their file cannot be loaded', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const sim = zoneSim('corroded_noir');
+  const group = new THREE.Group();
+  const part = createMonoliths(group, sim, 'corroded_noir', uniforms, true);
+  // Node knows no address for the file.
+  await expect(part.prepare({} as never)).resolves.toBeUndefined();
+  expect(warn).toHaveBeenCalledOnce();
+  // The next Zone asks again and does not wait for ever.
+  await expect(part.prepare({} as never)).resolves.toBeUndefined();
+  expect(warn).toHaveBeenCalledTimes(2);
+  expect(group.children.map((o) => o.name)).toEqual(['light-bars']);
+  part.dispose();
+  destroySim(sim);
+  warn.mockRestore();
+});
+
+test('the tower file is read after an earlier failure', async () => {
+  await expect(loadTowerParts()).rejects.toThrow();
+  const file = readFileSync(`public/${TOWER_FILE}`);
+  vi.stubGlobal('fetch', async () => new Response(new Uint8Array(file)));
+  try {
+    const parts = await loadTowerParts();
+    expect(Object.values(trianglesOf(parts)).every((n) => n > 0)).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

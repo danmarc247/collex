@@ -30,15 +30,20 @@ let loading: Promise<PartShapes> | null = null;
 
 /** The parts are small and shared by all Zones, so they stay in memory. */
 export function loadTowerParts(): Promise<PartShapes> {
-  loading ??= new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(`${import.meta.env?.BASE_URL ?? '/'}${TOWER_FILE}`)
-    .then(({ scene }) => partShapes(scene))
-    .catch((error) => {
-      loading = null;
-      throw error;
-    });
+  loading ??= readParts().catch((error) => {
+    loading = null;
+    throw error;
+  });
   return loading;
+}
+
+/** Own fetch: after an address that cannot be read, a second load by three's `FileLoader` never ends. */
+async function readParts(): Promise<PartShapes> {
+  const response = await fetch(`${import.meta.env?.BASE_URL ?? '/'}${TOWER_FILE}`);
+  if (!response.ok) throw new Error(`${TOWER_FILE}: ${response.status}`);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const { scene } = await loader.parseAsync(await response.arrayBuffer(), '');
+  return partShapes(scene);
 }
 
 export function partShapes(scene: THREE.Object3D): PartShapes {

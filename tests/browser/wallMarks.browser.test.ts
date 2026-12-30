@@ -118,8 +118,10 @@ async function stage(
   const level = createLevelView(ctx, sim);
   const actors = createActorsView({ ...ctx, effectPreview } as ViewContext, sim);
   let tick = 1;
+  // Walls close to the player are lowered. These marks lie 10 m before the player, behind a full wall.
+  const aside = { x: at.x - Math.sin(CAMERA.azimuth) * 10, z: at.z - Math.cos(CAMERA.azimuth) * 10 };
   const picture = async (events: SimEvent[] = []) => {
-    const frame = { focus: at, alpha: 1, time: tick / 60, tick, dt: 1 / 60, azimuth: rig.azimuth };
+    const frame = { focus: aside, alpha: 1, time: tick / 60, tick, dt: 1 / 60, azimuth: rig.azimuth };
     rig.update(at, null, frame.dt, frame.time);
     level.update(sim, events, frame);
     actors.update(sim, events, frame);

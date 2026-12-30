@@ -40,8 +40,12 @@ export function createMonoliths(
     lamps: row ? barLamps(places, row, palette) : [],
     async prepare(maps) {
       if (!row) return;
-      const parts = await loadTowerParts();
-      if (disposed) return;
+      // Towers are scenery: a Zone whose file cannot be loaded starts without them.
+      const parts = await loadTowerParts().catch((error: unknown) => {
+        console.warn(`Towers are unavailable: ${String(error)}`);
+        return null;
+      });
+      if (disposed || !parts) return;
       towers = createTowers(sim.level, tileset, parts, uniforms, maps);
       if (towers) group.add(towers.mesh);
     },

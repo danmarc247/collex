@@ -7,8 +7,10 @@ import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level } from '../../../../sim/level';
 import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
+import { createLowWalls, lowShareNode, placeLowWalls } from '../../wallVisibility/lowWalls';
+import { isFinaleArena } from '../finaleHall/layout';
 import type { TilesetSpec } from '../tilesets';
-import { buildSplitWallChunks } from './wallGeometry';
+import { buildSplitWallChunks, wallHeight } from './wallGeometry';
 import { createWallCapMaterial, createWallMaterial } from './wallMaterial';
 
 export interface WallPart {
@@ -17,6 +19,8 @@ export interface WallPart {
   readonly mesh: THREE.Mesh | null;
   /** Both shared materials (vertical sides and ceiling caps) for scene overrides like `lowerWalls`. */
   readonly materials: readonly THREE.NodeMaterial[];
+  /** Lowers the walls between the camera and the player. */
+  update(eye: THREE.Vector3, player: { readonly x: number; readonly z: number }, calm: boolean): void;
   dispose(): void;
 }
 
@@ -26,18 +30,20 @@ export function createWalls(
   detail: boolean,
   tileset?: TilesetSpec,
   chunkTiles?: number,
-  /** World map of the floor (`createFloorMask`). With it, faces whose foot is hidden go black. */
+  /** World map of the floor (`createFloorMask`). With it, faces whose foot is hidden take the colour of the wall tops. */
   floorMask?: THREE.DataTexture,
 ): WallPart {
+  const low = createLowWalls();
+  const top = wallHeight(level, 0, 0, tileset);
+  // The last arena has a curb instead of walls.
+  const foot = floorMask && {
+    mask: floorMask,
+    level,
+    low: isFinaleArena(level) ? undefined : lowShareNode(low),
+  };
   const chunks = buildSplitWallChunks(level, tileset, chunkTiles);
-  const sideMat = createWallMaterial(
-    maps,
-    detail,
-    tileset,
-    undefined,
-    floorMask && { mask: floorMask, level },
-  );
-  const capMat = createWallCapMaterial(tileset);
+  const sideMat = createWallMaterial(maps, detail, tileset, undefined, foot);
+  const capMat = createWallCapMaterial(tileset, foot);
   const meshes: THREE.Mesh[] = [];
   let firstSide: THREE.Mesh | null = null;
   for (const { cx, cz, sideGeometry, capGeometry } of chunks) {
@@ -68,6 +74,7 @@ export function createWalls(
     meshes,
     mesh: firstSide ?? meshes[0] ?? null,
     materials: [sideMat, capMat],
+    update: (eye, player, calm) => placeLowWalls(low, eye, player, top, calm),
     dispose() {
       for (const c of chunks) {
         c.sideGeometry?.dispose();

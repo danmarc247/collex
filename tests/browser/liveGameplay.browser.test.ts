@@ -198,7 +198,7 @@ test('a 46-line transmission survives HUD updates and offers its choice only on 
   );
 }, 45000);
 
-test('the default view draws the player silhouette and enemy warning pass behind a wall', async () => {
+test('a wall beside the player is low and shows the fight, a full wall farther away shows an outline', async () => {
   await running('foundry', async (game, sim, scene, _hud, canvas) => {
     const flat = Math.cos(CAMERA.pitch) * CAMERA.distance;
     const top = wallHeight(sim.level, 0, 0);
@@ -222,16 +222,9 @@ test('the default view draws the player silhouette and enemy warning pass behind
     const at = hexToWorld(cell % sim.nav.w, Math.floor(cell / sim.nav.w));
     sim.player?.set(Position, at);
     sim.player?.set(PrevPosition, at);
-    const rendered = new Set<string>();
-    scene.traverse((o) => {
-      if (['behind-wall', 'enemies_behind_wall', 'markers_behind_wall'].includes(o.name))
-        o.onAfterRender = () => rendered.add(o.name);
-    });
     await game.setCamera('play');
-    expect(rendered.has('behind-wall')).toBe(true);
     const gl = canvas.getContext('webgl2');
-    const outline = scene.getObjectByName('behind-wall');
-    if (!gl || !outline) throw Error('missing silhouette');
+    if (!gl) throw Error('missing picture');
     // Same simulation tick, camera and level. Exclude only the silhouette from the second pass.
     const pixels = () => {
       const data = new Uint8Array(canvas.width * canvas.height * 4);
@@ -265,28 +258,44 @@ test('the default view draws the player silhouette and enemy warning pass behind
       }
       return changed;
     };
-    expect(await visiblePixels(outline)).toBeGreaterThan(5);
+    // The full wall would cover the player here. Now the player itself is in the picture, without an outline.
+    const outline = scene.getObjectByName('behind-wall');
+    if (outline) expect(outline.visible).toBe(false);
+    const hero = outline?.parent;
+    if (!hero) throw Error('missing player');
+    expect(await visiblePixels(hero)).toBeGreaterThan(5);
+
     game.setActions({
       commands: [
+        { type: 'clear_enemies' },
         { type: 'god_mode', on: true },
-        { type: 'spawn_enemy', kind: 'standin', count: 10, radius: 2 },
+        { type: 'spawn_enemy', kind: 'standin', count: 1, radius: 2 },
       ],
     });
-    let telegraph = false;
-    for (let i = 0; i < 180 && !telegraph; i++) {
-      game.step(1);
-      telegraph = sim.events.some((e) => e.type === 'telegraph');
-    }
-    expect(telegraph).toBe(true);
-    game.step(10);
-    await game.frame();
-    for (const name of ['enemies_behind_wall', 'markers_behind_wall']) {
-      const mesh = scene.getObjectByName(name);
-      if (!mesh) throw Error(name);
-      expect(await visiblePixels(mesh), name).toBeGreaterThan(2);
-    }
-    expect([...rendered]).toContain('enemies_behind_wall');
-    expect([...rendered]).toContain('markers_behind_wall');
+    game.step(1);
+    // Away from the camera, where the picture still shows the ground.
+    const far = [...sim.nav.walk.keys()].map((i) => hexToWorld(i % sim.nav.w, Math.floor(i / sim.nav.w)));
+    const hidden = far.find(({ x, z }, i) => {
+      const behind = -(x - at.x) * Math.sin(CAMERA.azimuth) - (z - at.z) * Math.cos(CAMERA.azimuth);
+      const beside = (x - at.x) * Math.cos(CAMERA.azimuth) - (z - at.z) * Math.sin(CAMERA.azimuth);
+      if (!sim.nav.walk[i] || behind < -1 || behind > 9 || Math.abs(beside) > 9) return false;
+      if (Math.hypot(behind, beside) < 7) return false;
+      const eye = {
+        x: at.x + Math.sin(CAMERA.azimuth) * flat,
+        y: Math.sin(CAMERA.pitch) * CAMERA.distance,
+        z: at.z + Math.cos(CAMERA.azimuth) * flat,
+      };
+      return isBehindWall(sim.level, top, eye, x, 1.2, z);
+    });
+    if (!hidden) throw Error('no covered place');
+    const enemy = sim.world.queryFirst(Enemy, Position);
+    enemy?.set(Enemy, { awake: true });
+    enemy?.set(Position, hidden);
+    enemy?.set(PrevPosition, hidden);
+    await game.setCamera('play');
+    const covered = scene.getObjectByName('enemies_behind_wall');
+    if (!covered) throw Error('missing outline');
+    expect(await visiblePixels(covered)).toBeGreaterThan(5);
   });
 }, 45000);
 

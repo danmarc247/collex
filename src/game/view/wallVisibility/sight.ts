@@ -1,6 +1,7 @@
 /** Whether walls stand between the camera and a point near the floor. Reads the level, allocates nothing. */
 import { worldToHex } from '../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../sim/level';
+import { LOW, type LowWalls, lowHeight } from './lowWalls';
 
 const cell = { col: 0, row: 0 };
 const STEP = 0.15;
@@ -17,7 +18,7 @@ export interface Eye {
   z: number;
 }
 
-/** @param wallTop height of the walls */
+/** @param wallTop height of the walls, @param low which of them are lowered */
 export function isBehindWall(
   level: Level,
   wallTop: number,
@@ -25,6 +26,7 @@ export function isBehindWall(
   x: number,
   y: number,
   z: number,
+  low?: LowWalls,
 ): boolean {
   const dx = eye.x - x;
   const dz = eye.z - z;
@@ -40,7 +42,8 @@ export function isBehindWall(
   let px = x;
   let pz = z;
   for (let t = 0; t < end; t += STEP) {
-    if (isWall(level, px, pz)) return true;
+    if (isWall(level, px, pz) && (!low || y + t * rise * invFlat < lowHeight(low, px, pz, wallTop)))
+      return true;
     px += stepX;
     pz += stepZ;
   }
@@ -51,7 +54,14 @@ export function isBehindWall(
  * Checks whether a vertical actor column at `(x, z)` is covered by a wall. All three rays (centre, and
  * +/-0.35 m at the shoulders) lie in one small box: when it holds no wall, as in an open room, none is walked.
  */
-export function isColumnCovered(level: Level, wallTop: number, eye: Eye, x: number, z: number): boolean {
+export function isColumnCovered(
+  level: Level,
+  wallTop: number,
+  eye: Eye,
+  x: number,
+  z: number,
+  low?: LowWalls,
+): boolean {
   const rise = eye.y - 0.1;
   if (rise <= 0) return false;
   const dx = eye.x - x;
@@ -88,9 +98,11 @@ export function isColumnCovered(level: Level, wallTop: number, eye: Eye, x: numb
     if (!hasWall) return false;
   }
 
+  // Feet behind a low edge are no reason for an outline.
+  const foot = low ? LOW.edge : 0.1;
   return (
-    isBehindWall(level, wallTop, eye, x, 0.1, z) ||
-    isBehindWall(level, wallTop, eye, x + 0.35, 0.1, z - 0.35) ||
-    isBehindWall(level, wallTop, eye, x - 0.35, 0.1, z + 0.35)
+    isBehindWall(level, wallTop, eye, x, foot, z, low) ||
+    isBehindWall(level, wallTop, eye, x + 0.35, foot, z - 0.35, low) ||
+    isBehindWall(level, wallTop, eye, x - 0.35, foot, z + 0.35, low)
   );
 }

@@ -152,9 +152,42 @@ export function buildWallChunks(
   return chunks;
 }
 
+/**
+ * Wall cells that can stand between the camera and some floor: these may be lowered (`lowWalls.ts`), so each
+ * needs corners of its own, which it shares with its neighbours. Five rings are 4.6 m, more than a wall hides at the flattest view.
+ */
+const RINGS = 5;
+export function cellsNearFloor(level: Pick<Level, 'w' | 'h' | 'tiles'>): Uint8Array {
+  const { w, h, tiles } = level;
+  const near = new Uint8Array(w * h);
+  let edge: number[] = [];
+  for (let i = 0; i < near.length; i++)
+    if (tiles[i] === Tile.FLOOR) {
+      near[i] = 1;
+      edge.push(i);
+    }
+  for (let ring = 0; ring < RINGS; ring++) {
+    const next: number[] = [];
+    for (const i of edge) {
+      const row = Math.floor(i / w);
+      const col = i - row * w;
+      for (const [dc, dr] of HEX_DIRS[row & 1] as readonly (readonly [number, number])[]) {
+        const c = col + dc;
+        const r = row + dr;
+        if (c < 0 || r < 0 || c >= w || r >= h || near[r * w + c]) continue;
+        near[r * w + c] = 1;
+        next.push(r * w + c);
+      }
+    }
+    edge = next;
+  }
+  return near;
+}
+
 function buildWallRegionSplit(
   level: Level,
   heights: Float32Array,
+  near: Uint8Array,
   colStart: number,
   colEnd: number,
   rowStart: number,
@@ -235,8 +268,14 @@ function buildWallRegionSplit(
       }
 
       if (floorMask === 0 && allowMerge) {
-        if (runStart >= 0 && runH === h) continue;
+        const own = near[cellIndex(level, col, row)] === 1;
+        if (runStart >= 0 && runH === h && !own) continue;
         flushRun(col - 1);
+        if (own) {
+          hexToWorld(col, row, c);
+          emitHexCap(c.x, c.z, h);
+          continue;
+        }
         runStart = col;
         runH = h;
         continue;
@@ -302,6 +341,7 @@ export function buildSplitWallChunks(
 ): SplitWallChunkGeometry[] {
   const step = Math.max(1, Math.floor(chunkTiles));
   const heights = computeWallHeights(level, tileset);
+  const near = cellsNearFloor(level);
   const chunks: SplitWallChunkGeometry[] = [];
   const cols = Math.ceil(level.w / step);
   const rows = Math.ceil(level.h / step);
@@ -311,7 +351,7 @@ export function buildSplitWallChunks(
     for (let cx = 0; cx < cols; cx++) {
       const colStart = cx * step;
       const colEnd = Math.min(level.w, colStart + step);
-      const split = buildWallRegionSplit(level, heights, colStart, colEnd, rowStart, rowEnd);
+      const split = buildWallRegionSplit(level, heights, near, colStart, colEnd, rowStart, rowEnd);
       if (split) chunks.push({ cx, cz, ...split });
     }
   }

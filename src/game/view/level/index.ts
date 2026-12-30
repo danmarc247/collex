@@ -423,6 +423,7 @@ export function createLevelView(
       fixtures.setLevels(levels, frustum);
       glow.update(levels, pool.weights, frustum, camera.position);
       monoliths.update(camera.position, frame.focus);
+      walls?.update(camera.position, frame.focus, ctx.reducedMotion);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);

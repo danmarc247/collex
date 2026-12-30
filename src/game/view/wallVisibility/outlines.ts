@@ -1,6 +1,6 @@
 /**
- * Walls never fade and never sink (owner, 23 Dec 2026). Instead the player, awake enemies within SEEN
- * metres and attack markers show through the walls that cover them. At most three draw calls (player,
+ * Close to the player walls drop to a low edge (`lowWalls.ts`). Whatever a wall still covers shows through
+ * it: the player, awake enemies within SEEN metres and attack markers. At most three draw calls (player,
  * all enemies, all markers), plus one per covered boss with a shared skin and one per covered boss line;
  * none for what is not covered.
  */
@@ -18,6 +18,7 @@ import { wallHeight } from '../level/walls/wallGeometry';
 import { BEHIND_TINT, createFigureBehind, createMarkerBehind, DRAW_ORDER } from './behindMaterials';
 import { BodyBlobs } from './bodyBlobs';
 import { BossLinesBehind } from './bossLinesBehind';
+import { createLowWalls, placeLowWalls } from './lowWalls';
 import { isBehindWall, isColumnCovered } from './sight';
 
 /** Enemies farther away than this stay hidden, in metres. */
@@ -80,6 +81,8 @@ export class WallOutlines {
   private readonly bossLines: BossLinesBehind;
   private readonly onWhite = uniform(0);
   private readonly eye = new THREE.Vector3();
+  /** Undefined in the last arena, where walls are a curb. */
+  private low: ReturnType<typeof createLowWalls> | undefined;
   private level: Level | null = null;
   private wallTop = 0;
   private white = 0;
@@ -105,9 +108,10 @@ export class WallOutlines {
   }
 
   /** Before the figures of a frame are placed; `finish` after them. */
-  begin(level: Level, eye: THREE.Vector3): void {
+  begin(level: Level, eye: THREE.Vector3, player?: { x: number; z: number }, calm = false): void {
     if (level !== this.level) this.enter(level);
     this.eye.copy(eye);
+    if (this.low && player) placeLowWalls(this.low, eye, player, this.wallTop, calm);
     this.enemies.begin();
   }
 
@@ -148,6 +152,7 @@ export class WallOutlines {
   private enter(level: Level): void {
     this.level = level;
     const tileset = resolveTileset(level);
+    this.low = isFinaleArena(level) ? undefined : createLowWalls();
     this.wallTop = isFinaleArena(level) ? HALL.curb : wallHeight(level, 0, 0, tileset);
     this.white = tileset.whiteMode ? 1 : 0;
     this.onWhite.value = this.white;
@@ -161,7 +166,7 @@ export class WallOutlines {
 
   /** Feet are covered first and shoulders last, so the feet decide. */
   private covered(eye: THREE.Vector3, x: number, z: number): boolean {
-    return isColumnCovered(this.level as Level, this.wallTop, eye, x, z);
+    return isColumnCovered(this.level as Level, this.wallTop, eye, x, z, this.low);
   }
 
   /** Second mesh on the same geometry (and skeleton), a child of the original so it moves along. */
@@ -203,12 +208,12 @@ export class WallOutlines {
   readonly mayShowDrone = mayShow;
 
   pushDrone(world: THREE.Matrix4, x: number, y: number, z: number): void {
-    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z)) return;
+    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z, this.low)) return;
     this.enemies.push(this.from.droneGeometry, world, null);
   }
 
   pushKit(parts: readonly FigurePart[], x: number, y: number, z: number): void {
-    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z)) return;
+    if (!isBehindWall(this.level as Level, this.wallTop, this.eye, x, y, z, this.low)) return;
     for (const part of parts) this.pushPart(part);
   }
 

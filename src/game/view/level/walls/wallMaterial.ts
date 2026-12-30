@@ -15,9 +15,11 @@
 import {
   attribute,
   cameraPosition,
+  dot,
   float,
   floor,
   fract,
+  max,
   min,
   mix,
   mod,
@@ -41,8 +43,9 @@ import {
   createBrushedMetalWearNode,
   createVoronoiCracksNode,
 } from '../../../../engine/materials/tslTextures';
-import { HEX_R } from '../../../../sim/core';
+import { HEX_APOTHEM, HEX_R, HEX_ROW, HEX_W } from '../../../../sim/core';
 import type { Level } from '../../../../sim/level';
+import { type LowNode, lowerWalls } from '../../wallVisibility/lowWalls';
 import { getPuddleNoiseLut, sampleFloorMask } from '../floor/floorMask';
 import { applyWallPattern } from '../harmony/patternDetail';
 import { WEAR_BALANCE } from '../harmony/wearBalance';
@@ -68,6 +71,8 @@ const CHEVRON = { from: 1.4, height: 1.35, tip: 0xffb347, light: 0.5 } as const;
 export interface WallFoot {
   readonly mask: THREE.DataTexture;
   readonly level: Pick<Level, 'w' | 'h'>;
+  /** How far the wall at a place is lowered. Without it all walls keep their height. */
+  readonly low?: LowNode;
 }
 
 /** Where there has to be floor before a face: shares of the way on which a wall 3.2 m high hides what lies behind it. */
@@ -75,29 +80,74 @@ const FOOT = { shares: [0.2, 0.45, 0.7, 0.95], wall: 3.2, most: 2.7 } as const;
 
 /**
  * 1 where the camera sees a wall face down to its foot, 0 where the black top of the next wall hides it. Lit, the
- * rest of such a face looks like a loose splinter lying on that top, so it goes black with it.
+ * rest of such a face looks like a loose splinter lying on that top, so it takes the colour of the top.
  */
-function footInSight({ mask, level }: WallFoot): FloatNode {
+function footInSight({ mask, level, low }: WallFoot): FloatNode {
   const towards = cameraPosition.xz.sub(positionWorld.xz);
   const long = towards.length();
   const hides = long.mul(FOOT.wall).div(cameraPosition.y.max(1)).min(FOOT.most);
   const step = towards.div(long.max(0.001)).mul(hides);
   let open: FloatNode = float(1);
-  for (const share of FOOT.shares)
-    open = min(open, sampleFloorMask(mask, level, positionWorld.xz.add(step.mul(share))).r) as FloatNode;
+  for (const share of FOOT.shares) {
+    const at = positionWorld.xz.add(step.mul(share)) as unknown as Vec2Node;
+    const floor = sampleFloorMask(mask, level, at).r;
+    // A lowered wall hides nothing behind it.
+    open = min(open, low ? max(floor, low(at)) : floor) as FloatNode;
+  }
   return smoothstep(0.35, 0.8, open) as unknown as FloatNode;
 }
 
-/** Unlit solid ceiling-cap material: `#000000` (or high-key `bgColor` in Sector IV `whiteMode`). */
-export function createWallCapMaterial(tileset?: TilesetSpec): THREE.MeshBasicNodeMaterial {
-  const isWhite = tileset?.whiteMode ?? false;
-  const voidV = v3(lin(isWhite && tileset ? tileset.bgColor : 0x000000));
+/** What lies beyond the floor, and so the colour of wall tops and of all they hide: black, or a pale backdrop. */
+const voidColour = (tileset?: TilesetSpec): Vec3Node =>
+  v3(lin(tileset?.whiteMode ? tileset.bgColor : 0x000000));
+
+/** The line along a lowered wall: metres wide, strength in dark and pale Zones. */
+export const LOW_LINE = { width: 0.07, dark: 0.6, pale: 0.85 } as const;
+
+/** 1 on the edges of wall tops that border floor. Finds hexagon and neighbour from the place alone. */
+function floorEdge({ mask, level }: WallFoot): FloatNode {
+  const p = positionWorld.xz;
+  const period = vec2(HEX_W, HEX_ROW * 2);
+  const half = vec2(HEX_APOTHEM, HEX_ROW);
+  // The middles of even and of odd rows form two plain grids; the nearer middle is that of the hexagon.
+  const a = mod(p.sub(vec2(HEX_W / 2, HEX_ROW / 2)).add(half), period).sub(half);
+  const b = mod(p.sub(vec2(HEX_W, HEX_ROW * 1.5)).add(half), period).sub(half);
+  const local = dot(a, a).lessThan(dot(b, b)).select(a, b);
+  const turned = vec2(0.5, Math.sqrt(3) / 2);
+  const sides = [vec2(1, 0), turned, turned.mul(vec2(-1, 1))];
+  let far: FloatNode = float(-1);
+  let out = vec2(1, 0) as unknown as Vec2Node;
+  for (const side of sides) {
+    const d = dot(local, side);
+    const nearer = d.abs().greaterThan(far);
+    out = nearer.select(side.mul(d.sign()), out) as unknown as Vec2Node;
+    far = max(far, d.abs()) as FloatNode;
+  }
+  const next = p.sub(local).add(out.mul(HEX_W)) as unknown as Vec2Node;
+  const line = smoothstep(HEX_APOTHEM - LOW_LINE.width, HEX_APOTHEM - LOW_LINE.width * 0.6, far);
+  return line.mul(step(0.5, sampleFloorMask(mask, level, next).r)) as unknown as FloatNode;
+}
+
+/**
+ * Unlit solid ceiling-cap material: `#000000` (or high-key `bgColor` in Sector IV `whiteMode`). Where the wall
+ * is lowered, its top has a line towards the floor.
+ */
+export function createWallCapMaterial(tileset?: TilesetSpec, foot?: WallFoot): THREE.MeshBasicNodeMaterial {
+  const voidV = voidColour(tileset);
   const mat = new THREE.MeshBasicNodeMaterial();
   mat.name = `walls-cap-${tileset?.id ?? 'default'}`;
   mat.fog = false;
   mat.depthWrite = true;
-  mat.colorNode = vec4(voidV, 1);
-  mat.outputNode = vec4(voidV, 1);
+  let top: Vec3Node = voidV;
+  if (foot?.low) {
+    const down = foot.low(positionWorld.xz as unknown as Vec2Node);
+    const edge = v3(lin(tileset?.wallEdgeTint ?? WALLS.edgeColor));
+    const strength = tileset?.whiteMode ? LOW_LINE.pale : LOW_LINE.dark;
+    top = mix(voidV, edge, floorEdge(foot).mul(strength).mul(down)) as Vec3Node;
+    lowerWalls(mat, foot.low);
+  }
+  mat.colorNode = vec4(top, 1);
+  mat.outputNode = vec4(top, 1);
   return mat;
 }
 
@@ -128,7 +178,8 @@ export function createWallMaterial(
   };
 
   const y = positionWorld.y;
-  const wuv = uv();
+  // The picture on the wall stays where it is; a lowered wall is cut off, not squashed.
+  const wuv = foot?.low ? vec2(uv().x, min(uv().y, y)) : uv();
   const uvT = wuv.div(maps.tile);
   const expose = attribute('aExpose', 'vec4');
   const vNorm = expose.x; // 0 at floor -> 1 at ceiling lip
@@ -308,6 +359,8 @@ export function createWallMaterial(
   // Crystal colours its reflections; without that the lamp paints its walls grey.
   mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24);
   mat.aoNode = orm.r.max(float(0.2));
-  mat.outputNode = foot && !inTestMode ? vec4(output.rgb.mul(footInSight(foot)), output.a) : output;
+  if (foot?.low) lowerWalls(mat, foot.low);
+  mat.outputNode =
+    foot && !inTestMode ? vec4(mix(voidColour(tileset), output.rgb, footInSight(foot)), output.a) : output;
   return mat;
 }
