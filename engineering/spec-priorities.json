@@ -148,7 +148,8 @@
     "world-sector-atlas",
     "world-space-ui",
     "zone-points-of-interest",
-    "zone-weather"
+    "zone-weather",
+    "critical-hit-glitch"
   ],
   "P3": [
     "animated-mesh-lines-telegraphs",
