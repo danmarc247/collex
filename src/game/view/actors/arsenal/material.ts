@@ -1,0 +1,88 @@
+/** One material for everything of the arsenal: weapons in any hand, on the rack, support machines. */
+import {
+  attribute,
+  clamp,
+  dot,
+  float,
+  mix,
+  normalMap,
+  normalView,
+  normalWorld,
+  positionViewDirection,
+  pow,
+  smoothstep,
+  texture,
+  uv,
+  vec3,
+} from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import * as THREE from 'three/webgpu';
+import { metalBounce } from '../../level/props/fieldSurface';
+import { whiteFloor } from '../hitTone';
+import { arsenalMaps } from './maps';
+
+type F = Node<'float'>;
+type V = Node<'vec3'>;
+
+export const ARSENAL_LOOK = {
+  /** Light of a lamp, as a multiple of its colour. */
+  lamp: 6,
+  /** Strength of the baked relief. */
+  relief: 1.1,
+  /** Share of its own colour a surface keeps on dark floors where no lamp reaches: from the side, from above. */
+  fill: { side: 0.05, above: 0.14 },
+  /** Cool light along the upper outline on dark floors, so that the weapon stands apart from the ground. */
+  edge: 0.4,
+} as const;
+
+export interface ArsenalSurface {
+  readonly color: V;
+  readonly rough: F;
+  readonly metal: F;
+  /** 1 on lamps. */
+  readonly lamp: F;
+}
+
+/** Colour and finish from the maps, or from the corners where no map can be loaded. */
+export function arsenalSurface(m: THREE.MeshStandardNodeMaterial): ArsenalSurface {
+  const finish = attribute<'vec4'>('pbr', 'vec4') as unknown as Node<'vec4'>;
+  const own = attribute<'vec3'>('color', 'vec3') as unknown as V;
+  const maps = arsenalMaps(m);
+  if (!maps) return { color: own, rough: finish.x, metal: finish.y, lamp: clamp(finish.w, 0, 1) as F };
+  const relief = texture(maps.relief, uv());
+  const slope = relief.xy.mul(2).sub(1).mul(ARSENAL_LOOK.relief);
+  const deep = clamp(slope.dot(slope).oneMinus(), 0.04, 1).sqrt();
+  // The map counts v upwards, the model downwards.
+  m.normalNode = normalMap(vec3(slope.x, slope.y.negate(), deep).normalize().mul(0.5).add(0.5));
+  const lamp = smoothstep(0.93, 0.98, relief.z) as F;
+  return {
+    color: texture(maps.color, uv()).rgb as unknown as V,
+    rough: mix(relief.z, float(0.3), lamp) as F,
+    metal: finish.y.mul(lamp.oneMinus()) as F,
+    lamp,
+  };
+}
+
+export function createArsenalMaterial(): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial();
+  m.name = 'arsenal';
+  const look = ARSENAL_LOOK;
+  const { color, rough, metal, lamp } = arsenalSurface(m);
+  const dark = whiteFloor.oneMinus() as unknown as F;
+  const unlit = lamp.oneMinus() as F;
+  const upward = clamp(normalWorld.y, 0, 1) as F;
+  const away = float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)) as F;
+  const above = clamp(normalWorld.y.mul(0.6).add(0.4), 0, 1) as F;
+  const fill = color.mul(mix(float(look.fill.side), float(look.fill.above), upward));
+  const edge = vec3(0.62, 0.74, 0.86)
+    .mul(pow(away, 2.6).mul(above).mul(look.edge))
+    .mul(color.mul(0.7).add(0.1));
+  m.colorNode = color.mul(lamp.mul(0.6).oneMinus());
+  m.roughnessNode = clamp(rough, 0.08, 0.95);
+  // Polished metal mirrors a dark room and turns black: part of it stays paint on dark floors.
+  m.metalnessNode = metal.mul(mix(float(0.5), float(1), whiteFloor));
+  m.emissiveNode = color
+    .mul(lamp.mul(look.lamp))
+    .add(fill.add(edge).add(metalBounce().mul(metal)).mul(dark).mul(unlit));
+  return m;
+}

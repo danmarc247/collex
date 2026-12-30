@@ -11,8 +11,8 @@
  * - proptool class: Rigged Floodlight, a stage lamp with barn doors on a stand pole
  * Two-handed props list their fore-grip in WEAPON_GRIP (the hero's left hand goes there).
  *
- * Blender profiles keep hard chamfers and machined flats. Colours and glow are
- * vertex attributes of the shared prop material (prop-geo.ts). Enemy props share the same finish.
+ * The player's set is baked in Blender and shares one sheet of maps (arsenal/). What enemies carry is painted
+ * per vertex and shares the prop material (prop-geo.ts).
  */
 import * as THREE from 'three/webgpu';
 import type { WeaponClass } from '../../../sim/items';
@@ -20,7 +20,9 @@ import type { EnemyKind } from '../../../sim/level';
 import { withContour } from '../ink/edges';
 import { twoFinishes } from '../ink/finishes';
 import { contoursOn } from '../ink/look';
+import { arsenalKeys, castArsenal } from './arsenal/arsenal';
 import { castModel } from './foundry';
+
 /**
  * Fore-grip of two-handed props: where the hero's left hand goes, as a distance (m) along an axis
  * of the right hand slot. Melee poles run along +Y; guns point along +X (the slot's forward in the
@@ -33,11 +35,11 @@ export const WEAPON_GRIP: Record<string, { axis: readonly [number, number, numbe
 };
 
 export const PLAYER_WEAPONS: Record<WeaponClass, () => THREE.BufferGeometry> = {
-  halberd: () => castModel('halberd'),
-  baton: () => castModel('baton'),
-  shotgun: () => castModel('shotgun'),
-  rifle: () => castModel('rifle'),
-  proptool: () => castModel('proptool'),
+  halberd: () => castArsenal('halberd'),
+  baton: () => castArsenal('baton'),
+  shotgun: () => castArsenal('shotgun'),
+  rifle: () => castArsenal('rifle'),
+  proptool: () => castArsenal('proptool'),
 };
 
 export const ENEMY_WEAPONS: Partial<Record<EnemyKind, () => THREE.BufferGeometry>> = {
@@ -65,7 +67,11 @@ function mountInSlot<T extends THREE.Object3D>(obj: T, key: string, slot: THREE.
 /** Cache of built weapon geometries by key; disposed with the view. */
 export class WeaponLibrary {
   private geos = new Map<string, THREE.BufferGeometry>();
-  constructor(private material: THREE.Material) {}
+  constructor(
+    private material: THREE.Material,
+    /** For the player's weapons, which bring their own maps. */
+    private baked: THREE.Material = material,
+  ) {}
 
   geometry(key: string): THREE.BufferGeometry | null {
     let g = this.geos.get(key);
@@ -87,7 +93,12 @@ export class WeaponLibrary {
   attach(key: string, slot: THREE.Object3D, mul = 1): THREE.Mesh | null {
     const g = this.geometry(key);
     if (!g) return null;
-    return mountInSlot(new THREE.Mesh(g, this.material), key, slot, mul);
+    return mountInSlot(
+      new THREE.Mesh(g, arsenalKeys().includes(g.name) ? this.baked : this.material),
+      key,
+      slot,
+      mul,
+    );
   }
 
   /** Like `attach`, but an empty node: the weapon itself is drawn instanced (FigureBatches). */

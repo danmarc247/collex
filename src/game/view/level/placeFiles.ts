@@ -9,6 +9,7 @@ import { sampleFiles } from '../../../engine/audio/samples/manifest';
 import type { TierName } from '../../../engine/quality';
 import { HUB_CREW_IDS } from '../../../sim/npc/crewCast';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
+import { arsenalFiles } from '../actors/arsenal/maps';
 import { bossSpecForTileset } from '../actors/bossModels';
 import { kitsOfZone, TEXTURED_KITS } from '../actors/kits/table';
 import { LIBRARY_FILE } from '../actors/skin/library';
@@ -19,6 +20,7 @@ import { patternFileForZone } from './harmony/patternDetail';
 import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
 import { fieldFurniture } from './props/fieldFurniture';
+import { withVariety } from './props/propVariety';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
 import { HUB_STATION_ASSETS, operatorAt } from './stations/stationModels';
@@ -43,7 +45,12 @@ export async function placeFiles(
     return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
   }
   const tileset = TILESETS[id];
-  const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp', GRAIN_FILE];
+  const files: string[] = [
+    'assets/field/press.webp',
+    'assets/field/alloy.webp',
+    GRAIN_FILE,
+    ...arsenalFiles(tier),
+  ];
   const patternFile = patternFileForZone(id);
   if (patternFile) files.push(patternFile);
   const sectorIndex = SECTORS.findIndex(
@@ -72,7 +79,8 @@ export async function placeFiles(
     const { props } = await importSectorChunk(sector.id);
     const specs = props[id];
     if (!specs) throw new Error(`No prop mapping for ${id}`);
-    for (const [kind, name] of specs) if (!fieldFurniture.has(kind)) files.push(`assets/props/${name}.glb`);
+    for (const [kind, name] of withVariety(id, specs))
+      if (!fieldFurniture.has(kind)) files.push(`assets/props/${name}.glb`);
     // Which of the two landmarks stands there depends on the seed of the floor.
     for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
   }

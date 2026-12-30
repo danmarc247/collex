@@ -2,7 +2,7 @@
 
 import { attribute, color, float, mix, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import { brushedAlloy } from '../../actors/alloy';
+import { arsenalSurface } from '../../actors/arsenal/material';
 import { HUB_WEAPON_COLORS } from './layout.data';
 
 export interface BatchedSlotMaterials {
@@ -54,14 +54,13 @@ export function createBatchedSlotMaterials(slotCount: number): BatchedSlotMateri
 
   const bodyMaterial = new THREE.MeshStandardNodeMaterial();
   bodyMaterial.name = 'hub_rack_weapons_body_mat';
-  brushedAlloy(bodyMaterial);
-  const paint = attribute<'vec3'>('color', 'vec3');
+  const { color: paint, rough, metal, lamp } = arsenalSurface(bodyMaterial);
   bodyMaterial.colorNode = mix(lockedC, paint.mul(0.97).add(unlockedBodyC.mul(0.03)), slotUnlock);
-  bodyMaterial.roughnessNode = mix(float(0.84), float(0.3), slotUnlock);
-  bodyMaterial.metalnessNode = mix(float(0.42), float(0.86), slotUnlock);
+  bodyMaterial.roughnessNode = mix(float(0.84), rough, slotUnlock);
+  bodyMaterial.metalnessNode = mix(float(0.42), metal, slotUnlock);
   bodyMaterial.emissiveNode = mix(
     dimGlowC.mul(0.05),
-    paint.mul(0.14).add(glowTint.mul(float(0.008).add(slotCalib.mul(0.016)))),
+    paint.mul(lamp.mul(1.6).add(0.14)).add(glowTint.mul(float(0.008).add(slotCalib.mul(0.016)))),
     slotUnlock,
   );
 

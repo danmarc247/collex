@@ -8,7 +8,7 @@ import {
   WEAPON_CLASSES,
   type WeaponClass,
 } from '../../../../sim/items';
-import { castModel } from '../../actors/foundry';
+import { castArsenal } from '../../actors/arsenal/arsenal';
 import type { RackBuildKit } from './buildKit';
 import { SLOT_COUNT, SLOT_SPACING } from './layout.data';
 import { createBatchedSlotMaterials } from './slotMaterials';
@@ -77,8 +77,8 @@ export function buildSlots({ geometries, materials, trackTexture }: RackBuildKit
     scratchRoot.add(slotGroup);
 
     // Model axes are for the hand socket. Present long guns muzzle-up in a 44 cm bay.
-    const shell = castModel(wc, false),
-      light = castModel(wc, true);
+    const shell = castArsenal(wc, false),
+      light = castArsenal(wc, true);
     if (wc === 'shotgun' || wc === 'rifle') {
       shell.rotateZ(Math.PI / 2);
       light.rotateZ(Math.PI / 2);

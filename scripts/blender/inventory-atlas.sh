@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pack the transparent Cycles catalogue renders from studio.py into one lazy HUD texture.
+# Pack the transparent Cycles catalogue renders into one lazy HUD texture: weapons from weapons/portrait.py,
+# worn pieces from studio.py.
 set -euo pipefail
 out=public/assets/field/inventory.webp
 masters=${1:-$HOME/.cache/collex/foundry}

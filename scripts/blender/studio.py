@@ -126,8 +126,6 @@ for model in sys.argv[sys.argv.index('--')+1:]:
     mid=Vector([(max(v[i] for v in pts)+min(v[i] for v in pts))*.5 for i in range(3)])
     cam.location=mid+Vector((1.5,-4,1.3))
     cam.rotation_euler=(mid-cam.location).to_track_quat('-Z','Y').to_euler()
-    angle=.92 if model in ['halberd','baton','proptool'] else -.66 if model in ['rifle','shotgun'] else 0
-    cam.rotation_euler.rotate_axis('Z',angle)
     local=cam.rotation_euler.to_matrix().transposed()
     cam.data.ortho_scale=max(max(abs((local@(v-mid))[i]) for i in [0,1]) for v in pts)*2.12
     for l,d in lights:

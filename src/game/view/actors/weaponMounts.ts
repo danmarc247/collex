@@ -17,7 +17,7 @@ import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { WeaponClass } from '../../../sim/items';
 
-import { createHardwareMaterial } from './prop-geo';
+import { createArsenalMaterial } from './arsenal/material';
 import { PLAYER_WEAPONS } from './weapons';
 
 export interface WeaponMountMeta {
@@ -108,7 +108,7 @@ let sharedCacheRefs = 0;
 
 export function getSharedWeaponCache(): SharedWeaponCache {
   if (sharedCache) return sharedCache;
-  const materials = { hardware: createHardwareMaterial() };
+  const materials = { hardware: createArsenalMaterial() };
   const geos = new Set<THREE.BufferGeometry>();
   function build(weaponClass: WeaponClass): CachedWeaponBlueprint {
     const geometry = PLAYER_WEAPONS[weaponClass]();
