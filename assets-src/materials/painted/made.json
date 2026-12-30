@@ -1,0 +1,83 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 0.869,
+  "metal": 0.0,
+  "showHue": "50555b",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 4,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 4,
+      "verdict": "chosen: chips down to primer and metal, scratches"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+      "seed": 31,
+      "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+      "verdict": "rejected: reads as cracked stone, slabs repeat"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+      "seed": 31,
+      "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+      "mapsReceipt": "20261230T130509Z-maps-4yfji2gl",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+      "seed": 31,
+      "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+      "seed": 32,
+      "receipt": "20261230T132651Z-ming-image-87wfiq42",
+      "verdict": "rejected: reads as cracked stone, slabs repeat"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+      "seed": 32,
+      "receipt": "20261230T132651Z-ming-image-87wfiq42",
+      "mapsReceipt": "20261230T132825Z-maps-yi3_creq",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+      "seed": 32,
+      "receipt": "20261230T132651Z-ming-image-87wfiq42",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": [
+    {
+      "route": "material-maker",
+      "reason": "candidate not compared, card busy"
+    }
+  ]
+}

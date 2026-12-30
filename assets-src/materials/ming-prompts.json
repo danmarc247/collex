@@ -1,0 +1,78 @@
+{
+  "_about": "Prompts for `ailab.py run ming-image --shape square`. The sheet below is wrapped around each `surface`. Outputs are only a source of relief and grime: build.py takes their hue and lighting away.",
+  "sheet": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: ",
+  "jobs": {
+    "forged": [
+      [
+        11,
+        "black fire scale on forged steel, shallow uneven hammer marks, the scale broken off in torn angular patches that show dull grey steel with fine file scratches, scattered pits and hairline cracks"
+      ],
+      [
+        12,
+        "raw hot-rolled steel with dark crackled mill scale, thin sharp flakes missing, long faint scratches crossing at shallow angles, soot in the hollows"
+      ]
+    ],
+    "brushed": [
+      [
+        21,
+        "heavily used brushed nickel sheet, very fine straight vertical brush lines, a few deeper long scratches, small dents, faint stains and worn spots"
+      ]
+    ],
+    "painted": [
+      [
+        31,
+        "thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint"
+      ],
+      [
+        32,
+        "flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges"
+      ]
+    ],
+    "ceramic": [
+      [
+        41,
+        "glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth"
+      ]
+    ],
+    "bone": [
+      [
+        51,
+        "polished bone surface, smooth and dense, thin long growth lines flowing in one direction, tiny elongated pores, shallow grooves, hairline age cracks, worn"
+      ]
+    ],
+    "rubber": [
+      [
+        61,
+        "parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions"
+      ]
+    ],
+    "cloth": [
+      [
+        71,
+        "heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases"
+      ]
+    ],
+    "oxide": [
+      [
+        81,
+        "deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between"
+      ]
+    ],
+    "slag": [
+      [
+        91,
+        "solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture"
+      ]
+    ],
+    "sinew": [
+      [
+        101,
+        "taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews"
+      ],
+      [
+        102,
+        "biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines"
+      ]
+    ]
+  }
+}

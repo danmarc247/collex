@@ -1,0 +1,61 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 12.241,
+  "metal": 0.0,
+  "showHue": "2b3036",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: hoses, cables and clamps read close and far"
+    },
+    {
+      "route": "material-maker",
+      "tool": "ailab.py run material-maker --size 1024",
+      "graph": "rubber/graph.ptex",
+      "seed": 700,
+      "receipt": "20261230T132449Z-material-maker-3rh6frrj",
+      "verdict": "rejected: an even grille, no wear"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+      "seed": 61,
+      "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+      "verdict": "rejected: good hoses, but soft and the bend repeats"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+      "seed": 61,
+      "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+      "mapsReceipt": "20261230T132927Z-maps-1dez0mro",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+      "seed": 61,
+      "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": []
+}

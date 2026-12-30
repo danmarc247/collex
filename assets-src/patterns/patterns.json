@@ -1,0 +1,134 @@
+{
+  "patterns": [
+    {
+      "name": "rd_coral_ribs",
+      "tool": "Processing",
+      "source": "rd_coral_ribs.pde",
+      "seed": 4107,
+      "command": "Processing.exe cli --sketch=assets-src/patterns/rd_coral_ribs --output=$TMP/proc_rd_coral_ribs --force --run $TMP/rd_coral_ribs.png 4107 && node scripts/media/pattern-pbr.mjs convert $TMP/rd_coral_ribs.png assets-src/patterns/rd_coral_ribs --strength=7.5 --roughMin=0.32 --roughMax=0.88",
+      "licence": "AGPL-3.0 (project original, Processing 4.5.8)",
+      "use": "Biomechanical porous ribs and corroded organic plates for machine housings and walls",
+      "zones": ["amber_dew", "ferrofluid_forge", "synaptic_cortex"]
+    },
+    {
+      "name": "plotter_contour_hatch",
+      "tool": "Processing",
+      "source": "plotter_contour_hatch.pde",
+      "seed": 4209,
+      "command": "Processing.exe cli --sketch=assets-src/patterns/plotter_contour_hatch --output=$TMP/proc_plotter_contour_hatch --force --run $TMP/plotter_contour_hatch.png 4209 && node scripts/media/pattern-pbr.mjs convert $TMP/plotter_contour_hatch.png assets-src/patterns/plotter_contour_hatch --strength=5.5 --roughMin=0.34 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, Processing 4.5.8)",
+      "use": "Architectural contour hatching and drafted elevation relief for vellum walls and monoliths",
+      "zones": ["schematic_vellum", "hub_bleach", "white_void"]
+    },
+    {
+      "name": "diff_growth_seams",
+      "tool": "Processing",
+      "source": "diff_growth_seams.pde",
+      "seed": 4311,
+      "command": "Processing.exe cli --sketch=assets-src/patterns/diff_growth_seams --output=$TMP/proc_diff_growth_seams --force --run $TMP/diff_growth_seams.png 4311 && node scripts/media/pattern-pbr.mjs convert $TMP/diff_growth_seams.png assets-src/patterns/diff_growth_seams --strength=6.5 --roughMin=0.24 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, Processing 4.5.8)",
+      "use": "Cracked ceramic glaze and differential stress-fracture seams for gallery and frost panels",
+      "zones": ["frost_monolith", "white_void", "bloom_gallery"]
+    },
+    {
+      "name": "pd_chladni_plates",
+      "tool": "Pure Data",
+      "source": "pd_chladni_plates.pd",
+      "seed": 5001,
+      "command": "pd -nogui -batch -noprefs -r 44100 -open assets-src/patterns/pd_chladni_plates/pd_chladni_plates.pd && node scripts/media/pattern-pbr.mjs convert $TMP/pd_chladni_plates.txt assets-src/patterns/pd_chladni_plates --strength=6.0 --roughMin=0.26 --roughMax=0.84",
+      "licence": "AGPL-3.0 (project original, Pure Data 0.56.2)",
+      "use": "Acoustic Chladni standing-wave eigenmode nodal ridges for milled vibration landmark plates",
+      "zones": ["triptych_monolith", "astrolabe_abyss", "hub_gallery"]
+    },
+    {
+      "name": "pd_fm_conduits",
+      "tool": "Pure Data",
+      "source": "pd_fm_conduits.pd",
+      "seed": 5002,
+      "command": "pd -nogui -batch -noprefs -r 44100 -open assets-src/patterns/pd_fm_conduits/pd_fm_conduits.pd && node scripts/media/pattern-pbr.mjs convert $TMP/pd_fm_conduits.txt assets-src/patterns/pd_fm_conduits --strength=6.5 --roughMin=0.30 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, Pure Data 0.56.2)",
+      "use": "FM sideband and feedback-delay ribbed conduit troughs for industrial walls and props",
+      "zones": ["corroded_noir", "subdeck_media", "projection_sanctuary"]
+    },
+    {
+      "name": "pd_phase_lattice",
+      "tool": "Pure Data",
+      "source": "pd_phase_lattice.pd",
+      "seed": 5003,
+      "command": "pd -nogui -batch -noprefs -r 44100 -open assets-src/patterns/pd_phase_lattice/pd_phase_lattice.pd && node scripts/media/pattern-pbr.mjs convert $TMP/pd_phase_lattice.txt assets-src/patterns/pd_phase_lattice --strength=6.0 --roughMin=0.28 --roughMax=0.84",
+      "licence": "AGPL-3.0 (project original, Pure Data 0.56.2)",
+      "use": "Chebyshev-waveshaped phase portrait and etched telemetry lattice for housings and panels",
+      "zones": ["cyanotype_vault", "subdeck_media", "wet_room_finale"]
+    },
+    {
+      "name": "nb_plotted_fields",
+      "tool": "NodeBox",
+      "source": "PlottedFields.java",
+      "seed": 5103,
+      "command": "nodebox --render PlottedFields $TMP/nb_plotted_fields.png 5103 && node scripts/media/pattern-pbr.mjs convert $TMP/nb_plotted_fields.png assets-src/patterns/nb_plotted_fields --strength=5.5 --roughMin=0.32 --roughMax=0.85",
+      "licence": "AGPL-3.0 (project original, NodeBox 3.2.0)",
+      "use": "Engraved schematic panel frames and plotted vector line fields for drafting walls and stations",
+      "zones": ["schematic_vellum", "cyanotype_vault", "projection_sanctuary"]
+    },
+    {
+      "name": "nb_woven_cables",
+      "tool": "NodeBox",
+      "source": "WovenCables.java",
+      "seed": 5207,
+      "command": "nodebox --render WovenCables $TMP/nb_woven_cables.png 5207 && node scripts/media/pattern-pbr.mjs convert $TMP/nb_woven_cables.png assets-src/patterns/nb_woven_cables --strength=7.0 --roughMin=0.28 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, NodeBox 3.2.0)",
+      "use": "Woven braided cable harness mesh for machine housings and foundry conduits",
+      "zones": ["ferrofluid_forge", "hub_foundry", "corroded_noir"]
+    },
+    {
+      "name": "hgsdf_milled_ribs",
+      "tool": "hg-sdf",
+      "source": "hgsdf_milled_ribs.glsl",
+      "seed": 6101,
+      "command": "python3 hg-sdf/scripts/render.py assets-src/patterns/hgsdf_milled_ribs/hgsdf_milled_ribs.glsl $TMP/hgsdf_milled_ribs.png --size 1024x1024 --samples 2 && node scripts/media/pattern-pbr.mjs convert $TMP/hgsdf_milled_ribs.png assets-src/patterns/hgsdf_milled_ribs --strength=6.5 --roughMin=0.28 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, Mercury hg_sdf MIT)",
+      "use": "Biomechanical milled ribs and chamfered machine bulkheads for landmark plates and housings",
+      "zones": ["corroded_noir", "ferrofluid_forge", "hub_collapse"]
+    },
+    {
+      "name": "hgsdf_perforated_plate",
+      "tool": "hg-sdf",
+      "source": "hgsdf_perforated_plate.glsl",
+      "seed": 6102,
+      "command": "python3 hg-sdf/scripts/render.py assets-src/patterns/hgsdf_perforated_plate/hgsdf_perforated_plate.glsl $TMP/hgsdf_perforated_plate.png --size 1024x1024 --samples 2 && node scripts/media/pattern-pbr.mjs convert $TMP/hgsdf_perforated_plate.png assets-src/patterns/hgsdf_perforated_plate --strength=6.0 --roughMin=0.26 --roughMax=0.84",
+      "licence": "AGPL-3.0 (project original, Mercury hg_sdf MIT)",
+      "use": "Perforated and countersunk milled industrial grille for foundry walls and vents",
+      "zones": ["sodium_lightbox", "hub_foundry", "splintered_web"]
+    },
+    {
+      "name": "kodelife_etched_circuits",
+      "tool": "KodeLife",
+      "source": "kodelife_etched_circuits.frag",
+      "seed": 6201,
+      "command": "python3 kodelife/scripts/project.py make assets-src/patterns/kodelife_etched_circuits/kodelife_etched_circuits.frag $TMP/kodelife_etched_circuits.klproj --size 1024x1024 && bash kodelife/scripts/render.sh $TMP/kodelife_etched_circuits.klproj $TMP/kodelife_etched_circuits.png && node scripts/media/pattern-pbr.mjs convert $TMP/kodelife_etched_circuits.png assets-src/patterns/kodelife_etched_circuits --strength=6.5 --roughMin=0.24 --roughMax=0.86",
+      "licence": "AGPL-3.0 (project original, KodeLife 1.3.1)",
+      "use": "Etched circuit traces, solder pads and bus-bar relief for telemetry walls and machine housings",
+      "zones": ["cyanotype_vault", "subdeck_media", "bloom_gallery"]
+    },
+    {
+      "name": "kodelife_biomech_weave",
+      "tool": "KodeLife",
+      "source": "kodelife_biomech_weave.frag",
+      "seed": 6202,
+      "command": "python3 kodelife/scripts/project.py make assets-src/patterns/kodelife_biomech_weave/kodelife_biomech_weave.frag $TMP/kodelife_biomech_weave.klproj --size 1024x1024 && bash kodelife/scripts/render.sh $TMP/kodelife_biomech_weave.klproj $TMP/kodelife_biomech_weave.png && node scripts/media/pattern-pbr.mjs convert $TMP/kodelife_biomech_weave.png assets-src/patterns/kodelife_biomech_weave --strength=7.0 --roughMin=0.30 --roughMax=0.88",
+      "licence": "AGPL-3.0 (project original, KodeLife 1.3.1)",
+      "use": "Biomechanical conduit weave and ribbed carapace relief for late-sector walls and landmarks",
+      "zones": ["synaptic_cortex", "astrolabe_abyss", "splintered_web"]
+    },
+    {
+      "name": "ssynth_plate_grammar",
+      "tool": "Structure Synth",
+      "source": "ssynth_plate_grammar.es",
+      "seed": 6301,
+      "command": "eisenmesh assets-src/patterns/ssynth_plate_grammar/ssynth_plate_grammar.es $TMP/ssynth_plate_grammar.obj 6301 && python3 scripts/media/obj-to-height.py $TMP/ssynth_plate_grammar.obj $TMP/ssynth_plate_grammar.png 8.0 && node scripts/media/pattern-pbr.mjs convert $TMP/ssynth_plate_grammar.png assets-src/patterns/ssynth_plate_grammar --strength=6.5 --roughMin=0.28 --roughMax=0.84",
+      "licence": "AGPL-3.0 (project original, Structure Synth libssynth)",
+      "use": "Grammar-grown modular armor and engraved plate layouts for monoliths and landmark plates",
+      "zones": ["triptych_monolith", "polarized_prism", "wet_room_finale"]
+    }
+  ]
+}

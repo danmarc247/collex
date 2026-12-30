@@ -12,13 +12,10 @@
       }
     }
   },
-  "characters": {
-    "auditor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue_Hooded.glb", "class": "hero" },
-    "actor": { "pack": "KayKit-Character-Pack-Adventures-1.0", "file": "Rogue.glb", "class": "character" },
-    "standin": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Minion.glb", "class": "character" },
-    "enforcer": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Warrior.glb", "class": "character" },
-    "heretic": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Mage.glb", "class": "character" },
-    "runner": { "pack": "KayKit-Character-Pack-Skeletons-1.0", "file": "Skeleton_Rogue.glb", "class": "character" }
+  "rig": {
+    "pack": "KayKit-Character-Pack-Skeletons-1.0",
+    "file": "Skeleton_Minion.glb",
+    "heights": { "auditor": 2.25, "actor": 2.19, "standin": 2.17, "enforcer": 2.17, "heretic": 2.17, "runner": 2.17 }
   },
   "anims": {
     "medium": {

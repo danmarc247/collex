@@ -1,0 +1,58 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 1.899,
+  "metal": 0.45,
+  "showHue": "55443b",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: pits, crust and bare spots at three sizes"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+      "seed": 81,
+      "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+      "verdict": "rejected: crust gathers in one band that repeats, craters read as moon ground"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+      "seed": 81,
+      "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+      "mapsReceipt": "20261230T130623Z-maps-0bxwucbc",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+      "seed": 81,
+      "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": [
+    {
+      "route": "material-maker",
+      "reason": "candidate not compared, card busy"
+    }
+  ]
+}

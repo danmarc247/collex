@@ -1,0 +1,41 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 1.805,
+  "metal": 1.0,
+  "showHue": "50555b",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: rolled black scale torn off to bare steel; an earlier version read as hammered plate and was replaced"
+    },
+    {
+      "route": "material-maker",
+      "tool": "ailab.py run material-maker --size 1024",
+      "graph": "forged/graph.ptex",
+      "seed": 700,
+      "receipt": "20261230T140908Z-material-maker-ry5vtqes",
+      "verdict": "rejected: dark slashes all over, reads as fur"
+    }
+  ],
+  "notCompared": [
+    {
+      "route": "ming-image + texture-pbr",
+      "reason": "candidate not compared, card busy"
+    }
+  ]
+}

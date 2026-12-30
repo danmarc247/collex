@@ -1,0 +1,61 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 4.571,
+  "metal": 0.0,
+  "showHue": "44525e",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 2,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 2,
+      "verdict": "chosen: burnt sacking without a visible repeat"
+    },
+    {
+      "route": "material-maker",
+      "tool": "ailab.py run material-maker --size 1024",
+      "graph": "cloth/graph.ptex",
+      "seed": 700,
+      "receipt": "20261230T132553Z-material-maker-rddppryw",
+      "verdict": "rejected: reads as wire mesh, holes repeat"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+      "seed": 71,
+      "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+      "verdict": "rejected: rich, but the hem and patches repeat at once"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+      "seed": 71,
+      "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+      "mapsReceipt": "20261230T133016Z-maps-6acoqgdf",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+      "seed": 71,
+      "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": []
+}

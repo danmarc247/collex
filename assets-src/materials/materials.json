@@ -1,0 +1,93 @@
+{
+  "maps": [
+    "grey",
+    "roughness",
+    "normal",
+    "cavity",
+    "wear"
+  ],
+  "size": 1024,
+  "colourSpace": "linear",
+  "materials": [
+    {
+      "name": "forged",
+      "folder": "forged",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 1.805,
+      "metal": 1.0,
+      "normalY": "up"
+    },
+    {
+      "name": "brushed",
+      "folder": "brushed",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 0.206,
+      "metal": 1.0,
+      "normalY": "up"
+    },
+    {
+      "name": "painted",
+      "folder": "painted",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 0.869,
+      "metal": 0.0,
+      "normalY": "up"
+    },
+    {
+      "name": "ceramic",
+      "folder": "ceramic",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 2.074,
+      "metal": 0.0,
+      "normalY": "up"
+    },
+    {
+      "name": "bone",
+      "folder": "bone",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 1.683,
+      "metal": 0.0,
+      "normalY": "up"
+    },
+    {
+      "name": "rubber",
+      "folder": "rubber",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 12.241,
+      "metal": 0.0,
+      "normalY": "up"
+    },
+    {
+      "name": "cloth",
+      "folder": "cloth",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 4.571,
+      "metal": 0.0,
+      "normalY": "up"
+    },
+    {
+      "name": "oxide",
+      "folder": "oxide",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 1.899,
+      "metal": 0.45,
+      "normalY": "up"
+    },
+    {
+      "name": "slag",
+      "folder": "slag",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 13.662,
+      "metal": 0.25,
+      "normalY": "up"
+    },
+    {
+      "name": "sinew",
+      "folder": "sinew",
+      "tileMetres": 0.3,
+      "reliefMillimetres": 13.395,
+      "metal": 0.2,
+      "normalY": "up"
+    }
+  ]
+}

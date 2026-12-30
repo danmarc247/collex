@@ -1,0 +1,435 @@
+{
+  "forged": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: rolled black scale torn off to bare steel; an earlier version read as hammered plate and was replaced"
+      },
+      {
+        "route": "material-maker",
+        "tool": "ailab.py run material-maker --size 1024",
+        "graph": "forged/graph.ptex",
+        "seed": 700,
+        "receipt": "20261230T140908Z-material-maker-ry5vtqes",
+        "verdict": "rejected: dark slashes all over, reads as fur"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "ming-image + texture-pbr",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "brushed": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen by eye without a rival: upright cuts, dull film, knocks"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "material-maker",
+        "reason": "candidate not compared, card busy"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "painted": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 4,
+        "verdict": "chosen: chips down to primer and metal, scratches"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+        "seed": 31,
+        "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+        "verdict": "rejected: reads as cracked stone, slabs repeat"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+        "seed": 31,
+        "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+        "mapsReceipt": "20261230T130509Z-maps-4yfji2gl",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: thick matt grey machine enamel, badly chipped and scraped, sharp layered edges of paint and primer around islands of bare scratched steel, oily grime, fine scuffs and hairline cracks in the remaining paint.",
+        "seed": 31,
+        "receipt": "20261230T130236Z-ming-image-_4e4ed4n",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+        "seed": 32,
+        "receipt": "20261230T132651Z-ming-image-87wfiq42",
+        "verdict": "rejected: reads as cracked stone, slabs repeat"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+        "seed": 32,
+        "receipt": "20261230T132651Z-ming-image-87wfiq42",
+        "mapsReceipt": "20261230T132825Z-maps-yi3_creq",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: flaking old industrial paint with crisp angular chips of many sizes, long scrape marks, dark dirt gathered along the broken edges.",
+        "seed": 32,
+        "receipt": "20261230T132651Z-ming-image-87wfiq42",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "material-maker",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "ceramic": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: fine cracks of several widths, no repeat"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+        "seed": 41,
+        "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+        "verdict": "rejected: strong cracks, but the large joint repeats as a honeycomb"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+        "seed": 41,
+        "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+        "mapsReceipt": "20261230T130417Z-maps-upzdpjj_",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+        "seed": 41,
+        "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "material-maker",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "bone": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen by eye without a rival: smooth shell, growth lines, few hairline cracks"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "material-maker",
+        "reason": "candidate not compared, card busy"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "rubber": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: hoses, cables and clamps read close and far"
+      },
+      {
+        "route": "material-maker",
+        "tool": "ailab.py run material-maker --size 1024",
+        "graph": "rubber/graph.ptex",
+        "seed": 700,
+        "receipt": "20261230T132449Z-material-maker-3rh6frrj",
+        "verdict": "rejected: an even grille, no wear"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+        "seed": 61,
+        "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+        "verdict": "rejected: good hoses, but soft and the bend repeats"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+        "seed": 61,
+        "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+        "mapsReceipt": "20261230T132927Z-maps-1dez0mro",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: parallel vertical black ribbed rubber hoses lying tightly side by side, each hose with close even horizontal ribs, dust in the grooves, small cuts and abrasions.",
+        "seed": 61,
+        "receipt": "20261230T132716Z-ming-image-bv75vtwl",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": []
+  },
+  "cloth": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 2,
+        "verdict": "chosen: burnt sacking without a visible repeat"
+      },
+      {
+        "route": "material-maker",
+        "tool": "ailab.py run material-maker --size 1024",
+        "graph": "cloth/graph.ptex",
+        "seed": 700,
+        "receipt": "20261230T132553Z-material-maker-rddppryw",
+        "verdict": "rejected: reads as wire mesh, holes repeat"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+        "seed": 71,
+        "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+        "verdict": "rejected: rich, but the hem and patches repeat at once"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+        "seed": 71,
+        "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+        "mapsReceipt": "20261230T133016Z-maps-6acoqgdf",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: heavy coarse woven canvas, burnt and singed, visible thick plain weave, frayed broken threads, scorched stiff patches, small burn holes with a second layer of cloth below, creases.",
+        "seed": 71,
+        "receipt": "20261230T132800Z-ming-image-8bu6pe39",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": []
+  },
+  "oxide": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: pits, crust and bare spots at three sizes"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+        "seed": 81,
+        "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+        "verdict": "rejected: crust gathers in one band that repeats, craters read as moon ground"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+        "seed": 81,
+        "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+        "mapsReceipt": "20261230T130623Z-maps-0bxwucbc",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: deeply corroded iron plate, clustered corrosion pits of many sizes, layered flaking oxide scale with sharp broken edges, granular crust between.",
+        "seed": 81,
+        "receipt": "20261230T130334Z-ming-image-3a1cwi1s",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": [
+      {
+        "route": "material-maker",
+        "reason": "candidate not compared, card busy"
+      }
+    ]
+  },
+  "slag": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: broken crust with glassy rims"
+      },
+      {
+        "route": "material-maker",
+        "tool": "ailab.py run material-maker --size 1024",
+        "graph": "slag/graph.ptex",
+        "seed": 700,
+        "receipt": "20261230T132532Z-material-maker-oqtn2yhs",
+        "verdict": "rejected: even cells, reads as paving"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+        "seed": 91,
+        "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+        "verdict": "rejected: large slabs, reads as dry ground and repeats"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+        "seed": 91,
+        "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+        "mapsReceipt": "20261230T141312Z-maps-v7s7sfhu",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+        "seed": 91,
+        "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": []
+  },
+  "sinew": {
+    "chosen": "field",
+    "candidates": [
+      {
+        "route": "field",
+        "tool": "scripts/materials/build.py",
+        "graph": "scripts/materials",
+        "seed": 1,
+        "verdict": "chosen: spine, ribs and tendons are clear at game distance"
+      },
+      {
+        "route": "material-maker",
+        "tool": "ailab.py run material-maker --size 1024",
+        "graph": "sinew/graph.ptex",
+        "seed": 700,
+        "receipt": "20261230T132513Z-material-maker-vxjpiy8e",
+        "verdict": "rejected: plain bars over grain"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+        "seed": 101,
+        "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+        "verdict": "rejected: reads as bark or cord, steps at the tile border"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+        "seed": 101,
+        "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+        "mapsReceipt": "20261230T130309Z-maps-zawg3t3h",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+        "seed": 101,
+        "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      },
+      {
+        "route": "ming-image + texture-pbr",
+        "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+        "seed": 102,
+        "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+        "verdict": "rejected: reads as bark or cord, steps at the tile border"
+      },
+      {
+        "route": "ming-image + laigter",
+        "tool": "ming-image, forge texture-tileable, maps",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+        "seed": 102,
+        "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+        "mapsReceipt": "20261230T132720Z-maps-e3vgzlbm",
+        "verdict": "rejected: a bevelled frame round every tile"
+      },
+      {
+        "route": "field + ming-image",
+        "tool": "build.py --photo",
+        "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+        "seed": 102,
+        "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+        "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+      }
+    ],
+    "notCompared": []
+  }
+}

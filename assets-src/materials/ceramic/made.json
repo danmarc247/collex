@@ -1,0 +1,58 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 2.074,
+  "metal": 0.0,
+  "showHue": "dad9de",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: fine cracks of several widths, no repeat"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+      "seed": 41,
+      "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+      "verdict": "rejected: strong cracks, but the large joint repeats as a honeycomb"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+      "seed": 41,
+      "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+      "mapsReceipt": "20261230T130417Z-maps-upzdpjj_",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: glossy technical ceramic armour with a network of fine sharp branching cracks, some cracks filled with soot, small conchoidal chips along the cracks, otherwise smooth.",
+      "seed": 41,
+      "receipt": "20261230T130305Z-ming-image-x6l_0o_j",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": [
+    {
+      "route": "material-maker",
+      "reason": "candidate not compared, card busy"
+    }
+  ]
+}

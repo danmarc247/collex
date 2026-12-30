@@ -1,0 +1,61 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 13.662,
+  "metal": 0.25,
+  "showHue": "332c2a",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: broken crust with glassy rims"
+    },
+    {
+      "route": "material-maker",
+      "tool": "ailab.py run material-maker --size 1024",
+      "graph": "slag/graph.ptex",
+      "seed": 700,
+      "receipt": "20261230T132532Z-material-maker-oqtn2yhs",
+      "verdict": "rejected: even cells, reads as paving"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+      "seed": 91,
+      "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+      "verdict": "rejected: large slabs, reads as dry ground and repeats"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+      "seed": 91,
+      "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+      "mapsReceipt": "20261230T141312Z-maps-v7s7sfhu",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: solidified foundry slag crust, jagged broken dark plates with gas bubbles and sharp ridges, deep cracks between the plates, rough cinder texture.",
+      "seed": 91,
+      "receipt": "20261230T141128Z-ming-image-e3okzf4s",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": []
+}

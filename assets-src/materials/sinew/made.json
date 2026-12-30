@@ -1,0 +1,86 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 13.395,
+  "metal": 0.2,
+  "showHue": "4a5157",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen: spine, ribs and tendons are clear at game distance"
+    },
+    {
+      "route": "material-maker",
+      "tool": "ailab.py run material-maker --size 1024",
+      "graph": "sinew/graph.ptex",
+      "seed": 700,
+      "receipt": "20261230T132513Z-material-maker-vxjpiy8e",
+      "verdict": "rejected: plain bars over grain"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+      "seed": 101,
+      "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+      "verdict": "rejected: reads as bark or cord, steps at the tile border"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+      "seed": 101,
+      "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+      "mapsReceipt": "20261230T130309Z-maps-zawg3t3h",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: taut dry sinews and thin cables running strictly from top to bottom, tightly packed in bundles of different thickness, deep black gaps between them, fine fibres along each strand, here and there a hard ribbed conduit between the sinews.",
+      "seed": 101,
+      "receipt": "20261230T130209Z-ming-image-rxe8t_n6",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "tool": "ming-image, forge texture-tileable, forge texture-pbr",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+      "seed": 102,
+      "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+      "verdict": "rejected: reads as bark or cord, steps at the tile border"
+    },
+    {
+      "route": "ming-image + laigter",
+      "tool": "ming-image, forge texture-tileable, maps",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+      "seed": 102,
+      "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+      "mapsReceipt": "20261230T132720Z-maps-e3vgzlbm",
+      "verdict": "rejected: a bevelled frame round every tile"
+    },
+    {
+      "route": "field + ming-image",
+      "tool": "build.py --photo",
+      "prompt": "Macro texture photograph, a small section from the middle of a much larger surface that continues beyond all four sides of the picture. Seen exactly from above, flat, no perspective. Overcast even light without direction, no gradient from top to bottom, no highlight, no vignette, no frame, no visible border or corner. Black and white, crisp natural detail of many sizes, evenly spread over the whole picture. No lettering, no numbers, no symbols. Subject: biomechanical relief carved in dark matt material, long vertical tendons and ribbed tubes grown together, regular vertebra-like segments, deep grooves, precise engraved lines.",
+      "seed": 102,
+      "receipt": "20261230T132613Z-ming-image-oeckwrgy",
+      "verdict": "rejected: hardly differs from the pattern alone, so the plainer source stays"
+    }
+  ],
+  "notCompared": []
+}

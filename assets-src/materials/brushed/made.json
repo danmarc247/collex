@@ -1,0 +1,37 @@
+{
+  "tool": "scripts/materials/build.py",
+  "tileMetres": 0.3,
+  "reliefMillimetres": 0.206,
+  "metal": 1.0,
+  "showHue": "9aa3ab",
+  "normalY": "up",
+  "mapColorSpaces": {
+    "grey": "linear",
+    "roughness": "linear",
+    "normal": "linear",
+    "cavity": "linear",
+    "wear": "linear"
+  },
+  "seed": 1,
+  "photo": null,
+  "chosen": "field",
+  "candidates": [
+    {
+      "route": "field",
+      "tool": "scripts/materials/build.py",
+      "graph": "scripts/materials",
+      "seed": 1,
+      "verdict": "chosen by eye without a rival: upright cuts, dull film, knocks"
+    }
+  ],
+  "notCompared": [
+    {
+      "route": "material-maker",
+      "reason": "candidate not compared, card busy"
+    },
+    {
+      "route": "ming-image + texture-pbr",
+      "reason": "candidate not compared, card busy"
+    }
+  ]
+}
