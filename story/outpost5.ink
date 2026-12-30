@@ -77,6 +77,7 @@ It was mending the web, you know. I looked at the splices. Small, neat, somebody
 * [Have the shoulder reset #line:hub5_odalys_web_clear_010]
     Set the shoulder. #speaker:k04 #line:hub5_odalys_web_clear_011
     ~ bump(trust_proptable, 1)
+    ~ rivet_kept = true
     Breathe out. Three hundred and twelve. I left one off. That's yours, for your pocket. #speaker:odalys #line:hub5_odalys_web_clear_012
 - -> DONE
 
@@ -214,7 +215,7 @@ A pale porcelain frame stands in the Wet Room—two and a half times your height
 - -> DONE
 
 === hub5_ludo_all_zones_clear ===
-All fifteen zones clear, K. They just sent me fifteen new orders. Same streets. Tougher crews. #speaker:ludo #sfx:clank #line:hub5_ludo_all_zones_clear_002
+All fifteen zones clear, K. Fifteen new orders came down the slot. Nobody's signed them. Same streets. Tougher crews. #speaker:ludo #sfx:clank #line:hub5_ludo_all_zones_clear_002
 Pick any zone, even your first. The crew matches your level now. Run the ones you like until you hit level 30. #speaker:ludo #line:hub5_ludo_all_zones_clear_013
 Then come back here. The Pale Sovereign’s waiting in the Condenser Plenum. #speaker:ludo #line:hub5_ludo_all_zones_clear_003
 * [Ask what is behind this one #line:hub5_ludo_all_zones_clear_004]
@@ -500,8 +501,8 @@ Then come back here. The Pale Sovereign’s waiting in the Condenser Plenum. #sp
 
 = collapse_odalys_slip
 {shuffle:
-- Three hundred and twelve. I look at the gap, and I think, that's in his pocket. #speaker:odalys #line:greet_collapse_proptable_001
-- I sorted K-03 into eleven crates. I've opened them. He shouldn't be in crates. #speaker:odalys #line:greet_collapse_proptable_002
+- {rivet_kept:Three hundred and twelve. I look at the gap, and I think, that's in his pocket.|Three hundred and thirteen. I keep wanting to leave one off, so you'd have something of your own.} #speaker:odalys #line:greet_collapse_proptable_001
+- They sent me K-03 in two crates and a bin. I've opened them. He shouldn't be in crates. #speaker:odalys #line:greet_collapse_proptable_002
 }
 -> DONE
 

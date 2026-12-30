@@ -58,6 +58,7 @@ VAR has_pen = false
 VAR burned_pages = false
 VAR signed_renewal = false
 VAR has_umbrella = false
+VAR rivet_kept = false    // Odalys took one out in Outpost V: 312 on him, one in his pocket
 VAR heard_standing_order = false
 VAR k03_hash_matched = false
 VAR ending = ""          // "" | quiet | courtesy | audit | renewal

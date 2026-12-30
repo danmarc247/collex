@@ -422,7 +422,7 @@ Stims on this side, functional till the shelves rot. Still deciding what goes on
     ~ learn(1)
     Dry air out there today, though clouds might roll back later. Yes. All right. I know where there's a truck. #speaker:merchant #mood:hold #line:post_story_hub5_pell_010
 * [Lean on the counter #line:post_story_hub5_pell_011]
-    I ran out of gum in Sector III. I've only just noticed. #speaker:merchant #line:post_story_hub5_pell_013
+    I've stopped chewing. The gum's been gone for days. I've only just noticed. #speaker:merchant #line:post_story_hub5_pell_013
 - -> DONE
 
 === post_story_hub5_solis ===

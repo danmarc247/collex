@@ -41,11 +41,11 @@ Same in every sector, they tell me. Somebody sat in a room and decided that. I t
 = ch02_menu
 * [Ask if he sells umbrellas. #line:chapter_02_018]
     Do you have an umbrella back there? #speaker:k04 #line:chapter_02_019
-    No. Nobody does. Ordinance Q2, all the lower wards. The patrol drones can't follow you if they can't see how you walk. #speaker:merchant #line:chapter_02_020
+    No. Nobody does. Ordinance One Hundred Fourteen, all the lower wards. The patrol drones can't follow you if they can't see how you walk. #speaker:merchant #line:chapter_02_020
     I used to buy for the district, you know. Before the ordinance. I ordered four thousand of them. Wooden handles, brass ribs. Lovely things. #speaker:merchant #line:chapter_02_021
     Want to know where they went? #speaker:merchant #line:chapter_02_022
     Where? #speaker:k04 #line:chapter_02_023
-    Freight Spur Nine. They sat there in the rain, in their crates. I'd lost my job before lunch. #speaker:merchant #line:chapter_02_024
+    Freight Spur Nine. The truck sat there in the rain, crates and all. I'd lost my job before lunch. #speaker:merchant #line:chapter_02_024
     Out at nine, back at ten as Merchant-09, down here. Better dentist. My shirts haven't been dry since. #speaker:merchant #line:chapter_02_025
     ~ learn(3)
     -> ch02_menu
@@ -124,7 +124,7 @@ Remain indoors behind sealed blast shutters until perimeter clearance tones soun
 The Needle operates under direct Ward Authority mandate. Do not obstruct patrol corridors. #speaker:telescreen #line:chapter_03_011
 Weather Control update. #speaker:telescreen #line:chapter_03_012
 Tonight: heavy condensate. Tomorrow: sustained acid precipitation across all lower tiers. #speaker:telescreen #line:chapter_03_013
-Personal weather canopies remain prohibited under Drone Visibility Ordinance Q2. #speaker:telescreen #line:chapter_03_014
+Personal weather canopies remain prohibited under Drone Visibility Ordinance One Hundred Fourteen. #speaker:telescreen #line:chapter_03_014
 Daily civic poll: do you feel protected by Ward Security? #speaker:telescreen #line:chapter_03_015
 Option one: affirmative. Option two: affirmative, request additional patrols. #speaker:telescreen #line:chapter_03_016
 Ninety-nine point four percent of active terminals logged option one before lock. #speaker:telescreen #line:chapter_03_017

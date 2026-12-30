@@ -148,7 +148,7 @@ A crimson diagnostic ribbon flickers across the top of your visor HUD. [COLLEX T
 { signed_renewal:
     And you did sign Hollis's slip at the gate. I have it here. You needn't have. I wasn't sure you would. #speaker:interlocutor #line:chapter_16_034
 }
-See that torn grey tape on the switch? The glue gave out years ago. I left it on. #speaker:interlocutor #line:chapter_16_036
+See that torn grey tape on the switch? The glue gave out weeks ago. I left it on. #speaker:interlocutor #line:chapter_16_036
 One last sweep, K. Everybody's here. #speaker:interlocutor #line:chapter_16_037
 -> ch16_pivot
 

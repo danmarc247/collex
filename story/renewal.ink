@@ -66,7 +66,7 @@ Coin in, hardware out—still functional. Rained all night. #speaker:sunil #line
 - -> DONE
 
 === renewed_odalys ===
-Pell says you're new, K-04, yet you're one rivet short on the collar. Couldn't tell you how I caught that. #speaker:odalys #mood:hush #line:renewed_odalys_002
+{rivet_kept:Pell says you're new, K-04, yet you're one rivet short. Couldn't tell you how I caught that.|Pell says you're new, K-04. Three hundred and thirteen rivets. Couldn't tell you how I knew before I counted.} #speaker:odalys #mood:hush #line:renewed_odalys_002
 Vice and gauges are functional. Top drawer's locked, and I can't place the key. #speaker:odalys #line:renewed_odalys_003
 * [Ask what is in the drawer #line:renewed_odalys_004]
     What's in it? #speaker:k04 #line:renewed_odalys_005

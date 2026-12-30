@@ -473,11 +473,11 @@ Every joint in your left arm came off K-03's frame. Held up through the whole ru
     Go over the rivets once more. #speaker:k04 #line:hub3_odalys_post_story_005
     ~ bump(trust_proptable, 1)
     ~ learn(1)
-    Three hundred and thirteen, all flush. I knew they were. I just wanted to count them with you here. #speaker:proptable #line:hub3_odalys_post_story_006
+    {rivet_kept:Three hundred and twelve, all flush, and the one in your pocket. I knew that. I just wanted to count them with you here.|Three hundred and thirteen, all flush. I knew they were. I just wanted to count them with you here.} #speaker:proptable #line:hub3_odalys_post_story_006
 * [Ask what she'll do now #line:hub3_odalys_post_story_007]
     Will you stay, now it's all gone quiet? #speaker:k04 #line:hub3_odalys_post_story_008
     ~ learn(1)
-    They're my tools, and the vice is bolted down. Nobody sends me a list in the morning. It's been the best shift in four years. #speaker:proptable #line:hub3_odalys_post_story_009
+    They're my tools, and the vice is bolted down. Nobody sends me a list in the morning. It's been the best shift in thirty-one years. #speaker:proptable #line:hub3_odalys_post_story_009
 * [Leave the workbench #line:hub3_odalys_post_story_010]
     It's holding. Keep that drawer locked, Odalys. #speaker:k04 #line:hub3_odalys_post_story_011
     It's only my sandwich in there now. I lock it anyway. Go carefully. #speaker:proptable #line:hub3_odalys_post_story_012

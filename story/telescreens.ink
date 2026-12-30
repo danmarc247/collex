@@ -152,7 +152,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 = bark_death_1
 {shuffle:
 - Unit K-04 chassis offline. Automated retrieval squad dispatched. #speaker:telescreen #line:bark_player_death_002
-- Somatic stabilization in progress. Stand by at Outpost-04. #speaker:telescreen #line:bark_player_death_003
+- Somatic stabilization in progress. Stand by at the outpost. #speaker:telescreen #line:bark_player_death_003
 - Critical trauma logged. Re-routing power to neural core. #speaker:telescreen #line:bark_player_death_004
 - Medical suspension active. Asset integrity must be preserved. #speaker:telescreen #line:bark_player_death_005
 - Casualty event {deaths}. Hardware wear logged in maintenance ledger. #speaker:telescreen #line:bark_player_death_006
@@ -285,7 +285,7 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 
 = bark_scene_hub_1
 {shuffle:
-- Outpost-04. Clean condensate from boots before approaching supply terminals. #speaker:telescreen #line:bark_scene_hub_001
+- {depth == 0:Outpost-04. Clean|Clean} condensate from boots before approaching supply terminals. #speaker:telescreen #line:bark_scene_hub_001
 - Thermal coffee dispenser primed at sixty-three point seven degrees. #speaker:telescreen #line:bark_scene_hub_002
 - Sector Zero Logistics thanks you for maintaining grid stability. #speaker:telescreen #line:bark_scene_hub_003
 - Off-shift personnel are reminded to keep comm channels clear. #speaker:telescreen #line:bark_scene_hub_004
@@ -296,14 +296,14 @@ Unit K-04 vitals flatlined. Emergency extraction beacon triggered. #speaker:tele
 {shuffle:
 - They'd all turned round before I got the door open. #speaker:k04 #line:bark_scene_hub_005
 - The linoleum's worn in the exact same spot every four tiles. #speaker:k04 #line:bark_scene_hub_006
-- Outpost-04: all stations operational and awaiting transit. #speaker:telescreen #line:bark_scene_hub_007
+- All stations operational and awaiting transit. #speaker:telescreen #line:bark_scene_hub_007
 }
 -> DONE
 
 = bark_scene_hub_3
 {shuffle:
 - Nobody in here turns round until I'm within arm's reach. #speaker:k04 #line:bark_scene_hub_009
-- Outpost-04. Shift rotation begins in ten minutes. The clock has said ten minutes for three days. #speaker:telescreen #line:bark_scene_hub_011
+- Shift rotation begins in ten minutes. The clock has said ten minutes for three days. #speaker:telescreen #line:bark_scene_hub_011
 - Nobody ever sits on the third seat. There isn't any dust on it, either. #speaker:k04 #line:bark_scene_hub_012
 }
 -> DONE
