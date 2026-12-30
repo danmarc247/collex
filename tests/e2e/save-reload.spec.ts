@@ -15,6 +15,9 @@ import { saveAt } from '../unit/fixtures/campaignRoute';
 import { firstLaunch } from './gameBoot';
 import { idb } from './savedCharacter';
 
+/** A level 8 character that has learned the skills, so its whole dock is there. */
+const taught = () => ({ ...saveAt(0, { level: 8 }), seenBeatIds: ['teach_scrap', 'teach_skills'] });
+
 function corridor() {
   const sim = createSim({ scene: 'hub', seed: 7 });
   try {
@@ -48,8 +51,7 @@ for (const state of ['unfinished prologue', 'completed finale']) {
 }
 test('a saved third floor resumes directly from the character slot', async ({ page }) => {
   test.setTimeout(180000);
-  const save = saveAt(0, { level: 8 });
-  save.resume = { zoneId: 'corroded_noir', floor: 3 };
+  const save = { ...taught(), resume: { zoneId: 'corroded_noir', floor: 3 } };
   await firstLaunch(page);
   await page.getByTestId('title-roster').waitFor({ timeout: 60000 });
   await idb(page, 'collex.save.v1', JSON.parse(JSON.stringify(save)));
@@ -155,7 +157,7 @@ test('switching to a different character enters its outpost and preserves the fi
 });
 test('a death in a campaign zone returns to the outpost without a floor offer', async ({ page }) => {
   test.setTimeout(150000);
-  const sim = createSim({ scene: 'hub', seed: 7, save: saveAt(0, { level: 8 }) }) as SimInternal;
+  const sim = createSim({ scene: 'hub', seed: 7, save: taught() }) as SimInternal;
   try {
     expect(deploySector1Zone(sim, 'corroded_noir').ok).toBe(true);
     expect(toSave(sim)).toHaveProperty('resume.zoneId', 'corroded_noir');

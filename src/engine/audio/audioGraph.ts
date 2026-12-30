@@ -289,6 +289,13 @@ export class AudioGraph {
     return best;
   }
 
+  /** Share of the voices that sound at the moment. */
+  crowd(now: number): number {
+    let busy = 0;
+    for (const v of this.oneShots) if (v.busyUntil > now) busy++;
+    return busy / this.oneShots.length;
+  }
+
   /** Effects volume on every way a sound of its own can take. */
   setEffects(level: number): void {
     this.fxBus.gain.value = this.fxRevIn.gain.value = this.fxDelIn.gain.value = level;

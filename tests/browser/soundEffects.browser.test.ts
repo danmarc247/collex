@@ -95,7 +95,7 @@ test.each([220, 1000])(
     const run = async (changes: 'game' | 'jumps') => {
       const rig = await createRig({ seconds: 8, tier: 'high', ambience: 0 });
       const inner = rig.engine as unknown as {
-        graph: { effects: { buses: { world: GainNode } } };
+        graph: { effects: { buses: { world: GainNode }; makeRoom(...a: number[]): void } };
         effects: { sweep(seconds: number, now: number): void };
       };
       const tone = new OscillatorNode(rig.ctx, { frequency: hz });
@@ -114,6 +114,8 @@ test.each([220, 1000])(
         // A new state every 0.7 s, a sweep every 1.6 s.
         const mix = mixOf(states[Math.floor(t / 0.7) % states.length]);
         if (i % 32 === 16) rig.at(t, () => inner.effects.sweep(1.2, rig.ctx.currentTime));
+        // Warnings overlap and take turns: each time the tone steps back in its own octave.
+        if (i % 7 === 3) rig.at(t, () => inner.graph.effects.makeRoom(hz, 0.3, 1, 1, rig.ctx.currentTime));
         rig.at(t, () => rig.engine.update(listenerAt(i * 3), mix, 0.05));
       }
       const [left] = (await rig.render()) as [Float32Array];
@@ -127,7 +129,8 @@ test.each([220, 1000])(
     );
     // A level that glides adds a few percent to the slope of a tone.
     expect(moving.step).toBeLessThanOrEqual(1.05);
-    expect(moving.bend).toBeLessThanOrEqual(1.2);
+    // Making room for a warning is a fade of a few hundredths of a second; its start and end bend a little.
+    expect(moving.bend).toBeLessThanOrEqual(1.5);
     expect(Math.max(jumped.step, jumped.bend / 2)).toBeGreaterThan(2);
   },
 );

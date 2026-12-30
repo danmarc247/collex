@@ -10,11 +10,11 @@
 | Ten hits in a row | `tests/unit/audio/sampleBank.test.ts` | Collex-py2s.4 | Passed 2026-12-30 |
 | Missing file | `tests/browser/audioSamples.browser.test.ts`, `tests/unit/audio/sampleBank.test.ts` | Collex-py2s.4 | Passed 2026-12-30: a generated swing sounds when the download does not succeed |
 | Size of the recordings | `tests/unit/audio/recordings.test.ts`, `tests/unit/audio/tripleCheckAudit.test.ts` | Collex-py2s.4 | Passed 2026-12-30 |
+| Crowded fight | `tests/browser/crowdedWarnings.browser.test.ts`: all 20 recorded warnings, each in its Sector, stand 9.2 to 18.7 dB above 30 enemies in their own band | Collex-ki12 | Passed 2026-12-30 |
 | Origin of every file | `tests/unit/content/generatedMedia.test.ts`: every mural, film and pattern has its own entry with its scripts and a licence that leaves the output free | Collex-py2s.1 | Passed 2026-12-30 |
 
 Open:
 
-- Crowded fight: not decided. An attempt on 2026-12-30 rendered all 20 warnings over 30 enemies with `tests/browser/soundRig.ts` (no limiter, no ambience, band = the strongest third of an octave of the warning, measured while it sounds) and found most under 3 dB, down to -4.5 dB at the committed engine. That does not agree with the review runs below; which measure is right is open, so no test was kept.
 - No one has listened to the recordings.
 
 ## Notes from the tasks

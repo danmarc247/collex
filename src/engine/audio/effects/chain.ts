@@ -3,8 +3,10 @@
  * behind walls and a short broken echo. Warnings, voices, music and interface do not pass here.
  *
  *   world, behind, broken ──┐                      ┌─ direct (effects off) ──────────┐
- *   ambience, reverb, delay ┴─ input ──────────────┴─ filter ─┬─ dry ────────────────┴─ out
+ *   ambience, reverb, delay ┴─ input ──────────────┴─ filter ─┬─ dry ────────────────┴─ room ─ out
  *   broken echo ────────────┘                                 └─ phaser stages ─ wet ─┘
+ *
+ * `room` is flat until a warning plays: then it takes the warning's own octave out of everything else.
  */
 import type { Bus, EffectLevel, EffectTargets } from './state';
 
@@ -13,6 +15,8 @@ const STEREO = { channelCount: 2, channelCountMode: 'explicit' } as const;
 const ECHO = { left: 0.083, right: 0.127, feedback: 0.46, low: 260, high: 2900, steps: 22 } as const;
 const PHASER = { stages: [1, 1.7, 2.9, 5.1], cents: 700 } as const;
 export const BEHIND = { cutoff: 900, level: 0.7 } as const;
+/** Decibels the world gives up in the octave of a warning: alone, and in a full fight. */
+const ROOM = { quiet: -5, full: -21, q: 0.75, attack: 0.01, release: 0.12 } as const;
 /** Seconds until the way that is no longer used is cut off. */
 const SWITCH = 0.25;
 
@@ -35,6 +39,8 @@ export class EffectChain {
   private readonly wet: GainNode;
   /** To be stopped with the graph. */
   readonly lfo: OscillatorNode;
+  private readonly room: BiquadFilterNode;
+  private roomUntil = 0;
   private readonly signal: GainNode;
   private readonly echoOut: GainNode;
   private readonly echoIn: GainNode;
@@ -46,10 +52,15 @@ export class EffectChain {
   private phaserOn = false;
   private echoOn = false;
 
-  constructor(ctx: BaseAudioContext, keep: <N extends AudioNode>(node: N) => N, out: AudioNode) {
+  constructor(ctx: BaseAudioContext, keep: <N extends AudioNode>(node: N) => N, speakers: AudioNode) {
     const gain = (v: number) => keep(new GainNode(ctx, { gain: v }));
     const filter = (type: BiquadFilterType, frequency: number, Q = 0.6) =>
       keep(new BiquadFilterNode(ctx, { ...STEREO, type, frequency, Q }));
+    const out = keep(
+      new BiquadFilterNode(ctx, { ...STEREO, type: 'peaking', frequency: 635, Q: ROOM.q, gain: 0 }),
+    );
+    out.connect(speakers);
+    this.room = out;
     this.input = gain(1);
     this.direct = gain(1);
     this.input.connect(this.direct).connect(out);
@@ -129,6 +140,22 @@ export class EffectChain {
     if (!on) this.echoOut.gain.setTargetAtTime(0, now, 0.02);
     this.last.clear();
     this.cutAt = now + SWITCH;
+  }
+
+  /**
+   * The world steps back in the octave around `hz` for as long as a warning is heard. `crowd` is the share of
+   * voices in use, 0 to 1: a lone hit hardly changes, a full fight gives up the whole octave. `near` is the
+   * share of the warning that is heard.
+   */
+  makeRoom(hz: number, seconds: number, crowd: number, near: number, now: number): void {
+    const { gain, frequency } = this.room;
+    const end = Math.max(this.roomUntil, now + seconds);
+    this.roomUntil = end;
+    for (const p of [gain, frequency]) p.cancelScheduledValues(now);
+    frequency.setTargetAtTime(hz, now, ROOM.attack);
+    const depth = ROOM.quiet + (ROOM.full - ROOM.quiet) * Math.min(1, crowd);
+    gain.setTargetAtTime(depth * near, now, ROOM.attack);
+    gain.setTargetAtTime(0, end, ROOM.release);
   }
 
   /** `level` of the effects volume. */

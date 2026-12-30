@@ -199,7 +199,7 @@ export {
   type Sector1WingIndex,
   type ShiftBounty,
 } from './hubBounties';
-export { nextLesson, stationAvailable, trainingLevel } from './hubLessons';
+export { knownFromBefore, nextLesson, stationAvailable, trainingLevel } from './hubLessons';
 export { applyHubStorageCommand, initHubStorage, recordHubBountyEvents } from './hubStorage';
 export { emit, inventory, must, newPlayerScratch, run, type SimInternal } from './internal';
 export { type LaserPrismSystemState, POLARIZED_PRISM_FLOOR_MATERIAL } from './laserPrism';

@@ -27,6 +27,15 @@ export function trainingLevel(seen?: ReadonlySet<string>): number {
   return campaignLessons.findLast((l) => seen?.has(l.knot))?.level ?? 0;
 }
 
+/**
+ * A character from before the lessons, three or more maps in and never taught, keeps every tool that its maps and
+ * level would have shown by now. Without this it would lose them and get one back per map.
+ */
+export function knownFromBefore(seen: ReadonlySet<string>, clears: number, level: number): string[] {
+  if (clears < 3 || [...seen].some((id) => /^(teach_|lesson_clear_)/.test(id))) return [];
+  return campaignLessons.filter((l) => l.after <= clears && l.level <= level).map((l) => l.knot);
+}
+
 export function nextLesson(seen: ReadonlySet<string>, clears: number, level: number, replayReady = false) {
   const stamp = `lesson_clear_${clears}`;
   if (clears < 1 || seen.has(stamp)) return;

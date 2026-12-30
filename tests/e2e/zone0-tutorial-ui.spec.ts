@@ -186,8 +186,9 @@ test('Zone 0 Prologue UI: [SKIP TUTORIAL] hides banner and transitions cleanly t
   await settled(effect).not.toHaveAttribute('data-glitch-variant', opening ?? '');
   await settled(effect).toBeHidden();
   await settled(page.locator('.hub-nameplate[data-guided]')).toContainText('Vesper Kroll');
-  await settled(page.getByTestId('hotbar-skills-btn')).toBeVisible();
   await settled(page.locator('.dock-hotbar .dock-skill:visible')).toHaveCount(4);
+  // The skills are taught after the second map; until then their panel is no button.
+  await expect(page.getByTestId('hotbar-skills-btn')).toBeHidden();
   await checkGuideClearance(page);
   await page.screenshot({ path: test.info().outputPath('guide.png') });
   await page.keyboard.press('KeyB');

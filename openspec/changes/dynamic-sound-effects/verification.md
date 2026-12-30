@@ -22,8 +22,5 @@ Replace each planned check with a real test before closing its bead.
 | Behind a wall | `tests/browser/soundEffects.browser.test.ts`: an explosion behind a wall is darker than the same one in the open (rendered: share above 2 kHz 18.4 dB less, centroid 400 to 304 Hz) | Collex-qkuh | Passed 2026-12-30 |
 | No click | `tests/browser/soundEffects.browser.test.ts`: menu, health and sweeps change under a tone of 220 and 1000 Hz; no sample step above 1.004 of what the tone makes at its level | Collex-qkuh | Passed 2026-12-30 |
 | Fixed number of nodes | `tests/browser/soundEffects.browser.test.ts`: a thousand sounds leave 230 shared nodes and 405 connections as they were | Collex-qkuh | Passed 2026-12-30 |
+| Warning in a fight | `tests/browser/soundFight.browser.test.ts`: one shared filter takes the octave of the warning out of everything else while it sounds; 13 warnings stand 3.5 to 10.3 dB above a fight of 60 sounds a second (before: -12.2 to +0.4 dB) | Collex-ki12 | Passed 2026-12-30 |
 | Cost | `tests/browser/soundCost.browser.test.ts`: over `minimal`, three runs: `low` 0.6 to 1.1 %, `mid` 1.3 to 1.6 %, `high` 1.3 to 1.4 % of a core | Collex-qkuh | Passed 2026-12-30 |
-
-Open, not met:
-
-- Warning in a fight: `tests/browser/soundFight.browser.test.ts` measures it and is marked as expected to fail. In a fight of about 60 sounds a second, with all effects, the warnings stand -12.2 to +0.4 dB against the rest in their band instead of at least +3 dB. Nothing in the mix makes the fight step back under a warning.

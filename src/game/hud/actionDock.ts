@@ -281,7 +281,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let lastDodgeCooling: boolean | null = null;
   let lastDodgeCooldownPct = Number.NaN;
   let lastDodgeDeg = -1;
-  let lastSkillsHidden: boolean | undefined;
+  let lastBarHidden: boolean | undefined;
+  let lastPanelHidden: boolean | undefined;
   let lastStims = -1;
   let lastStimHidden: boolean | null = null;
   let lastGuideHidden: boolean | null = null;
@@ -436,12 +437,14 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
       // Stim & utility buttons:
       const isPrologue = s.onboardingStage === 0;
-      const skillsHidden = isPrologue || (s.training ?? 30) < 2;
-      if (skillsHidden !== lastSkillsHidden) {
-        lastSkillsHidden = skillsHidden;
-        setHidden(skillsBtn.el, skillsHidden);
-        setHidden(hotbarEl, skillsHidden);
-        setHidden(sepLeft, skillsHidden);
+      // The skills fight from the first shift on; the panel that rearranges them waits for its lesson.
+      const panelHidden = isPrologue || (s.training ?? 30) < 2;
+      if (isPrologue !== lastBarHidden || panelHidden !== lastPanelHidden) {
+        lastBarHidden = isPrologue;
+        lastPanelHidden = panelHidden;
+        setHidden(hotbarEl, isPrologue);
+        setHidden(sepLeft, isPrologue);
+        setHidden(skillsBtn.el, panelHidden);
       }
       const stimHidden = isPrologue && s.stims === 0;
       if (stimHidden !== lastStimHidden) {

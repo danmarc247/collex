@@ -7,6 +7,7 @@ import { expect, test } from 'vitest';
 import type { Game } from '../../src/game/game/types';
 import { killEnemy } from '../../src/sim/systems/combat';
 import { getSector1FloorDescent } from '../../src/sim/systems/flow';
+import { LESSONS } from '../../src/sim/systems/hubLessons';
 import type { SimInternal } from '../../src/sim/systems/internal';
 import { Enemy, Health, Inventory, Position, Run } from '../../src/sim/world/traits';
 import { withLiveGame } from './fixtures/liveGame';
@@ -88,6 +89,9 @@ test('Outpost-04, a purchase, the stash, three floors, the boss and back without
     const button = (id: string) => must(hud.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`), id);
     const bag = () => must(sim.world.get(Inventory), 'bag');
     const run = () => must(sim.world.get(Run), 'run');
+
+    // The merchant sells to a character that has had the lessons.
+    Object.assign(sim, { seenBeatIds: new Set(LESSONS.map((l) => l.knot)) });
 
     // Outpost-04: buy from the merchant, then store it.
     game.setActions({ commands: [{ type: 'grant_currencies', scrip: 5000 }] });

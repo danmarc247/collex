@@ -1,5 +1,6 @@
 /** How far a warning stands above a full fight (openspec/changes/dynamic-sound-effects). */
 import { expect, test } from 'vitest';
+import { SOUNDS } from '../../src/engine/audio/sounds';
 import { createRig, decibel, energy, listenerAt, mixOf, RATE, type Rig, spectrum } from './soundRig';
 
 const WARNINGS = [
@@ -34,7 +35,7 @@ function fight(rig: Rig): void {
     });
 }
 
-async function heard(part: { fight: boolean; warning?: string }): Promise<Float32Array> {
+async function heard(part: { fight: boolean; warning?: string; silent?: boolean }): Promise<Float32Array> {
   const rig = await createRig({
     seconds: SECONDS,
     tier: 'high',
@@ -48,7 +49,12 @@ async function heard(part: { fight: boolean; warning?: string }): Promise<Float3
   if (part.fight) fight(rig);
   const { warning } = part;
   if (warning) rig.at(AT, () => expect(rig.engine.play(warning, listenerAt(AT * 60), 4, 0)).toBe(true));
+  // A silent warning takes the same way through the engine, so only what it does to the rest is left.
+  const def = warning ? SOUNDS[warning] : undefined;
+  const gain = def?.gain ?? 0;
+  if (def && part.silent) def.gain = 0;
   const [left, right] = (await rig.render()) as [Float32Array, Float32Array];
+  if (def) def.gain = gain;
   rig.engine.dispose();
   return left.map((v, i) => (v + (right[i] as number)) / 2);
 }
@@ -71,18 +77,16 @@ function place(signal: Float32Array) {
 }
 
 // Scenario: Warning in a fight
-// Not met yet: nothing makes the fight step back under a warning (measured -12 to +0.4 dB). The test is
-// marked as failing; take the mark off when the mix does.
-test.fails('a warning in a crowded fight with all effects is at least 3 dB above the rest in its band', async () => {
-  // The fight without the warning is the rest.
-  const rest = await heard({ fight: true });
+// Before the world made room for warnings they stood at -12 to +0.4 dB.
+test('a warning in a crowded fight with all effects is at least 3 dB above the rest in its band', async () => {
   const margins: Record<string, number> = {};
   for (const warning of WARNINGS) {
     const own = place(await heard({ fight: false, warning }));
+    const rest = await heard({ fight: true, warning, silent: true });
     const others = energy(spectrum(rest, own.from, own.to), own.low, own.high);
     margins[warning] = Number(decibel(own.power / others).toFixed(1));
     console.log(`${warning}: ${own.low.toFixed(0)}-${own.high.toFixed(0)} Hz, ${margins[warning]} dB`);
   }
   for (const [warning, margin] of Object.entries(margins))
     expect.soft(margin, warning).toBeGreaterThanOrEqual(3);
-});
+}, 240_000);

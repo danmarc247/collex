@@ -37,7 +37,7 @@ test('shared echo and reverb filters keep two channels when mono and stereo soun
     () => buildSoundscapeGraph(ctx, 7, 1, 1),
     (g) => [g.delayIn, g.reverbIn],
   );
-  expect(engine).toHaveLength(7);
+  expect(engine).toHaveLength(8);
   expect(hub).toHaveLength(1);
   for (const f of [...engine, ...hub])
     expect([f.type, f.channelCount, f.channelCountMode]).toEqual([f.type, 2, 'explicit']);

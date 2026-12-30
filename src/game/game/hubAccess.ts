@@ -9,6 +9,7 @@ import {
   completePrologueHubBriefing,
   finishedReplays,
   isCampaignCleared,
+  knownFromBefore,
   nextLesson,
   stationAvailable,
   trainingLevel,
@@ -67,6 +68,9 @@ export function createHubAccess(deps: {
   /** A panel opened by a shortcut stays open away from its station. */
   let openedByShortcut: StationKind | null = null;
   const seenBeatIds = new Set<string>(deps.known.seenBeatIds ?? []);
+  const start = observeRun(sim);
+  if (start)
+    for (const id of knownFromBefore(seenBeatIds, start.sectorsCleared, start.level)) seenBeatIds.add(id);
   const clearedZones = new Set<string>(deps.known.clearedZones ?? []);
   for (const mod of listSectorModules()) {
     for (const zone of mod.getHudSummary(sim).clearedZones) clearedZones.add(zone);

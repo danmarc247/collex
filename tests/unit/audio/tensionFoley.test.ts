@@ -16,6 +16,9 @@ class FakeAudioParam {
     this.value = v;
     return this;
   }
+  cancelScheduledValues(): this {
+    return this;
+  }
   linearRampToValueAtTime(v: number): this {
     this.value = v;
     return this;

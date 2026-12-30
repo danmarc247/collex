@@ -44,6 +44,7 @@ test('the prompt and the L key open the wall with every plaque lit', async () =>
     store,
     modules: { audio: null, narrator: null } as never,
     known: {},
+    testMode: true,
     command: () => {},
     bark: () => {},
     inputCaptured: () => false,

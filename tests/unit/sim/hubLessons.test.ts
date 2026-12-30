@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { LESSONS, nextLesson, stationAvailable, trainingLevel } from '../../../src/sim/systems/hubLessons';
+import {
+  knownFromBefore,
+  LESSONS,
+  nextLesson,
+  stationAvailable,
+  trainingLevel,
+} from '../../../src/sim/systems/hubLessons';
 
 test('First shift', () => {
   expect(nextLesson(new Set(), 0, 30)).toBeUndefined();
@@ -40,4 +46,14 @@ test('Advanced tools', () => {
   memory.add('teach_workshop');
   expect(nextLesson(memory, 17, 30, false)).toBeUndefined();
   expect(nextLesson(memory, 17, 30, true)?.knot).toBe('teach_challenge');
+});
+
+test('a character from before the lessons keeps the tools it had', () => {
+  const old = new Set(['beat']);
+  expect(trainingLevel(new Set(knownFromBefore(old, 10, 19)))).toBe(11);
+  expect(trainingLevel(new Set(knownFromBefore(old, 14, 30)))).toBe(23);
+  // A new character that has just begun, or was taught once, learns one tool at a time.
+  expect(knownFromBefore(old, 2, 30)).toEqual([]);
+  expect(knownFromBefore(new Set(['teach_scrap']), 10, 30)).toEqual([]);
+  expect(knownFromBefore(new Set(['lesson_clear_4']), 10, 30)).toEqual([]);
 });

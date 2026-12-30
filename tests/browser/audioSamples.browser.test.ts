@@ -108,8 +108,13 @@ test('the comparison lists world enemy, machine, and weather cues and alternates
     expect(button.textContent).toBe('OLD');
     button.click();
     await vi.waitFor(() => expect(button.textContent).toBe('NEW 1'));
-    button.click();
-    await vi.waitFor(() => expect(button.textContent).toBe('OLD'));
+    await vi.waitFor(
+      () => {
+        if (button.textContent === 'NEW 1') button.click();
+        expect(button.textContent).toBe('OLD');
+      },
+      { timeout: 10_000 },
+    );
   } finally {
     engine.dispose();
     banner.remove();

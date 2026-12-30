@@ -6,6 +6,7 @@ import { createHudStore, type Hud } from '../../../src/game/hud';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { deployPrologueZone0, travelToSectorHub } from '../../../src/sim/systems/flow';
 import { loadLevel } from '../../../src/sim/systems/flowState';
+import { trainingLevel } from '../../../src/sim/systems/hubLessons';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import type { Command } from '../../../src/sim/world/actions';
 import { createShiftIntro } from '../../../src/sim/world/shiftIntro';
@@ -270,4 +271,32 @@ describe('stations and shortcuts of the outpost', () => {
     }
     expect([...access.seenBeatIds]).toEqual(['beat']);
   });
+});
+
+test('a saved character from before the lessons still finds the tools it used', () => {
+  vi.stubGlobal('window', new EventTarget());
+  const sim = createSim({ seed: 7, scene: 'hub' }) as SimInternal;
+  const run = must(sim.world.get(Run));
+  sim.world.set(Run, { ...run, sectorsCleared: 10, level: 24 });
+  const old = createHubAccess({
+    sim,
+    hud: {
+      capturesInput: () => false,
+      setOutpostPanelCallbacks: () => {},
+    } as unknown as Hud,
+    store: createHudStore(),
+    modules: { audio: null, narrator: null } as never,
+    known: { seenBeatIds: ['beat'] },
+    command: () => {},
+    bark: () => {},
+    inputCaptured: () => false,
+    persist: () => {},
+  });
+  try {
+    expect(trainingLevel(sim.seenBeatIds)).toBe(20);
+  } finally {
+    old.dispose();
+    destroySim(sim);
+    vi.unstubAllGlobals();
+  }
 });
