@@ -3,8 +3,8 @@
  * Writes the bodies of the minor enemies on the lean skeleton: `public/assets/enemies/parts/<id>.glb`
  * and the crowd version in `enemies/crowd/`.
  *
- *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector1.py
- *   node scripts/forge-figures.mjs noir_standin noir_drone ...
+ *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector3.py
+ *   node scripts/forge-figures.mjs gallery_usher ...
  *
  * `--skin` also writes the maps that scripts/blender/figure_bake.py left in the cache (see figure-skin.mjs)
  * and lays the full body over them. `--out <dir>` writes elsewhere than `public/assets/enemies`.
@@ -160,6 +160,9 @@ async function forge(id, body, version, bones, skin) {
             ),
           )
           .setAttribute('_SKIN', accessor('VEC3', new Float32Array(geo.skin)));
+      // Written shares of the lag (secondary/weights.ts): all 0, so nothing on this node trails.
+      if (node?.stiff)
+        primitive.setAttribute('_SWAY', accessor('SCALAR', new Float32Array(geo.position.length / 3)));
       const mesh = doc.createMesh(lamp ? `${name}.lamp` : name).addPrimitive(
         primitive
           .setAttribute('POSITION', accessor('VEC3', new Float32Array(geo.position)))

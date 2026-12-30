@@ -11,15 +11,18 @@ import {
   max,
   mix,
   normalView,
+  normalViewGeometry,
   normalWorld,
   positionGeometry,
   positionViewDirection,
   pow,
+  smoothstep,
   step,
   vec3,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
+import { lampStreak } from '../lampBars';
 import { metalBounce } from '../level/props/fieldSurface';
 import { whiteFloor } from './hitTone';
 import { press } from './patina';
@@ -95,5 +98,15 @@ export function pieceSurface(
   const roughness = (
     real ? real.roughness : wear ? clamp(finish.x.add(wear.rough.mul(0.5)), 0.08, 0.97) : finish.x
   ) as F;
-  return { color, light, roughness, metalness };
+  if (!real) return { color, light, roughness, metalness };
+  // Lamps travel over what is painted as polished. Bare edges are smooth as well, but stay without a streak.
+  const polished = smoothstep(0.24, 0.18, finish.x).mul(unlit);
+  const shape = mix(normalViewGeometry, normalView, 0.3).normalize() as unknown as V;
+  const streak = lampStreak(shape, roughness, color);
+  return {
+    color: color.mul(mix(float(1), streak.shade, polished)) as unknown as V,
+    light: light.add(streak.light.mul(open, polished)) as unknown as V,
+    roughness,
+    metalness,
+  };
 }

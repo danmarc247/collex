@@ -1,4 +1,4 @@
-"""Bodies of the minor enemies: the shared bench. One file per Sector loads it (figures_sector1.py).
+"""Bodies of the minor enemies: the shared bench. One file per Sector loads it (figures_noir.py).
 
 A body is a set of closed pieces. Each piece has one paint (colour, roughness, metal, light) and hangs
 on one bone. Dimensions in thousandths of a skeleton unit, +Y up, +Z forward: a figure is 2170 high.
@@ -79,12 +79,13 @@ def on(bone,side=0):
     frame=Matrix.Translation(place)@turn
     if flip: frame=Matrix.Scale(-1,4,(1,0,0))@frame
 
-def on_node(name,pivot=(0,0,0),yaw=0,motion=None):
-    """A part of an enemy that flies. It moves around its pivot, see kits/motion.ts."""
+def on_node(name,pivot=(0,0,0),yaw=0,motion=None,stiff=False):
+    """A part of an enemy that flies. It moves around its pivot, see kits/motion.ts. `stiff`: none of it trails like a loose
+    strip, which the game would else guess from long thin pieces (secondary/weights.ts)."""
     global frame,flip,joint
     flip,joint=False,name
     frame=Matrix.Translation(Vector(pivot))@Matrix.Rotation(yaw,4,'Y')
-    body['joints'][name]=dict(matrix=[frame[r][c]*(.001 if c==3 and r<3 else 1) for c in range(4) for r in range(4)],motion=motion)
+    body['joints'][name]=dict(matrix=[frame[r][c]*(.001 if c==3 and r<3 else 1) for c in range(4) for r in range(4)],motion=motion,**(dict(stiff=True) if stiff else {}))
 
 def volume(points,faces):
     total=0

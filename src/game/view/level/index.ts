@@ -25,6 +25,7 @@ import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
 import { setInkTier } from '../ink/look';
+import { setLampBars } from '../lampBars';
 import { createRecording } from '../recording';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
@@ -306,7 +307,7 @@ export function createLevelView(
   };
 
   const build = async () => {
-    prefetchStationAssets(level);
+    prefetchStationAssets(level, tier.detail);
     const [loadedProps] = await Promise.all([
       prepareProps(),
       prepareLandmark(),
@@ -324,7 +325,7 @@ export function createLevelView(
     });
     props = createProps(level, kitMat, propOverrides, !tier.detail, palette);
     if (props.contact) group.add(props.contact);
-    stations = createStations(level, kitMat);
+    stations = createStations(level, kitMat, tier.detail);
     fittings = growAtWalls(sim, sites, landmarkAnchor, palette).concat(mountFittings(sites, kitMat, palette));
     repairSite = createRepairSiteRig(group, kitMat, sim);
     if (repairSite) {
@@ -410,6 +411,7 @@ export function createLevelView(
       silenceVisuals?.update(s, frame.dt, ctx.testMode);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
+      setLampBars(shining.lights, levels, frame.focus.x, frame.focus.z);
       const camera = ctx.camera;
       camera.updateMatrixWorld();
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

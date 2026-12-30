@@ -57,9 +57,13 @@ export function skinnedPiece(piece, corners, toJoint) {
 export async function packMaps(cache, out, id) {
   const dir = path.join(out, 'maps');
   fs.mkdirSync(dir, { recursive: true });
+  // The five bodies of Sector I share a Zone of 10 MB, and so do those of Sector II. The error grows by a tenth, the files shrink by a quarter.
+  const less = /^(noir_|foundry_|slag_|ferrofluid_|sodium_)/.test(id) ? 1 : 0;
+  // Below 74 the clean corner that the crowd version reads turns grey on some bodies of Sector II.
+  const mask = !less ? 80 : /^(foundry_|slag_|ferrofluid_)/.test(id) ? 74 : 70;
   for (const [name, quality] of [
-    ['normal', 88],
-    ['mask', 80],
+    ['normal', 88 - 8 * less],
+    ['mask', mask],
   ]) {
     const to = path.join(dir, `${id}_${name}.webp`);
     await sharp(path.join(cache, `skin-${id}_${name}.png`))

@@ -1,11 +1,11 @@
-"""Sector I: the three soldiers of the corroded blocks in the midnight finish of the sculpted family.
+"""Sector I: the four soldiers and the drone of the corroded blocks in the midnight finish of the sculpted family.
 Run blender -b -t 6 -P scripts/blender/figures_noir.py, then figure_bake.py the same way, then
-node scripts/forge-figures.mjs --skin noir_enforcer noir_heretic noir_runner. One body only: add -- noir_runner.
+node scripts/forge-figures.mjs --skin noir_enforcer noir_heretic noir_runner noir_standin noir_drone. One body only: add -- noir_runner.
 
 Shells, optics, cables and legs are the tools of figures_warden.py; the paints below give them their colour. All
-three share a curved skull, a layered jaw and two clipped optics, of which only one still burns. Posture and equipment
-tell them apart: the enforcer is a wall with one huge shoulder, the heretic hangs in a hood of its own cables, the
-runner is cut away to its frame. Nobody is inside: hollows show works or darkness, never flesh and never teeth.
+share a curved skull and two clipped optics, of which only one still burns. Posture and equipment tell them apart: the
+enforcer is a wall with one huge shoulder, the heretic hangs in a hood of its own cables, the runner is cut away to its
+frame, the trooper stands straight behind one torn shoulder leaf, the drone is a skull alone in a broken ring. Nobody is inside: hollows show works or darkness, never flesh and never teeth.
 """
 from pathlib import Path
 exec(Path(__file__).with_name('figures.py').read_text())
@@ -19,10 +19,18 @@ inkcloth=paint('Soot cloth','2f3338',.94,0)
 graphite=paint('Midnight plate','3b4046',.5,.3)
 porcelain=paint('Midnight shell','5c6269',.4,.1)
 chalk=paint('Ash shell','8b9096',.52,.06)
-skullcap=paint('Ash dome','8b9096',.46,.06)
 gunnickel=paint('Worn steel','5a6066',.42,.8)
+pale=paint('Pale ash','a9aeb4',.5,.05)
 nickel=paint('Chipped steel','9aa3ab',.34,.85)
 rust=paint('Rust scale','4c4b46',.86,.2)
+# Two or three parts of a body are polished, so that a lamp travels over them when it moves. The far version has no map
+# that breaks the streak, so it is only a little smoother than its neighbours.
+def gloss(name,colour,rough,metal): return paint(name,colour,rough,metal),paint(name+' far',colour,.32,metal*.7)
+def shine(pair): return pair[1 if crowd else 0]
+smooth_dome=gloss('Polished dome','a9aeb4',.14,0)
+smooth_ash=gloss('Polished ash','9ba1a7',.14,0)
+smooth_dark=gloss('Polished midnight','474e56',.14,0)
+smooth_blade=gloss('Polished blade','9aa3ab',.13,.2)
 crimson=paint('Crimson optic','9c4150',.3,0,1)
 
 exec(Path(__file__).with_name('figures_warden.py').read_text())
@@ -85,7 +93,7 @@ def enforcer_head():
     on('head')
     carry(46,44,(1.0,.94,1.0),.1)
     with core(): hull(ink,[(1776,60,74,0,56),(1840,76,108,0,42),(1910,88,128,0,26),(1980,82,120,0,12)],10,.95,'Skull')
-    with core(): hull(skullcap,[(1938,102,144,0,26,26,-4),(1978,106,150,0,18,12,0),(2020,96,136,0,4),(2052,68,100,0,-10),(2068,28,46,0,-20)],13,.94,'Dome')
+    with core(): hull(shine(smooth_dome),[(1938,102,144,0,26,26,-4),(1978,106,150,0,18,12,0),(2020,96,136,0,4),(2052,68,100,0,-10),(2068,28,46,0,-20)],13,.94,'Dome')
     # A second leaf over one side of the dome, bolted on after a hit.
     with core(): shell(porcelain,[(1972,114,160,0,18,.2,1.7),(2018,106,146,0,6,.16,1.8),(2060,76,108,0,-10,.2,1.9)],0,0,6,14,name='Dome leaf')
     with core():
@@ -144,7 +152,7 @@ def enforcer(key):
     # The bulkhead: three leaves over one joint. It turns with the arm.
     upper_arm(1,ink,gunnickel,62,0)
     with core():
-        hull(chalk,[(-96,176,190,122,-6,-10,-26),(-72,186,200,120,-6,-10,-24),(44,178,190,98,-10,0,16),(128,138,150,70,-16,0,40),(158,70,84,40,-22,0,20)],12,.7,'Bulkhead')
+        hull(shine(smooth_ash),[(-96,176,190,122,-6,-10,-26),(-72,186,200,120,-6,-10,-24),(44,178,190,98,-10,0,16),(128,138,150,70,-16,0,40),(158,70,84,40,-22,0,20)],12,.7,'Bulkhead')
         torn(graphite,[(-232,150,160,104,-6),(-150,166,176,108,-6),(-70,164,176,110,-6)],-.75,2.7,(40,0,56,18,70,10,34),8,22,name='Lower leaf')
     # Broken stiffeners stand out of its crest, and a line runs back to the vessel.
     for z,h,l in ((-104,250,150),(-34,300,110),(40,226,70)):
@@ -196,7 +204,7 @@ def heretic_head():
     on('head')
     carry(20,34,(.92,1.03,.98),.12)
     with core(): hull(ink,[(1800,40,56,0,52),(1850,62,98,0,44),(1910,82,126,0,26),(1980,80,120,0,12)],9,.95,'Skull')
-    with core(): hull(skullcap,[(1938,98,142,0,26,34,-10),(1982,102,146,0,18,12,0),(2032,92,130,0,4),(2072,62,92,0,-10),(2092,24,42,0,-20)],13,.94,'Dome')
+    with core(): hull(shine(smooth_dome),[(1938,98,142,0,26,34,-10),(1982,102,146,0,18,12,0),(2032,92,130,0,4),(2072,62,92,0,-10),(2092,24,42,0,-20)],13,.94,'Dome')
     with core():
         # A long plate over one eye and the cheek, split along the nose.
         blade(chalk,[(12,1990,160),(18,1930,190),(12,1862,176),(6,1806,150)],[30,38,34,6],26,(1,0,0),'Nose')
@@ -279,7 +287,7 @@ def runner_head():
     carry(30,84,(.88,.88,.94),.14)
     with core(): hull(ink,[(1800,46,66,0,60),(1850,64,100,0,46),(1910,80,112,0,36),(1990,76,104,0,30)],9,.95,'Skull')
     # Only the front of the dome is left, with a torn rim.
-    with core(): shell(skullcap,[(1934,98,140,0,30,-1.7,1.9),(1982,100,146,0,20,-1.95,1.6),(2028,90,132,0,8,-1.6,2.0),(2064,66,96,0,-4,-2.1,1.8),(2082,20,40,0,-10,-2.0,2.0)],0,0,11,18,name='Dome')
+    with core(): shell(shine(smooth_dome),[(1934,98,140,0,30,-1.7,1.9),(1982,100,146,0,20,-1.95,1.6),(2028,90,132,0,8,-1.6,2.0),(2064,66,96,0,-4,-2.1,1.8),(2082,20,40,0,-10,-2.0,2.0)],0,0,11,18,name='Dome')
     with core():
         lathe(gunnickel,(0,1950,-10),(0,.25,-1),[(0,64),(34,70),(62,52),(62,34),(30,28)],9,'Socket')
         blade(porcelain,[(-94,1974,72),(-54,1954,172),(0,1942,200),(54,1954,172),(94,1974,72)],[12,34,38,34,12],28,(0,1,-.35),'Brow')
@@ -326,7 +334,7 @@ def runner(key):
         with fine(): rod(nickel,(s*(80+l*.2),1690+u,-58-l),(s*(84+l*.22),1690+u*1.2,-104-l),5,2,4)
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,36,0)
-        shoulder(chalk if side>0 else rust,.94 if side>0 else .6,9)
+        shoulder(pale if side>0 else rust,1.0 if side>0 else .6,9)
         on('lowerarm',side)
         pin(gunnickel,0,0,0,28,70,'x',8,'Elbow')
         with core(): loft(ink,[(16,28,30,0,0),(-120,33,38,0,0),(-260,24,28,0,0),(-330,22,32,0,0)],8,name='Forearm')
@@ -338,12 +346,137 @@ def runner(key):
             for y in (-90,-250):
                 with fine(): block(gunnickel,16,y,0,60,34,60,8,0,'Clamp')
             with core():
-                blade(nickel,[(40,170,-130),(46,20,-66),(44,-200,-22),(34,-470,14),(4,-720,70)],[4,58,66,54,3],18,(0,.12,1),'Long blade')
+                blade(shine(smooth_blade),[(40,230,-190),(46,40,-84),(44,-200,-30),(34,-500,10),(4,-800,84)],[4,86,100,80,3],20,(0,.12,1),'Long blade')
                 blade(graphite,[(54,60,-84),(58,-70,-46),(54,-280,-20)],[10,64,26],26,(0,.12,1),'Blade back')
-            strip([(68,40,-78),(72,-70,-46),(68,-280,-20),(50,-470,14)],((0,.36),(.42,.46),(.56,.94)),9)
+            # Its whole outer edge burns, with one gap where the blade was hit.
+            strip([(43,150,-157),(46,40,-129),(44,-200,-82),(34,-500,-32),(12,-730,58)],((0,.44),(.49,.53),(.60,1)),15)
             talons(gunnickel,ink,-316,130,2,34,22)
     for side in (1,-1):
         hock_leg(side,graphite if side>0 else porcelain,porcelain if side>0 else graphite,graphite,gunnickel,64,39)
         claw_foot(side,ink,graphite,28,210)
 
-publish(dict(noir_enforcer=enforcer,noir_heretic=heretic,noir_runner=runner))
+def standin_head():
+    """The straight one: a pale dome with a leaf riveted over the dead eye, a shut muzzle, one ear, cables into the collar."""
+    on('head')
+    carry(12,14,(.98,1,1),.06)
+    with core(): hull(ink,[(1786,48,64,0,60),(1840,68,104,0,46),(1910,84,128,0,26),(1980,82,122,0,12)],10,.95,'Skull')
+    with core(): hull(pale,[(1938,98,142,0,28,24,-6),(1980,104,148,0,20,10,0),(2028,96,134,0,6),(2064,70,100,0,-8),(2084,28,46,0,-18)],14,.95,'Dome')
+    with core(): shell(shine(smooth_dark),[(1902,110,164,0,24,-1.5,-.12),(1962,114,164,0,20,-1.9,-.05),(2024,104,148,0,6,-2.0,-.2),(2068,72,106,0,-8,-1.7,-.5)],0,0,6,14,name='Dome leaf')
+    with core():
+        hull(porcelain,[(1836,46,46,0,126,0,8),(1868,60,56,0,120),(1896,58,54,0,118),(1910,34,46,0,122)],9,.82,'Upper jaw')
+        hull(graphite,[(1758,32,28,0,140),(1778,60,58,0,118),(1812,66,66,0,102),(1832,56,58,0,102)],8,.76,'Chin')
+        blade(porcelain,[(0,1976,168),(0,1934,190),(0,1896,184)],[16,20,32],24,(1,0,0),'Nose')
+        blade(porcelain,[(4,1948,188),(52,1964,174),(106,1992,88)],[32,36,18],28,(0,1,-.35),'Brow')
+        blade(chalk,[(16,1896,174),(66,1893,138),(98,1912,58)],[26,48,38],20,(0,1,.25),'Cheekbone')
+    for k in (-1,0,1):
+        with fine(): blade(gunnickel,[(k*30,1790,180-8*k*k),(k*28,1846,178-8*k*k)],[12,12],12,(1,0,0),'Vent bar')
+    optic(1,True)
+    ear(1,porcelain,graphite); ear(-1,gunnickel,None,.8,False)
+    for s in (-1,1):
+        with core(): blade(graphite,[(s*92,1872,10),(s*80,1814,52),(s*48,1794,116)],[46,44,46],16,(0,.6,.8),'Jaw strap')
+    for s in (-1,1): loom(ink,gunnickel,[(s*62,1996,-84),(s*92,1960,-172),(s*98,1846,-196),(s*66,1738,-116)],2 if s>0 else 1,15,(s*13,-10,13))
+
+def standin(key):
+    """The trooper of the sculpted family in midnight paint: feet and shins stay dark, head and one shoulder are pale."""
+    global warden_head,chalk
+    before=warden_head,chalk
+    warden_head,chalk=standin_head,graphite
+    try: trooper(key)
+    finally: warden_head,chalk=before
+    # What nobody sees here pays for the leaf and the lines of light.
+    gone=('Hip bearing','Hoop','Thorn','Lower cap','Shoulder bearing')
+    kept=[]
+    for piece in body['pieces']:
+        if piece[0].name.split('.')[0] in gone: bpy.data.objects.remove(piece[0],do_unlink=True)
+        else: kept.append(piece)
+    body['pieces'][:]=kept
+    # One torn leaf stands over the heavy shoulder. Its upper rim burns.
+    on('upperarm',1)
+    rows=[(-128,128,146,20,-6),(-30,134,152,14,-6),(70,120,136,4,-4),(128,84,96,-6,0)]
+    with core(): torn(shine(smooth_ash),rows,-.5,2.5,(46,0,60,14,40),6,18,name='Shoulder leaf')
+    strip([(q[0]+(w+6)*sin(a),y,q[1]+(d+6)*cos(a)) for y,w,d,*q,a in ((70,120,136,4,-4,-.42),(74,120,136,4,-4,.25),(74,120,136,4,-4,.95),(72,120,136,4,-4,1.6),(68,120,136,4,-4,2.3))],((0,.38),(.45,.50),(.62,.96)),11)
+
+def ring(m,lo,hi,outer,inner,y=0,thick=30,steps=7,name='Ring plate',cut=(0,0)):
+    """A flat curved plate with a sharp outer edge. Angles run from the front (0) over +x. `cut` slants its two ends."""
+    n=max(2,round(steps*(.6 if crowd else 1)))
+    v=[]
+    for i in range(n+1):
+        t=i/n
+        for u,h in ((1,0),(.72,1),(.2,.86),(0,0),(.2,-.7),(.72,-.8)):
+            a=lo+(hi-lo)*t+(cut[0]*(1-t)**4+cut[1]*t**4)*(u-.5)
+            q=inner+(outer-inner)*u
+            v.append((q*sin(a),y+h*thick,q*cos(a)))
+    part(name,m,(0,0,0),v,skin(6,n+1))
+
+def drone(key):
+    """A skull without a body, hung in a ring that broke. Millimetres of the world, the floor at 0."""
+    global frame
+    figure(key,True)
+    on_node('body',(0,1400,0),stiff=True)
+    level=frame
+    # The skull looks out through the gap. Where the neck was, a stump of works hangs.
+    with core(): hull(ink,[(-150,40,46,0,-6),(-96,84,96,0,2),(-20,108,142,0,8),(70,104,144,0,0)],11,.94,'Skull')
+    with core(): hull(shine(smooth_dome),[(10,122,176,0,10,40,-10),(62,132,186,0,2,14,0),(122,120,168,0,-10),(168,86,124,0,-26),(192,34,58,0,-38)],15,.95,'Dome')
+    with core(): shell(porcelain,[(-34,132,192,0,6,.10,1.5),(48,142,200,0,0,.02,1.95),(124,128,180,0,-12,.16,2.1),(176,90,130,0,-28,.5,1.8)],0,0,7,18,name='Dome leaf')
+    with core():
+        blade(porcelain,[(-128,46,70),(-62,16,184),(0,2,214),(62,20,186),(128,50,70)],[22,44,50,44,22],36,(0,1,-.3),'Brow')
+        for s,m in ((-1,chalk),(1,graphite)): blade(m,[(s*20,-74,176),(s*88,-74,128),(s*132,-46,20)],[34,62,46],26,(0,1,.3),'Cheekbone')
+        hull(graphite,[(-196,30,34,0,96,0,0),(-160,62,60,0,86),(-104,72,76,0,84),(-84,56,64,0,86)],9,.8,'Muzzle')
+    for s in (-1,1):
+        with core(): rod(ink,(s*58,-26,96),(s*50,-32,186),42,32,9)
+        if s<0: slot(crimson,(s*36,-38,202),(s*66,-28,194),34,9)
+        else:
+            with fine(): lathe(gunnickel,(s*50,-32,176),(s*.1,0,1),[(0,34),(14,31),(14,20),(-10,14)],9,'Dead optic')
+        with core(): lathe(gunnickel,(s*104,-6,-20),(s,0,0),[(0,72),(30,78),(40,56),(26,40)],11,'Bearing')
+        with fine(): lathe(ink,(s*136,-6,-20),(s,0,0),[(0,38),(12,22)],8,'Bearing glass')
+    for k in (-1,0,1):
+        with fine(): blade(ink,[(k*30,-176,150-12*abs(k)),(k*32,-104,166-12*abs(k))],[14,14],10,(1,0,0),'Vent')
+    # Barrel of the weapon under the jaw, off the middle.
+    with core(): rod(gunnickel,(54,-150,20),(54,-168,250),24,20,8)
+    with fine(): rod(nickel,(54,-166,236),(54,-178,372),12,10,7)
+    with core(): loft(ink,[(-150,52,56,0,-24),(-220,40,44,0,-30),(-262,48,50,0,-32),(-290,26,30,0,-32)],8,name='Stump')
+    with fine():
+        for y in (-190,-236): lathe(gunnickel,(0,y,-29),(0,-1,0),[(0,46),(8,60),(20,60),(28,46)],9,'Collar')
+    for s in (-1,1): loom(ink,gunnickel,[(s*84,30,-120),(s*110,-40,-200),(s*60,-190,-120)],3 if s>0 else 2,14,(s*14,-8,12))
+    # The ring stands behind the skull: lying flat it would look like a saucer from behind. It leans to one side: a heavy plate, two thin ones, a wide gap, a piece adrift.
+    lean_=Matrix.Rotation(.26,4,'Z')@Matrix.Translation((0,0,-50))@Matrix.Rotation(1.47,4,'X')
+    frame=level@lean_
+    with core(): ring(ink,.30,4.40,396,322,-8,26,16,'Ring core')
+    with core():
+        ring(graphite,.12,1.46,440,318,4,32,7,cut=(.42,-.10))
+        ring(shine(smooth_dark),1.54,3.34,516,286,12,46,9,cut=(.12,.26))
+        ring(chalk,3.46,4.42,446,326,2,30,6,cut=(-.22,-.62))
+    # A second leaf over the heavy plate, bent up where it was hit.
+    with core(): ring(graphite,1.72,2.70,452,316,62,22,6,cut=(.34,-.5))
+    bared(rust,[(q*sin(a),0,q*cos(a)) for q,a in ((360,.45),(414,.52),(404,.84),(350,.78))],(0,1,0),38)
+    # Cooling ribs where the leaf ends.
+    for i in range(6):
+        a=2.80+i*.082
+        with fine(): blade(gunnickel,[(q*sin(a),y,q*cos(a)) for q,y in ((318,52),(390,70),(462,48))],[16,20,10],26,(cos(a),0,-sin(a)),'Cooling rib')
+    for a in (.4,.9,1.3,1.7,3.7,4.1):
+        with fine(): lathe(gunnickel,(344*sin(a),28,344*cos(a)),(0,1,0),[(0,17),(16,17),(16,8),(6,5)],7,'Rivet')
+    strip([(519*sin(a),14,519*cos(a)) for a in [1.58+i*.19 for i in range(10)]],((0,.44),(.50,.55),(.68,.98)),18)
+    strip([(449*sin(a),4,449*cos(a)) for a in [3.54+i*.2 for i in range(5)]],((.05,.52),(.66,.76)),15)
+    strip([(443*sin(a),6,443*cos(a)) for a in [.34+i*.2 for i in range(6)]],((.50,1),),15)
+    # One long splinter of the heavy plate was bent off it and trails behind.
+    with core(): blade(graphite,[(488,30,120),(528,0,-110),(490,-90,-320),(372,-230,-470)],[40,104,78,3],30,(1,.1,.4),'Splinter')
+    # What holds the skull: three struts, one of them snapped.
+    for a in (1.15,3.0): piston(gunnickel,nickel,(110*sin(a),0,110*cos(a)-10),(330*sin(a),0,330*cos(a)),22)
+    with fine(): piston(gunnickel,nickel,(-330,0,-40),(-200,-20,-20),18)
+    for a,b in ((1.5,.5),(2.2,.6),(2.6,.9),(4.0,-.6)):
+        with fine(): cord(ink,(90*sin(a),20,90*cos(a)-40),(322*sin(a+b*.3),-10,322*cos(a+b*.3)),14,(0,-60,0))
+    # A torn collar around the stump.
+    frame=level
+    with core(): torn(graphite,[(-250,84,92,0,-28),(-170,104,112,0,-22),(-120,112,120,0,-18)],.7,5.0,(70,0,46,110,20,64,0),7,18,name='Collar')
+    on_node('adrift',level@lean_@Vector((420*sin(5.12),30,420*cos(5.12))),0,dict(type='swing',axis=[0,1,0],speed=.9,amplitude=.16))
+    frame=level@lean_
+    with core(): ring(porcelain,4.86,5.38,500,344,30,32,4,cut=(-.3,.7))
+    # Lines hang where a body should be.
+    for i,(x,z,l,r) in enumerate(((-46,-20,620,24),(44,-60,430,21),(8,34,320,18))):
+        on_node(f'line{i+1}',(x,1150,z-20),i*2.1,dict(type='swing',axis=[1,0,0],speed=round(1.25+.21*i,2),amplitude=.13))
+        with core(): cable(gunnickel if i==1 else ink,[(0,40,0),(14,-l*.3,10),(-12,-l*.66,26),(8,-l,-14)],r,5,2)
+        with fine():
+            for k in (-1,1): rod(nickel,(8,-l+6,-14),(8+k*r,-l-44-k*8,-24+k*6),6,2,4)
+        with core(): lathe(graphite,(2,-l*.42,16),(0,-1,0),[(0,r*1.1),(8,r*2.0),(40,r*2.0),(48,r*1.1)],8,'Sleeve')
+
+publish(dict(noir_enforcer=enforcer,noir_heretic=heretic,noir_runner=runner,noir_standin=standin,noir_drone=drone))
