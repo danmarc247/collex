@@ -28,6 +28,9 @@ ROSTERS = {
 MACHINES = ('ballast_tink', 'vent_burst', 'story_clank', 'story_stamp', 'exitOpen',
             'story_slate', 'story_click', 'distant_machinery')
 
+# Made with another set of tools in ../signal/bank.py.
+ELSEWHERE = {'hurt_runner', 'drafting_hurt', 'warden_hurt', 'vellum_hurt', 'auditor_hurt', 'aggro_refractive_suppressor'}
+
 
 def cues():
     for sector, roster in ROSTERS.items():
@@ -35,6 +38,8 @@ def cues():
             for role in ROLES:
                 internal = f'{role}_{enemy}'
                 name = internal if sector < 4 else f'{enemy}_{role}'
+                if name in ELSEWHERE:
+                    continue
                 yield name, 'enemy', sector, 'sector1' if sector == 1 else 'enemies', internal, (
                     str(sector), str(kind), str(windup / 60),
                 )

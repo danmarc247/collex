@@ -9,6 +9,8 @@ Replace each planned check with a real test before closing its bead.
 | Same fight | Planned | open | Open |
 | Seven kinds | `tests/browser/pictureBreak.browser.test.ts`: seven disturbances | Collex-yjfy.2 | Passed 2026-12-30 |
 | Length | `tests/unit/engine/pictureBreak.test.ts`: each disturbance lasts half a second to a second and leaves nothing behind | Collex-yjfy.3 | Passed 2026-12-30 |
+| Seven sounds | `tests/unit/audio/heavyHitSounds.test.ts`: each of the seven kinds has its own cue, and the plain hit still sounds with it | Collex-yjfy.4 | Passed 2026-12-30 |
+| Sounds in a row | `tests/unit/audio/heavyHitSounds.test.ts`: picture and sound start together: at most one every 1.5 seconds | Collex-yjfy.4 | Passed 2026-12-30 |
 | Hits in a row | `tests/unit/engine/pictureBreak.test.ts`: six seconds of critical hits start at most four | Collex-yjfy.3 | Passed 2026-12-30 |
 | Warning during a disturbance | `tests/unit/engine/pictureBreak.test.ts`: after a quarter second at most a quarter of the displacement is left | Collex-yjfy.3 | Passed 2026-12-30 |
 | No flash | `tests/browser/pictureBreak.browser.test.ts`: seven disturbances | Collex-yjfy.2 | Passed 2026-12-30 |

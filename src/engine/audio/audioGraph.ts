@@ -1,3 +1,5 @@
+import { EffectChain } from './effects/chain';
+import type { Bus } from './effects/state';
 import { type NoiseColor, AUDIO_TUNING as T, type ZoneCharacter } from './layers';
 import { stopSafely } from './stopSafely';
 import { fillNoise, impulseResponse, softClipCurve } from './synth';
@@ -26,6 +28,8 @@ export interface OneShotVoice {
   pan: StereoPannerNode;
   rev: GainNode;
   del: GainNode;
+  /** Where its dry sound goes: `fxBus` or a bus of the effects. */
+  bus: GainNode;
   busyUntil: number;
   src: AudioBufferSourceNode | null;
 }
@@ -82,6 +86,7 @@ export class AudioGraph {
 
   readonly master: GainNode;
   readonly fxBus: GainNode;
+  readonly effects: EffectChain;
   readonly ambBus: GainNode;
   readonly ambRevIn: GainNode;
   readonly ambDelIn: GainNode;
@@ -89,6 +94,7 @@ export class AudioGraph {
   readonly fxDelIn: GainNode;
   readonly hallPre: DelayNode;
   readonly hallMetal: BiquadFilterNode;
+  readonly revDark: BiquadFilterNode;
   readonly hallWet: GainNode;
   readonly roomWet: GainNode;
   readonly delayOut: GainNode;
@@ -125,7 +131,10 @@ export class AudioGraph {
     this.fxBus = gain(T.effectsLevel);
     this.ambBus = gain(T.ambienceLevel);
     this.fxBus.connect(this.master);
-    this.ambBus.connect(this.master);
+    this.effects = new EffectChain(ctx, keep, this.master);
+    this.persistentSources.push(this.effects.lfo);
+    const world = this.effects.input;
+    this.ambBus.connect(world);
 
     // Shared reverb: one long dark hall with pre-delay and a metallic resonance, one short room.
     this.ambRevIn = gain(T.ambienceLevel);
@@ -136,10 +145,10 @@ export class AudioGraph {
     const revPre = keep(
       new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'highpass', frequency: 140, Q: 0.6 }),
     );
-    const revDark = keep(
+    this.revDark = keep(
       new BiquadFilterNode(ctx, { ...STEREO_BUS, type: 'lowpass', frequency: 5200, Q: 0.5 }),
     );
-    revIn.connect(revPre).connect(revDark);
+    revIn.connect(revPre).connect(this.revDark);
     this.hallPre = keep(new DelayNode(ctx, { maxDelayTime: 0.25, delayTime: character.preDelay }));
     this.hallMetal = keep(
       new BiquadFilterNode(ctx, {
@@ -152,15 +161,15 @@ export class AudioGraph {
     );
     this.hallConvolver = keep(new ConvolverNode(ctx, { disableNormalization: true }));
     this.hallWet = gain(character.hall);
-    revDark
+    this.revDark
       .connect(this.hallPre)
       .connect(this.hallMetal)
       .connect(this.hallConvolver)
       .connect(this.hallWet)
-      .connect(this.master);
+      .connect(world);
     this.roomConvolver = keep(new ConvolverNode(ctx, { disableNormalization: true }));
     this.roomWet = gain(character.room);
-    revDark.connect(this.roomConvolver).connect(this.roomWet).connect(this.master);
+    this.revDark.connect(this.roomConvolver).connect(this.roomWet).connect(world);
 
     // Shared delay: two tempo-free lines (left/right) with a low-passed feedback loop and wobble.
     this.ambDelIn = gain(T.ambienceLevel);
@@ -187,7 +196,7 @@ export class AudioGraph {
       this.delayFb.push(fb);
     });
     this.delayOut = gain(character.delay);
-    merger.connect(this.delayOut).connect(this.master);
+    merger.connect(this.delayOut).connect(world);
     const delToRev = gain(0.25);
     this.delayOut.connect(delToRev).connect(revIn);
 
@@ -198,6 +207,7 @@ export class AudioGraph {
         pan: keep(new StereoPannerNode(ctx)),
         rev: gain(0),
         del: gain(0),
+        bus: this.fxBus,
         busyUntil: 0,
         src: null,
       };
@@ -266,6 +276,34 @@ export class AudioGraph {
       if (v.busyUntil < best.busyUntil) best = v;
     }
     return best;
+  }
+
+  /** Effects volume on every way a sound of its own can take. */
+  setEffects(level: number): void {
+    this.fxBus.gain.value = this.fxRevIn.gain.value = this.fxDelIn.gain.value = level;
+    this.effects.setVolume(level);
+  }
+
+  /** Sends a voice another way. Only while it is silent. */
+  route(v: OneShotVoice, bus: Bus): void {
+    const to = bus === 'clean' ? this.fxBus : this.effects.buses[bus];
+    if (v.bus === to) return;
+    v.pan.disconnect(v.bus);
+    v.pan.connect(to);
+    v.bus = to;
+  }
+
+  setAmbience(level: number, immediate: boolean): void {
+    for (const g of [this.ambBus, this.ambRevIn, this.ambDelIn]) {
+      if (immediate) g.gain.value = level;
+      else g.gain.setTargetAtTime(level, this.context.currentTime, 0.3);
+    }
+  }
+
+  /** Takes every sound that still plays down to `share` of its level. */
+  fadeVoices(share: number, now: number): void {
+    for (const v of this.oneShots)
+      if (v.busyUntil > now) v.gain.gain.setTargetAtTime(v.gain.gain.value * share, now, 0.09);
   }
 
   /** True once the 4.2s hall impulse response has been synthesized. */

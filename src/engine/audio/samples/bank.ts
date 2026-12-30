@@ -94,6 +94,10 @@ export function createSampleBank({ context, read, table = SAMPLES, seed = 0x50f7
     const ready = sound.placed[i];
     if (ready) return ready;
     const dry = sound.dry[i] as AudioBuffer;
+    if (sound.def.stereo) {
+      sound.placed[i] = dry;
+      return dry;
+    }
     const data = dry.getChannelData(0);
     const wet = respond(data, dry.sampleRate, name, place);
     let buffer = dry;

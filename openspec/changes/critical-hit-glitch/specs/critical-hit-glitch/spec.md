@@ -32,6 +32,17 @@ A critical hit SHALL start a disturbance of the whole picture. Each of `melee`, 
 - **WHEN** the length of each disturbance is read
 - **THEN** it lies between 0.5 and 1 second, and one frame later the picture equals the undisturbed one
 
+### Requirement: One sound for each disturbance
+Each disturbance SHALL have its own sound, as long as the disturbance and layered over the normal sound of the hit. It SHALL start with the disturbance and as rarely. With Reduce flashing it SHALL be softer. If its recording is missing, the normal hit SHALL sound alone.
+
+#### Scenario: Seven sounds
+- **WHEN** a critical hit of each damage kind lands
+- **THEN** seven different sounds play over the normal hit, each as long as its disturbance
+
+#### Scenario: Sounds in a row
+- **WHEN** critical hits arrive in every step for 6 seconds
+- **THEN** at most 4 of these sounds start, and every hit keeps its normal sound
+
 ### Requirement: The fight stays readable
 Only one disturbance SHALL run at a time, and a new one SHALL start at the earliest 1.5 seconds after the last start. The displacement SHALL be at most a quarter of its peak after 0.25 seconds. Text and numbers of the interface SHALL NOT be distorted.
 

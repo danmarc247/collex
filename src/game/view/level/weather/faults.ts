@@ -1,3 +1,5 @@
+import { viewRng } from '../rng';
+
 /**
  * Timing of the electrical faults. Pure numbers, shared by the shaders and the tests.
  *
@@ -38,4 +40,21 @@ export function dischargeAt(t: number, turns: number): { turn: number; level: nu
   const age = t - slot * FAULTS.slot;
   const fade = Math.max(0, 1 - age / FAULTS.decay);
   return { turn: slot % turns, level: Math.min(1, age / FAULTS.rise) * fade * fade };
+}
+
+/** Which shower of a place runs at time `t`, and its age in seconds. `own` is the number of the place, 0..1. */
+export function showerAt(t: number, own: number): { shower: number; age: number } {
+  const every = own * FAULTS.showerSpread + FAULTS.showerEvery;
+  const turn = t / every + own;
+  const shower = Math.floor(turn);
+  return { shower, age: (turn - shower) * every };
+}
+
+/** The random numbers of each place: one for its rhythm, four for every spark. */
+export function sparkThrows(count: number, seed: number): { own: number; grains: number[] }[] {
+  const rng = viewRng(seed ^ 0x5bab);
+  return Array.from({ length: count }, () => ({
+    own: rng(),
+    grains: Array.from({ length: FAULTS.sparksPerPlace * 4 }, rng),
+  }));
 }

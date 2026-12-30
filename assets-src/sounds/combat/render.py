@@ -12,7 +12,6 @@ HERE=Path(__file__).resolve().parent
 # group, seconds, ram Hz, steel Hz, air Hz, rise, metal, drop ratio, contact/body/shell/latch
 scores={
  'swing_halberd':('swing',.39,88,664,1980,.092,.87,2.4,.09,.92,.78,.28),
- 'swing_baton':('swing',.25,145,1240,3350,.052,.48,1.52,.21,.76,.35,.58),
  'swing_floodlight':('swing',.32,115,1710,6240,.031,.89,1.14,.47,.44,.74,.91),
  'swing_megaphone':('swing',.35,198,590,1290,.044,.76,1.8,.14,.95,.66,.42),
  'shot_shotgun':('shot',.48,65,338,2740,.004,.64,3.8,.91,1,.46,.74),
@@ -22,10 +21,11 @@ scores={
  'stagger':('guard',.31,86,422,1080,.012,.67,2.9,.45,.8,.69,.79),
  'explosion':('blast',.77,48,192,800,.017,.54,4.8,.84,1,.7,.32),
  'splat':('blast',.34,77,275,1470,.006,.42,3.1,.64,.78,.58,.85),
- 'hit_shock':('hit',.23,182,2140,5140,.002,.68,1.3,1,.46,.54,.83),
 }
 for material,hz,ring,air,metal in [('armour',103,961,3750,.97),('flesh',74,277,1090,.14),('shield',158,1550,5520,.78)]:
     for weight,scale,duration,drop,click in [('light',1.18,.24,1.55,.47),('heavy',.76,.36,2.37,.68),('crit',1.06,.39,3.4,1)]:
+        # The light blows on armour and shield are in ../signal/bank.py.
+        if weight=='light' and material!='flesh': continue
         scores[f'hit_{material}_{weight}']=('hit',duration,hz*scale,ring*scale,air,.004,metal,drop,click,.85,metal,.53)
 
 def render(name,score,take,tmp):

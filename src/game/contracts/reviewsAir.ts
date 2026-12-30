@@ -9,7 +9,7 @@ export const airReviews = [
     level: 5,
     look: 'cyanotype_vault',
     check:
-      'No rain here. Steam rises from grates and broken pipes along the walls. Fight inside it and check that enemies, attack marks and drops stay clear.',
+      'No rain here. Steam rises from grates and broken pipes along the walls. Nobody attacks. Walk through it and check that you stay clear to see, and that the plumes look like leaks, not like smoke from a fire.',
   },
   {
     ...outpost,
@@ -18,7 +18,7 @@ export const airReviews = [
     level: 5,
     look: 'subdeck_media',
     check:
-      'No rain here. Walk along the walls: broken pipes spray a few sparks every few seconds, in the colour of the lamps. They should look like a loose contact, never like loot or an attack. Turn on Reduce flashing: they are gone.',
+      'No rain here. Walk along the walls: broken pipes spray a few sparks every few seconds, in the colour of the lamps. They should look like a loose contact, never like loot or an attack. You hear each shower where it falls. Turn on Reduce flashing: they are gone.',
   },
   {
     ...outpost,

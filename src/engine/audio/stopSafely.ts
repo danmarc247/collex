@@ -22,3 +22,6 @@ export async function resumeSafely(ctx: { state?: string; resume?(): Promise<voi
     return false;
   }
 }
+
+export const isRealtime = (ctx: BaseAudioContext): ctx is AudioContext =>
+  typeof (ctx as AudioContext).suspend === 'function' && !('startRendering' in ctx);

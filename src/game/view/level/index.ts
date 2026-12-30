@@ -171,12 +171,12 @@ export function createLevelView(
   }
 
   const sites = serviceSites(level);
-  const { weather, steam } = createLevelWeather(tileset.id, level, mask, uniforms, ctx.quality, sites);
+  const zoneAir = createLevelWeather(tileset.id, level, mask, uniforms, ctx.quality, sites);
   const air: AirPart[] = [];
   air.push(createMotes(lamps, tier.motes, uniforms));
   if (tier.detail) air.push(createLocalLight(lamps, palette.pale ? 0.34 : 1));
   let fittings: THREE.InstancedMesh[] = [];
-  air.push(steam);
+  air.push(zoneAir.steam);
   air.push(...createStrewn(ctx, sim, uniforms, tileset.id, palette));
   air.push(...createNeonPictures(ctx, sim, uniforms, tileset.id, mask));
   const liveScreens = createLiveScreens(ctx, sim, uniforms, palette);
@@ -186,7 +186,7 @@ export function createLevelView(
 
   fixtures.meshes.forEach(place);
   for (const m of glow.meshes) group.add(m);
-  for (const w of weather) group.add(w.mesh);
+  for (const w of zoneAir.weather) group.add(w.mesh);
   for (const a of air) if (a.mesh) group.add(a.mesh);
 
   // Outpost-04 Hub Landmarks, Physical Weapon Rack, and Living NPC View (zero overhead in combat sectors).
@@ -403,15 +403,13 @@ export function createLevelView(
       propsDrawn: props?.drawn ?? 0,
     }),
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo) {
-      for (let i = 0; i < events.length; i++) {
-        const e = events[i];
-        if (e) handle(e);
-      }
+      for (const e of events) handle(e);
       syncGate(stations?.mesh, portalVortex.mesh);
       paint.flush(frame.time);
-      const run = observeWorld(s).run;
+      const exitOpen = observeWorld(s).run?.exitOpen ?? false;
       const calm = calmLight(ctx.reducedMotion, ctx.reduceFlashing);
-      syncUniforms(uniforms, frame, ctx.reducedMotion, run?.exitOpen ?? false, calm);
+      syncUniforms(uniforms, frame, ctx.reducedMotion, exitOpen, calm);
+      zoneAir.sounds?.(uniforms, frame.focus, ctx.airSounds);
       silenceVisuals?.update(s, frame.dt, ctx.testMode);
       computeFlickerLevels(level, frame.tick, ctx.reducedMotion, levels, ctx.reduceFlashing);
       pool.update(levels, frame.focus.x, frame.focus.z, frame.dt);
@@ -474,7 +472,7 @@ export function createLevelView(
       glow.dispose();
       monoliths.dispose();
       portalVortex.dispose();
-      for (const w of weather) w.dispose();
+      for (const w of zoneAir.weather) w.dispose();
       for (const a of air) a.dispose();
       floor?.dispose();
       walls?.dispose();

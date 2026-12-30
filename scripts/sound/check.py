@@ -94,8 +94,11 @@ def run(tmp):
         group=d['group']
         old=np.fromfile(tmp/(name+'.f32'),'<f4').astype(float)
         def record(key,x,size):
-            metrics=[len(x)/RATE,peak(x),loud(x),x.mean(),x[0],x[-1]]
-            rows.append([key,group,size,*[f'{v:.7g}' for v in [*metrics,*bands(x)]]])
+            # The worst side counts for every limit but loudness.
+            sides=x.reshape(len(x),-1).T
+            worst=lambda f:max((f(s) for s in sides),key=abs)
+            metrics=[len(x)/RATE,max(map(peak,sides)),loud(*sides),worst(np.mean),worst(lambda s:s[0]),worst(lambda s:s[-1])]
+            rows.append([key,group,size,*[f'{v:.7g}' for v in [*metrics,*bands(sides.mean(axis=0))]]])
             return metrics
         record(name+' (old)',old,0)
         old*=10**((-18-loud(old))/20)
@@ -104,13 +107,15 @@ def run(tmp):
             paths.add(p)
             size=p.stat().st_size
             header=p.read_bytes()[:128]
-            if not header.startswith(b'OggS') or b'OpusHead\x01\x01' not in header:errors.append(str(p))
+            sides=2 if d.get('stereo') else 1
+            if not header.startswith(b'OggS') or b'OpusHead\x01'+bytes([sides]) not in header:errors.append(str(p))
             for sector in totals:
                 if d['scope'] in ('core',sector):totals[sector]+=size
-            x=decode(p)
+            x=decode(p).reshape(-1,sides)
             duration,tp,lu,dc,first,last=record(p.stem,x,size)
+            x=x.mean(axis=1)
             # Scenario: Measured recording
-            if not (size<=60000 and .04<=duration<=(6 if group in WORLD else 2) and
+            if not (size<=60000 and .04<=duration<=(6 if group in WORLD else 3.1 if group=='entrance' else 2) and
                     tp<=-1.5 and abs(lu+18)<=1 and abs(dc)<=.001 and max(abs(first),abs(last))<=.002):
                 errors.append(str(p))
             sheets.setdefault(group,[]).append((p.stem,old,x))

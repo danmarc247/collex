@@ -42,31 +42,52 @@ export function pickVents(level: Level, max: number): { x: number; z: number }[]
   return out;
 }
 
-export function createSteam(
+/** A vent and the number that sets its rhythm. */
+export interface SteamCell {
+  readonly x: number;
+  readonly z: number;
+  readonly phase: number;
+}
+
+/** Shares the tier's particle budget between intact grates and damaged pipes. */
+export function steamCells(
   level: Level,
   vents: number,
-  u: LevelUniforms,
   outlets: readonly { x: number; z: number }[] = [],
-  /** 1 is a thin wisp. More makes the puffs denser and wider. */
-  strength = 1,
-): AirPart {
-  if (vents <= 0) return NO_AIR;
-  // Share the tier's particle budget between intact grates and damaged pipes.
+): SteamCell[] {
+  if (vents <= 0) return [];
   const leaks = Math.min(outlets.length, Math.ceil(vents / 2));
   const cells = pickVents(level, vents - leaks);
   cells.push(...outlets.slice(0, vents - cells.length));
+  const rng = viewRng(level.seed ^ 0x5733);
+  return cells.map(({ x, z }) => ({ x, z, phase: rng() }));
+}
+
+/** Vents breathe: radians a second, and how far two vents are apart. */
+const BREATH = { rate: 0.9, spread: 40 } as const;
+/** 0..1, how strongly a vent steams at time `t`. */
+export const steamBreath = (t: number, phase: number): number =>
+  Math.sin(t * BREATH.rate + phase * BREATH.spread) * 0.5 + 0.5;
+/** Goes up by one each time a vent begins to swell again. */
+export const steamBreathTurn = (t: number, phase: number): number =>
+  Math.floor((t * BREATH.rate + phase * BREATH.spread + 0.9) / (2 * Math.PI));
+
+export function createSteam(
+  cells: readonly SteamCell[],
+  u: LevelUniforms,
+  /** 1 is a thin wisp. More makes the puffs denser and wider. */
+  strength = 1,
+): AirPart {
   if (cells.length === 0) return NO_AIR;
   const n = cells.length * PUFFS;
   const batch = new QuadBatch(n, [{ name: 'aVent', size: 4 }]);
-  const rng = viewRng(level.seed ^ 0x5733);
   cells.forEach((c, v) => {
-    const vs = rng();
-    for (let p = 0; p < PUFFS; p++) batch.set('aVent', v * PUFFS + p, c.x, c.z, p / PUFFS, vs);
+    for (let p = 0; p < PUFFS; p++) batch.set('aVent', v * PUFFS + p, c.x, c.z, p / PUFFS, c.phase);
   });
   const a = attribute('aVent', 'vec4');
   const t = u.airTime;
-  // Vents breathe: a slow per-vent pulse modulates the whole column.
-  const breath = sin(t.mul(0.9).add(a.w.mul(40)))
+  // A slow pulse of its own modulates the whole column, see `steamBreath`.
+  const breath = sin(t.mul(BREATH.rate).add(a.w.mul(BREATH.spread)))
     .mul(0.5)
     .add(0.5);
   const ph = fract(a.z.add(t.mul(0.32)).add(a.w));

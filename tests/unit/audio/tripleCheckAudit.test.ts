@@ -13,6 +13,7 @@ import { createSampleBank } from '../../../src/engine/audio/samples/bank';
 import { COMBAT_SAMPLES } from '../../../src/engine/audio/samples/combat.data';
 import {
   SAMPLES,
+  type SampleDef,
   type SampleScope,
   sampleFile,
   sampleFiles,
@@ -36,6 +37,15 @@ function walkOgg(dir: string): string[] {
   return out.sort();
 }
 
+/** Recordings with a room of their own have two sides, all others one. */
+const channelsOf = (def: SampleDef): number => (def.stereo ? 2 : 1);
+
+function split(x: Float32Array, channels: number): Float32Array[] {
+  return Array.from({ length: channels }, (_, c) =>
+    Float32Array.from({ length: x.length / channels }, (_, i) => x[i * channels + c] as number),
+  );
+}
+
 function parseOpusHead(buf: Buffer) {
   if (buf.subarray(0, 4).toString('ascii') !== 'OggS') return null;
   const idx = buf.indexOf(Buffer.from('OpusHead', 'ascii'));
@@ -48,9 +58,8 @@ function parseOpusHead(buf: Buffer) {
   };
 }
 
-/** Exact ITU-R BS.1770-4 48 kHz K-weighting (two cascaded biquads) + gated 400 ms blocks. */
-function measureLufs(x: Float32Array): number {
-  const len = Math.max(19200, x.length);
+/** K-weighted samples at 48 kHz: two cascaded biquads. */
+function weighted(x: Float32Array, len: number): Float64Array {
   const y = new Float64Array(len);
   // Stage 1: pre-filter high shelf (48 kHz coefficients)
   let s1x1 = 0;
@@ -81,8 +90,19 @@ function measureLufs(x: Float32Array): number {
     s2y1 = w2;
     y[i] = w2;
   }
+  return y;
+}
+
+/** Exact ITU-R BS.1770-4: the power of both sides added, gated 400 ms blocks. */
+function measureLufs(channels: readonly Float32Array[]): number {
+  const len = Math.max(19200, channels[0]?.length ?? 0);
+  const sides = channels.map((x) => weighted(x, len));
   const cum = new Float64Array(len + 1);
-  for (let i = 0; i < len; i++) cum[i + 1] = (cum[i] as number) + (y[i] as number) * (y[i] as number);
+  for (let i = 0; i < len; i++) {
+    let power = 0;
+    for (const y of sides) power += (y[i] as number) ** 2;
+    cum[i + 1] = (cum[i] as number) + power;
+  }
   const blocks: number[] = [];
   for (let start = 0; start + 19200 <= len; start += 4800) {
     const meanSq = ((cum[start + 19200] as number) - (cum[start] as number)) / 19200;
@@ -148,11 +168,12 @@ async function mapPool<T, R>(items: readonly T[], limit: number, fn: (item: T) =
 }
 
 describe('independent triple-check audit of all generated recordings', () => {
-  test('manifest covers every packaged Ogg Opus file with mono 48 kHz headers, >=4 takes, and valid fallbacks', () => {
+  test('manifest covers every packaged Ogg Opus file with mono 48 kHz headers (two channels only where the table says stereo), >=4 takes, and valid fallbacks', () => {
     const expected = new Set<string>();
     for (const [name, def] of Object.entries(SAMPLES)) {
       expect(SOUNDS[name], `missing generated fallback for ${name}`).toBeDefined();
-      expect(def.variants, `${name} variants`).toBeGreaterThanOrEqual(4);
+      // A boss makes its entrance once, so its sound has one take; everything heard again and again has four.
+      expect(def.variants, `${name} variants`).toBeGreaterThanOrEqual(def.group === 'entrance' ? 1 : 4);
       const effectiveGain = (SOUNDS[name]?.gain ?? 0) * def.gain;
       expect(effectiveGain, `${name} effective gain`).toBeGreaterThan(0);
       if (/telegraph/.test(name)) {
@@ -165,7 +186,7 @@ describe('independent triple-check audit of all generated recordings', () => {
         const head = parseOpusHead(readFileSync(rel).subarray(0, 128));
         expect(head, `invalid OpusHead in ${rel}`).not.toBeNull();
         expect(head?.version).toBe(1);
-        expect(head?.channels, `${rel} must be mono`).toBe(1);
+        expect(head?.channels, `${rel} channels`).toBe(channelsOf(def));
         expect(head?.inputRate, `${rel} must be 48 kHz`).toBe(RATE);
       }
     }
@@ -174,7 +195,11 @@ describe('independent triple-check audit of all generated recordings', () => {
     expect([...expected].filter((p) => !onDisk.has(p))).toEqual([]);
     expect(Object.keys(COMBAT_SAMPLES).length).toBe(21);
     expect(Object.keys(WORLD_SAMPLES).length).toBe(107);
-    expect(onDisk.size).toBe(512);
+    // The 512 of the combat and world tables, and those of the tables added since.
+    const files = (table: Readonly<Record<string, SampleDef>>) =>
+      Object.values(table).reduce((n, d) => n + d.variants, 0);
+    expect(files(COMBAT_SAMPLES) + files(WORLD_SAMPLES)).toBe(512);
+    expect(onDisk.size).toBe(files(SAMPLES));
   });
 
   test('size budgets hold for per-file (<=60 KB), pre-title (0 B <= 300 KB), and core + any Sector (<=1.5 MB)', () => {
@@ -215,7 +240,7 @@ describe('independent triple-check audit of all generated recordings', () => {
     }
   });
 
-  test('decoded audio audit: all 512 packaged Ogg Opus files pass LUFS, true peak, DC, edge, and duration limits', async () => {
+  test('decoded audio audit: all packaged Ogg Opus files pass LUFS, true peak, DC, edge, and duration limits', async () => {
     const entries = Object.entries(SAMPLES).flatMap(([name, def]) =>
       Array.from({ length: def.variants }, (_, i) => ({
         name,
@@ -224,11 +249,13 @@ describe('independent triple-check audit of all generated recordings', () => {
       })),
     );
     const failures: string[] = [];
-    await mapPool(entries, 8, async ({ name, def, path }) => {
+    await mapPool(entries, 4, async ({ name, def, path }) => {
       const x = await decodeOgg(path);
-      const dur = x.length / RATE;
-      const lufs = measureLufs(x);
-      const tp = measureTruePeakDb(x);
+      const sides = split(x, channelsOf(def));
+      const length = sides[0]?.length ?? 0;
+      const dur = length / RATE;
+      const lufs = measureLufs(sides);
+      const tp = Math.max(...sides.map(measureTruePeakDb));
       let sum = 0;
       let finite = true;
       for (let i = 0; i < x.length; i++) {
@@ -237,8 +264,8 @@ describe('independent triple-check audit of all generated recordings', () => {
         sum += v;
       }
       const dc = sum / x.length;
-      const edge = Math.max(Math.abs(x[0] ?? 0), Math.abs(x[x.length - 1] ?? 0));
-      const maxDur = WORLD_GROUPS.has(def.group) ? 6 : 2;
+      const edge = Math.max(...sides.flatMap((s) => [Math.abs(s[0] ?? 0), Math.abs(s[length - 1] ?? 0)]));
+      const maxDur = WORLD_GROUPS.has(def.group) ? 6 : def.group === 'entrance' ? 3.1 : 2;
       if (
         !finite ||
         dur < 0.04 ||

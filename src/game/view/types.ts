@@ -4,6 +4,7 @@ import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { FrameInfo } from '../contracts';
 import type { HubCrewAnchor, HubOperatorAnchor } from '../contracts/shiftContact';
+import type { AirSound } from './level/weather/airSound';
 
 export type { FrameInfo } from '../contracts';
 export type { HubCrewAnchor, HubOperatorAnchor } from '../contracts/shiftContact';
@@ -24,6 +25,8 @@ export interface ViewContext {
   reduceFlashing?: boolean;
   /** Toggle for 3D floating combat numbers and special event text (Settings). */
   combatText?: boolean;
+  /** Steam, sparks and short circuits that start in this picture. The sound of the frame empties it. */
+  airSounds?: AirSound[];
   /** Effects the Debug menu asks for. */
   effectPreview?: import('./actors/effectPreview').EffectPreview;
 }

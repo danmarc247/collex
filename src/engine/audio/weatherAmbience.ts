@@ -1,6 +1,6 @@
 /**
  * Sound of the air of a Zone, from the same table as the picture (`ZONE_WEATHER`): rain is heard only where it
- * falls, and steam, sparks and short circuits have one quiet layer each. Not music.
+ * falls, and steam, sparks and short circuits have one faint, distant layer each. Not music.
  */
 import { ZONE_WEATHER, type ZoneWeather } from '../../shared/zoneWeather.data';
 import type { GrainDef, LayerDef } from './layerTypes';
@@ -29,7 +29,8 @@ const layer = (
       .map(([place]) => [place, gain]),
   ),
   recipe: { kind: 'grains', grain, spread: 0.8, ...timing },
-  reverb: 0.35,
+  // Far away and out of sight. What is seen has a sound of its own, in step with the picture (`faultSounds.ts`).
+  reverb: 0.8,
   delay: 0.1,
 });
 
@@ -37,7 +38,7 @@ export const AIR_LAYERS: readonly LayerDef[] = [
   layer(
     'steam',
     'leak_hiss',
-    0.35,
+    0.16,
     {
       dur: 2.4,
       attack: 0.3,
@@ -49,7 +50,7 @@ export const AIR_LAYERS: readonly LayerDef[] = [
   layer(
     'sparks',
     'loose_contact',
-    0.35,
+    0.16,
     {
       dur: 0.04,
       attack: 0.001,
@@ -62,7 +63,7 @@ export const AIR_LAYERS: readonly LayerDef[] = [
   layer(
     'arcs',
     'short_circuit',
-    0.35,
+    0.16,
     {
       dur: 0.3,
       attack: 0.002,

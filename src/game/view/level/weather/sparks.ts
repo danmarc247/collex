@@ -21,10 +21,9 @@ import * as THREE from 'three/webgpu';
 import { axisBillboard } from '../../../../engine/fx';
 import { createAdditiveMaterial } from '../../../../engine/materials';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
-import { viewRng } from '../rng';
 import type { LevelUniforms } from '../uniforms';
 import type { FaultPlace } from './faultPlaces';
-import { FAULTS } from './faults';
+import { FAULTS, sparkThrows } from './faults';
 import type { WeatherPart } from './rain';
 
 export function createSparks(
@@ -39,12 +38,12 @@ export function createSparks(
     { name: 'aSeed', size: 4 },
     { name: 'aHeight', size: 1 },
   ]);
-  const rng = viewRng(seed ^ 0x5bab);
-  places.forEach((p, i) => {
-    const own = rng();
+  sparkThrows(places.length, seed).forEach(({ own, grains }, i) => {
+    const p = places[i] as FaultPlace;
     for (let k = 0; k < per; k++) {
       batch.set('aPlace', i * per + k, p.x, p.z, p.yaw, own);
-      batch.set('aSeed', i * per + k, rng(), rng(), rng(), rng());
+      const [a = 0, b = 0, c = 0, d = 0] = grains.slice(k * 4, k * 4 + 4);
+      batch.set('aSeed', i * per + k, a, b, c, d);
       batch.set('aHeight', i * per + k, p.height);
     }
   });

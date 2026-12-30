@@ -16,6 +16,8 @@ export const AUDIO_TUNING = {
   effectsLevel: 0.55,
   /** Ambience gain while a menu is open. */
   menuDuck: 0.6,
+  /** What is left of the ambience and of the sounds of the fight while a boss makes its entrance. */
+  entrance: { ambience: 0.3, voices: 0.25 },
   /** Master limiter threshold, dB. */
   limiterDb: -3,
   /** Delay line times (s) left and right, feedback, loop low-pass (Hz), wobble (s, Hz). */

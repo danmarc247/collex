@@ -19,11 +19,12 @@ def weighting(n):
 def db(power):
     return 10*np.log10(np.maximum(1e-16,power))
 
-def loud(x):
-    length=max(19200,len(x))
+def loud(*sides):
+    """The power of all sides adds up before the gate, as BS.1770 asks."""
+    length=max(19200,len(sides[0]))
     n=1<<(length+8191).bit_length()
-    y=np.fft.irfft(np.fft.rfft(x,n)*weighting(n),n)[:length]
-    sums=np.r_[0,np.cumsum(y*y)]
+    y=[np.fft.irfft(np.fft.rfft(x,n)*weighting(n),n)[:length] for x in sides]
+    sums=np.r_[0,np.cumsum(sum(s*s for s in y))]
     blocks=(sums[19200::4800]-sums[:-19200:4800])/19200
     blocks=blocks[db(blocks)-.691 > -70]
     if not len(blocks): return -np.inf

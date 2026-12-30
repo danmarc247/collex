@@ -1,5 +1,6 @@
 import type { SimEvent } from '../../shared/protocol';
 import type { BossPhase, LevelLight, TensionBand, Theme, Zone } from '../../shared/worldVocab';
+import type { TierName } from '../quality';
 export type StoryMood = 'hush' | 'hold' | 'void';
 export type UiSoundName =
   | 'typing'
@@ -31,6 +32,9 @@ export interface ListenerState {
   tick: number;
   /** *Reduce flashing* is on: the tubes dim slowly, so their sound does too. */
   reduceFlashing?: boolean;
+  reducedMotion?: boolean;
+  /** True when a wall stands between the player and this place. */
+  blocked?(x: number, z: number): boolean;
 }
 
 export interface AudioMix {
@@ -46,8 +50,14 @@ export interface AudioMix {
   compliance: number;
   /** 0..1 from Run.friction: wrong, detuned, glitching world. */
   friction: number;
+  /** 0..1 of the player's health; unknown: full. */
+  health?: number;
+  /** 0 in a passage, 1 in a large hall. */
+  openness?: number;
   /** True while a menu or vendor panel is open (duck the world slightly). */
   menu: boolean;
+  /** A boss makes its entrance: the world and the sounds of the fight step back. */
+  entrance?: boolean;
   /** Optional explicit hub context flag; defaults to `theme === 'hub'` from `setScene`. */
   hub?: boolean;
   /** Finale Silence beat gating: emitter whine, electrical shutoff and still water. */
@@ -84,7 +94,13 @@ export interface AudioEngine {
   /** UI sounds outside the simulation. */
   dialogueVoice?(name: string | null, glyph?: string): void;
   storySfx?(name: string): void;
+  /** The sound of a boss at its entrance. It fades when `mix.entrance` ends. */
+  entrance?(name: string): void;
   ui(name: UiSoundName): void;
+  /** The tier decides how many shared effects run; none until it is called. */
+  setTier?(tier: TierName): void;
+  /** A sound of the level itself, at its place: steam, sparks, a short circuit. */
+  spot?(name: string, x: number, z: number, listener: ListenerState): void;
   /** Review place: plays the generated sound (`null`) or one variant of its recording. */
   audition?(name: string, variant: number | null): boolean;
   setPaused(paused: boolean): void;

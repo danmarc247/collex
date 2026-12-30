@@ -4,13 +4,15 @@ import type { Quality } from '../../../../engine/quality';
 import { ZONE_WEATHER, type ZoneWeather } from '../../../../shared/zoneWeather.data';
 import type { Level } from '../../../../sim/level';
 import { type AirPart, NO_AIR } from '../air/shafts';
-import { createSteam } from '../air/steam';
+import { createSteam, steamCells } from '../air/steam';
 import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import type { TilesetId } from '../tilesets';
 import { TIER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { createArcs } from './arcs';
 import { type FaultPlace, faultPlaces } from './faultPlaces';
+import { createFaultSounds, type FaultSounds } from './faultSounds';
+import { sparkThrows } from './faults';
 import { createRain, type WeatherPart } from './rain';
 import { createSparks } from './sparks';
 import { createSplashes } from './splashes';
@@ -21,6 +23,8 @@ const STEAM_ZONE = 2.4;
 export interface ZoneAir {
   readonly weather: readonly WeatherPart[];
   readonly steam: AirPart;
+  /** What of it is heard. Nothing in rain, in still air and without air effects. */
+  readonly sounds?: FaultSounds;
 }
 
 /** Vents and broken pipes that steam. A steam Zone has twice the vents, and every broken pipe leaks. */
@@ -51,11 +55,11 @@ export function createZoneWeather(
   if (on && kind === 'arcs') weather.push(createArcs(places, u, color));
   if (on && kind === 'sparks') weather.push(createSparks(places, u, color, level.seed));
   const plan = steamPlan(kind, tier.steamVents, places);
-  const steam =
-    plan.vents > 0
-      ? createSteam(level, plan.vents, u, plan.outlets, kind === 'steam' ? STEAM_ZONE : 1)
-      : NO_AIR;
-  return { weather, steam };
+  const vents = steamCells(level, plan.vents, plan.outlets);
+  const steam = vents.length > 0 ? createSteam(vents, u, kind === 'steam' ? STEAM_ZONE : 1) : NO_AIR;
+  if (!on || (kind !== 'arcs' && kind !== 'sparks' && kind !== 'steam')) return { weather, steam };
+  const owns = sparkThrows(places.length, level.seed).map((s) => s.own);
+  return { weather, steam, sounds: createFaultSounds({ kind, places, owns, vents }) };
 }
 
 /** The same for a built level: `sites` are its damaged pipes, its flickering lamps are added. */

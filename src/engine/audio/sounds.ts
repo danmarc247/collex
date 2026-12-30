@@ -7,11 +7,13 @@
 import type { SectorSoundDef as SoundDef, ZzfxSpecPart as ZzfxSpec } from './soundSetKit';
 import { SET_EVENT_SOUNDS, SET_SOUNDS } from './soundSets';
 import { COMBAT_SOUNDS } from './sounds/combat';
+import { ENTRANCE_SOUNDS } from './sounds/entrances';
 import { FINALE_SILENCE_EVENT_SOUNDS, FINALE_SILENCE_SOUNDS } from './sounds/finaleSilence';
 import { LOOT_SOUNDS } from './sounds/loot';
 import { MOVEMENT_SOUNDS } from './sounds/movement';
 import { type AudioRoutingEvent, eventKeys } from './sounds/routing';
 import { SERVICES_SOUNDS } from './sounds/services';
+import { SIGNAL_SOUNDS } from './sounds/signal';
 import { STORY_SFX_SOUNDS } from './sounds/storySfx';
 import { WORLD_SOUNDS } from './sounds/world';
 import { UI_SOUND_DEFS } from './uiSounds';
@@ -84,6 +86,8 @@ export const SOUNDS: Record<string, SoundDef> = {
   ...SERVICES_SOUNDS,
   ...WORLD_SOUNDS,
   ...FINALE_SILENCE_SOUNDS,
+  ...ENTRANCE_SOUNDS,
+  ...SIGNAL_SOUNDS,
   ...STORY_SFX_SOUNDS,
   ...UI_SOUND_DEFS,
   ...SET_SOUNDS,

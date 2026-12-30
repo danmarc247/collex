@@ -3,7 +3,17 @@ export type SampleScope = 'core' | `sector-${1 | 2 | 3 | 4 | 5}`;
 
 /** Folder under `public/assets/sounds/` and row in the table of limits. */
 export type SampleGroup =
-  'swing' | 'shot' | 'hit' | 'guard' | 'blast' | 'warning' | 'enemy' | 'machine' | 'weather' | 'room';
+  | 'swing'
+  | 'shot'
+  | 'hit'
+  | 'guard'
+  | 'blast'
+  | 'warning'
+  | 'enemy'
+  | 'machine'
+  | 'weather'
+  | 'room'
+  | 'entrance';
 
 export interface SampleDef {
   scope: SampleScope;
@@ -14,6 +24,8 @@ export interface SampleDef {
   gain: number;
   /** Share of the playback speed that changes by chance. Default 0.03. */
   pitchVar?: number;
+  /** Two channels with a room of their own: played as recorded, without the answer of the place. */
+  stereo?: boolean;
   /** Failed the mix check. Keep it in the comparison without replacing the live cue. */
   reviewOnly?: boolean;
 }

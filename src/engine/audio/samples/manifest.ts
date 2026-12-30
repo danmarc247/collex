@@ -3,6 +3,8 @@
  * How to add one: `assets-src/sounds/README.md`. Limits per group: `scripts/sound/check.py`.
  */
 import { COMBAT_SAMPLES } from './combat.data.ts';
+import { ENTRANCE_SAMPLES } from './entrance.data.ts';
+import { SIGNAL_SAMPLES } from './signal.data.ts';
 import type { SampleDef, SampleScope } from './types.ts';
 import { WORLD_SAMPLES } from './world.data.ts';
 
@@ -10,6 +12,8 @@ export type { SampleDef, SampleGroup, SampleScope } from './types.ts';
 export const SAMPLES: Readonly<Record<string, SampleDef>> = {
   ...COMBAT_SAMPLES,
   ...WORLD_SAMPLES,
+  ...ENTRANCE_SAMPLES,
+  ...SIGNAL_SAMPLES,
   // In the 30-enemy test the recorded runner was masked in its own band.
   ...(WORLD_SAMPLES.telegraph_runner
     ? { telegraph_runner: { ...WORLD_SAMPLES.telegraph_runner, reviewOnly: true } }
