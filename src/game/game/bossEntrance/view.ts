@@ -17,6 +17,8 @@ export interface Shot {
   readonly pitch: number;
   /** Share of the picture height the body takes. */
   readonly fill: number;
+  /** Strength of the lamps on it, 1 when not given. A white body needs less. */
+  readonly lamps?: number;
 }
 
 const HALF = Math.tan((CAMERA.fov * Math.PI) / 360);

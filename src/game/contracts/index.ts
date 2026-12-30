@@ -69,9 +69,19 @@ export interface PosePart {
   readonly weight: number;
 }
 
+/** Light on a posing boss. It borrows a lamp that is in the scene anyway. */
+export interface PoseLamp {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly color: number;
+  readonly intensity: number;
+}
+
 export interface PosingBoss {
   readonly id: number;
   readonly parts: readonly PosePart[];
+  readonly lamps: readonly PoseLamp[];
   /** Where it turns to, radians. */
   readonly facing: number;
   /** 0 = as the fight has it, 1 = fully posed. */

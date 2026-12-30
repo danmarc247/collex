@@ -308,6 +308,21 @@ describe('the entrance in the running game', () => {
     expect([entrance.running, entrance.hud, entrance.view]).toEqual([false, 1, null]);
   });
 
+  test('a dialogue that opens before the name appears delays the entrance and does not use it up', () => {
+    const { entrance, until, wait, panel, frame, sounds } = play();
+    until(() => entrance.running);
+    wait(0.2);
+    panel.open = true;
+    for (let i = 0; i < 30; i++) frame();
+    expect(entrance.running).toBe(false);
+    expect(sounds.length).toBe(0);
+    panel.open = false;
+    frame();
+    expect(entrance.running).toBe(true);
+    until(() => !entrance.running);
+    expect(sounds.length).toBe(1);
+  });
+
   // Scenario: Reduced motion
   test('with Reduced motion the camera cuts, name and sound stay', () => {
     const { entrance, until, frame, sounds, names } = play({ reducedMotion: true, reduceFlashing: true });

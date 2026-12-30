@@ -181,7 +181,7 @@ const ROWS: Readonly<Record<string, Row>> = {
       [1.6, 'Attack', 0.37, 'Walk', 0.48],
       [3.2, 'Attack', 0.4, 'Walk', 0.5],
     ),
-    shot: shot(-0.5, 0.05, 0.66),
+    shot: { ...shot(-0.5, 0.05, 0.66), lamps: 0.4 },
   },
 };
 

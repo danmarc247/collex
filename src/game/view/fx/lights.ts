@@ -5,6 +5,7 @@
  * A new flash takes a free light, or the one closest to finishing.
  */
 import * as THREE from 'three/webgpu';
+import type { PoseLamp } from '../../contracts';
 import { LIGHTS } from './fx-tuning';
 
 const FLASHES = {
@@ -27,6 +28,7 @@ export class FlashLights {
   /** False with *Reduce flashing*: no light of the pool is ever lit. */
   enabled = true;
   private slots: Slot[] = [];
+  private held = 0;
 
   constructor(count: number) {
     this.group.name = 'fx_lights';
@@ -58,10 +60,30 @@ export class FlashLights {
     best.light.position.set(x, y, z);
   }
 
+  /**
+   * Lends the first lamps to a posing boss, the most important first, until it is called with none. Call it before
+   * `update`. Flashes of the fight end there: play stands still meanwhile.
+   */
+  hold(lamps: readonly PoseLamp[], time: number): void {
+    const count = Math.min(lamps.length, this.slots.length);
+    for (let i = 0; i < Math.max(count, this.held); i++) {
+      const slot = this.slots[i] as Slot;
+      const lamp = lamps[i];
+      slot.t0 = lamp ? time : -1e9;
+      if (!lamp) continue;
+      slot.life = 1;
+      slot.peak = lamp.intensity;
+      slot.light.color.setHex(lamp.color);
+      slot.light.distance = 9;
+      slot.light.position.set(lamp.x, lamp.y, lamp.z);
+    }
+    this.held = count;
+  }
+
   update(time: number): void {
-    for (const s of this.slots) {
+    for (const [i, s] of this.slots.entries()) {
       const k = (time - s.t0) / s.life;
-      s.light.intensity = this.enabled && k >= 0 && k < 1 ? s.peak * (1 - k) * (1 - k) : 0;
+      s.light.intensity = (this.enabled || i < this.held) && k >= 0 && k < 1 ? s.peak * (1 - k) * (1 - k) : 0;
     }
   }
 

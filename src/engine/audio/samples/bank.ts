@@ -49,8 +49,12 @@ export function createSampleBank({ context, read, table = SAMPLES, seed = 0x50f7
   let needsWarm = false;
   let place: string | undefined;
 
-  const wanted = (name: string, scope: SampleScope) =>
-    name === preview || (!table[name]?.reviewOnly && (scope === 'core' || scope === `sector-${sector}`));
+  const wanted = (name: string, scope: SampleScope) => {
+    if (name === preview) return true;
+    const def = table[name];
+    if (def?.reviewOnly || (def?.place && def.place !== place)) return false;
+    return scope === 'core' || scope === `sector-${sector}`;
+  };
 
   function pump(): void {
     while (active < LOADS_AT_ONCE) {
@@ -86,6 +90,8 @@ export function createSampleBank({ context, read, table = SAMPLES, seed = 0x50f7
       sounds.set(name, sound);
       for (let variant = 1; variant <= def.variants; variant++) queue.push({ name, sound, variant });
     }
+    // The sound of this very place comes first: its boss may stand close to the door.
+    queue.sort((a, b) => Number(Boolean(b.sound.def.place)) - Number(Boolean(a.sound.def.place)));
     pump();
   }
 
@@ -125,12 +131,12 @@ export function createSampleBank({ context, read, table = SAMPLES, seed = 0x50f7
       refresh();
     },
     enter(nextSector: number, nextPlace: string | undefined): void {
+      if (nextSector === sector && nextPlace === place) return;
       if (nextPlace !== place) {
         for (const s of sounds.values()) s.placed = [];
         needsWarm = true;
       }
       place = nextPlace;
-      if (nextSector === sector) return;
       sector = nextSector;
       refresh();
     },

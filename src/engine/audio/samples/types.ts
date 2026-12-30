@@ -18,6 +18,8 @@ export type SampleGroup =
 export interface SampleDef {
   scope: SampleScope;
   group: SampleGroup;
+  /** Loads only in this place of its Sector (tileset id). */
+  place?: string;
   /** Files `<name>_1.ogg` to `<name>_<variants>.ogg`. */
   variants: number;
   /** On top of the `gain` of the generated sound, so that both are equally loud in the game. */

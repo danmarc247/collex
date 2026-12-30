@@ -133,6 +133,38 @@ describe('the player of the clips', () => {
     expect(arm.quaternion.angleTo(held)).toBeCloseTo(0);
   });
 
+  test('a pose takes legs and arms from different clips, and the fight goes on from where it was', () => {
+    const { model, arm, clips } = figure();
+    const leg = new THREE.Bone();
+    leg.name = 'UpLeg_L';
+    model.add(leg);
+    for (const clip of clips) {
+      const own = clip.tracks[0]?.clone() as THREE.KeyframeTrack;
+      own.name = 'UpLeg_L.quaternion';
+      clip.tracks.push(own);
+    }
+    const motion = new BossMotion(model, clips, LEG);
+    const angle = (bone: THREE.Bone) => new THREE.Euler().setFromQuaternion(bone.quaternion).x;
+    const of = (clip: (typeof BOSS_CLIPS)[number]) => (BOSS_CLIPS.indexOf(clip) + 1) * 0.2;
+    motion.follow(signs());
+    motion.update(0);
+    const parts = [
+      { clip: 'Attack', half: 'upper', share: 0.6, weight: 1 },
+      { clip: 'Run', half: 'legs', share: 0.5, weight: 1 },
+    ] as const;
+    motion.pose({ parts, weight: 1 });
+    motion.update(1 / 60);
+    expect(angle(arm)).toBeCloseTo(of('Attack'));
+    expect(angle(leg)).toBeCloseTo(of('Run'));
+    motion.pose({ parts, weight: 0.5 });
+    motion.update(1 / 60);
+    expect(angle(arm)).toBeCloseTo((of('Attack') + of('Idle')) / 2, 1);
+    motion.pose(null);
+    motion.update(0);
+    expect(angle(arm)).toBeCloseTo(of('Idle'));
+    expect(angle(leg)).toBeCloseTo(of('Idle'));
+  });
+
   test('a model without clips stays still and does not fail', () => {
     const { model } = figure();
     const motion = new BossMotion(model, [], LEG);

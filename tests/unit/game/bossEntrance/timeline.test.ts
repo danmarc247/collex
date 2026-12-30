@@ -45,6 +45,7 @@ describe('which boss starts an entrance', () => {
   const level = {};
   const boss = (id: number, x: number, more: Partial<SeenBoss> = {}): SeenBoss => ({
     id,
+    kind: `boss ${id}`,
     x,
     z: 0,
     awake: true,
@@ -79,5 +80,14 @@ describe('which boss starts an entrance', () => {
     const both = [boss(1, 6), boss(2, 9, { maxHp: 900, hp: 500 })];
     expect(rule.next(level, both, hero, open)).toBe(2);
     expect(rule.next(level, both, hero, open)).toBeNull();
+  });
+
+  test('a second body of the same boss is no news', () => {
+    const rule = createStartRule();
+    const body = (id: number, x: number) => boss(id, x, { kind: 'entrance_pale' });
+    expect(rule.next(level, [body(1, 8), body(2, 40)], hero, open)).toBe(1);
+    expect(rule.next(level, [body(1, 8), body(2, 8)], hero, open)).toBeNull();
+    rule.forget('entrance_pale');
+    expect(rule.next(level, [body(2, 8)], hero, open)).toBe(2);
   });
 });

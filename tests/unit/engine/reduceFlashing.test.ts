@@ -69,6 +69,15 @@ describe('Reduce flashing: lights', () => {
     lights.enabled = false;
     lights.update(1.02);
     expect(lit()).toBe(false);
+    // A posing boss may borrow the lamps, because they rise and fall with the camera. Nothing stays behind.
+    const lamp = { x: 1, y: 2, z: 3, color: 0xf0f2f5, intensity: 12 };
+    lights.hold([lamp], 1.03);
+    lights.update(1.03);
+    expect(lights.group.children.map((l) => (l as THREE.PointLight).intensity)).toEqual([12, 0]);
+    expect(lights.group.children[0]?.position.toArray()).toEqual([1, 2, 3]);
+    lights.hold([], 1.04);
+    lights.update(1.04);
+    expect(lit()).toBe(false);
     lights.dispose();
   });
 });

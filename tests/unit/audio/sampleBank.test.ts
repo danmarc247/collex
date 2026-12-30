@@ -116,6 +116,29 @@ test('every file is read and decoded once; a Sector drops the sounds of the one 
   expect(read).toHaveBeenCalledTimes(6);
 });
 
+test('the sound of a boss loads with its own Zone and leaves with it', async () => {
+  const read = reader();
+  const b = bank(
+    {
+      boss: def({ scope: 'sector-1', place: 'corroded_noir', variants: 1 }),
+      other: def({ scope: 'sector-1' }),
+    },
+    { read },
+  );
+  b.open();
+  b.enter(1, 'subdeck_media');
+  await settled();
+  expect(b.pick('boss')).toBeUndefined();
+  expect(read).toHaveBeenCalledTimes(4);
+  b.enter(1, 'corroded_noir');
+  await settled();
+  expect(b.pick('boss')).toBeDefined();
+  expect(read).toHaveBeenCalledTimes(5);
+  b.enter(1, 'cyanotype_vault');
+  expect(b.pick('boss')).toBeUndefined();
+  expect(b.pick('other')).toBeDefined();
+});
+
 test('a file that arrives after its Sector was left is not kept', async () => {
   const waiting: ((bytes: ArrayBuffer) => void)[] = [];
   const b = bank(
@@ -183,4 +206,17 @@ test('a rejected warning stays available for comparison but cannot mask its gene
   await settled();
   expect(b.variant('telegraph_runner', 0)).toBeDefined();
   expect(b.pick('telegraph_runner')).toBeUndefined();
+});
+
+test('the sound of the place itself is read before everything else that waits', async () => {
+  const read = reader();
+  const b = bank(
+    { hit: def(), boss: def({ scope: 'sector-1', place: 'corroded_noir', variants: 1 }) },
+    { read },
+  );
+  b.enter(1, 'corroded_noir');
+  b.open();
+  await settled();
+  expect(read.mock.calls[0]?.[0]).toBe('assets/sounds/hit/boss_1.ogg');
+  expect(read).toHaveBeenCalledTimes(5);
 });

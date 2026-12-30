@@ -10,10 +10,11 @@ import type { Sim } from '../../../sim/world/sim';
 import type { CameraRig } from '../../camera';
 import type { PosingBoss } from '../../contracts';
 import { drawnBossHeight } from '../../view/actors/bossSpecs';
-import { ZONE_PALETTES } from '../../view/level/harmony/zonePalettes';
+import { ZONE_PALETTES, type ZonePalette } from '../../view/level/harmony/zonePalettes';
 import type { TilesetId } from '../../view/level/tilesets';
 import type { Point } from '../targets';
 import { type BossEntrance, entranceOf } from './entrances';
+import { poseLamps } from './lamps';
 import type { BossNameplate } from './nameplate';
 import { poseAt } from './pose';
 import { wantsToSkip } from './skip';
@@ -40,6 +41,8 @@ interface Running {
   readonly play: CloseView;
   readonly close: CloseView;
   readonly facing: number;
+  readonly height: number;
+  readonly palette: ZonePalette | undefined;
   time: number;
   skippedAt: number | null;
   heard: boolean;
@@ -74,7 +77,8 @@ export function createBossEntrances(deps: {
       if (!row.boss || row.enemy.kind !== 'understudy') continue;
       const { hp = 0, max = 0 } = row.health ?? {};
       const { x = 0, z = 0 } = row.position;
-      bosses.push({ id: row.id, x, z, awake: !!row.enemy.awake, hp, maxHp: max });
+      const kind = entranceOf(row.live?.archetypeId, level.tilesetId)?.sound ?? String(row.id);
+      bosses.push({ id: row.id, kind, x, z, awake: !!row.enemy.awake, hp, maxHp: max });
     }
     if (bosses.length === 0) return;
     const id = rule.next(level, bosses, hero, (a, b) => lineIsOpen(level, a, b));
@@ -82,12 +86,14 @@ export function createBossEntrances(deps: {
     const entrance = boss && entranceOf(boss.live?.archetypeId, level.tilesetId);
     if (!boss || !entrance) return;
     const at = { x: boss.position.x ?? 0, z: boss.position.z ?? 0 };
+    const height = drawnBossHeight(entrance.body, !!boss.enemy.elite) * boss.size;
+    const palette = ZONE_PALETTES[level.tilesetId as TilesetId];
     const close = chooseView({
       level,
       boss: {
         ...at,
         facing: boss.facing?.angle ?? 0,
-        height: drawnBossHeight(entrance.body, !!boss.enemy.elite) * boss.size,
+        height,
       },
       play: rig.view,
       bystanders: [
@@ -106,13 +112,15 @@ export function createBossEntrances(deps: {
       play: rig.view,
       close,
       facing: close.azimuth - entrance.shot.side,
+      height,
+      palette,
       time: 0,
       skippedAt: null,
       heard: false,
     };
     deps.releaseControls();
     input.drain();
-    nameplate.write(entrance, ZONE_PALETTES[level.tilesetId as TilesetId]);
+    nameplate.write(entrance, palette);
   }
 
   function stop(): void {
@@ -146,6 +154,7 @@ export function createBossEntrances(deps: {
     posing = {
       id: run.id,
       parts: poseAt(run.entrance.pose, time),
+      lamps: poseLamps(close, run.height, run.palette, zoom * (run.entrance.shot.lamps ?? 1)),
       facing: run.facing,
       weight: Math.min(arrived * arrived * (3 - 2 * arrived), frame.phase === 'out' ? frame.zoom : 1),
     };
@@ -165,6 +174,8 @@ export function createBossEntrances(deps: {
     frame(hero: Point, dt: number): void {
       // A panel, a new level or the end of the run comes first.
       if (!deps.playing() || (now && now.level !== sim.level)) {
+        // A dialogue that opens before anything was shown only delays the entrance.
+        if (now && now.time < ENTRANCE.sound && now.skippedAt === null) rule.forget(now.entrance.sound);
         stop();
         return;
       }

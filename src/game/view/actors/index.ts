@@ -4,7 +4,7 @@ import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
-import type { FeedbackOptions, FloatTextEntry, LootLabelEntry } from '../../contracts';
+import type { FeedbackOptions, FloatTextEntry, LootLabelEntry, PoseLamp } from '../../contracts';
 import { type ActorLookup, Fx } from '../fx';
 import type { BossDeathArchetype } from '../fx/deathChoreography';
 import { CameraBasis, viewTime } from '../fx/shared';
@@ -50,6 +50,8 @@ import { createSupportGear } from './supportGear';
 import { CROWD, ENEMY_MESH } from './tuning';
 import { acquireSharedWeaponCache, releaseSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
+
+const NO_LAMPS: readonly PoseLamp[] = [];
 
 export type { ActorsDebug };
 
@@ -376,6 +378,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.onEvents(events, frame.time, lookup, frame.damagePrefix);
       ctx.effectPreview?.draw(fx, { tick: frame.tick, time: frame.time, lookup });
       fx.syncLiveBossState(s, frame.time);
+      fx.lights.hold(frame.posing?.lamps ?? NO_LAMPS, frame.time);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
       outlines.begin(s.level, ctx.camera.position, frame.focus, ctx.reducedMotion);

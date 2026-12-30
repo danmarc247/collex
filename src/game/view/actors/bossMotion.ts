@@ -7,8 +7,12 @@
 import * as THREE from 'three/webgpu';
 import { BOSS_ATTACKS, ENEMY } from '../../../sim/tuning';
 import type { EnemyAnim } from '../../../sim/world/traits';
+import type { PosePart } from '../../contracts';
 
 export const BOSS_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'] as const;
+/** Joints that carry the body. */
+const LEGS = /^(Hips|UpLeg|Leg|Foot)/;
+
 export type BossClip = (typeof BOSS_CLIPS)[number];
 
 export const BOSS_MOTION = {
@@ -151,7 +155,8 @@ export class BossMotion {
   private front: Track | null = null;
   private fade = 0;
   private frozen = false;
-  private posing: { track: Track; share: number; weight: number } | null = null;
+  private posing: Readonly<{ parts: readonly PosePart[]; weight: number }> | null = null;
+  private readonly halves = new Map<string, THREE.AnimationAction>();
 
   /** `leg`: length of the legs in metres, as drawn. */
   constructor(
@@ -195,10 +200,12 @@ export class BossMotion {
     this.follow({ ...DEAD, dead: steps });
   }
 
-  /** Lays a pose over the motion of the fight, which goes on from the same place afterwards. */
-  pose(over: Readonly<{ clip: string; share: number; weight: number }> | null): void {
-    const track = over && this.tracks.get(over.clip as BossClip);
-    this.posing = over && track ? { track, share: over.share, weight: over.weight } : null;
+  /**
+   * Lays a pose over the motion of the fight, which goes on from the same place afterwards. Legs and upper body
+   * may come from different clips, so that a body can stride and strike at once.
+   */
+  pose(over: Readonly<{ parts: readonly PosePart[]; weight: number }> | null): void {
+    this.posing = over;
   }
 
   update(dt: number): void {
@@ -210,22 +217,33 @@ export class BossMotion {
       t.weight = clamp01(t.weight + (t === this.front ? step : -step));
       total += t.weight;
     }
-    if (!posing) {
-      for (const t of this.tracks.values()) t.action.setEffectiveWeight(t.weight / total);
-      this.mixer.update(dt);
-      return;
-    }
-    const { action, weight } = posing.track;
-    for (const t of this.tracks.values()) {
-      const own = (t.weight / total) * (1 - posing.weight);
-      t.action.setEffectiveWeight(t === posing.track ? own + posing.weight : own);
-    }
-    const before = action.time;
-    const at = Math.min(posing.share, 0.9999) * action.getClip().duration;
-    // A clip that shows already has one place for both, so it moves over instead of being mixed.
-    action.time = weight > 0 ? before + (at - before) * posing.weight : at;
-    this.mixer.update(0);
-    action.time = before;
+    const own = posing ? 1 - posing.weight : 1;
+    for (const t of this.tracks.values()) t.action.setEffectiveWeight((t.weight / total) * own);
+    for (const action of this.halves.values()) action.setEffectiveWeight(0);
+    if (posing)
+      for (const part of posing.parts) {
+        const action = this.half(part.clip, part.half);
+        action?.setEffectiveWeight(part.weight * posing.weight);
+        if (action) action.time = Math.min(part.share, 0.9999) * action.getClip().duration;
+      }
+    // The fight stands still during a pose.
+    this.mixer.update(posing ? 0 : dt);
+  }
+
+  /** The part of a clip that moves one half of the body. Made at the first pose. */
+  private half(clip: string, half: PosePart['half']): THREE.AnimationAction | null {
+    const key = `${clip} ${half}`;
+    const known = this.halves.get(key);
+    if (known) return known;
+    const whole = this.tracks.get(clip as BossClip)?.action.getClip();
+    if (!whole) return null;
+    const own = whole.tracks.filter((track) => LEGS.test(track.name) === (half === 'legs'));
+    const action = this.mixer.clipAction(new THREE.AnimationClip(key, whole.duration, own));
+    action.timeScale = 0;
+    action.setEffectiveWeight(0);
+    action.play();
+    this.halves.set(key, action);
+    return action;
   }
 
   dispose(): void {
