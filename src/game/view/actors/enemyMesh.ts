@@ -4,7 +4,6 @@
  * every figure on screen.
  */
 import * as THREE from 'three/webgpu';
-import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
 import type { FigureBatches, FigurePart } from './figureBatches';
@@ -109,14 +108,23 @@ const LIMBS: readonly [
 /** Adds the chassis for up to `figures` figures. Returns its disposer. */
 export function addChassisBatches(batches: FigureBatches, figures: number, compact = false): () => void {
   const geos = createGeos(compact);
+  const crowdGeos = compact ? null : createGeos(true);
   const finishes = createFinishes();
   const joints = (Object.keys(PARTS) as (keyof SharedGeos)[]).map((key) => {
     const { finish, shadow, perFigure } = PARTS[key];
-    return { key, geometry: geos[key], finish, copies: perFigure ?? 1, castShadow: shadow ?? false };
+    return {
+      key,
+      geometry: geos[key],
+      crowdGeometry: crowdGeos?.[key],
+      finish,
+      copies: perFigure ?? 1,
+      castShadow: shadow ?? false,
+    };
   });
   batches.addFigure({ key: 'chassis', joints, finishes, figures });
   return () => {
     for (const g of Object.values(geos)) g.dispose();
+    if (crowdGeos) for (const g of Object.values(crowdGeos)) g.dispose();
     for (const m of Object.values(finishes)) m.dispose();
   };
 }
@@ -136,10 +144,8 @@ function colorsOf(kind: string, pal: { body: number; plate: number; optic: numbe
   return c;
 }
 
-/** Hides the rig's own skinned mesh and describes the chassis that is drawn on its bones instead. */
+/** Describes the chassis that is drawn on the bones of a rig. */
 export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'): SciFiChassis {
-  setNeverDrawn(rig.mesh, true);
-
   const pal = ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
   const colors = colorsOf(kind, pal);
   const b = pal.bulk;
@@ -197,8 +203,6 @@ export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'):
 
   return {
     parts,
-    dispose() {
-      setNeverDrawn(rig.mesh, false);
-    },
+    dispose() {},
   };
 }

@@ -1,9 +1,13 @@
-/** Shared Blender body and light pass. Preserve the two batched vertex layouts. */
-
-import * as THREE from 'three/webgpu';
+/** Shapes of the beacon and of a whole person. */
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type * as THREE from 'three/webgpu';
 import type { HubCrewId } from '../../../../sim/npc/crewCast';
 import { volume } from '../../atmosphere';
-import { castModel } from '../foundry';
+import { withContour } from '../../ink/edges';
+import { contoursOn } from '../../ink/look';
+import { PIECE } from '../pieceSurface';
+import { crewBody } from './crewBodies';
+
 export function createPrimitiveTemplates() {
   return {
     beaconStem: volume('stem').scale(0.11, 0.11, 0.11),
@@ -11,21 +15,13 @@ export function createPrimitiveTemplates() {
     beaconHalo: volume('nimbus').scale(0.21, 0.21, 0.21),
   };
 }
-export function crewGeometry(id: HubCrewId, lit: boolean) {
-  const g = castModel(lit ? `${id}_light` : id);
-  const c = g.getAttribute('color'),
-    p = g.getAttribute('pbr');
-  const pbr = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
-  const em = lit ? new THREE.BufferAttribute(new Float32Array(p.count * 3), 3) : null;
-  for (let i = 0; i < p.count; i++) {
-    pbr.setXY(i, p.getX(i), p.getY(i));
-    const gain = p.getW(i);
-    em?.setXYZ(i, c.getX(i) * gain, c.getY(i) * gain, c.getZ(i) * gain);
-  }
-  if (em) g.setAttribute('emissive', em);
-  g.setAttribute('pbr', pbr);
-  g.deleteAttribute('flag');
-  g.deleteAttribute('glow');
-  g.computeBoundingBox();
-  return g;
+
+/** One person in one piece, for a figure that stands still. */
+export function crewGeometry(id: HubCrewId): THREE.BufferGeometry {
+  const whole = mergeGeometries([...crewBody(id).pieces], false);
+  const light = whole.getAttribute(PIECE.finish);
+  if (contoursOn()) withContour(whole, { skip: (i) => light.getZ(i) > 0 });
+  whole.computeBoundingBox();
+  whole.computeBoundingSphere();
+  return whole;
 }

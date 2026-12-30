@@ -1,0 +1,68 @@
+/**
+ * The textures of a minor enemy, for scripts/forge-figures.mjs. `scripts/blender/figure_bake.py` writes them to
+ * the cache; here they become corners of the model and compressed pictures in `public/assets/enemies/maps/`.
+ *
+ * Attributes of a textured body, next to those of a plain one:
+ *   TEXCOORD_0  place on the two maps of the body
+ *   _SKIN       material (number of the layer in the library), then cosine and sine of the turn of the
+ *               grain, times its repeats across the map
+ */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** What the bake left for this body, or null. A bake of another state of the body stops the export. */
+export function readSkin(cache, id, raw) {
+  const file = path.join(cache, `skin-${id}.json`);
+  if (!fs.existsSync(file)) return null;
+  const skin = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (skin.stamp !== createHash('sha1').update(raw).digest('hex'))
+    throw new Error(`${id}: the body changed after its bake. Run scripts/blender/figure_bake.py -- ${id}`);
+  return skin;
+}
+
+/** One piece with its place on the maps. Its shade lies in the maps, so the colour stays that of the paint. */
+export function skinnedPiece(piece, corners, toJoint) {
+  const count = piece.tri.length;
+  const pos = new Float32Array(count * 3);
+  const color = new Float32Array(count * 3);
+  const finish = new Float32Array(count * 3);
+  const skin = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const v = piece.tri[i];
+    const face = Math.floor(i / 3);
+    for (let k = 0; k < 3; k++) pos[i * 3 + k] = piece.pos[v * 3 + k];
+    color.set(piece.color, i * 3);
+    finish.set([piece.rough, piece.metal, piece.grime[v]], i * 3);
+    skin.set([corners.layer, corners.grain[face * 2], corners.grain[face * 2 + 1]], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(corners.normal), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  geo.setAttribute('finish', new THREE.BufferAttribute(finish, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(corners.uv), 2));
+  geo.setAttribute('skin', new THREE.BufferAttribute(skin, 3));
+  geo.applyMatrix4(toJoint);
+  return mergeVertices(geo, 1e-5);
+}
+
+/** Writes both maps of a body as pictures that every browser reads. */
+export async function packMaps(cache, out, id) {
+  const dir = path.join(out, 'maps');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, quality] of [
+    ['normal', 88],
+    ['mask', 80],
+  ]) {
+    const to = path.join(dir, `${id}_${name}.webp`);
+    await sharp(path.join(cache, `skin-${id}_${name}.png`))
+      .removeAlpha()
+      .webp({ quality, smartSubsample: true, effort: 6 })
+      .toFile(to);
+    console.log(`${id} ${name}: ${(fs.statSync(to).size / 1024).toFixed(0)} KB`);
+  }
+}

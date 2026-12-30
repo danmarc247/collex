@@ -61,8 +61,12 @@ export function createSlabMaterial(): THREE.MeshBasicNodeMaterial {
   const conduit = line(abs(at.x).sub(2.4), 0.05).max(line(abs(at.x).sub(2.65), 0.03));
   const crimson = mix(conduit, rims, isOpen).mul(facing);
   const front = mix(concrete.mul(low), tone(0xa01c30), crimson);
-  // The inside of openings and splits catches the sun; a top edge catches a little.
-  const reveal = tone(0xb9a78c).mul(mix(float(1), float(0.35), smoothstep(0.5, 0.9, upward.abs())));
+  // The sides are the same stained concrete. The sun behind the slabs only grazes them, in long broken streaks.
+  const run = mx_noise_float(vec2(at.x.mul(5), at.y.mul(0.35)));
+  const grazed = smoothstep(0.1, 0.55, run)
+    .mul(low)
+    .mul(float(1).sub(smoothstep(0.5, 0.9, upward.abs()).mul(0.6)));
+  const reveal = mix(concrete.mul(low).mul(1.25), tone(0x6d6455).mul(grain.add(0.9)), grazed.mul(0.7));
   const slab = mix(reveal, front, smoothstep(0.3, 0.7, facing));
   m.colorNode = mix(slab, tone(0x1b2126), isBird);
   return m;

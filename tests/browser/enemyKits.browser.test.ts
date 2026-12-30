@@ -6,7 +6,7 @@ import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { EnemyKits } from '../../src/game/view/actors/kits';
-import { SECTOR_KITS } from '../../src/game/view/actors/kits/table';
+import { FINALE_KITS, SECTOR_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
@@ -209,11 +209,20 @@ describe.each([1, 2, 3, 4, 5] as const)('Sector %i', (sector) => {
   });
 });
 
-test('all 20 kits have an enemy that wears them', () => {
+test.each(Object.entries(FINALE_KITS))('in the finale a %s is a %s', async (kind, id) => {
+  await stage('wet_room_finale', async (s) => {
+    s.spawn(kind as EnemyKind, 0, 2);
+    s.view.update(s.sim, [], frame());
+    expect(s.drawn()).toEqual([id]);
+  });
+});
+
+test('all 28 kits have an enemy that wears them', () => {
   const files = Object.keys(import.meta.glob('../../public/assets/enemies/parts/*.glb', { query: '?url' }));
   const ids = files.map((f) => f.replace(/^.*\/|\.glb$/g, '')).sort();
-  expect(ids).toHaveLength(20);
-  expect([...new Set(Object.values(SECTOR_KITS).flatMap((k) => Object.values(k)))].sort()).toEqual(ids);
+  expect(ids).toHaveLength(28);
+  const worn = [...Object.values(SECTOR_KITS), FINALE_KITS].flatMap((k) => Object.values(k));
+  expect([...new Set(worn)].sort()).toEqual(ids);
 });
 
 test('in Sector II the simulation names the enemy: a large Proxy Frame is a brute', async () => {
@@ -249,7 +258,7 @@ for (const [tier, dir] of [
           expect(s.body('noir_runner')).toBeUndefined();
           expect(kits()).toHaveLength(5);
           await s.enter('white_void');
-          expect(kits()).toHaveLength(9);
+          expect(kits()).toHaveLength(10);
           expect(kits().every((u) => u.includes(`/enemies/${dir}/`))).toBe(true);
           expect(s.body('vellum_phantom')).toBeTruthy();
           await s.enter('hub_bleach');
@@ -285,7 +294,7 @@ for (const [tier, dir] of [
           expect(chassis.drawn('torso')).toBe(1);
           expect(count('figures_weapon_enemy:runner')).toBe(1);
           expect(count('drones')).toBe(1);
-          expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(4);
+          expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(5);
         },
         QUALITY[tier],
       );
@@ -312,17 +321,51 @@ describe.each([
       const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] as number))));
       const start = pose();
       if (kind === 'drone') expect(s.body(id)?.mesh.castShadow).toBe(false);
-      expect(far(pose(), start)).toBeGreaterThan(1e-3);
+      if (kind === 'drone') {
+        // Its own parts, measured from its body: a drone that hangs still must not look like a dead model.
+        const cord = () => {
+          pose();
+          const body = s.body(id) as JointedBatch;
+          const of = (n: number) =>
+            body.matrices(
+              body.keys.find((k) => k.startsWith(`kit:${id}:${n}:`)) as string,
+            )[0] as THREE.Matrix4;
+          return [...of(0).clone().invert().multiply(of(part)).elements];
+        };
+        const first = cord();
+        expect(Math.max(...Array.from({ length: 10 }, () => far(cord(), first)))).toBeGreaterThan(1e-3);
+      } else expect(far(pose(), start)).toBeGreaterThan(1e-3);
       e.set(Enemy, { state: 'frozen', speed: 0 });
       for (let i = 0; i < 6; i++) pose(); // the last blend of the figure ends
       expect(far(pose(), pose())).toBeLessThan(1e-5);
       const flying = pose()[13] as number;
       e.remove(Enemy);
       e.add(Corpse({ kind, steps: ENEMY.corpseSteps }));
-      for (let i = 0; i < 6; i++) pose();
+      pose();
+      // The view does not run simulation steps. Age the corpse by the same six ticks as each render.
+      for (let i = 1; i <= 6; i++) {
+        e.set(Corpse, { steps: ENEMY.corpseSteps - 6 * i });
+        pose();
+      }
       expect(pose()[13] as number).toBeLessThan(flying - 0.2);
       expect(s.drawn()).toHaveLength(1);
     });
+  });
+});
+
+// Scenario: One name, two roles
+test.each([
+  ['sodium_lightbox', 'foundry_smelter', 'foundry_hand'],
+  ['bloom_gallery', 'refractive_sentinel', 'gallery_usher'],
+] as const)('in %s a trooper named %s wears a %s, the caster keeps the name', async (zone, name, trooper) => {
+  await stage(zone, async (s) => {
+    const small = s.spawn('standin', -1, 2) as unknown as number;
+    const caster = s.spawn('heretic', 1, 2) as unknown as number;
+    s.sim.sector2EntityMeta = { [small]: { archetypeId: name }, [caster]: { archetypeId: name } } as never;
+    s.view.update(s.sim, [], frame());
+    expect(s.drawn().sort()).toEqual([name, trooper].sort());
+    expect(s.body(name)?.count).toBe(1);
+    expect(s.body(trooper)?.count).toBe(1);
   });
 });
 
@@ -337,12 +380,14 @@ test('50 enemies of a zone with kits: every one is drawn and no figure is built 
     expect(s.view.debug().rigsCreated).toBe(built);
     expect(s.drawn().sort()).toEqual([
       'ferrofluid_hound',
+      'foundry_hand',
       'foundry_smelter',
       'slag_brute',
       'sodium_arc_drone',
     ]);
     expect(s.body('ferrofluid_hound')?.count).toBe(10);
-    expect(s.body('foundry_smelter')?.count).toBe(20);
+    expect(s.body('foundry_hand')?.count).toBe(10);
+    expect(s.body('foundry_smelter')?.count).toBe(10);
     expect(s.body('sodium_arc_drone')?.count).toBe(10);
   });
 });

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../../engine/bus';
+import { bindGpuMemory } from '../../engine/gpuMemory';
 import { createInput } from '../../engine/input';
 import { bindInspectorToggle } from '../../engine/inspectorToggle';
 import { createPipeline, type Pipeline } from '../../engine/look';
@@ -36,6 +37,7 @@ import { applyPaintDecay } from './paintDecay';
 import { createPlaceDownloads } from './placeDownloads';
 import { createPlayerInput } from './playerInput';
 import { createPresent } from './present';
+import { reactionControls } from './reviewReactions';
 import { createSaving } from './saving';
 import { createScreenFeedback } from './screenFeedback';
 import { createSimSteps } from './simSteps';
@@ -77,6 +79,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   /* ---------- rendering ---------- */
   const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   const scene = new THREE.Scene();
+  scene.name = 'world';
   scene.background = new THREE.Color(0x07090c);
   const rig = createCameraRig(1);
   const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, {
@@ -137,6 +140,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   const room =
     opts.review?.id === 'dialogue-room' ? await (await import('./dialogueRoom')).dialogueRoom(ctx) : null;
+  const reactions = await reactionControls(opts.review, { sim, command });
   const intents: HudIntents = {
     stopWaypointTravel: () => void (playerInput.actions.waypointTravel && playerInput.pause()),
     travelToWaypoint: (point) => playerInput.travel(point),
@@ -219,6 +223,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offBurst = gameBus.on('combat:burst', (b) => quarksFx?.burst(b.x, b.y, b.z, b.color, b.count));
   const offStats = gameBus.on('stats:toggle', () => statsOverlay.toggle());
   const offInspector = bindInspectorToggle(renderer, !testMode);
+  const offMemory = bindGpuMemory(renderer);
   const collapse = createCollapseController(audioMix.collapseSound(audio, () => settings.current));
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
@@ -321,6 +326,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const core = { sim, flow, terminal, playerInput, levels, steps };
   const present = createPresent({
     ...core,
+    steps: reactions?.wrap(steps) ?? steps,
     loot,
     hudRoot: opts.hudRoot,
     renderer,
@@ -453,7 +459,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       room?.dispose();
       offUiAudio();
       tension.dispose();
-      for (const off of [offBurst, offStats, offInspector]) off();
+      for (const off of [offBurst, offStats, offInspector, offMemory, reactions?.dispose]) off?.();
       hubAccess.dispose();
       statsOverlay.dispose();
       orbitalTransition?.dispose();

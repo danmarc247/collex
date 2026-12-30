@@ -109,10 +109,12 @@ test('Held things stay whole: no edge of a figure stretches while it works', asy
       for (let i = 0; i < 600; i++) part.update(i * DT, sceneWith());
       scene.updateMatrixWorld(true);
       let edges = 0;
-      for (let i = 0; i + 1 < at.count; i += 3) {
+      const index = mesh.geometry.index as THREE.BufferAttribute;
+      for (let k = 0; k < index.count; k += 3) {
+        const [i, j] = [index.getX(k), index.getX(k + 1)];
         if (!lower.includes(joint.getX(i))) continue;
-        const built = a.fromBufferAttribute(at, i).distanceTo(b.fromBufferAttribute(at, i + 1));
-        const now = mesh.getVertexPosition(i, a).distanceTo(mesh.getVertexPosition(i + 1, b));
+        const built = a.fromBufferAttribute(at, i).distanceTo(b.fromBufferAttribute(at, j));
+        const now = mesh.getVertexPosition(i, a).distanceTo(mesh.getVertexPosition(j, b));
         expect(Math.abs(now - built)).toBeLessThan(0.002);
         edges++;
       }

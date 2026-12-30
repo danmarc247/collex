@@ -44,21 +44,23 @@ export function dyingDroneFlash(f: number, elapsed: number, calm: boolean): numb
 import type { CloakView } from './cloak';
 import { castModel } from './foundry';
 import type { EnemyKits, FlyingKitOutline } from './kits';
+import { DroneHits } from './reactions/droneHits';
+import { type DroneTilt, droneStance, Turns } from './stance/droneStance';
+import { strikeInto } from './stance/rhythm';
+import { tempoOf } from './stance/tempo';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
 
 const DRONE = {
   hover: 1.65,
-  bob: 0.12,
-  bobRate: 2.6,
   /** Bank angle per m/s of speed, radians. */
   bank: 0.07,
   maxBank: 0.45,
   eyeIdle: 1.6,
   eyeWindup: 8.5,
   /** Steps a dead drone lies on the floor before its instance goes. */
-  deadSteps: 40,
+  deadSteps: 120,
   fallSteps: 16,
   scale: 1.3,
 } as const;
@@ -88,7 +90,10 @@ export class Drones {
   count = 0;
   /** Draws the named enemies that fly; the others are the drones of this file. */
   kits: EnemyKits | null = null;
-  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0, glow: 1 };
+  private readonly tilt: DroneTilt = { pitch: 0, roll: 0, lift: 0 };
+  private readonly turns = new Turns();
+  readonly hits = new DroneHits();
+  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0, glow: 1, dead: 0, dist2: 0 };
   private currentSnapshot: ReturnType<typeof observeWorld> | null = null;
   private hasDressedDrones = false;
   private readonly isDroneAlive = (ent: number): boolean => {
@@ -239,6 +244,8 @@ export class Drones {
     outlines?: DroneOutlines,
     calm = false,
     shadowBudget?: number,
+    /** Reduced motion: it hangs without tilting. */
+    still = false,
   ): number {
     this.uTime.value = time;
     const snapshot = observeWorld(sim);
@@ -251,9 +258,11 @@ export class Drones {
     if (this.hasDressedDrones && this.kits) {
       this.currentSnapshot = snapshot;
       this.kits.forgetDrones(this.isDroneAlive);
+      this.hits.forget(this.isDroneAlive);
       this.currentSnapshot = null;
     }
     const hide2 = hideDist * hideDist;
+    this.hits.frame(sim.level, time, still);
     const shadowRange2 = 26 * 26;
     const alive = snapshot.enemies;
     for (let k = 0; k < alive.length && n < cap; k++) {
@@ -277,19 +286,24 @@ export class Drones {
       const side = vx * Math.cos(yaw) - vz * Math.sin(yaw);
       const pitch = Math.max(-DRONE.maxBank, Math.min(DRONE.maxBank, fwd * DRONE.bank));
       const roll = Math.max(-DRONE.maxBank, Math.min(DRONE.maxBank, -side * DRONE.bank));
-      const y = DRONE.hover + Math.sin(time * DRONE.bobRate + seed * 6.28) * DRONE.bob;
-      this.e.set(pitch, yaw, roll);
-      this.q.setFromEuler(this.e);
+      const state = row.enemy.state;
+      const steps = row.enemy.stateSteps ?? 0;
+      const tempo = tempoOf(this.kits?.kitOf(sim, ent, 'drone'));
+      const turn = this.turns.turn(ent, state);
+      const hang = droneStance(this.tilt, time, seed, state, steps + alpha, still, tempo, turn);
       const elite = (row.enemy.elite ? 1.12 : 1) * row.size;
-      const frozen = row.enemy.state === 'frozen';
-      this.at.x = x;
-      this.at.z = z;
-      this.at.lift = frozen ? 0 : y - DRONE.hover;
+      const frozen = state === 'frozen';
+      this.hits.live(ent, hang, yaw, elite, row.health?.max ?? 0, !!row.enemy.awake, dist2, frozen);
+      const y = DRONE.hover + hang.lift;
+      this.e.set(pitch + hang.pitch, yaw, roll + hang.roll);
+      this.q.setFromEuler(this.e);
+      this.at.x = x + this.hits.x;
+      this.at.z = z + this.hits.z;
+      this.at.lift = hang.lift;
+      this.at.dist2 = dist2;
       this.at.scale = elite;
       this.at.hidden = this.cloaks?.hidden(ent) ?? 0;
       this.at.ailments = row.ailments;
-      const state = row.enemy.state;
-      const steps = row.enemy.stateSteps ?? 0;
       const eye =
         state === 'windup'
           ? DRONE.eyeIdle +
@@ -312,13 +326,15 @@ export class Drones {
           frozen ? 'frozen' : 'live',
           behind,
           droneCastShadow,
+          undefined,
+          this.hits.lagOf(ent),
         )
       ) {
         if (droneCastShadow) dressedShadows++;
         dressed++;
         continue;
       }
-      this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale * elite));
+      this.mtx.compose(this.v.set(this.at.x, y, this.at.z), this.q, this.s.setScalar(DRONE.scale * elite));
       behind?.pushDrone(this.mtx, x, y - 0.45 * elite, z);
       this.mesh.setMatrixAt(n, this.mtx);
       const base = n * 4;
@@ -335,26 +351,32 @@ export class Drones {
       const ent = row.id;
       if (row.corpse.kind !== 'drone') continue;
       sawDrone = true;
-      const elapsed = ENEMY.corpseSteps - (row.corpse.steps ?? 0) + alpha;
+      const elapsed = this.hits.deadFor(ent, ENEMY.corpseSteps - (row.corpse.steps ?? 0) + alpha);
       if (elapsed > DRONE.deadSteps) continue;
       const seed = hash01(ent);
       const x = row.position.x ?? 0;
       const z = row.position.z ?? 0;
-      const f = Math.min(1, elapsed / DRONE.fallSteps);
-      const y = DRONE.hover * (1 - f * f) + 0.12 * f * f;
-      this.e.set(f * (1.2 + seed), (row.facing?.angle ?? 0) + f * 3 * seed, f * 0.9);
-      this.q.setFromEuler(this.e);
+      const yaw = row.facing?.angle ?? 0;
       this.at.x = x;
       this.at.z = z;
       this.at.lift = 0;
-      this.at.scale = 1;
+      this.at.scale = this.hits.scaleOf(ent);
       this.at.hidden = 0;
       this.at.glow = 0;
       this.at.ailments = 0;
-      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead', undefined, false)) {
+      this.at.dead = elapsed;
+      this.q.setFromEuler(this.e.set(0, yaw, 0));
+      const crash = this.hits.crashOf(ent, yaw, seed);
+      if (this.kits?.drawDrone(sim, ent, this.at, this.q, time, 'dead', undefined, false, crash)) {
         dressed++;
         continue;
       }
+      const f = Math.min(1, elapsed / DRONE.fallSteps);
+      // Knocked over at once, then it only drops.
+      const over = strikeInto(f, 0.5);
+      const y = DRONE.hover * (1 - f * f) + 0.12 * f * f;
+      this.e.set(over * (1.2 + seed), yaw + over * 3 * seed, over * 0.9);
+      this.q.setFromEuler(this.e);
       this.mtx.compose(this.v.set(x, y, z), this.q, this.s.setScalar(DRONE.scale));
       this.mesh.setMatrixAt(n, this.mtx);
       const base = n * 4;

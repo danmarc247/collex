@@ -194,8 +194,9 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
   } else if (killed && chassisRuntime.lockedTarget === e) {
     chassisRuntime.lockedTarget = null;
   }
-  emit(sim, {
+  const impact: Extract<import('../../world/events').SimEvent, { type: 'hit' }> = {
     type: 'hit',
+    surface: shieldAbsorbed > 0 ? 'shield' : S.armor + (live?.affixArmorBonus ?? 0) > 0 ? 'armour' : 'flesh',
     target: e as number,
     x: pos.x,
     z: pos.z,
@@ -207,7 +208,8 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     dirZ: o.dirZ,
     element: hitElement(o.ailments),
     ...(o.environment ? { environment: true as const } : {}),
-  });
+  };
+  emit(sim, impact);
   if (shieldAbsorbed > 0) {
     emitAudioEvent(sim, {
       type: 'affix',
@@ -405,6 +407,7 @@ export function damageEnemy(sim: SimInternal, e: Entity, raw: number, o: HitOpts
     e.set(Enemy, E2);
 
     if (triggeredStagger) {
+      impact.staggered = true;
       // Arc Technician mid-tier: energy refund on ailment/stagger trigger.
       const energyRefund = numericMechanic(mechanics, 'energyRefundOnAilment');
       if (energyRefund > 0 && sim.player) {

@@ -64,12 +64,12 @@ export const HUB_BLEACH: HubDef = {
     ['flood', 44, 16, 'coldWhite', 'steady', 0],
     ['sign', 49, 16, 'crimson', 'steady', 3],
     // North aisle (merchant 1, vending 4, supervisor 3)
-    ['flood', 12, 6, 'coldWhite', 'steady', 0],
+    ['flood', 10, 6, 'coldWhite', 'steady', 0],
     ['flood', 26, 6, 'coldWhite', 'steady', 0],
-    ['flood', 40, 6, 'coldWhite', 'steady', 0],
+    ['flood', 38, 6, 'coldWhite', 'steady', 0],
     ['sign', 26, 3, 'cyan', 'steady', 0],
     // South aisle (gaffer 2, proptable 5, dubbing 6)
-    ['flood', 12, 27, 'coldWhite', 'steady', 2],
+    ['flood', 14, 27, 'coldWhite', 'steady', 2],
     ['flood', 26, 27, 'coldWhite', 'steady', 2],
     ['flood', 40, 27, 'coldWhite', 'steady', 2],
     ['sign', 26, 30, 'crimson', 'steady', 2],

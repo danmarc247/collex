@@ -20,6 +20,7 @@ export function createPendingHooks(): GameHooks {
       peakDrawCalls: 0,
       cpuMs: stats([]),
       frameMs: stats([]),
+      gpuMs: 'not available',
       drawCalls: 0,
       triangles: 0,
     }),

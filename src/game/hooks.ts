@@ -16,6 +16,11 @@ export interface BenchStats {
   worst: number;
 }
 
+export interface GpuBenchStats extends BenchStats {
+  /** Width of the middle half of the frames, in ms. */
+  spread: number;
+}
+
 export interface BenchResult {
   /** Resolution governor multiplier after the final frame, before the tier and device pixel ratio. */
   adaptiveScale: number;
@@ -26,6 +31,8 @@ export interface BenchResult {
   peakDrawCalls: number;
   cpuMs: BenchStats;
   frameMs: BenchStats;
+  /** Time of the graphics card for a frame, or the words that say this browser cannot time it. */
+  gpuMs: GpuBenchStats | 'not available';
   drawCalls: number;
   triangles: number;
   /** Exact counts after the last bench frame: what the frame holds and at what size it renders. */

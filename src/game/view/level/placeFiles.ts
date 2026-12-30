@@ -2,20 +2,28 @@
  * The files a place needs, from the same tables the level and figure views read. For downloads
  * ahead of time, import only the matching table. Model and image fetches run in the prefetcher.
  */
+
 import { KIT_DETAILS, shouldUseKtx2Textures, toKtx2Path } from '../../../engine/assets';
 import { ANIMS, CHARACTERS, SURFACES } from '../../../engine/assets/manifest';
+import { sampleFiles } from '../../../engine/audio/samples/manifest';
 import type { TierName } from '../../../engine/quality';
+import { HUB_CREW_IDS } from '../../../sim/npc/crewCast';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { bossSpecForTileset } from '../actors/bossModels';
-import { kitsOfZone } from '../actors/kits/table';
+import { kitsOfZone, TEXTURED_KITS } from '../actors/kits/table';
+import { LIBRARY_FILE } from '../actors/skin/library';
+import { skinFiles } from '../actors/skin/maps';
 import { exhibitFile } from './exhibitFiles';
+import { GRAIN_FILE } from './harmony/objectGrain';
+import { patternFileForZone } from './harmony/patternDetail';
 import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
 import { fieldFurniture } from './props/fieldFurniture';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
-import { HUB_STATION_ASSETS } from './stations/stationModels';
+import { HUB_STATION_ASSETS, operatorAt } from './stations/stationModels';
 import { SECTORS, TILESETS, type TilesetId } from './tilesets';
+import { towerFiles } from './towers/towerTable';
 import { TIER } from './tuning';
 
 const HUBS: ReadonlySet<TilesetId> = new Set(SECTORS.map((s) => s.hub));
@@ -35,7 +43,13 @@ export async function placeFiles(
     return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
   }
   const tileset = TILESETS[id];
-  const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp'];
+  const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp', GRAIN_FILE];
+  const patternFile = patternFileForZone(id);
+  if (patternFile) files.push(patternFile);
+  const sectorIndex = SECTORS.findIndex(
+    (s) => s.hub === id || s.zones.some((zone) => zone === id) || s.finale === id,
+  );
+  if (sectorIndex >= 0) files.push(...sampleFiles(`sector-${(sectorIndex + 1) as 1 | 2 | 3 | 4 | 5}`));
   for (const c of Object.values(CHARACTERS)) files.push(c.file);
   for (const a of Object.values(ANIMS)) files.push(a.file);
   const useKtx2 = shouldUseKtx2Textures();
@@ -46,9 +60,11 @@ export async function placeFiles(
     files.push(surfacePath(color), surfacePath(normal), surfacePath(orm));
     if (emissive) files.push(surfacePath(emissive));
   }
-  const { mural } = LIGHT_WALLS[id];
+  const { mural, plate } = LIGHT_WALLS[id];
   if (mural) files.push(mural);
+  if (plate) files.push(plate);
   if (TIER[tier].detail) {
+    files.push(...towerFiles(id));
     const portrait = exhibitFile(id, tier === 'mid');
     if (portrait) files.push(portrait);
     const sector = findSectorForTileset(id);
@@ -62,14 +78,20 @@ export async function placeFiles(
   }
   const kits = new Set(Object.values(kitsOfZone(id) ?? {}));
   for (const kit of kits) files.push(`assets/enemies/${TIER[tier].detail ? 'parts' : 'crowd'}/${kit}.glb`);
+  const textured = TIER[tier].detail ? [...kits].filter((kit) => TEXTURED_KITS.has(kit)) : [];
+  if (textured.length) files.push(LIBRARY_FILE, ...textured.flatMap(skinFiles));
   if (kits.has('ferrofluid_hound') || kits.has('void_fracture_hound')) {
     files.push('assets/characters/anim_hound.glb');
   }
   if (HUBS.has(id)) {
     for (const spec of Object.values(HUB_STATION_ASSETS)) {
       files.push(`assets/props/${spec.stationGlb}.glb`);
-      if (spec.operator) files.push(`assets/characters/${spec.operator.glb}.glb`);
+      const operator = operatorAt(spec, id);
+      if (operator) files.push(`assets/characters/${operator}.glb`);
     }
+    // Only Outpost-04 has people who walk about.
+    if (id === 'projection_sanctuary')
+      for (const crew of HUB_CREW_IDS) files.push(`assets/characters/crew_${crew}.glb`);
   } else files.push(bossSpecForTileset(id).glbPath);
   return [...new Set(files.map(sitePath))];
 }

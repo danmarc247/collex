@@ -6,14 +6,24 @@
  *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector1.py
  *   node scripts/forge-figures.mjs noir_standin noir_runner ...
  *
+ * `--skin` also writes the maps that scripts/blender/figure_bake.py left in the cache (see figure-skin.mjs)
+ * and lays the full body over them. `--out <dir>` writes elsewhere than `public/assets/enemies`.
+ *
  * File layout: one mesh node per bone, plus one per bone with lamps, in bone space. Node extras: `bone`,
  * `finish` (`plate`, or `optic` for lamps, which stay visible under a cloak), `local` (column-major
- * matrix from the part to the bone) and `motion` for flying enemies (see forge-enemy-kits.mjs). There is
- * no texture and only one material: every vertex carries
+ * matrix from the part to the bone) and `motion` for flying enemies. There is no texture and only one
+ * material: every vertex carries
  *   COLOR_0  linear colour with the shading of the whole figure baked in
  *   _FINISH  roughness, metal, light (0 to 1)
- * Scene extras: `skeleton`, `proportions: 'lean'`, `surfaces` (names of the paints), `lights` (names of
+ * Scene extras: `skeleton`, `clips`, `proportions` (`lean`, or `short` for a hound), `surfaces` (names of the paints), `lights` (names of
  * the glowing paints). The absence of `colors` tells the game that the pieces have a finish of their own.
+ *
+ * Enemies that fly have no skeleton. Their parts hang on one node (`bone` is `body`) and each may move
+ * around its pivot: `motion` is { type: spin | swing | slide, axis, speed, amplitude }. With t the
+ * simulation time and p a phase per enemy, the view draws node * local * M, where M is
+ *   spin   a turn about `axis` by speed * t + p
+ *   swing  a turn about `axis` by amplitude * sin(speed * t + p)
+ *   slide  a move along `axis` by amplitude * sin(speed * t + p)
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,28 +35,39 @@ import { reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { packMaps, readSkin, skinnedPiece } from './figure-skin.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LEAN = JSON.parse(
   fs.readFileSync(path.join(ROOT, 'src/game/view/actors/leanProportions.json'), 'utf8'),
 );
-const SKELETON = 'enforcer';
+const SKELETON = 'rig_medium';
 /** Edges sharper than this stay hard. */
 const CREASE = (44 * Math.PI) / 180;
 /** Street dirt, linear. */
 const GRIME = [0.058, 0.051, 0.043];
 const LIMIT = { parts: 3500, crowd: 700 };
 
-const ids = process.argv.slice(2);
+/** Until every body has its textures, only `--skin` exports with them. `--out <dir>` writes elsewhere. */
+const args = process.argv.slice(2);
+const textured = args.includes('--skin');
+const OUT = args.includes('--out')
+  ? path.resolve(args[args.indexOf('--out') + 1])
+  : path.join(ROOT, 'public/assets/enemies');
+const CACHE = process.env.COLLEX_FOUNDRY ?? path.join(os.homedir(), '.cache/collex/foundry');
+const ids = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
 if (!ids.length) throw new Error('usage: forge-figures.mjs <id...>');
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
-/** Bones of the skeleton file, turned as there but at the places of the lean table. */
-async function leanBones() {
-  const doc = await io.read(path.join(ROOT, `public/assets/characters/${SKELETON}.glb`));
+/**
+ * Bones of the skeleton file, turned as there but at the places of the lean table. `short` names the file of
+ * a body that keeps the places of its source, such as a hound.
+ */
+async function bonesOf(short) {
+  const doc = await io.read(path.join(ROOT, `public/assets/characters/${short ?? SKELETON}.glb`));
   const bones = new Map();
   for (const node of doc.getRoot().listNodes()) {
     const [name, side] = node.getName().split('.');
@@ -55,7 +76,9 @@ async function leanBones() {
     const turn = new THREE.Quaternion().setFromRotationMatrix(
       new THREE.Matrix4().fromArray(node.getWorldMatrix()),
     );
-    const place = new THREE.Vector3(side === 'r' ? -at[0] : at[0], at[1], at[2]);
+    const place = short
+      ? new THREE.Vector3(...node.getWorldTranslation())
+      : new THREE.Vector3(side === 'r' ? -at[0] : at[0], at[1], at[2]);
     bones.set(node.getName(), new THREE.Matrix4().compose(place, turn, new THREE.Vector3(1, 1, 1)));
   }
   return bones;
@@ -83,11 +106,11 @@ function pieceGeometry(piece, toJoint) {
 }
 
 function joined(pieces) {
-  const out = { position: [], normal: [], color: [], finish: [], index: [] };
+  const out = { position: [], normal: [], color: [], finish: [], uv: [], skin: [], index: [] };
   for (const geo of pieces) {
     const base = out.position.length / 3;
-    for (const key of ['position', 'normal', 'color', 'finish'])
-      for (const v of geo.getAttribute(key).array) out[key].push(v);
+    for (const key of ['position', 'normal', 'color', 'finish', 'uv', 'skin'])
+      for (const v of geo.getAttribute(key)?.array ?? []) out[key].push(v);
     for (const i of geo.getIndex().array) out.index.push(base + i);
   }
   return out;
@@ -95,15 +118,15 @@ function joined(pieces) {
 
 const unit = (v) => Math.min(1, Math.max(0, v));
 
-async function forge(id, body, version, bones) {
+async function forge(id, body, version, bones, skin) {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   const buffer = doc.createBuffer();
   const paints = new Map(body.pieces.map((p) => [p.paint, p]));
   const scene = doc.createScene(id).setExtras({
     kit: id,
-    skeleton: body.flies ? null : SKELETON,
-    clips: null,
-    proportions: 'lean',
+    skeleton: body.flies ? null : (body.short?.[0] ?? SKELETON),
+    clips: body.short?.[1] ?? null,
+    proportions: body.short ? 'short' : 'lean',
     surfaces: [...paints.values()].filter((p) => !p.light).map((p) => p.paint),
     lights: [...paints.values()].filter((p) => p.light).map((p) => p.paint),
   });
@@ -117,13 +140,28 @@ async function forge(id, body, version, bones) {
     for (const lamp of [false, true]) {
       const pieces = body.pieces.filter((p) => p.joint === name && p.light > 0 === lamp && p.tri.length);
       if (!pieces.length) continue;
-      const geo = joined(pieces.map((p) => pieceGeometry(p, toJoint)));
+      const geo = joined(
+        pieces.map((p) => {
+          const corners = skin?.pieces[body.pieces.indexOf(p)];
+          return corners ? skinnedPiece(p, corners, toJoint) : pieceGeometry(p, toJoint);
+        }),
+      );
       const accessor = (type, array, normalized = false) =>
         doc.createAccessor().setType(type).setArray(array).setNormalized(normalized).setBuffer(buffer);
+      const primitive = doc.createPrimitive().setIndices(accessor('SCALAR', new Uint16Array(geo.index)));
+      if (geo.uv.length)
+        primitive
+          .setAttribute(
+            'TEXCOORD_0',
+            accessor(
+              'VEC2',
+              Uint16Array.from(geo.uv, (v) => Math.round(unit(v) * 65535)),
+              true,
+            ),
+          )
+          .setAttribute('_SKIN', accessor('VEC3', new Float32Array(geo.skin)));
       const mesh = doc.createMesh(lamp ? `${name}.lamp` : name).addPrimitive(
-        doc
-          .createPrimitive()
-          .setIndices(accessor('SCALAR', new Uint16Array(geo.index)))
+        primitive
           .setAttribute('POSITION', accessor('VEC3', new Float32Array(geo.position)))
           .setAttribute(
             'NORMAL',
@@ -176,7 +214,7 @@ async function forge(id, body, version, bones) {
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  const file = path.join(ROOT, 'public/assets/enemies', version, `${id}.glb`);
+  const file = path.join(OUT, version, `${id}.glb`);
   await io.write(file, doc);
   const s = box.getSize(new THREE.Vector3());
   console.log(
@@ -184,9 +222,12 @@ async function forge(id, body, version, bones) {
   );
 }
 
-const bones = await leanBones();
 for (const id of ids) {
-  const file = path.join(os.homedir(), '.cache/collex/foundry', `figure-${id}.json`);
-  const cast = JSON.parse(fs.readFileSync(file, 'utf8'));
-  for (const version of ['parts', 'crowd']) await forge(id, cast[version], version, bones);
+  const raw = fs.readFileSync(path.join(CACHE, `figure-${id}.json`));
+  const cast = JSON.parse(raw);
+  const skin = textured ? readSkin(CACHE, id, raw) : null;
+  if (skin) await packMaps(CACHE, OUT, id);
+  const bones = await bonesOf(cast.parts.short?.[0]);
+  for (const version of ['parts', 'crowd'])
+    await forge(id, cast[version], version, bones, version === 'parts' ? skin : null);
 }

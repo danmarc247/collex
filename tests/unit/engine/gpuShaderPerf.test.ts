@@ -349,7 +349,7 @@ describe('GPU shader & post-processing performance optimizations', () => {
     // Verify inline rgbShift applies grade.apply once after combining RGB, not inside sampleOutAt.
     const lookSrc = readFileSync(resolve(process.cwd(), 'src/engine/look.ts'), 'utf8');
     const inlineBlock = lookSrc.slice(
-      lookSrc.indexOf('if (!quality.ao && !quality.dof && !quality.flares)'),
+      lookSrc.indexOf('if (!quality.dof && !quality.flares)'),
       lookSrc.indexOf('const shiftedNode = rgbShift(out, uShift, 0.6);'),
     );
     const sampleOutBlock = inlineBlock.slice(

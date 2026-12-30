@@ -7,9 +7,11 @@
  * warm-up compiles them before the first enemy is seen.
  */
 import * as THREE from 'three/webgpu';
+import { showContour } from '../ink/edges';
 import { plateShows } from './cloak';
 import type { Finish } from './finish';
 import { type Joint, JointedBatch } from './jointedBatch';
+import type { FigureSkin } from './skin/maps';
 
 /** Cached resolution attached to a `FigurePart` to eliminate per-frame Map/Set string lookups. */
 interface ResolvedPart {
@@ -51,6 +53,8 @@ export interface FigureSpec {
   readonly finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>;
   /** How many figures it can draw. */
   readonly figures: number;
+  /** Textures of its own, for a body that has them. */
+  readonly skin?: FigureSkin | null;
 }
 
 interface MeshEntry {
@@ -92,9 +96,11 @@ export class FigureBatches {
       // Crowd figures arrive nearest first; cap weapon/support shadows to the eligible prefix.
       mesh.onBeforeShadow = () => {
         mesh.count = entry.shadowCount;
+        showContour(spec.geometry, false);
       };
       mesh.onAfterShadow = () => {
         mesh.count = entry.totalCount;
+        showContour(spec.geometry, true);
       };
     }
     this.meshes.set(spec.key, entry);
@@ -106,7 +112,7 @@ export class FigureBatches {
 
   /** Adds the body of a kind of figure. Its parts only come through `pushFigure`. */
   addFigure(spec: FigureSpec): void {
-    const body = new JointedBatch(spec.key, spec.joints, spec.finishes, spec.figures);
+    const body = new JointedBatch(spec.key, spec.joints, spec.finishes, spec.figures, spec.skin);
     this.bodies.set(spec.key, body);
     for (const j of spec.joints) {
       this.bodyOf.set(j.key, body);
@@ -175,7 +181,7 @@ export class FigureBatches {
 
   /**
    * Draws the parts of a figure of which `hidden` (0 to 1) is gone. `lit` (0 to 1): light of a hit,
-   * `ailments`: sum of the active flags.
+   * `ailments`: sum of the active flags, `lag`: of its hanging parts (secondary/lag.ts).
    */
   pushFigure(
     parts: readonly FigurePart[],
@@ -184,6 +190,8 @@ export class FigureBatches {
     lit = 0,
     ailments = 0,
     casts = true,
+    lag: Float32Array | null = null,
+    detailProgress = 0,
   ): void {
     let open: JointedBatch | null = null;
     const gen = this.generation;
@@ -210,7 +218,7 @@ export class FigureBatches {
         this.push(part, casts);
         continue;
       }
-      if (body !== open && !body.open(lit, ailments, casts)) return;
+      if (body !== open && !body.open(lit, ailments, casts, lag, detailProgress)) return;
       open = body;
       const world = part.node.matrixWorld;
       if (resolved.slotFirst >= 0) {
@@ -242,7 +250,9 @@ export class FigureBatches {
         m.instanceColor.needsUpdate = true;
       }
     }
-    for (const b of this.bodies.values()) b.end();
+    let all = 0;
+    for (const b of this.bodies.values()) all += b.count;
+    for (const b of this.bodies.values()) b.end(all);
   }
 
   dispose(): void {

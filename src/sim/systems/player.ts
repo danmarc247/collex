@@ -28,7 +28,7 @@ import { playerMoveMult } from './combatHooks';
 import { awakeNear } from './enemies/columns';
 import { footfalls } from './footfalls';
 import { dodgeStepDistance, stepVelocityRamp } from './heroLocomotion';
-import { addStats, angleDiff, emit, must, run, type SimInternal, turnToward } from './internal';
+import { addStats, angleDiff, emit, inventory, must, run, type SimInternal, turnToward } from './internal';
 import { splatArc } from './paint';
 import { provingAilments, weaponAilments } from './playerAilments';
 import { healPlayer } from './playerRecovery';
@@ -64,7 +64,6 @@ const STREAK_SPEED_CAP = 36;
 const DODGE_SHATTER_PAD = 0.35;
 const DODGE_SHATTER_EXCLUDE: readonly PropKind[] = ['barrel_red'];
 const FOUNDRY_SLIP_BLEND = 0.75;
-
 /** Attack-speed percentage bonus from the current kill streak, capped at 36%. */
 export function streakAttackSpeedPct(streak: number): number {
   return Math.min(STREAK_SPEED_CAP, linear(0, STREAK_SPEED_PER_KILL, streak));
@@ -164,6 +163,7 @@ function strike(sim: SimInternal, pe: Entity, P: PlayerRec, pos: { x: number; z:
   const range = W.range[k];
   emit(sim, {
     type: 'swing',
+    ...(P.weaponClass === 'proptool' ? { toolBase: inventory(sim.world).equipped.weapon?.base } : {}),
     entity: pe as number,
     weapon: P.weaponClass,
     x: pos.x,

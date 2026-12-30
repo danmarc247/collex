@@ -9,7 +9,7 @@ import { loadMergedLandmarkTemplate } from '../../src/game/view/level/stations/l
 import { loadHubOperatorTemplate } from '../../src/game/view/level/stations/operatorModel';
 import { loadHubStationTemplate } from '../../src/game/view/level/stations/stationModels';
 
-test('bosses retain shared finish maps until the last material is disposed', async () => {
+test('bosses retain the shared finish map until the last material is disposed', async () => {
   const [a, b] = [BOSS_MODELS[1], BOSS_MODELS[2]];
   expect(a.id).not.toBe(b.id);
   const loads = vi.spyOn(THREE.TextureLoader.prototype, 'load');
@@ -18,9 +18,10 @@ test('bosses retain shared finish maps until the last material is disposed', asy
     const second = await loadBossModel(b);
     expect(first && second).toBeTruthy();
     const maps = loads.mock.calls.flatMap(([url], i) =>
-      /field\/(alloy|press)\.webp$/.test(url) ? [loads.mock.results[i]?.value as THREE.Texture] : [],
+      /field\/press\.webp$/.test(url) ? [loads.mock.results[i]?.value as THREE.Texture] : [],
     );
-    expect(maps).toHaveLength(2);
+    // Two bosses, one map: the wear that the minor enemies carry too.
+    expect(maps).toHaveLength(1);
     const released = maps.map((map) => {
       const gone = vi.fn();
       map.addEventListener('dispose', gone);

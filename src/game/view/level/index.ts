@@ -24,12 +24,12 @@ import { observeWorld } from '../../../sim/observations';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
+import { setInkTier } from '../ink/look';
+import { createRecording } from '../recording';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { createGalleryLevelView } from '../zones/galleryLevelView';
-import { createLitter } from './air/litter';
 import { createMotes } from './air/motes';
 import type { AirPart } from './air/shafts';
-import { createSteam } from './air/steam';
 import { neonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
@@ -40,6 +40,7 @@ import { createFloorMask } from './floor/floorMask';
 import { createFloor, type FloorPart } from './floor/floorView';
 import { createGroundHazards } from './groundHazards';
 import { recolour } from './harmony/finishes';
+import { loadGrain } from './harmony/objectGrain';
 import { zoneLights } from './harmony/zoneLights';
 import { ZONE_PALETTES } from './harmony/zonePalettes';
 import { createFoundryHubLandmarksRig, type FoundryHubLandmarksRig } from './hubLandmarks';
@@ -52,17 +53,22 @@ import { computeFlickerLevels } from './lights/flickerLevels';
 import { createGlowDecals } from './lights/glowDecals';
 import { KeyLight, keyShadowReach } from './lights/keyLight';
 import { LightPool } from './lights/lightPool';
+import { createLocalLight, keepOwnLight } from './lights/localLight';
+import { createStrewn } from './litter/strewn';
+import { createLiveScreens } from './liveScreens';
 import { neededSets } from './neededSets';
 import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
+import { createNeonPictures } from './pictures';
 import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { fieldFurniture } from './props/fieldFurniture';
 import { dressProp } from './props/propSurface';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
 import { makeExhibit } from './reliquary';
+import { growAtWalls } from './roots/dress';
 import { mountFittings, serviceSites } from './serviceDrops';
-import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
+import { createLandmark, type FadingLandmark } from './stations/landmarkFade';
 import { calmLight } from './stations/lightWallLight';
 import { landmarkLines } from './stations/lightWallReport';
 import { createLightWalls, type LightWallsPart } from './stations/lightWallView';
@@ -70,12 +76,12 @@ import { createPortalVortex } from './stations/portalVortex';
 import { createStations, prefetchStationAssets, type StationsPart } from './stations/stationsView';
 import { trackGate } from './stations/trackGate';
 import { resolveTileset, type TilesetSpec } from './tilesets';
+import { createMonoliths } from './towers';
 import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
 import { wallSurfaceFor } from './walls/wallSurface';
 import { createWalls, type WallPart } from './walls/wallView';
-import { createRain, type WeatherPart } from './weather/rain';
-import { createSplashes } from './weather/splashes';
+import { createZoneWeather } from './weather/zoneWeather';
 
 export interface LevelView extends View {
   readonly group: THREE.Group;
@@ -109,10 +115,15 @@ export function createLevelView(
   const sector = findSectorForTileset(tileset.id);
   const scope: AssetScope = sector ? (`sector-${sector.id}` as AssetScope) : 'core';
   activateLevelAssets(scope, ctx.quality.tier);
+  setInkTier(ctx.quality.tier);
   const tier = TIER[ctx.quality.tier];
   const freezeStatic = (obj: THREE.Object3D) => {
     obj.updateMatrix();
     obj.matrixAutoUpdate = false;
+  };
+  const place = (obj: THREE.Object3D) => {
+    freezeStatic(obj);
+    group.add(obj);
   };
   const group = new THREE.Group();
   group.name = 'level';
@@ -145,10 +156,12 @@ export function createLevelView(
   const shadowReach = keyShadowReach();
 
   // Fixtures and fake light (no textures needed).
-  const fixtureMat = createFixtureMaterial(uniforms);
+  const fixtureMat = createFixtureMaterial(uniforms, palette);
   const poleMat = createPoleMaterial(palette);
   const fixtures = createFixtures(lamps, fixtureMat, poleMat, undefined, palette);
-  const glow = createGlowDecals(lamps, mask, uniforms, tier.reflectionStreaks, undefined, palette.pale);
+  const monoliths = createMonoliths(group, sim, tileset.id, uniforms, tier.detail);
+  const shining = { ...lamps, lights: [...lamps.lights, ...monoliths.lamps] };
+  const glow = createGlowDecals(shining, mask, uniforms, tier.reflectionStreaks, undefined, palette.pale);
   const portalVortex = tier.detail
     ? createPortalVortex(level, uniforms, tileset)
     : { mesh: null, dispose() {} };
@@ -157,28 +170,21 @@ export function createLevelView(
     group.add(portalVortex.mesh);
   }
 
-  const weather: WeatherPart[] = [];
-  if (ctx.quality.rainStreaks > 0) weather.push(createRain(ctx.quality.rainStreaks, uniforms, level.seed));
-  if (ctx.quality.rainStreaks > 0 && tier.splashes > 0)
-    weather.push(createSplashes(tier.splashes, level, mask, uniforms, level.seed));
+  const sites = serviceSites(level);
+  const { weather, steam } = createZoneWeather(tileset.id, level, mask, uniforms, ctx.quality, sites);
   const air: AirPart[] = [];
   air.push(createMotes(lamps, tier.motes, uniforms));
-  const sites = serviceSites(level);
+  if (tier.detail) air.push(createLocalLight(lamps, palette.pale ? 0.34 : 1));
   let fittings: THREE.InstancedMesh[] = [];
-  air.push(
-    createSteam(
-      level,
-      tier.steamVents,
-      uniforms,
-      sites.filter((_, i) => i % 3 === 0),
-    ),
-  );
-  air.push(createLitter(level, tier.litter, uniforms, palette));
+  air.push(steam);
+  air.push(...createStrewn(ctx, sim, uniforms, tileset.id, palette));
+  air.push(...createNeonPictures(ctx, sim, uniforms, tileset.id, mask));
+  const liveScreens = createLiveScreens(ctx, sim, uniforms, palette);
+  if (liveScreens) air.push(liveScreens);
+  const recording = createRecording(ctx, sim, palette);
+  if (recording) group.add(recording.object);
 
-  for (const m of fixtures.meshes) {
-    freezeStatic(m);
-    group.add(m);
-  }
+  fixtures.meshes.forEach(place);
   for (const m of glow.meshes) group.add(m);
   for (const w of weather) group.add(w.mesh);
   for (const a of air) if (a.mesh) group.add(a.mesh);
@@ -199,7 +205,6 @@ export function createLevelView(
   const projection = new THREE.Matrix4();
   const chunks: { mesh: THREE.Mesh; mask: number; bounds: THREE.Box3 }[] = [];
   const groundHazards = createGroundHazards(group, level, tileset.id, tileset.whiteMode, frustum, palette);
-
   const pointOfInterest = createPointOfInterestView(group, level);
 
   // Sector III hub landmarks and gallery zone mechanics (nothing outside Sector III).
@@ -214,7 +219,7 @@ export function createLevelView(
   let walls: WallPart | null = null;
   let props: PropsPart | null = null;
   let stations: StationsPart | null = null;
-  let landmarkAnchor: LandmarkAnchorPart | null = null;
+  let landmarkAnchor: FadingLandmark | null = null;
   let lightWalls: LightWallsPart | null = null;
   let exhibit: Awaited<ReturnType<typeof makeExhibit>> = null;
   let repairSite: RepairSiteRig | null = null;
@@ -232,7 +237,7 @@ export function createLevelView(
 
   const prepareLandmark = async () => {
     if (!tier.detail) return;
-    const part = await createLandmarkAnchor(level, tileset);
+    const part = await createLandmark(level, tileset, sim);
     // Take ownership as soon as the model resolves, even if a sibling loader failed.
     if (disposed) part.dispose();
     else landmarkAnchor = part;
@@ -272,6 +277,8 @@ export function createLevelView(
       if (!m) throw new Error(`level view: surface ${id} missing`);
       return m;
     };
+    await monoliths.prepare(get(wallSurfaceFor(tileset)));
+    if (disposed) return;
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
     walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles);
     if (finaleHall) {
@@ -289,12 +296,16 @@ export function createLevelView(
     if (disposed || !tier.detail) return [];
     const present = new Set<PropKind>(level.props.map((p) => p.kind));
     const needed = specs.filter(([kind]) => present.has(kind) && !fieldFurniture.has(kind));
-    return Promise.all(
-      needed.map(async ([kind, name, height]) => ({
-        kind,
-        template: await loadPropModel(name, height, scope),
-      })),
-    );
+    const [models] = await Promise.all([
+      Promise.all(
+        needed.map(async ([kind, name, height]) => ({
+          kind,
+          template: await loadPropModel(name, height, scope),
+        })),
+      ),
+      loadGrain(),
+    ]);
+    return models;
   };
 
   const build = async () => {
@@ -310,25 +321,23 @@ export function createLevelView(
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
     loadedProps.forEach(({ kind, template }) => {
       if (!template) return;
-      const prop = dressProp(kind, template, palette);
+      const prop = dressProp(kind, template, palette, tileset.id);
       dressed.push(prop);
       propOverrides[kind] = prop;
     });
     props = createProps(level, kitMat, propOverrides, !tier.detail, palette);
     if (props.contact) group.add(props.contact);
     stations = createStations(level, kitMat);
-    fittings = mountFittings(sites, kitMat, palette);
+    fittings = growAtWalls(sim, sites, landmarkAnchor, palette).concat(mountFittings(sites, kitMat, palette));
     repairSite = createRepairSiteRig(group, kitMat, sim);
     if (repairSite) {
       recolour(repairSite.broken.geometry, palette, 'dark');
       recolour(repairSite.repaired.geometry, palette);
     }
-    for (const m of fittings) {
-      freezeStatic(m);
-      group.add(m);
-    }
+    fittings.forEach(place);
     // The light is steeper than 45 degrees. A wall shadow travels less than its height.
     for (const m of [...floor.meshes, ...walls.meshes]) {
+      keepOwnLight(m);
       m.geometry.computeBoundingBox();
       const bounds = m.geometry.boundingBox?.clone();
       if (bounds)
@@ -340,24 +349,15 @@ export function createLevelView(
       freezeStatic(m);
       group.add(m);
     }
-    for (const m of props.meshes) {
-      freezeStatic(m);
-      group.add(m);
-    }
-    if (stations.mesh) {
-      freezeStatic(stations.mesh);
-      group.add(stations.mesh);
-    }
-    if (landmarkAnchor?.mesh) {
-      freezeStatic(landmarkAnchor.mesh);
-      group.add(landmarkAnchor.mesh);
-    }
+    props.meshes.forEach(place);
+    if (stations.mesh) place(stations.mesh);
+    if (landmarkAnchor?.root) group.add(landmarkAnchor.root);
     for (const m of lightWalls?.meshes ?? []) {
       freezeStatic(m);
       group.add(m);
     }
     // The station models replace their stand-ins before anything is shown.
-    await stations.ready;
+    await Promise.all([stations.ready, outpostHub?.ready, liveScreens?.ready]);
     if (disposed) return;
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
@@ -424,6 +424,7 @@ export function createLevelView(
         chunk.mesh.layers.mask = frustum.intersectsBox(chunk.bounds) ? chunk.mask : 0;
       fixtures.setLevels(levels, frustum);
       glow.update(levels, pool.weights, frustum, camera.position);
+      monoliths.update(camera.position);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
@@ -445,6 +446,7 @@ export function createLevelView(
       pointOfInterest?.update(s, frame, ctx.reducedMotion);
       gallery?.update(s, calm ? 0 : frame.time);
       prologueMarkers?.update(frame.time, ctx.reducedMotion);
+      recording?.update(frame.dt, calm);
     },
     dispose() {
       disposed = true;
@@ -452,6 +454,7 @@ export function createLevelView(
       ctx.hubCrew = undefined;
       offLandmarks();
       prologueMarkers?.dispose();
+      recording?.dispose();
       contactLight?.dispose();
       finaleHall?.dispose();
       silenceVisuals?.dispose();
@@ -469,6 +472,7 @@ export function createLevelView(
       fixtureMat.dispose();
       poleMat.dispose();
       glow.dispose();
+      monoliths.dispose();
       portalVortex.dispose();
       for (const w of weather) w.dispose();
       for (const a of air) a.dispose();
@@ -489,7 +493,6 @@ export function createLevelView(
         prop.geometry.dispose();
         prop.material.dispose();
       }
-
       mask.dispose();
       paint.dispose();
     },

@@ -40,6 +40,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'level'; scene: SceneId; depth: number }
   | {
       type: 'swing';
+      toolBase?: string;
       entity: number;
       weapon: string;
       x: number;
@@ -65,6 +66,9 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
     }
   | {
       type: 'hit';
+      /** Presentation details for the impact sound. */
+      surface?: 'armour' | 'flesh' | 'shield';
+      staggered?: boolean;
       target: number;
       x: number;
       z: number;

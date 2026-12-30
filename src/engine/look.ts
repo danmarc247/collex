@@ -2,12 +2,12 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
-import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import { rgbShift } from 'three/addons/tsl/display/RGBShiftNode.js';
 import {
   abs,
   cos,
+  dither,
   Fn,
   float,
   If,
@@ -25,6 +25,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { createContactShade } from './contactShade';
 import { glowAbove } from './glow';
 import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
@@ -33,7 +34,7 @@ import { createShaderKeeper } from './shaderKeeper';
 
 /**
  * Tone mapping, exposure, shadow type and the post stack (GAME.md, Quality bar, Look).
- * Stack: scene -> ao -> bloom (+ flares) -> dof -> grade -> shift -> grain -> vignette, flash -> fxaa.
+ * Stack: scene (with contact shade in its light) -> bloom (+ flares) -> dof -> grade -> shift -> grain -> vignette, flash -> fxaa.
  */
 export const LOOK = {
   toneMapping: THREE.ACESFilmicToneMapping,
@@ -47,7 +48,6 @@ export const LOOK = {
     resolutionScale: 0.5,
     lowResolutionScale: 0.35,
   },
-  ao: { radius: 0.65, scale: 1.25, thickness: 1, strength: 0.9, resolutionScale: 0.5 },
   dof: { focalLength: 11, bokeh: 1.6 },
   flares: { threshold: 0.97, samples: 3, spacing: 0.24, strength: 0.05 },
   grain: 0.16,
@@ -66,6 +66,8 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
   renderer.toneMapping = LOOK.toneMapping;
   renderer.toneMappingExposure = LOOK.exposure;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // Dark gradients without bands: half a step of a fixed pattern per pixel. It never moves, and black stays black.
+  renderer.dithering = true;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 }
@@ -107,6 +109,8 @@ export interface Pipeline {
   warm(): Promise<void>;
   /** Frees internal render targets, post-pass materials, RTT nodes, and held shader references. Idempotent. */
   dispose(): void;
+  /** Contact shade in this place, on tiers that have it. Off where no sky light falls. Call before `warm`. */
+  useContactShade?(on: boolean): void;
   controls: PostControls;
   /** Names of the steps that are active, in order. For the debug overlay and tests. */
   steps: readonly string[];
@@ -189,15 +193,12 @@ export function createPipeline(
   let current = NEUTRAL_GRADE;
   let out: V4 = v4(color);
 
-  if (quality.ao) {
-    const aoPass = ao(scenePass.getTextureNode('depth'), null as unknown as Node, camera);
-    disposables.add(aoPass);
-    aoPass.radius.value = LOOK.ao.radius;
-    aoPass.scale.value = LOOK.ao.scale;
-    aoPass.thickness.value = LOOK.ao.thickness;
-    aoPass.resolutionScale = LOOK.ao.resolutionScale;
-    const occlusion = mix(float(1), aoPass.getTextureNode().r, LOOK.ao.strength);
-    out = v4(vec4(out.rgb.mul(occlusion), out.a));
+  // Not a step on the finished picture: the shade is part of the light of the materials.
+  const depth = scenePass.renderTarget.depthTexture;
+  const shade = quality.ao && depth ? createContactShade(depth, camera) : null;
+  if (shade) {
+    scenePass.contextNode = shade.context;
+    disposables.add(shade);
     steps.push('ao');
   }
 
@@ -258,10 +259,10 @@ export function createPipeline(
   const restBase: V4 = quality.grain ? v4(film(out, float(LOOK.grain))) : out;
   const restPicture = vec4(restBase.rgb.mul(vig).add(uFlashColor.mul(uFlash)), 1);
 
-  // On the standard production path (!ao && !dof && !flares), sample `sceneTex` (+ `bloomTex`)
+  // On the standard production path (!dof && !flares), sample `sceneTex` (+ `bloomTex`)
   // inline at the 3 shifted UVs and apply `grade.apply` once on the combined RGB.
   let shifted: V4;
-  if (!quality.ao && !quality.dof && !quality.flares) {
+  if (!quality.dof && !quality.flares) {
     const baseUV = uv();
     const offset = vec2(Math.cos(0.6), Math.sin(0.6)).mul(uShift);
     const sampleOutAt = (sampleUV: Node<'vec2'>): V4 => {
@@ -355,12 +356,14 @@ export function createPipeline(
     // FXAA needs tone-mapped sRGB input: convert here and switch off the pipeline's own transform.
     restPipeline.outputColorTransform = false;
     effectPipeline.outputColorTransform = false;
-    const restFxaa = fxaa(renderOutput(restPicture));
-    const effectFxaa = fxaa(renderOutput(effectPicture));
+    const restFxaa = fxaa(renderOutput(restPicture, null, null, false));
+    const effectFxaa = fxaa(renderOutput(effectPicture, null, null, false));
     trackRTT(restFxaa);
     trackRTT(effectFxaa);
-    restOutput = v4(restFxaa);
-    effectOutput = v4(effectFxaa);
+    // After the smoothing, which would wipe the pattern out again.
+    const last = (n: unknown): V4 => (renderer.dithering ? v4(dither(v4(n))) : v4(n));
+    restOutput = last(restFxaa);
+    effectOutput = last(effectFxaa);
     steps.push('fxaa');
   } else {
     restOutput = v4(restPicture);
@@ -398,6 +401,7 @@ export function createPipeline(
   };
   return {
     controls,
+    useContactShade: (on) => shade?.use(on),
     steps,
     get samples() {
       return scenePass.renderTarget.samples;
@@ -474,6 +478,7 @@ export function createPipeline(
       uCollapseFade.value = controls.collapseFade ?? 0;
       const wantEffect = shouldUseEffectPipeline(uShift.value, controls.collapse, controls.collapseSnap);
       (wantEffect ? effectPipeline : restPipeline).render();
+      shade?.remember();
       if (warmed) reveal();
       warmed = false;
     },

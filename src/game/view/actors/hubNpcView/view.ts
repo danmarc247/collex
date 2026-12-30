@@ -1,7 +1,10 @@
-/** Moves the persons and their beacons in 3 batched draw calls, once per frame, without allocations. */
+/** Moves the persons and their beacons in 2 draw calls, once per frame, without allocations. */
 import * as THREE from 'three/webgpu';
-import { HUB_CREW_CAST, HUB_CREW_IDS, type HubCrewId, type HubTriadId } from '../../../../sim/npc/crewCast';
+import { HUB_CREW_CAST, HUB_CREW_IDS, type HubTriadId } from '../../../../sim/npc/crewCast';
+import { withContour } from '../../ink/edges';
+import { PIECE } from '../pieceSurface';
 import { getSharedHubNpcCache } from './cache';
+import { CREW_PIECES, crewBody } from './crewBodies';
 import { createInstancedBeaconMaterial } from './materials';
 import {
   BEACON_BASE_Y,
@@ -12,7 +15,7 @@ import {
   HUB_NPC_PROFILES,
 } from './profiles.data';
 import { createNpcSlot } from './slot';
-import { addWalkingMesh, CREW_PIECES, stride } from './stride';
+import { stride } from './stride';
 import type { HubNpcPose, HubNpcRuntimeSlot, HubNpcView } from './types';
 
 const POS_SMOOTH_RATE = 18;
@@ -74,38 +77,42 @@ function pose(slot: HubNpcRuntimeSlot, npc: HubNpcPose, lag: number, dt: number)
   bodyGroup.scale.y += (height - bodyGroup.scale.y) * settle;
 }
 
+/** One drawing for everybody: each person is `CREW_PIECES` copies that move on their own. */
 function buildCrewBatch(
-  name: string,
-  geos: Readonly<Record<HubCrewId, THREE.BufferGeometry>>,
   material: THREE.Material,
-  castShadow: boolean,
+  contours: boolean,
   slots: readonly HubNpcRuntimeSlot[],
-  assignId: (slot: HubNpcRuntimeSlot, instId: number) => void,
 ): THREE.BatchedMesh {
-  let totalVerts = 0;
-  for (const id of HUB_CREW_IDS) {
-    totalVerts += geos[id].getAttribute('position')?.count ?? 0;
-  }
-  const batch = new THREE.BatchedMesh(slots.length * (castShadow ? CREW_PIECES : 1), totalVerts, 0, material);
-  batch.name = name;
-  batch.castShadow = castShadow;
+  const cut = HUB_CREW_IDS.map((id) => ({
+    id,
+    pieces: crewBody(id).pieces.map((piece) => {
+      const light = piece.getAttribute(PIECE.finish);
+      return contours ? withContour(piece.clone(), { skip: (i) => light.getZ(i) > 0 }) : piece;
+    }),
+  }));
+  let corners = 0;
+  let indices = 0;
+  for (const { pieces } of cut)
+    for (const piece of pieces) {
+      corners += piece.getAttribute('position').count;
+      indices += piece.index?.count ?? 0;
+    }
+  const batch = new THREE.BatchedMesh(slots.length * CREW_PIECES, corners, indices, material);
+  batch.name = 'hub_npc_silhouettes_batch';
+  batch.castShadow = true;
   batch.receiveShadow = false;
   batch.frustumCulled = false;
   batch.perObjectFrustumCulled = false;
   batch.sortObjects = false;
   batch.visible = false;
 
-  const geoIds = new Map<HubCrewId, number[]>();
-  for (const id of HUB_CREW_IDS) {
-    geoIds.set(id, castShadow ? addWalkingMesh(batch, id, geos[id]) : [batch.addGeometry(geos[id])]);
-  }
+  const shapes = new Map(cut.map(({ id, pieces }) => [id, pieces.map((piece) => batch.addGeometry(piece))]));
+  if (contours) for (const { pieces } of cut) for (const piece of pieces) piece.dispose();
   for (const slot of slots) {
-    const pieces = geoIds.get(slot.id);
-    if (!pieces) throw new Error(slot.id);
-    for (const [i, piece] of pieces.entries()) {
-      const instId = batch.addInstance(piece);
-      batch.setVisibleAt(instId, false);
-      if (!i) assignId(slot, instId);
+    for (const [i, shape] of (shapes.get(slot.id) ?? []).entries()) {
+      const instance = batch.addInstance(shape);
+      batch.setVisibleAt(instance, false);
+      if (i === 0) slot.silhouetteInstanceId = instance;
     }
   }
   return batch;
@@ -113,8 +120,8 @@ function buildCrewBatch(
 
 /**
  * Creates a pre-allocated Outpost-04 crew view: the 3 operators and up to 4 bystanders,
- * rendered in 3 batched draw calls (1 shadow-casting silhouette BatchedMesh, 1 accent BatchedMesh,
- * and 1 instanced triad beacon mesh).
+ * rendered in 2 draw calls (1 shadow-casting BatchedMesh of everybody with their lamps, and 1 instanced
+ * triad beacon mesh). The files must be read (`loadHubCrew`).
  */
 export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   const cache = getSharedHubNpcCache();
@@ -144,28 +151,9 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   );
   const slotById = new Map(slots.map((slot) => [slot.npcId, slot]));
 
-  const silhouetteBatch = buildCrewBatch(
-    'hub_npc_silhouettes_batch',
-    cache.geometries.silhouettes,
-    cache.materials.silhouette,
-    true,
-    slots,
-    (slot, instId) => {
-      slot.silhouetteInstanceId = instId;
-    },
-  );
-  const accentBatch = buildCrewBatch(
-    'hub_npc_accents_batch',
-    cache.geometries.accents,
-    cache.materials.accent,
-    false,
-    slots,
-    (slot, instId) => {
-      slot.accentInstanceId = instId;
-    },
-  );
+  const silhouetteBatch = buildCrewBatch(cache.materials.silhouette, cache.contours, slots);
 
-  group.add(silhouetteBatch, accentBatch, beaconMesh);
+  group.add(silhouetteBatch, beaconMesh);
   for (const slot of slots) group.add(slot.root);
 
   let syncGen = 0;
@@ -177,14 +165,12 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
     if (slot.batchVisible === shown) return;
     slot.batchVisible = shown;
     for (let i = 0; i < CREW_PIECES; i++) silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId + i, shown);
-    accentBatch.setVisibleAt(slot.accentInstanceId, shown);
   };
 
   return {
     group,
     slots,
     silhouetteBatch,
-    accentBatch,
     beaconMesh,
     getSlot(npcId) {
       const slot = slotById.get(npcId);
@@ -206,7 +192,6 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
           }
         }
         silhouetteBatch.visible = false;
-        accentBatch.visible = false;
         beaconMesh.count = 0;
         beaconMesh.visible = false;
         visibleCountCached = 0;
@@ -270,7 +255,6 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
           tmpCombinedMat.multiplyMatrices(tmpRootMat, tmpBodyMat);
           silhouetteBatch.setMatrixAt(slot.silhouetteInstanceId, tmpCombinedMat);
           stride(silhouetteBatch, slot, tmpCombinedMat);
-          accentBatch.setMatrixAt(slot.accentInstanceId, tmpCombinedMat);
         }
 
         // Diegetic pulsing overhead `!` beacon diamond for triad operators (`pell`, `solis`, `kroll`).
@@ -327,7 +311,6 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       }
 
       silhouetteBatch.visible = visible > 0;
-      accentBatch.visible = visible > 0;
       beaconMesh.count = renderedBeacons;
       beaconMesh.visible = renderedBeacons > 0;
       if (renderedBeacons > 0) {
@@ -360,12 +343,10 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       }
 
       silhouetteBatch.visible = false;
-      accentBatch.visible = false;
       beaconMesh.count = 0;
       beaconMesh.visible = false;
 
       silhouetteBatch.dispose();
-      accentBatch.dispose();
       beaconIntensityAttr.dispose();
       beaconMesh.dispose();
       beaconMat.dispose();

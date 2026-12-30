@@ -25,9 +25,10 @@ beforeAll(async () => {
   io.registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 });
 
-/** Bodies with a finish on every piece (scripts/forge-figures.mjs) and the older kits (forge-enemy-kits.mjs). */
-const LIMITS = { lean: { shapes: 16, tris: 3500, crowd: 700 }, stock: { shapes: 6, tris: 2000, crowd: 900 } };
-const limitsOf = (id: string) => LIMITS[isLean(id) ? 'lean' : 'stock'];
+/** Bodies on all fours keep the short skeleton of their clips. They are built like the lean ones. */
+const HOUNDS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fracture_hound']);
+/** The same for every body: scripts/forge-figures.mjs writes them all. */
+const LIMITS = { shapes: 16, tris: 3500, crowd: 700 };
 
 const partsOf = (doc: Document) =>
   doc
@@ -54,16 +55,16 @@ describe.each(ids)('enemy kit %s', (id) => {
     expect(triangles(low)).toBeGreaterThan(0);
     // Keep fine emissive parts intact, including the prism caster’s eye.
     expect(triangles(low)).toBeLessThan(triangles(full) * 0.6);
-    expect(triangles(low)).toBeLessThan(limitsOf(id).crowd + 1);
+    expect(triangles(low)).toBeLessThan(LIMITS.crowd + 1);
   });
   test('rigid parts within the limits: few shapes and triangles, no texture, no skin', async () => {
     const doc = await io.read(path.join(KITS, `${id}.glb`));
     const root = doc.getRoot();
-    expect(root.listMeshes().length).toBeLessThanOrEqual(limitsOf(id).shapes);
+    expect(root.listMeshes().length).toBeLessThanOrEqual(LIMITS.shapes);
     expect(root.listMaterials()).toHaveLength(1);
     expect(root.listTextures()).toHaveLength(0);
     expect(root.listSkins()).toHaveLength(0);
-    expect(triangles(doc)).toBeLessThanOrEqual(limitsOf(id).tris);
+    expect(triangles(doc)).toBeLessThanOrEqual(LIMITS.tris);
   });
 
   test('every part sits on a bone of its skeleton, is not mirrored, and the figure stands or hovers', async () => {
@@ -71,10 +72,9 @@ describe.each(ids)('enemy kit %s', (id) => {
     const info = doc.getRoot().listScenes()[0]?.getExtras() as {
       skeleton: string | null;
       clips: string | null;
-      colors?: Record<string, string>;
       proportions?: string;
     };
-    expect(info.proportions).toBe(isLean(id) ? 'lean' : undefined);
+    expect(info.proportions).toBe(HOUNDS.has(id) ? 'short' : 'lean');
     const rig = info.skeleton ? await io.read(path.join(ASSETS, `characters/${info.skeleton}.glb`)) : null;
     const bones = new Map((rig?.getRoot().listNodes() ?? []).map((n) => [n.getName(), n]));
     if (info.clips) expect(fs.existsSync(path.join(ASSETS, `characters/${info.clips}.glb`))).toBe(true);
@@ -89,8 +89,8 @@ describe.each(ids)('enemy kit %s', (id) => {
         expect(['spin', 'swing', 'slide']).toContain(motion.type);
         expect(Math.hypot(...motion.axis)).toBeCloseTo(1);
       }
-      if (info.colors) expect(info.colors[finish], finish).toMatch(/^#[0-9A-F]{6}$/i);
-      else expect(node.getMesh()?.listPrimitives()[0]?.getAttribute('_FINISH'), node.getName()).toBeTruthy();
+      expect(['plate', 'optic']).toContain(finish);
+      expect(node.getMesh()?.listPrimitives()[0]?.getAttribute('_FINISH'), node.getName()).toBeTruthy();
       const m = new THREE.Matrix4().fromArray(local);
       // A mirrored matrix would show the inside of the faces in an instanced draw.
       expect(m.determinant()).toBeCloseTo(1, 2);
@@ -109,10 +109,10 @@ describe.each(ids)('enemy kit %s', (id) => {
 });
 
 describe('hound clips', () => {
-  test('four-legged clips use only bones of the runner, stay in place and keep the hips above the floor', async () => {
+  test('four-legged clips use only bones of the shared skeleton, stay in place and keep the hips above the floor', async () => {
     const root = (await io.read(path.join(ASSETS, 'characters/anim_hound.glb'))).getRoot();
-    const runner = (await io.read(path.join(ASSETS, 'characters/runner.glb'))).getRoot();
-    const bones = new Set(runner.listNodes().map((n) => n.getName()));
+    const rig = (await io.read(path.join(ASSETS, 'characters/rig_medium.glb'))).getRoot();
+    const bones = new Set(rig.listNodes().map((n) => n.getName()));
     const names = root.listAnimations().map((a) => a.getName());
     for (const clip of ['Asleep', 'Idle', 'Walk', 'Run', 'Pounce', 'Hit', 'Death', 'Wake'])
       expect(names).toContain(`Hound_${clip}`);

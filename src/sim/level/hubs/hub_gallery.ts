@@ -295,14 +295,14 @@ export const HUB_GALLERY: HubDef = {
     ['sign', 30, 20, 'cyan', 'steady', 0],
     // North gallery (vending 4, supervisor 3, gate 7)
     ['sign', 8, 5, 'magenta', 'steady', 0],
-    ['sign', 23, 5, 'ultraviolet', 'steady', 0],
+    ['sign', 21, 5, 'ultraviolet', 'steady', 0],
     ['sign', 44, 5, 'cyan', 'pulse', 3],
     ['crt', 36, 5, 'magenta', 'steady', 0],
     // West gallery (merchant 1, proptable 5)
-    ['sign', 7, 15, 'magenta', 'steady', 1],
+    ['sign', 7, 14, 'magenta', 'steady', 1],
     ['sign', 7, 27, 'ultraviolet', 'steady', 1],
     // South gallery (gaffer 2, dubbing 6)
-    ['sign', 22, 30, 'magenta', 'steady', 2],
+    ['sign', 24, 30, 'magenta', 'steady', 2],
     ['sign', 40, 30, 'ultraviolet', 'pulse', 2],
     // East gallery sight-line connector
     ['crt', 40, 17, 'cyan', 'steady', 0],

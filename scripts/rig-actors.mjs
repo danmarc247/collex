@@ -2,9 +2,8 @@
 /**
  * Deterministic Skeletal Rigging & Animation Pipeline for Collex (`Collex-arb`).
  *
- * Rigs all enemy (`public/assets/enemies/*.glb`), boss (`public/assets/bosses/*.glb`),
- * and hub operator (`public/assets/characters/op_*.glb`) GLB models in-place using
- * `@gltf-transform/core` + `meshoptimizer`:
+ * Rigs all enemy (`public/assets/enemies/*.glb`), and boss (`public/assets/bosses/*.glb`)
+ * GLB models in-place using `@gltf-transform/core` + `meshoptimizer`:
  *  - Preserves 100% of existing PBR materials, textures, UVs, and geometry.
  *  - Dequantizes & bakes mesh node transforms into root space so skinning obeys
  *    the glTF 2.0 specification (skinned mesh nodes have identity transforms).
@@ -17,7 +16,7 @@
  *  - Compresses with EXT_meshopt_compression and validates via `gltf-transform validate`.
  *
  * Usage:
- *   node scripts/rig-actors.mjs              # rig the 6 boss and 3 operator GLBs
+ *   node scripts/rig-actors.mjs              # rig the 6 boss GLBs
  *   node scripts/rig-actors.mjs --dry-run    # inspect targets without writing
  *   node scripts/rig-actors.mjs <file.glb>   # rig specific GLB file(s)
  */
@@ -722,21 +721,12 @@ async function rigGlbFile(io, filePath, { dryRun = false } = {}) {
 
 function collectTargetGlbs() {
   const bossesDir = path.join(ROOT, 'public', 'assets', 'bosses');
-  const charsDir = path.join(ROOT, 'public', 'assets', 'characters');
 
-  const bosses = fs
+  return fs
     .readdirSync(bossesDir)
     .filter((f) => f.endsWith('.glb'))
     .sort()
     .map((f) => path.join(bossesDir, f));
-
-  const operators = fs
-    .readdirSync(charsDir)
-    .filter((f) => f.startsWith('op_') && f.endsWith('.glb'))
-    .sort()
-    .map((f) => path.join(charsDir, f));
-
-  return [...bosses, ...operators];
 }
 
 function validateGlb(filePath) {

@@ -13,9 +13,9 @@ const hash = (v: string | Uint8Array): string => createHash('sha256').update(v).
 /** Walkable cells and layout of the five outposts, measured before the repairs existed. */
 const BEFORE = [
   ['98b5c099bc94e32b', 'e94f785bf5799cec'],
-  ['b4303d2e052db9ab', 'f727b81d6fd72f0a'],
-  ['8706c3912c77084c', '97488681bac57da3'],
-  ['5c3d17fdf8b5622e', '7241d591ea20eb91'],
+  ['b4303d2e052db9ab', 'a83e6d76566e0b80'],
+  ['8706c3912c77084c', '9f8994f4801eaeb0'],
+  ['5c3d17fdf8b5622e', 'a599848df00d6843'],
   ['8a5541a1464cf8fa', 'f0fe319594b3a8d2'],
 ];
 

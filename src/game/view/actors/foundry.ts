@@ -5,7 +5,6 @@ import data from './foundry.kit?raw';
 
 type Part = [mesh: number, finish: string, x: number, y: number, z: number, angle: number, shade: string];
 interface Kit {
-  limbs: Record<string, [number, number, number, number, number, number]>;
   paint: Record<string, [number, number, number, number]>;
   meshes: [tenths: number[], topology: number][];
   faces: number[][];
@@ -20,11 +19,6 @@ const meshes = kit.meshes.map(([coordinates, topology]) => {
 });
 const flags: Record<string, number> = { Band: 1, Filament: 1, Nucleus: 2, Alarm: 3, Fume: 4 };
 
-export function limbCuts(id: string) {
-  const cuts = kit.limbs[id];
-  if (!cuts) throw new Error(`Missing limb ranges for ${id}`);
-  return cuts;
-}
 export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry {
   const model = kit.models[key];
   const parts =

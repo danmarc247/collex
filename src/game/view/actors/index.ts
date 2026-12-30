@@ -8,6 +8,8 @@ import type { FeedbackOptions, FloatTextEntry, LootLabelEntry } from '../../cont
 import { type ActorLookup, Fx } from '../fx';
 import type { BossDeathArchetype } from '../fx/deathChoreography';
 import { CameraBasis, viewTime } from '../fx/shared';
+import { inked } from '../ink/hatch';
+import { setInkTier } from '../ink/look';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
 import { WallOutlines } from '../wallVisibility/outlines';
@@ -31,17 +33,16 @@ import { disposeSharedHubNpcCache } from './hubNpcView';
 import { createInspectorGear } from './inspectorGear';
 import { EnemyKits } from './kits';
 import { Labels } from './labels';
-import { mergeCharacters, prewarmRigs } from './minorRigs';
+import { prepareRigs, prewarmRigs } from './minorRigs';
 import { addOrnamentBatches, createOrnamentLibrary } from './ornaments';
 import { createPlayerGlowRig } from './playerGlow';
 import { createHardwareMaterial, createPropMaterial } from './prop-geo';
 import { createProvingDisplay } from './provingDisplay';
-import { createActorMaterial, createGhostMaterial } from './rematerial';
-import type { MergedCharacter } from './rig';
-import type { Role } from './roles';
+import type { RigTemplate } from './rig';
+import { setFigureTones } from './skin/tone';
 import { UNNAMED_ITEM } from './strings';
 import { createSupportGear } from './supportGear';
-import { AFTERIMAGE, CROWD, ENEMY_MESH } from './tuning';
+import { CROWD, ENEMY_MESH } from './tuning';
 import { acquireSharedWeaponCache, releaseSharedWeaponCache } from './weaponMounts';
 import { WeaponLibrary } from './weapons';
 
@@ -90,6 +91,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   group.name = 'actors';
   ctx.scene.add(group);
   acquireSharedWeaponCache();
+  setInkTier(ctx.quality.tier);
 
   const propMaterial = createPropMaterial();
   const tinted: THREE.Material[] = [];
@@ -139,6 +141,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   let lastLabelFocusZ = 0;
   const pool = new RigPool();
   const hardware = createHardwareMaterial();
+  inked(hardware);
   const weapons = new WeaponLibrary(hardware);
   const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
@@ -178,9 +181,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   );
   drones.kits = kits;
   const cam = new CameraBasis();
-  const merged = new Map<string, MergedCharacter>();
-  const materials = new Map<Role, THREE.MeshStandardNodeMaterial>();
-  const ghostMaterial = createGhostMaterial(AFTERIMAGE.color);
+  const merged = new Map<string, RigTemplate>();
   let afterimages: Afterimages | null = null;
   let loaded = false;
   let disposed = false;
@@ -201,12 +202,12 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     actors,
     roster,
     merged,
-    materials,
     pool,
     ornaments,
     weapons,
     kits,
     currentSim: () => sim,
+    calm: () => Boolean(ctx.reducedMotion),
   });
   const { prepareBoss, requestBossTemplate, release, buildCast } = lifecycle;
   const ready = (async () => {
@@ -219,29 +220,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     ]);
     if (disposed) return;
     if (shouldPreloadBoss) lifecycle.rememberBoss(initialBossSpec, initialBossTemplate);
-    mergeCharacters(
+    prepareRigs(
       new Map(ALL_CHARACTERS.map((id, i) => [id, templates[i] as (typeof templates)[number]])),
       merged,
     );
-    const mapOf = (id: CharacterId) => merged.get(id)?.map ?? null;
-    const roleMesh: Record<Role, CharacterId> = {
-      player: 'auditor',
-      standin: 'standin',
-      runner: 'runner',
-      enforcer: 'enforcer',
-      heretic: 'heretic',
-      understudy: 'enforcer',
-      actor: 'actor',
-    };
-    for (const role of Object.keys(roleMesh) as Role[])
-      materials.set(role, createActorMaterial(role, mapOf(roleMesh[role])));
-    prewarmRigs(sim, pool, merged, materials);
+    prewarmRigs(sim, pool, merged);
     if (isAfterimageTier(ctx.quality.tier)) {
-      afterimages = new Afterimages(
-        merged.get('auditor') as MergedCharacter,
-        ghostMaterial,
-        ctx.quality.tier,
-      );
+      afterimages = new Afterimages(ctx.quality.tier);
       group.add(afterimages.group);
     }
     loaded = true;
@@ -323,7 +308,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     async prepare(s: Sim) {
       await ready;
       if (disposed) return;
-      prewarmRigs(s, pool, merged, materials);
+      prewarmRigs(s, pool, merged);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
       await Promise.all([fx.worldText.prepare(ctx.renderer), kits.prepare(resolveTileset(s.level).id)]);
     },
@@ -338,7 +323,11 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       cam.update(ctx.camera);
       let levelChanged = s.level !== level;
       for (const e of events) if (e.type === 'level') levelChanged = true;
-      if (levelChanged) setWhiteFloor(resolveTileset(s.level).whiteMode);
+      if (levelChanged) {
+        const zone = resolveTileset(s.level);
+        setWhiteFloor(zone.whiteMode);
+        setFigureTones(zone.id);
+      }
       if (loaded && levelChanged) {
         clearAll();
         level = s.level;
@@ -353,6 +342,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       }
       if (loaded) {
         onEvents(events, frame);
+        for (const e of events) if (e.type === 'hit') drones.hits.struck(e.target, e);
         syncEntities(s, frame);
         overlays.sync(s, frame);
         runMixers(frame, roster.frameNo);
@@ -384,6 +374,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         outlines,
         Boolean(ctx.reducedMotion || ctx.reduceFlashing),
         remainingShadows(),
+        Boolean(ctx.reducedMotion),
       );
       if (loaded) {
         fx.forEachActiveDeath(applyDeathToActor);
@@ -416,8 +407,6 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         }
         if (a.type === 'cast') cast++;
       }
-      const m: ActorsDebug['merged'] = {};
-      for (const [id, mc] of merged) m[id] = { sourceMeshes: mc.sourceMeshes, triangles: mc.triangles };
       return {
         actors: actors.size,
         enemies,
@@ -436,7 +425,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         activeDeaths: fx.activeDeathCount,
         playerClip: roster.playerActor?.rig.current ?? '',
         playerWeapon: roster.playerActor?.weaponKey ?? '',
-        merged: m,
+        rigs: [...merged.keys()],
       };
     },
     dispose(): void {
@@ -464,16 +453,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       crowd.dispose();
       batches.dispose();
       disposeChassis();
-      for (const mc of merged.values()) {
-        if (mc.dispose) mc.dispose();
-        else mc.geometry.dispose();
-      }
+      for (const rig of merged.values()) rig.dispose?.();
       merged.clear();
-      for (const m of materials.values()) m.dispose();
-      materials.clear();
       propMaterial.dispose();
       for (const m of tinted) m.dispose();
-      ghostMaterial.dispose();
       group.removeFromParent();
     },
   };

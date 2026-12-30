@@ -28,7 +28,8 @@ import {
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
-import { setNeverDrawn } from '../../../engine/warmup';
+import { addContour } from '../ink/contour';
+import { inked } from '../ink/hatch';
 import { brushedAlloy, millUV } from './alloy';
 import type { CharacterRig } from './character';
 import { castModel } from './foundry';
@@ -177,6 +178,7 @@ export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
     hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V3, flash),
   );
+  inked(m, 'apart');
   return m;
 }
 
@@ -249,12 +251,11 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   hero.root.updateMatrixWorld(true);
   mesh.bind(hero.skeleton, new THREE.Matrix4());
 
-  // The rig's root carries the figure scale for the KayKit model; the hero is built in metres.
+  // The rig's root carries the figure scale of the shared skeleton; the hero is built in metres.
   rig.root.updateMatrixWorld(true);
   const s = rig.root.scale.x || 1;
   hero.root.scale.setScalar(1 / s);
   rig.lean.add(hero.root);
-  setNeverDrawn(rig.mesh, true);
   const prevR = rig.handR;
   const prevL = rig.handL;
   rig.handR = hero.slotR;
@@ -284,6 +285,8 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   gear.receiveShadow = true;
   gear.bind(hero.skeleton, new THREE.Matrix4());
   hero.root.add(gear);
+  addContour(mesh);
+  addContour(gear);
   const triangles = (geometry.index?.count ?? 0) / 3;
 
   return {
@@ -303,7 +306,6 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
       hero.dispose();
       geometry.dispose();
       material.dispose();
-      setNeverDrawn(rig.mesh, false);
     },
   };
 }

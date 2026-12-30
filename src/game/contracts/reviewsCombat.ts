@@ -4,6 +4,13 @@ export const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as
 export const combatReviews = [
   {
     ...outpost,
+    id: 'sound-comparison',
+    issue: 'Collex-py2s.4',
+    check:
+      'Choose an effect. Click OLD then NEW to compare each take. Listen for the first strike and how it fades.',
+  },
+  {
+    ...outpost,
     id: 'burst',
     issue: 'Collex-6qcg',
     scene: 'tenement',

@@ -1,17 +1,18 @@
 /**
  * Bodies of the enemies of Sectors I to V: `public/assets/enemies/parts/<id>.glb`, built by
- * scripts/forge-figures.mjs (a finish on every piece, lean skeleton) or, until they are rebuilt, by
- * scripts/forge-enemy-kits.mjs. Both describe their file format. A kit replaces the plain
- * chassis (../enemyMesh.ts) and is drawn through the same batches, so a crowd stays cheap.
+ * scripts/forge-figures.mjs, which describes the file format. A kit replaces the plain chassis
+ * (../enemyMesh.ts) and is drawn through the same batches, so a crowd stays cheap.
  *
  * The kits of a zone load before its first frame (see `prepare` in ../index.ts) and stay for the whole
- * level. Hubs and the finale have none. A kit that does not load leaves its enemies on the chassis.
+ * level. Hubs have none. A kit that does not load leaves its enemies on the chassis.
  */
 
 import * as THREE from 'three/webgpu';
-import { setNeverDrawn } from '../../../../engine/warmup';
 import type { EnemyKind } from '../../../../sim/level';
 import type { Sim } from '../../../../sim/world/sim';
+import { bandProgress } from '../../detail/crossfade';
+import { CROWD_DETAIL_BAND } from '../../detail/crowdDetail';
+import { simplifyCrowdGeometry } from '../../detail/crowdGeometry';
 import { hash01 } from '../../fx/shared';
 import type { TilesetId } from '../../level/tilesets';
 import type { EnemyAnimStyle } from '../anim-table';
@@ -19,13 +20,41 @@ import type { CharacterRig } from '../character';
 import { createFinishes, type SciFiChassis } from '../enemyMesh';
 import type { FigureBatches, FigurePart } from '../figureBatches';
 import type { Finish } from '../finish';
+import { type Crash, WRECK, Wreck } from '../reactions/deaths/wreck';
+import type { DroneLag } from '../secondary/figures';
+import { swayOf } from '../secondary/weights';
+import { heavySide } from './heavySide';
 import { type Kit, load, plain, readKit } from './load';
 import { applyLook, liftColors, lookOf } from './look';
 import { Clock, type KitPart, type KitState, moved } from './motion';
-import { kitsOfZone, type ZoneKits } from './table';
+import { bodyOf, kitsOfZone, type ZoneKits } from './table';
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
+
+function sameKitLayout(full: Kit, crowd: Kit): boolean {
+  if (full.parts.length !== crowd.parts.length || full.geometries.length !== crowd.geometries.length)
+    return false;
+  for (let i = 0; i < full.geometries.length; i++) {
+    const near = full.geometries[i];
+    const far = crowd.geometries[i];
+    if (!near || !far) return false;
+    const names = Object.keys(near.attributes);
+    if (names.length !== Object.keys(far.attributes).length) return false;
+    for (const name of names) {
+      const a = near.getAttribute(name);
+      const b = far.getAttribute(name);
+      if (!a || !b || a.itemSize !== b.itemSize) return false;
+    }
+  }
+  for (let i = 0; i < full.parts.length; i++) {
+    const near = full.parts[i];
+    const far = crowd.parts[i];
+    if (!near || !far || near.key !== far.key || near.bone !== far.bone || !near.local.equals(far.local))
+      return false;
+  }
+  return true;
+}
 
 export interface FlyingKitOutline {
   pushKit(parts: readonly FigurePart[], x: number, y: number, z: number): void;
@@ -36,10 +65,14 @@ export interface KitBody extends SciFiChassis {
   readonly style: EnemyAnimStyle | null;
   /** True when the kit floats on a single `body` node instead of deforming a bone skeleton. */
   readonly flies: boolean;
+  /** Side of its heavier arm: 1 left, -1 right. */
+  readonly heavy: 1 | -1;
   /** Floating anchor under `rig.lean` when `flies === true`, else `null`. */
   readonly body: THREE.Object3D | null;
   /** Moves the parts of an enemy that flies. Returns true only when `body`'s transform changed. */
   animate(time: number, state: KitState): boolean;
+  /** An enemy that flies is dead since `steps`: from now on `animate` shows its wreck. */
+  die(steps: number, how: Readonly<Crash>): void;
 }
 
 export class EnemyKits {
@@ -52,6 +85,8 @@ export class EnemyKits {
   private houndClips: THREE.AnimationClip[] | null = null;
   private readonly node = new THREE.Object3D();
   private readonly flying = new WeakMap<Kit, readonly FigurePart[]>();
+  private readonly locals = new WeakMap<Kit, readonly THREE.Matrix4[]>();
+  private readonly wrecks = new WeakMap<Kit, Wreck>();
 
   constructor(
     private readonly batches: FigureBatches,
@@ -81,11 +116,39 @@ export class EnemyKits {
       [...ids].map(async (id) => {
         if (this.kits.has(id)) return;
         try {
-          const kit = await readKit(id, this.compact);
+          const full = await readKit(id, this.compact);
+          let kit = full;
+          if (!this.compact) {
+            let crowd: Kit | null = null;
+            try {
+              crowd = await readKit(id, true);
+              if (!sameKitLayout(full, crowd)) throw new Error('full and crowd part layouts differ');
+              for (let i = 0; i < full.geometries.length; i++) {
+                await simplifyCrowdGeometry(
+                  full.geometries[i] as THREE.BufferGeometry,
+                  crowd.geometries[i] as THREE.BufferGeometry,
+                );
+              }
+              if (!crowd.pieced) liftColors(crowd.parts, look);
+              kit = {
+                ...full,
+                crowdGeometries: crowd.geometries,
+                crowdSkin: crowd.skin,
+              };
+              crowd = null;
+            } catch (error) {
+              console.error(`Crowd body ${id} is unavailable; its figures keep the full body:`, error);
+              for (const geometry of crowd?.geometries ?? []) geometry.dispose();
+              crowd?.skin?.dispose();
+            }
+          }
           if (!kit.pieced) liftColors(kit.parts, look);
           await this.readClips(kit);
           if (turn !== this.wanted || this.kits.has(id)) {
             for (const g of kit.geometries) g.dispose();
+            for (const g of kit.crowdGeometries ?? []) g.dispose();
+            kit.skin?.dispose();
+            kit.crowdSkin?.dispose();
             return;
           }
           this.addBatches(kit);
@@ -101,13 +164,14 @@ export class EnemyKits {
   kitOf(sim: Sim, ent: number, kind: EnemyKind): string | null {
     const table = this.table;
     if (!table || kind === 'understudy') return null;
-    // Sector II names each enemy itself: a large Proxy Frame there is a brute, a small one a smelter.
+    // Sector II names each enemy itself: a large Proxy Frame there is a brute, a small one a foundry hand.
     const named = sim.sector2EntityMeta?.[ent]?.archetypeId;
-    const id = named && this.tableIds.has(named) ? named : table[kind];
+    const body = named && bodyOf(named, kind);
+    const id = body && this.tableIds.has(body) ? body : table[kind];
     return id && this.kits.has(id) ? id : null;
   }
 
-  /** Dresses a figure in a kit. The figure's own mesh stays hidden, as with the chassis. */
+  /** Dresses a figure in a kit. */
   attach(rig: CharacterRig, id: string, seed: number): KitBody | null {
     const kit = this.kits.get(id);
     if (!kit) return null;
@@ -128,29 +192,38 @@ export class EnemyKits {
       if (part.motion) moving.push({ part, local });
       parts.push({ key: part.key, node, local, color: part.color });
     }
-    setNeverDrawn(rig.mesh, true);
-    let lastY = Number.NaN;
+    const wreck = body && this.wreckOf(kit);
+    const locals = parts.map((p) => p.local as THREE.Matrix4);
+    let death: Readonly<Crash> | null = null;
+    let steps = 0;
+    let shown = -1;
     return {
       kit: id,
       style: kit.style,
       flies: kit.flies,
+      heavy: heavySide(kit.parts, kit.geometries),
       body,
       parts,
       animate(time, state) {
         if (!body) return false;
         const t = clock.advance(time, state);
-        for (const m of moving) moved(m.part, t, m.local);
-        const nextY = -kit.lowest * clock.fallen;
-        if (nextY !== lastY) {
-          lastY = nextY;
-          body.position.y = nextY;
-          return true;
+        if (!death || !wreck || state !== 'dead') {
+          for (const m of moving) moved(m.part, t, m.local);
+          return false;
         }
-        return false;
+        const now = Math.min(steps, WRECK.over);
+        if (now === shown) return false;
+        shown = now;
+        wreck.pose(now, death, t, wreck.body(now, death, _m), locals);
+        _m.decompose(body.position, body.quaternion, body.scale);
+        return true;
+      },
+      die(since, how) {
+        steps = since;
+        death = how;
       },
       dispose() {
         body?.removeFromParent();
-        setNeverDrawn(rig.mesh, false);
       },
     };
   }
@@ -172,29 +245,44 @@ export class EnemyKits {
       readonly ailments: number;
       /** Brightness of its lamps, 1 at rest. */
       readonly glow?: number;
+      /** Steps since its death. */
+      readonly dead?: number;
+      readonly dist2?: number;
     },
     turn: THREE.Quaternion,
     time: number,
     state: KitState,
     outline?: FlyingKitOutline,
     castShadow?: boolean,
+    /** How it dies; then `turn` is only where it looks. */
+    crash?: Readonly<Crash>,
+    lag?: DroneLag,
   ): boolean {
     const kit = this.kits.get(this.kitOf(sim, ent, 'drone') ?? '');
     if (!kit) return false;
+    const detail = this.compact
+      ? 0
+      : bandProgress(Math.sqrt(at.dist2 ?? 0), CROWD_DETAIL_BAND.start, CROWD_DETAIL_BAND.end);
     let clock = this.drones.get(ent);
     if (!clock) {
       clock = new Clock(hash01(ent) * Math.PI * 2);
       this.drones.set(ent, clock);
     }
     const t = clock.advance(time, state);
-    const y = kit.middle * at.scale + at.lift - kit.lowest * at.scale * clock.fallen;
+    const y = crash ? 0 : kit.middle * at.scale + at.lift;
     const world = this.node.matrixWorld.compose(_v.set(at.x, y, at.z), turn, _scale.setScalar(at.scale));
-    world.multiply(_m.makeTranslation(0, -kit.middle, 0));
     const parts = this.droneParts(kit);
+    if (crash) {
+      const steps = Math.min(at.dead ?? 0, WRECK.over);
+      const wreck = this.wreckOf(kit);
+      const locals = this.locals.get(kit) as readonly THREE.Matrix4[];
+      wreck.pose(steps, crash, t, wreck.body(steps, crash, _m), locals);
+    } else _m.makeTranslation(0, -kit.middle, 0);
+    world.multiply(_m);
     for (let i = 0; i < parts.length; i++) {
       const from = kit.parts[i] as KitPart;
       const part = parts[i] as FigurePart;
-      moved(from, t, part.local as THREE.Matrix4);
+      if (!crash) moved(from, t, part.local as THREE.Matrix4);
       if (kit.pieced && from.lamp) part.color?.setScalar(at.glow ?? 1);
     }
     this.batches.pushFigure(
@@ -204,6 +292,8 @@ export class EnemyKits {
       0,
       at.ailments,
       !this.compact && (castShadow ?? true),
+      crash ? null : (lag?.read(world, time, at.dist2 ?? 0, state === 'frozen') ?? null),
+      detail,
     );
     // The part matrices are shared scratch space. Consume them before the next drone.
     outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);
@@ -240,13 +330,30 @@ export class EnemyKits {
         color: p.lamp ? p.color.clone() : p.color,
       }));
       this.flying.set(kit, parts);
+      this.locals.set(
+        kit,
+        parts.map((p) => p.local as THREE.Matrix4),
+      );
     }
     return parts;
+  }
+
+  private wreckOf(kit: Kit): Wreck {
+    let wreck = this.wrecks.get(kit);
+    if (!wreck) {
+      const geometryOf = (p: KitPart) => kit.geometries[Number(p.key.split(':')[2])] as THREE.BufferGeometry;
+      wreck = new Wreck(kit.parts, geometryOf, kit.middle, kit.lowest);
+      this.wrecks.set(kit, wreck);
+    }
+    return wreck;
   }
 
   private drop(kit: Kit): void {
     this.batches.removeFigure(`kit:${kit.id}`);
     for (const g of kit.geometries) g.dispose();
+    for (const g of kit.crowdGeometries ?? []) g.dispose();
+    kit.skin?.dispose();
+    kit.crowdSkin?.dispose();
   }
 
   private addBatches(kit: Kit): void {
@@ -255,13 +362,29 @@ export class EnemyKits {
     const joints = [...uses].map(([key, copies]) => {
       const [, , index, finish] = key.split(':') as [string, string, string, Finish];
       const geometry = kit.geometries[Number(index)] as THREE.BufferGeometry;
-      return { key, geometry, finish, copies, castShadow: finish !== 'optic' };
+      const { bone, local, motion } = kit.parts.find((p) => p.key === key) as KitPart;
+      const sway = swayOf({ bone, local, swings: motion?.type === 'swing' }, geometry, kit.clips !== null);
+      const crowdGeometry = kit.crowdGeometries?.[Number(index)];
+      const crowdSway = crowdGeometry
+        ? swayOf({ bone, local, swings: motion?.type === 'swing' }, crowdGeometry, kit.clips !== null)
+        : null;
+      return {
+        key,
+        geometry,
+        crowdGeometry,
+        finish,
+        copies,
+        castShadow: finish !== 'optic',
+        sway,
+        crowdSway,
+      };
     });
     this.batches.addFigure({
       key: `kit:${kit.id}`,
       joints,
       finishes: this.finishes,
       figures: this.figures,
+      skin: kit.skin,
     });
   }
 }

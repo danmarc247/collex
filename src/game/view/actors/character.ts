@@ -11,7 +11,7 @@
 
 import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
-import { cloneMerged, type MergedCharacter } from './rig';
+import { cloneRig, type RigTemplate } from './rig';
 
 interface Layer {
   action: THREE.AnimationAction | null;
@@ -23,6 +23,10 @@ interface Layer {
 }
 
 const MAX_LAYERS = 4;
+/** `rotation` of a bone in a figure is never read: only its quaternion counts. */
+const ANGLES_STAY = () => {};
+/** Three keeps this out of its types; tests/unit/actors/stance/budget.test.ts tells when it changes. */
+type Watched = { _onChange(callback: () => void): void };
 const strideClip = /^(Walking_|Running_|Hound_(Walk|Run))/;
 /** Cubic easing, normalized with the other active layers after an interrupted blend. */
 export const blendWeight = (weight: number) => weight * weight * (3 - 2 * weight);
@@ -33,6 +37,7 @@ export class CharacterRig {
   /** Leans for flinches; child of root. */
   readonly lean = new THREE.Group();
   readonly model: THREE.Object3D;
+  /** Carries the skin and the values of the figure (rig.ts). Never drawn. */
   readonly mesh: THREE.SkinnedMesh;
   readonly mixer: THREE.AnimationMixer;
   /** Weapon slots. A costume with its own skeleton (heroMesh.ts) points these at its own bones. */
@@ -60,13 +65,15 @@ export class CharacterRig {
   /** Normalised cycle offset, assigned once when a pooled figure enters the world. */
   loopPhase = 0;
 
-  constructor(merged: MergedCharacter, material: THREE.Material) {
-    const c = cloneMerged(merged, material);
+  constructor(merged: RigTemplate) {
+    const c = cloneRig(merged);
     this.model = c.root;
     this.mesh = c.mesh;
     this.handR = c.handR;
     this.handL = c.handL;
     this.bones = this.mesh.skeleton.bones;
+    // Every write to a turn would make the Euler angles anew, which nobody reads on a bone: a fifth of the cost of a pose.
+    for (const b of this.bones) (b.quaternion as unknown as Watched)._onChange(ANGLES_STAY);
     this.clips = merged.clips;
     this.mixer = new THREE.AnimationMixer(this.model);
     this.lean.add(this.model);

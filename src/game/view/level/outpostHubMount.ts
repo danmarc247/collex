@@ -5,7 +5,7 @@ import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import { createOperatorDebriefs } from '../../contracts/operatorDebriefs';
 import { clearedSector1ZoneMask, clearedSector1Zones } from '../../contracts/telemetryWall';
-import { createHubNpcView, type HubNpcView } from '../actors/hubNpcView';
+import { createHubNpcView, type HubNpcView, loadHubCrew } from '../actors/hubNpcView';
 import type { FrameInfo, ViewContext } from '../types';
 import { crewLabels } from './crewLabels';
 import { createHubLandmarksRig, type HubLandmarksRig, SECTOR_01_WING_COUNT } from './hubLandmarks';
@@ -18,6 +18,8 @@ interface SimHubBridge {
 }
 
 interface OutpostHubMount {
+  /** The crew is read and stands in its places. */
+  readonly ready: Promise<void>;
   update(s: Sim, frame: FrameInfo): void;
   dispose(): void;
 }
@@ -45,9 +47,19 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   const landmarks: HubLandmarksRig = createHubLandmarksRig(group);
   const weaponRack: HubWeaponRackRig = createHubWeaponRackRig(group);
   const telemetryWall = createHubTelemetryWall(group);
-  const npcView: HubNpcView = createHubNpcView(group);
+  let npcView: HubNpcView | null = null;
+  let copyCrew = (): void => {};
+  let disposed = false;
+  const ready = loadHubCrew().then(
+    () => {
+      if (disposed) return;
+      npcView = createHubNpcView(group);
+      copyCrew = crewLabels(npcView, ctx);
+    },
+    // Without its files the outpost has no walking crew, and everything else works.
+    (error: unknown) => console.warn('The crew of the outpost did not load', error),
+  );
 
-  const copyCrew = crewLabels(npcView, ctx);
   const rackShadowCasters = collectShadowCasters(weaponRack.rackGroup);
   let rackShadowsEnabled = true;
 
@@ -75,6 +87,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   let lastClearedCount = 0;
 
   return {
+    ready,
     update(s: Sim, frame: FrameInfo) {
       const bridge = s as Sim & SimHubBridge;
       const clearedMask = clearedSector1ZoneMask(s);
@@ -136,14 +149,15 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         setShadowCasters(rackShadowCasters, wantRackShadows);
       }
 
-      npcView.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt, frame.closeUp ? scratchPlayerPos : null);
+      npcView?.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt, frame.closeUp ? scratchPlayerPos : null);
       copyCrew();
     },
     dispose() {
       landmarks.dispose();
       weaponRack.dispose();
       telemetryWall.dispose();
-      npcView.dispose();
+      disposed = true;
+      npcView?.dispose();
     },
   };
 }

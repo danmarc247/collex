@@ -23,57 +23,67 @@ export const SECTOR_KITS: Readonly<Record<KitSector, ZoneKits>> = {
     drone: 'sodium_arc_drone',
     heretic: 'foundry_smelter',
     enforcer: 'slag_brute',
-    standin: 'foundry_smelter',
+    standin: 'foundry_hand',
   },
   3: {
     runner: 'optic_stalker',
     drone: 'prism_caster',
     heretic: 'refractive_sentinel',
     enforcer: 'monolith_warden',
-    standin: 'refractive_sentinel',
+    standin: 'gallery_usher',
   },
   4: {
     runner: 'vellum_phantom',
     drone: 'drafting_drone',
     heretic: 'monochrome_auditor',
     enforcer: 'cryo_lock_warden',
+    standin: 'chalk_standin',
   },
   5: {
     runner: 'void_fracture_hound',
     drone: 'synaptic_weaver',
     heretic: 'astrolabe_arbiter',
-    enforcer: 'astrolabe_arbiter',
+    // The simulation knows one arbiter for both roles. The heavy one walks, so that they differ at a glance.
+    enforcer: 'meridian_enforcer',
+    standin: 'splinter_standin',
   },
 };
 
+/** The operatives of the last arena. No runner and no drone stands there. */
+export const FINALE_KITS: ZoneKits = {
+  heretic: 'court_heretic',
+  enforcer: 'court_enforcer',
+  standin: 'court_standin',
+};
+
 /**
- * Kits still made for the short skeleton of the source files, by scripts/forge-enemy-kits.mjs. All others
- * hang on the lean one (../leanRig.ts). Take a name out when its body is rebuilt. The two hounds run on all
- * fours with clips made for the short skeleton, so they may stay.
+ * Bodies on the short skeleton of the source files. The two hounds run on all fours with clips made for it.
+ * All others hang on the lean one (../leanRig.ts).
  */
-const STOCK_KITS: ReadonlySet<string> = new Set([
-  'ferrofluid_hound',
-  'sodium_arc_drone',
-  'foundry_smelter',
-  'slag_brute',
-  'optic_stalker',
-  'prism_caster',
-  'refractive_sentinel',
-  'monolith_warden',
-  'vellum_phantom',
-  'drafting_drone',
-  'monochrome_auditor',
-  'cryo_lock_warden',
-  'void_fracture_hound',
-  'synaptic_weaver',
-  'astrolabe_arbiter',
-]);
+const STOCK_KITS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fracture_hound']);
+
+/** Bodies whose full version wears baked maps and the shared material library (../skin/). */
+export const TEXTURED_KITS: ReadonlySet<string> = new Set(Object.values(SECTOR_KITS[4]));
 
 /** Whether a figure stands on the lean skeleton. The plain chassis (null) does. */
 export const isLean = (kit: string | null): boolean => !kit || !STOCK_KITS.has(kit);
 
-/** The named enemies of a zone, or null in hubs and in the finale. */
+/**
+ * The simulation gives the trooper and the caster of Sectors II and III one name and one behaviour. The
+ * trooper has a body of its own, so that the two can be told apart.
+ */
+const TROOPERS: Readonly<Record<string, string>> = {
+  foundry_smelter: 'foundry_hand',
+  refractive_sentinel: 'gallery_usher',
+};
+
+/** The body that an enemy named `name` wears in the role `kind`. */
+export const bodyOf = (name: string, kind: EnemyKind): string =>
+  (kind === 'standin' && TROOPERS[name]) || name;
+
+/** The bodies of a zone, or null in hubs. */
 export function kitsOfZone(tileset: TilesetId): ZoneKits | null {
+  if (tileset === 'wet_room_finale') return FINALE_KITS;
   const sector = SECTORS.find((s) => s.zones.includes(tileset))?.sector ?? 0;
   return SECTOR_KITS[sector as KitSector] ?? null;
 }

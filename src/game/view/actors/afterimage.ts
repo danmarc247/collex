@@ -1,10 +1,8 @@
 /**
  * Dodge afterimages (mid+ tiers only): deterministic ghost copies of the player left along the
  * roll at dodge `stateSteps` (1, 4, 7, 10), additive TSL Fresnel and fading over `AFTERIMAGE.life`.
- * Each ghost is a clone of the merged player figure with its own skeleton; on spawn it copies the
- * player's bone transforms, so it freezes the pose of that frame. When the player wears a costume
- * on its own skeleton (`CharacterRig.costume`, the hero K-04), the ghosts are clones of that
- * costume instead, so they show the same silhouette.
+ * Each ghost is a clone of the costume the player wears (`CharacterRig.costume`, the hero K-04) with its
+ * own skeleton; on spawn it copies the bones, so it freezes the pose of that frame. No costume, no ghosts.
  * No mixers; ghosts cost one draw call each and only while visible, and hidden ghosts disable
  * `matrixWorldAutoUpdate` / `matrixAutoUpdate` to avoid idle bone matrix traversals.
  */
@@ -15,7 +13,6 @@ import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { TierName } from '../../../engine/quality';
 import type { CharacterRig } from './character';
-import { cloneMerged, type MergedCharacter } from './rig';
 import { AFTERIMAGE } from './tuning';
 
 /** Deterministic simulation `Player.stateSteps` values during a dodge that emit an afterimage. */
@@ -59,11 +56,9 @@ const GHOST_POOL_COUNT = Math.max(AFTERIMAGE.count, DODGE_AFTERIMAGE_STEPS.lengt
 
 export class Afterimages {
   readonly group = new THREE.Group();
-  private readonly material: THREE.Material;
-  private readonly ownsMaterial: boolean;
-  private ghosts: Ghost[] = [];
+  private readonly material = createAfterimageMaterial(AFTERIMAGE.color);
   /** Ghosts of the current costume, rebuilt when the costume changes. */
-  private costumeGhosts: Ghost[] = [];
+  private ghosts: Ghost[] = [];
   private costume: THREE.SkinnedMesh | null = null;
   private next = 0;
   private phase = 0;
@@ -71,13 +66,7 @@ export class Afterimages {
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpS = new THREE.Vector3();
 
-  constructor(
-    private readonly merged: MergedCharacter,
-    material?: THREE.Material,
-    private readonly tier: TierName = 'mid',
-  ) {
-    this.ownsMaterial = !material;
-    this.material = material ?? createAfterimageMaterial(AFTERIMAGE.color);
+  constructor(private readonly tier: TierName = 'mid') {
     this.group.name = 'afterimages';
   }
 
@@ -102,41 +91,11 @@ export class Afterimages {
     for (let i = 1; i < g.nodes.length; i++) (g.nodes[i] as THREE.Object3D).matrixWorldAutoUpdate = false;
   }
 
-  private ensureBaseGhosts(): void {
-    if (this.ghosts.length > 0) return;
-    for (let i = 0; i < GHOST_POOL_COUNT; i++) {
-      const c = cloneMerged(this.merged, this.material);
-      const root = new THREE.Group();
-      root.add(c.root);
-      c.mesh.userData.ghost = 0;
-      c.mesh.castShadow = false;
-      c.mesh.renderOrder = 18;
-      this.group.add(root);
-      const nodes = this.initGhostRoot(root);
-      this.ghosts.push({ root, mesh: c.mesh, bones: c.mesh.skeleton.bones, nodes, t0: -1e9 });
-    }
-  }
-
-  private dropBaseGhosts(): void {
-    if (this.ghosts.length === 0) return;
-    for (let i = 0; i < this.ghosts.length; i++) {
-      const g = this.ghosts[i] as Ghost;
-      dropDrawn(g.root);
-      g.mesh.skeleton.dispose();
-    }
-    this.ghosts = [];
-  }
-
   /** Ghost set for `costume`: clones of its skinned mesh and bones only (no props). */
   private ghostsFor(costume: THREE.SkinnedMesh | null): Ghost[] {
-    if (!costume) {
-      this.dropCostumeGhosts();
-      this.ensureBaseGhosts();
-      return this.ghosts;
-    }
-    if (costume === this.costume) return this.costumeGhosts;
-    this.dropBaseGhosts();
-    this.dropCostumeGhosts();
+    if (costume === this.costume) return this.ghosts;
+    this.dropGhosts();
+    if (!costume) return this.ghosts;
     this.costume = costume;
     const figure = costume.parent as THREE.Object3D;
     for (let i = 0; i < GHOST_POOL_COUNT; i++) {
@@ -164,34 +123,32 @@ export class Afterimages {
       root.add(clone);
       this.group.add(root);
       const nodes = this.initGhostRoot(root);
-      this.costumeGhosts.push({ root, mesh: m, bones: m.skeleton.bones, nodes, t0: -1e9 });
+      this.ghosts.push({ root, mesh: m, bones: m.skeleton.bones, nodes, t0: -1e9 });
     }
-    return this.costumeGhosts;
+    return this.ghosts;
   }
 
-  private dropCostumeGhosts(): void {
-    if (this.costumeGhosts.length === 0 && this.costume === null) return;
-    for (let i = 0; i < this.costumeGhosts.length; i++) {
-      const g = this.costumeGhosts[i] as Ghost;
+  private dropGhosts(): void {
+    if (this.ghosts.length === 0 && this.costume === null) return;
+    for (let i = 0; i < this.ghosts.length; i++) {
+      const g = this.ghosts[i] as Ghost;
       dropDrawn(g.root);
       g.mesh.skeleton.dispose();
     }
-    this.costumeGhosts = [];
+    this.ghosts = [];
     this.costume = null;
   }
 
-  private hideList(list: readonly Ghost[]): void {
-    for (let i = 0; i < list.length; i++) {
-      const g = list[i] as Ghost;
+  private hideAll(): void {
+    for (const g of this.ghosts) {
       g.root.visible = false;
       g.root.matrixWorldAutoUpdate = false;
       g.mesh.userData.ghost = 0;
     }
   }
 
-  private fadeList(list: readonly Ghost[], time: number): void {
-    for (let i = 0; i < list.length; i++) {
-      const g = list[i] as Ghost;
+  private fade(time: number): void {
+    for (const g of this.ghosts) {
       const k = (time - g.t0) / AFTERIMAGE.life;
       const on = k >= 0 && k < 1;
       g.root.visible = on;
@@ -212,8 +169,7 @@ export class Afterimages {
   ): void {
     if (!isAfterimageTier(tier)) {
       this.phase = 0;
-      this.hideList(this.ghosts);
-      this.hideList(this.costumeGhosts);
+      this.hideAll();
       return;
     }
 
@@ -224,28 +180,21 @@ export class Afterimages {
       const set = this.ghostsFor(costume);
       if (dodgeStep === null) {
         this.phase = 0;
-      } else if (set.length > 0) {
+      } else if (costume && set.length > 0) {
         const phase = dodgePhase(dodgeStep);
         const spawn = phase > this.phase;
         this.phase = phase;
         if (spawn) {
           const g = set[this.next % set.length] as Ghost;
           this.next = (this.next + 1) % set.length;
-          let src: THREE.Bone[] = player.bones;
-          if (costume) {
-            // The costume's figure root carries the actor's world transform.
-            const figure = costume.parent as THREE.Object3D;
-            figure.updateWorldMatrix(true, false);
-            figure.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
-            g.root.position.copy(this.tmpP);
-            g.root.quaternion.copy(this.tmpQ);
-            g.root.scale.copy(this.tmpS);
-            src = costume.skeleton.bones;
-          } else {
-            g.root.position.copy(player.root.position);
-            g.root.quaternion.copy(player.root.quaternion);
-            g.root.scale.copy(player.root.scale);
-          }
+          // The costume's figure root carries the actor's world transform.
+          const figure = costume.parent as THREE.Object3D;
+          figure.updateWorldMatrix(true, false);
+          figure.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
+          g.root.position.copy(this.tmpP);
+          g.root.quaternion.copy(this.tmpQ);
+          g.root.scale.copy(this.tmpS);
+          const src = costume.skeleton.bones;
           for (let i = 0; i < g.bones.length && i < src.length; i++) {
             const b = g.bones[i] as THREE.Bone;
             const s = src[i] as THREE.Bone;
@@ -259,24 +208,18 @@ export class Afterimages {
       }
     }
 
-    this.fadeList(this.ghosts, time);
-    this.fadeList(this.costumeGhosts, time);
+    this.fade(time);
   }
 
   get visibleCount(): number {
     let n = 0;
     for (let i = 0; i < this.ghosts.length; i++) if ((this.ghosts[i] as Ghost).root.visible) n++;
-    for (let i = 0; i < this.costumeGhosts.length; i++)
-      if ((this.costumeGhosts[i] as Ghost).root.visible) n++;
     return n;
   }
 
   dispose(): void {
-    this.dropCostumeGhosts();
-    this.dropBaseGhosts();
-    if (this.ownsMaterial) {
-      this.material.dispose();
-    }
+    this.dropGhosts();
+    this.material.dispose();
     this.group.removeFromParent();
   }
 }

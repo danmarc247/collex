@@ -11,7 +11,7 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
 import table from './leanProportions.json';
-import type { MergedCharacter } from './rig';
+import type { RigTemplate } from './rig';
 
 type P3 = readonly [number, number, number];
 type Key = keyof typeof table.bones;
@@ -381,10 +381,10 @@ export type LeanClips = Map<string, THREE.AnimationClip>;
  * bones instead (enemyMesh.ts, kits). `only` limits the clips to those that are played.
  */
 export function leanCharacter(
-  m: MergedCharacter,
+  m: RigTemplate,
   done: LeanClips = new Map(),
   only?: ReadonlySet<string>,
-): MergedCharacter {
+): RigTemplate {
   const scene = SkeletonUtils.clone(m.scene);
   let mesh: THREE.SkinnedMesh | null = null;
   scene.traverse((o) => {
@@ -411,7 +411,6 @@ export function leanCharacter(
     ...m,
     scene,
     clips,
-    height: table.crown,
     addClips: undefined,
     dispose: () => skeleton.dispose(),
   };

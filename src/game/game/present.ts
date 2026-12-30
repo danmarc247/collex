@@ -57,7 +57,7 @@ export function createPresent(deps: {
   tension: ZoneTension;
   cursor: GroundCursor;
   particles: QuarksFx | null;
-  statsOverlay: Pick<StatsOverlay, 'update'>;
+  statsOverlay: Pick<StatsOverlay, 'begin' | 'update'>;
   /** Decay of the interface for this much Friction, 0..1 each. */
   decay(friction: number): number;
   sound(events: readonly SimEvent[], hero: Point, tick: number, dt: number): void;
@@ -122,6 +122,7 @@ export function createPresent(deps: {
 
   return (alpha, dt) =>
     withObservationFrame(sim, () => {
+      deps.statsOverlay.begin();
       const tick = observeWorld(sim).tick;
       const at = hero.at(alpha);
       const time = Math.max(0, (tick - 1 + alpha) / 60);

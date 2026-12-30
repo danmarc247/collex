@@ -14,9 +14,11 @@ import {
   estimateTextureVramBytes,
 } from '../../../engine/assets/memoryBudget';
 import { activeAssetScope, residencyTracker } from '../../../engine/assets/residency';
-import { brushedAlloy } from './alloy';
+import { addContour } from '../ink/contour';
+import { twoFinishes } from '../ink/finishes';
 import { shadeBoss } from './bossShading';
 import type { BossArchetypeId, BossModelSpec } from './bossSpecs';
+import { PIECE } from './pieceSurface';
 
 export * from './bossSpecs';
 
@@ -75,7 +77,6 @@ function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshSta
     side: m.side ?? THREE.FrontSide,
   });
 
-  if (!m.normalMap && m.vertexColors) brushedAlloy(nodeMat);
   shadeBoss(nodeMat, spec, m.vertexColors);
   nodeMat.name = `boss-webgpu-${mat.name || 'mat'}`;
   return nodeMat;
@@ -111,6 +112,15 @@ function estimateBossBytes(
   return total;
 }
 
+/** Puts the finish of a boss file where the shared surface of the enemies looks for it (./pieceSurface.ts). */
+function readFinish(geometry: THREE.BufferGeometry): void {
+  const finish = geometry.getAttribute('_finish');
+  if (!finish) return;
+  geometry.setAttribute(PIECE.finish, finish);
+  geometry.deleteAttribute('_finish');
+  twoFinishes(geometry, { name: PIECE.finish });
+}
+
 function normalizeBossScene(
   scene: THREE.Group,
   clips: readonly THREE.AnimationClip[],
@@ -128,7 +138,10 @@ function normalizeBossScene(
   model.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
-    if (mesh.geometry) ownedGeos.add(mesh.geometry);
+    if (mesh.geometry) {
+      ownedGeos.add(mesh.geometry);
+      readFinish(mesh.geometry);
+    }
     if (Array.isArray(mesh.material)) {
       mesh.material = mesh.material.map((orig) => {
         let converted = ownedMats.get(orig);
@@ -173,7 +186,8 @@ function normalizeBossScene(
     box.getSize(size);
     box.getCenter(center);
     const scale = spec.targetHeight / Math.max(0.1, size.y);
-    model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    // It stands on its own feet: a heavy arm or a long back must not push the body off its place.
+    model.position.set(0, -box.min.y * scale, 0);
     model.scale.setScalar(scale);
     // Every part is culled with the whole figure: a raised arm leaves the bounds of its own rest pose.
     const body = new THREE.Sphere(center, size.length() * 0.75);
@@ -260,6 +274,12 @@ export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | 
  */
 export function cloneBossModel(template: BossModelTemplate): THREE.Group {
   const copy = SkeletonUtils.clone(template.root) as THREE.Group;
+  const parts: THREE.Mesh[] = [];
+  copy.traverse((o) => {
+    if (o instanceof THREE.Mesh) parts.push(o);
+  });
+  const metres = template.root.children[0]?.scale.y ?? 1;
+  for (const part of parts) addContour(part, metres);
   copy.addEventListener('removed', () => {
     copy.traverse((o) => {
       if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import {
   BEACON_BASE_Y,
   BEACON_COLOR_HEX,
@@ -19,6 +19,7 @@ import {
 } from '../../../src/sim/npc/hubProgression';
 import { createCrew } from '../../../src/sim/npc/routines';
 import { observeWorld } from '../../../src/sim/observations';
+import { crewFromDisk } from '../fixtures/crewFiles';
 import { readModuleSource } from '../fixtures/moduleSource';
 import { actions, makeSim, placePlayer, run } from '../sim/helpers';
 
@@ -34,6 +35,7 @@ const poses = (over: Record<string, Partial<HubNpcPose>> = {}): HubNpcPose[] =>
     ...over[npcId],
   }));
 
+beforeAll(crewFromDisk);
 afterEach(() => {
   vi.restoreAllMocks();
   disposeSharedHubNpcCache();
@@ -102,18 +104,12 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
       expect(slot.beaconMat).toBeNull();
     }
 
-    // All 7 crew figures collapse into 3 batched draw calls: 1 silhouette BatchedMesh, 1 accent BatchedMesh, 1 beacon InstancedMesh.
+    // All 7 crew figures collapse into 2 draw calls: 1 BatchedMesh with their lamps, 1 beacon InstancedMesh.
     expect(view.silhouetteBatch).toBeInstanceOf(THREE.BatchedMesh);
     expect(view.silhouetteBatch.name).toBe('hub_npc_silhouettes_batch');
     expect(view.silhouetteBatch.castShadow).toBe(true);
     expect(view.silhouetteBatch.material).toBe(cache.materials.silhouette);
     expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * 7);
-
-    expect(view.accentBatch).toBeInstanceOf(THREE.BatchedMesh);
-    expect(view.accentBatch.name).toBe('hub_npc_accents_batch');
-    expect(view.accentBatch.castShadow).toBe(false);
-    expect(view.accentBatch.material).toBe(cache.materials.accent);
-    expect(view.accentBatch.instanceCount).toBe(HUB_CREW_CAST.length);
 
     expect(view.beaconMesh).toBeInstanceOf(THREE.InstancedMesh);
     expect(view.beaconMesh.name).toBe('hub_npc_beacons_instanced');
@@ -126,17 +122,16 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     view.group.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) allMeshes.push(obj as THREE.Mesh);
     });
-    expect(allMeshes).toHaveLength(3);
+    expect(allMeshes).toHaveLength(2);
     expect(allMeshes.filter((m) => m.castShadow)).toHaveLength(1);
 
     for (const slot of view.slots) {
       const silhouetteGeo = cache.geometries.silhouettes[slot.id];
-      const accentGeo = cache.geometries.accents[slot.id];
       expect(silhouetteGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
-      expect(accentGeo.attributes.position?.count ?? 0).toBeGreaterThan(0);
-      expect(accentGeo.attributes.color?.count ?? 0).toBeGreaterThan(0);
-      expect(accentGeo.attributes.pbr?.count ?? 0).toBeGreaterThan(0);
-      expect(accentGeo.attributes.emissive?.count ?? 0).toBeGreaterThan(0);
+      // Lamps are part of the body, so that a lamp in the hand moves with the arm.
+      const finish = silhouetteGeo.attributes.aFinish as THREE.BufferAttribute;
+      expect(Array.from({ length: finish.count }, (_, i) => finish.getZ(i))).toContain(1);
+      expect(silhouetteGeo.attributes.aColor?.count).toBe(finish.count);
       silhouetteVertexCounts.add(silhouetteGeo.attributes.position?.count ?? 0);
 
       const profile = HUB_NPC_PROFILES[slot.id];
@@ -147,7 +142,6 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
 
     // Verify distinct merged silhouette geometries across the 6 looks
     expect(new Set(Object.values(cache.geometries.silhouettes)).size).toBe(HUB_CREW_IDS.length);
-    expect(new Set(Object.values(cache.geometries.accents)).size).toBe(HUB_CREW_IDS.length);
     expect(silhouetteVertexCounts.size).toBeGreaterThanOrEqual(4);
 
     // Second view shares cached geometries & body materials without duplicating cache
@@ -155,7 +149,6 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     expect(getSharedHubNpcCache()).toBe(cache);
     expect(view2.getSlot('quartermaster').bodyGroup).not.toBe(view.getSlot('quartermaster').bodyGroup);
     expect(view2.silhouetteBatch.material).toBe(view.silhouetteBatch.material);
-    expect(view2.accentBatch.material).toBe(view.accentBatch.material);
     expect(view2.beaconMesh.geometry).toBe(view.beaconMesh.geometry);
 
     view.dispose();
@@ -438,8 +431,8 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     expect(viewA.visibleCount()).toBe(0);
     expect(viewA.activeBeaconCount()).toBe(0);
 
-    // Disposes viewA's 2 BatchedMeshes, 1 InstancedMesh, and 1 view-owned beacon material; 0 shared cache geos!
-    expect(spyBatchDispose).toHaveBeenCalledTimes(2);
+    // Disposes viewA's 1 BatchedMesh, 1 InstancedMesh, and 1 view-owned beacon material; 0 shared cache geos!
+    expect(spyBatchDispose).toHaveBeenCalledTimes(1);
     expect(spyInstDispose).toHaveBeenCalledTimes(1);
     expect(spyMatDispose).toHaveBeenCalledTimes(1);
     for (const ctx of spyGeoDispose.mock.contexts) {
@@ -452,7 +445,7 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
     expect(viewA.visibleCount()).toBe(0);
     expect(viewA.activeBeaconCount()).toBe(0);
     expect(spyMatDispose).toHaveBeenCalledTimes(1);
-    expect(spyBatchDispose).toHaveBeenCalledTimes(2);
+    expect(spyBatchDispose).toHaveBeenCalledTimes(1);
     expect(spyInstDispose).toHaveBeenCalledTimes(1);
 
     // Sibling viewB remains intact
@@ -462,7 +455,7 @@ describe('hubNpcView — zero per-frame allocations & clean dispose()', () => {
 
     viewB.dispose();
     expect(spyMatDispose).toHaveBeenCalledTimes(2);
-    expect(spyBatchDispose).toHaveBeenCalledTimes(4);
+    expect(spyBatchDispose).toHaveBeenCalledTimes(2);
     expect(spyInstDispose).toHaveBeenCalledTimes(2);
 
     const expectedSharedGeos = cache.uniqueGeometries.size;

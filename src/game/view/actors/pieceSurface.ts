@@ -22,6 +22,8 @@ import type { Node } from 'three/webgpu';
 import { metalBounce } from '../level/props/fieldSurface';
 import { whiteFloor } from './hitTone';
 import { press } from './patina';
+import type { FigureSkin } from './skin/maps';
+import { skinSurface } from './skin/surface';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
@@ -51,31 +53,44 @@ export interface PieceSurface {
   readonly metalness: F;
 }
 
-/** The surface at rest, before hits and ailments. `lamp` tints the light. */
-export function pieceSurface(m: THREE.MeshStandardNodeMaterial, lamp: V): PieceSurface {
+/** The surface at rest, before hits and ailments. `lamp` tints the light, `own` replaces the colour of the file. */
+export function pieceSurface(
+  m: THREE.MeshStandardNodeMaterial,
+  lamp: V,
+  own = attribute<'vec3'>(PIECE.color, 'vec3') as unknown as V,
+  skin: FigureSkin | null = null,
+): PieceSurface {
   const look = PIECE_LOOK;
-  const own = attribute<'vec3'>(PIECE.color, 'vec3') as unknown as V;
   const finish = attribute<'vec3'>(PIECE.finish, 'vec3') as unknown as V;
   const dark = whiteFloor.oneMinus() as unknown as F;
-  const wear = press(m, positionGeometry, 1.9);
+  const wear = skin ? null : press(m, positionGeometry, 1.9);
   const unlit = float(1).sub(clamp(finish.z, 0, 1)) as F;
   const deep = clamp(float(1).sub(max(own.x, own.y, own.z).div(look.lift.below)), 0, 1) as F;
   const lifted = own.add(
     vec3(0.92, 1, 1.12).mul(deep.mul(look.lift.by).mul(dark).mul(unlit)),
   ) as unknown as V;
-  const color = (wear ? mix(lifted, wear.apply(lifted, look.wear), unlit) : lifted) as unknown as V;
-  const metalness = finish.y.mul(mix(float(look.metal), float(1), whiteFloor)) as F;
+  const real = skin ? skinSurface(m, skin, lifted, finish.x, finish.y) : null;
+  const color = (real
+    ? mix(lifted, real.color, unlit)
+    : wear
+      ? mix(lifted, wear.apply(lifted, look.wear), unlit)
+      : lifted) as unknown as V;
+  const metal = real ? real.metalness : finish.y;
+  const metalness = metal.mul(mix(float(look.metal), float(1), whiteFloor)) as F;
   const away = float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)) as F;
   const above = clamp(normalWorld.y.mul(0.6).add(0.4), 0, 1) as F;
   const edge = vec3(0.62, 0.74, 0.86).mul(pow(away, 2.6).mul(above).mul(look.edge).mul(dark)) as unknown as V;
+  const open = real ? real.open : float(1);
   const upward = clamp(normalWorld.y, 0, 1) as F;
   const fill = color.mul(mix(float(look.fill.side), float(look.fill.above), upward).mul(dark).mul(unlit));
   const light = own
     .mul(lamp)
     .mul(finish.z.mul(look.lamp))
     .add(fill)
-    .add(edge.mul(own.mul(0.7).add(0.12)).mul(unlit))
-    .add(metalBounce().mul(finish.y).mul(dark)) as unknown as V;
-  const roughness = (wear ? clamp(finish.x.add(wear.rough.mul(0.5)), 0.08, 0.97) : finish.x) as F;
+    .add(edge.mul(own.mul(0.7).add(0.12)).mul(unlit).mul(open))
+    .add(metalBounce().mul(metal).mul(dark).mul(open)) as unknown as V;
+  const roughness = (
+    real ? real.roughness : wear ? clamp(finish.x.add(wear.rough.mul(0.5)), 0.08, 0.97) : finish.x
+  ) as F;
   return { color, light, roughness, metalness };
 }

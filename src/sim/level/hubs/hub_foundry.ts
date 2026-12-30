@@ -279,10 +279,10 @@ export const HUB_FOUNDRY: HubDef = {
     ['emergency', 46, 15, 'crimson', 'pulse', 3],
     ['sodium', 49, 15, 'sodium', 'steady', 3],
     // North bays (merchant 1, vending 4, supervisor 3)
-    ['sodium', 8, 5, 'sodium', 'steady', 0],
+    ['sodium', 6, 5, 'sodium', 'steady', 0],
     ['crt', 12, 3, 'cyan', 'steady', 0],
     ['barrel_fire', 24, 5, 'sodium', 'pulse', 0],
-    ['emergency', 40, 5, 'crimson', 'steady', 0],
+    ['emergency', 38, 5, 'crimson', 'steady', 0],
     // South bays (gaffer 2, proptable 5, dubbing 6)
     ['barrel_fire', 8, 26, 'sodium', 'pulse', 2],
     ['sodium', 24, 26, 'sodium', 'steady', 2],

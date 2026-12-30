@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { ObservedEnemy } from '../../../sim/observations';
+import { isContour } from '../ink/contour';
 import { mergeBossOutline } from '../wallVisibility/bossOutline';
 import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
 import { BOSS_MOTION, BossMotion, type BossSigns } from './bossMotion';
@@ -154,7 +155,7 @@ export function createBossFigure(
   const meshes: THREE.Mesh[] = [];
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || isContour(mesh)) return;
     mesh.castShadow = castShadow;
     mesh.userData.flash = 0;
     mesh.userData.ailments = 0;

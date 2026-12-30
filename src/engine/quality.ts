@@ -11,7 +11,7 @@ export interface Quality {
   /** Rain streak instances. */
   rainStreaks: number;
   bloom: boolean;
-  /** Ground-truth ambient occlusion from the depth buffer. */
+  /** Contact shade in the light of the materials (contactShade.ts). Drawn in pale Zones only. */
   ao: boolean;
   /** Depth of field focused on the player. */
   dof: boolean;
@@ -100,7 +100,7 @@ export const QUALITY: Record<TierName, Quality> = {
     pointLights: 5,
     rainStreaks: 450,
     bloom: true,
-    ao: false,
+    ao: true,
     dof: false,
     flares: false,
     grain: false,
@@ -119,7 +119,7 @@ export const QUALITY: Record<TierName, Quality> = {
     pointLights: 6,
     rainStreaks: 650,
     bloom: true,
-    ao: false,
+    ao: true,
     dof: false,
     flares: false,
     grain: false,

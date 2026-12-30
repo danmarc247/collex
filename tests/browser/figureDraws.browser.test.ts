@@ -5,6 +5,7 @@ import { createFinishes } from '../../src/game/view/actors/enemyMesh';
 import { FigureBatches, type FigurePart } from '../../src/game/view/actors/figureBatches';
 import type { Finish } from '../../src/game/view/actors/finish';
 import type { Joint } from '../../src/game/view/actors/jointedBatch';
+import { inked } from '../../src/game/view/ink/hatch';
 
 const SIZE = 192;
 let renderer: THREE.WebGPURenderer;
@@ -80,6 +81,8 @@ function onePartEach(): FigureBatches {
   const b = new FigureBatches();
   const finishes = createFinishes();
   finishes.optic.emissiveNode = THREE.TSL.instanceColor.mul(1.6);
+  // A figure drawn in one go has the drawn look, so its parts need it as well.
+  for (const finish of Object.values(finishes)) inked(finish);
   for (const j of JOINTS)
     b.add({
       key: j.key,

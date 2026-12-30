@@ -6,12 +6,25 @@ import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 
 const ROLES = ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const;
-const CREWS: ReadonlySet<Review['id']> = new Set(['sector-one-crew']);
+const CREWS: ReadonlySet<Review['id']> = new Set([
+  'sector-one-crew',
+  'sector-two-crew',
+  'sector-three-crew',
+  'sector-four-crew',
+  'sector-five-crew',
+  'finale-crew',
+]);
+/** The operatives of the last arena. No runner and no drone ever stands there. */
+const FINALE_ROLES = ['standin', 'enforcer', 'heretic'] as const;
 
 /** Runs after the common part of the jump. Does nothing for other reviews. */
 export function prepareFigureReview(sim: Sim, id: Review['id']): void {
-  if (!CREWS.has(id)) return;
-  const crew = ROLES.map((kind): Command => ({ type: 'spawn_enemy', kind, count: 1, radius: 4 }));
+  const alone = id === 'ivory-trooper';
+  if (!alone && !CREWS.has(id)) return;
+  const roles = id === 'finale-crew' ? FINALE_ROLES : ROLES;
+  const crew: Command[] = alone
+    ? [{ type: 'spawn_enemy', kind: 'standin', count: 2, radius: 5 }]
+    : roles.map((kind): Command => ({ type: 'spawn_enemy', kind, count: 1, radius: 4 }));
   localSession(sim).stepFrame({
     ...noActions(),
     commands: [{ type: 'clear_enemies' }, { type: 'god_mode', on: true }, ...crew],

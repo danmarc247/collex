@@ -45,8 +45,18 @@ describe('key light per tileset', () => {
     return light.sun;
   };
 
-  test.each(['triptych_monolith', 'synaptic_cortex', 'hub_collapse'] as const)(
-    '%s is lit almost neutrally',
+  /** Sector II keeps the sodium lamp; these two have a coloured light of their own. */
+  const SECTOR_TWO: readonly TilesetId[] = [
+    'hub_foundry',
+    'sodium_lightbox',
+    'ferrofluid_forge',
+    'amber_dew',
+  ];
+  const COLOURED: readonly TilesetId[] = ['polarized_prism', 'bloom_gallery'];
+  const dark = TILESET_IDS.filter((id) => !TILESETS[id].whiteMode);
+
+  test.each(dark.filter((id) => !SECTOR_TWO.includes(id) && !COLOURED.includes(id)))(
+    '%s is lit almost neutrally, so grey material stays grey',
     (id) => {
       const { color } = sun(id);
       expect(Math.abs(color.r - color.b)).toBeLessThan((lamp.r - lamp.b) / 3);
@@ -59,13 +69,9 @@ describe('key light per tileset', () => {
     expect(color.r).toBeGreaterThanOrEqual(2 * color.b);
   });
 
-  const own = ['triptych_monolith', 'synaptic_cortex', 'hub_collapse', 'polarized_prism', 'bloom_gallery'];
-  test.each(TILESET_IDS.filter((id) => !TILESETS[id].whiteMode && !own.includes(id)))(
-    '%s keeps the sodium lamp with a slight pull towards its accent',
-    (id) => {
-      const { color, intensity } = sun(id);
-      expect(color).toEqual(lamp.clone().lerp(new THREE.Color(TILESETS[id].primaryAccent), 0.18));
-      expect(intensity).toBe(3.55);
-    },
-  );
+  test.each(SECTOR_TWO)('%s keeps the sodium lamp with a slight pull towards its accent', (id) => {
+    const { color, intensity } = sun(id);
+    expect(color).toEqual(lamp.clone().lerp(new THREE.Color(TILESETS[id].primaryAccent), 0.18));
+    expect(intensity).toBe(3.55);
+  });
 });

@@ -27,12 +27,21 @@ import { Enemy, Health, Inventory, Player, Position, PrevPosition } from '../../
 import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
+import { spotBeforeFault } from './reviewAir';
+import { prepareBossReview } from './reviewBosses';
 import { prepareComboReview } from './reviewCombos';
+import { prepareCrossfadeReview } from './reviewCrossfade';
 import { prepareFigureReview } from './reviewFigures';
+import { prepareInkReview, spotBesideLandmark } from './reviewInk';
 import { packTierRoles } from './reviewItems';
+import { spotBesideLitter } from './reviewLitter';
+import { spotAmongObjects } from './reviewObjects';
 import { prepareOutpostReview } from './reviewOutpost';
+import { spotBeforePeople } from './reviewPeople';
+import { spotBeforePicture } from './reviewPictures';
 import { spotNearPoint } from './reviewPoint';
 import { spotBeforeBeam } from './reviewPrism';
+import { prepareReactionReview } from './reviewReactions';
 import { prepareRelicReview } from './reviewRelics';
 import {
   packItemTexts,
@@ -43,8 +52,11 @@ import {
   spotBeforeLightWall,
   spotBeforeOperator,
 } from './reviewScenes';
+import { spotBeforeTerminal } from './reviewScreens';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
 import { prepareTacticalReview } from './reviewTactical';
+import { spotAmongTowers } from './reviewTowers';
+import { prepareTraceReview } from './reviewTraces';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -76,6 +88,7 @@ const isReplayReview = ({ id }: Review): boolean =>
   id === 'replay-board' || id === 'side-room' || id.startsWith('contract-');
 
 export function prepareReview(sim: Sim, review: Review) {
+  if (prepareCrossfadeReview(sim, review)) return;
   if (review.id === 'dialogue-room') {
     const b = new LevelBuilder(26, 26);
     const room = { x: 1, y: 1, w: 24, h: 24 };
@@ -175,6 +188,8 @@ export function prepareReview(sim: Sim, review: Review) {
     packSectorRelics(inv, review.seed, review.level);
     actions.commands.push(...RELIC_REVIEW_FIGHT);
   }
+  if (review.id === 'floor-litter' || review.id === 'neon-pictures' || review.id.startsWith('objects-'))
+    actions.commands.push({ type: 'clear_enemies' });
   if (review.id === 'white-boss-fight')
     actions.commands.push(
       { type: 'clear_enemies' },
@@ -204,6 +219,7 @@ export function prepareReview(sim: Sim, review: Review) {
     );
   }
   actions.commands.push(...(SKILL_REVIEW_FIGHT[review.id] ?? []));
+  actions.commands.push(...prepareTraceReview(review, sim.world.get(Inventory)));
   // A partner's Zone is loaded at the level of the review already.
   if (review.level > 1 && !review.id.startsWith('partner-'))
     actions.commands.push({ type: 'level_up', levels: review.level - 1 });
@@ -230,10 +246,12 @@ export function prepareReview(sim: Sim, review: Review) {
   prepareComboReview(sim, review.id);
   prepareTacticalReview(sim, review.id);
   prepareFigureReview(sim, review.id);
+  prepareBossReview(sim, review.id);
+  prepareReactionReview(sim, review, sim.world.get(Inventory));
   const spot =
     'point' in review
       ? spotNearPoint(sim)
-      : review.id === 'light-walls'
+      : review.id === 'light-walls' || review.id === 'generated-media'
         ? spotBeforeLightWall(sim)
         : review.id === 'idle-wander'
           ? spotBeforeIdlePack(sim)
@@ -244,12 +262,21 @@ export function prepareReview(sim: Sim, review: Review) {
               : isReplayReview(review)
                 ? stageReplayReview(sim, review.id)
                 : (spotBeforeInspector(sim, review.id) ??
+                  spotAmongTowers(sim, review.id) ??
+                  spotBesideLitter(sim, review.id) ??
+                  spotBeforePeople(sim, review.id) ??
+                  spotBesideLandmark(sim, review.id) ??
+                  spotAmongObjects(sim, review.id) ??
+                  spotBeforePicture(sim, review.id) ??
+                  spotBeforeTerminal(sim, review.id) ??
+                  spotBeforeFault(sim, review.id) ??
                   prepareOutpostReview(sim, review, sim.world.get(Inventory)));
   if (spot) {
     const hero = sim.world.queryFirst(Player, Position);
     hero?.set(Position, spot);
     hero?.set(PrevPosition, spot);
   }
+  prepareInkReview(sim, review.id);
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);
     const health = hero?.get(Health);

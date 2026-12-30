@@ -3,13 +3,14 @@ import type * as THREE from 'three/webgpu';
 import type { HubCrewId, HubNpcCategory } from '../../../../sim/npc/crewCast';
 import type { DebriefBeaconsSnapshot } from '../../../../sim/npc/hubProgression';
 
-export type HubNpcSharedMaterialKey = 'silhouette' | 'accent';
+export type HubNpcSharedMaterialKey = 'silhouette';
 
 export interface SharedHubNpcCache {
+  /** Whether the material draws the contour that `silhouetteBatch` then carries. */
+  readonly contours: boolean;
   readonly materials: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>;
   readonly geometries: {
     readonly silhouettes: Readonly<Record<HubCrewId, THREE.BufferGeometry>>;
-    readonly accents: Readonly<Record<HubCrewId, THREE.BufferGeometry>>;
     readonly beacon: THREE.BufferGeometry;
   };
   readonly uniqueGeometries: ReadonlySet<THREE.BufferGeometry>;
@@ -33,7 +34,6 @@ export interface HubNpcSlot {
   readonly category: HubNpcCategory;
   readonly root: THREE.Group;
   readonly bodyGroup: THREE.Group;
-  readonly equipmentGroup: THREE.Group;
   readonly beaconGroup: THREE.Group | null;
   readonly beaconDiamond: THREE.Mesh | null;
   readonly beaconDot: THREE.Mesh | null;
@@ -52,7 +52,6 @@ export interface HubNpcRuntimeSlot extends HubNpcSlot {
   beaconIntensity: number;
   lastSeenGen: number;
   silhouetteInstanceId: number;
-  accentInstanceId: number;
   batchVisible: boolean;
 }
 
@@ -60,7 +59,6 @@ export interface HubNpcView {
   readonly group: THREE.Group;
   readonly slots: readonly HubNpcSlot[];
   readonly silhouetteBatch: THREE.BatchedMesh;
-  readonly accentBatch: THREE.BatchedMesh;
   readonly beaconMesh: THREE.InstancedMesh;
   /** By `Npc` id. */
   getSlot(npcId: string): HubNpcSlot;

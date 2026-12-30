@@ -1,4 +1,4 @@
-/** Builds one person: body, accent and beacon (standalone for dialogueRoom, or transform-only for BatchedMesh view). */
+/** Builds one person: body and beacon (standalone for dialogueRoom, or transform-only for BatchedMesh view). */
 import * as THREE from 'three/webgpu';
 import type { HubCrewId } from '../../../../sim/npc/crewCast';
 import { BEACON_BASE_Y, BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE, HUB_NPC_PROFILES } from './profiles.data';
@@ -40,9 +40,6 @@ export function createNpcSlot(
   bodyGroup.name = `hub_npc_body_${id}`;
   bodyGroup.scale.set(profile.bodyScale[0], profile.bodyScale[1], profile.bodyScale[2]);
 
-  const equipmentGroup = new THREE.Group();
-  equipmentGroup.name = `hub_npc_equipment_${id}`;
-
   if (!batched) {
     const silhouetteMesh = makeMesh(
       `${id}_silhouette`,
@@ -51,12 +48,8 @@ export function createNpcSlot(
       true,
     );
     bodyGroup.add(silhouetteMesh);
-
-    const accentMesh = makeMesh(`${id}_accent`, cache.geometries.accents[id], cache.materials.accent, false);
-    equipmentGroup.add(accentMesh);
   }
 
-  bodyGroup.add(equipmentGroup);
   root.add(bodyGroup);
 
   let beaconGroup: THREE.Group | null = null;
@@ -98,7 +91,6 @@ export function createNpcSlot(
     category: profile.category,
     root,
     bodyGroup,
-    equipmentGroup,
     beaconGroup,
     beaconDiamond,
     beaconDot,
@@ -114,7 +106,6 @@ export function createNpcSlot(
     beaconIntensity: BEACON_EMISSIVE_BASE,
     lastSeenGen: -1,
     silhouetteInstanceId: -1,
-    accentInstanceId: -1,
     batchVisible: false,
   };
 }

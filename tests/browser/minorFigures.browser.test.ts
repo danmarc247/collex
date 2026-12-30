@@ -7,17 +7,19 @@ import { createReviewFigure, type ReviewFigure } from '../../src/game/view/actor
 import { REVIEW_MODELS, type ReviewModel } from '../../src/game/view/actorReview/registry';
 import { FigureBatches } from '../../src/game/view/actors/figureBatches';
 import { EnemyKits } from '../../src/game/view/actors/kits';
-import { isLean, SECTOR_KITS } from '../../src/game/view/actors/kits/table';
+import { FINALE_KITS, isLean, SECTOR_KITS, type ZoneKits } from '../../src/game/view/actors/kits/table';
 import lean from '../../src/game/view/actors/leanProportions.json';
 import { PLAYER_HEIGHT } from '../../src/game/view/actors/tuning';
-import { SECTORS } from '../../src/game/view/level/tilesets';
 import { KIND_SIZE } from '../../src/sim/enemies/speciesBody';
 
 const shots = import.meta.env.VITE_REVIEW_SHOTS;
 const SIZE = 256;
 const BACK = 0xff00ff;
-/** Sectors whose bodies are all rebuilt. */
-const DONE = ([1, 2, 3, 4, 5] as const).filter((s) => Object.values(SECTOR_KITS[s]).every(isLean));
+/** Places whose bodies are all rebuilt. The hounds are, on the skeleton of their clips. */
+const DONE: [string, ZoneKits][] = [
+  ...Object.entries(SECTOR_KITS).map(([s, kits]): [string, ZoneKits] => [`Sector ${s}`, kits]),
+  ['finale', FINALE_KITS] as [string, ZoneKits],
+].filter(([, kits]) => Object.values(kits).every((id) => isLean(id) || id.endsWith('_hound')));
 
 let renderer: THREE.WebGPURenderer;
 beforeAll(async () => {
@@ -53,7 +55,7 @@ describe('Proportions of every walking figure', () => {
       const rig = rigOf(figure);
       // Before a clip plays the bones stand in the rest pose.
       const drawn = lean.crown * rig.scale.y;
-      const kind = model.body.type === 'boss' || model.body.type === 'operator' ? null : model.body.kind;
+      const kind = 'kind' in model.body ? model.body.kind : null;
       if (kind && kind in KIND_SIZE)
         expect(drawn / (PLAYER_HEIGHT * KIND_SIZE[kind as keyof typeof KIND_SIZE])).toBeCloseTo(1, 1);
       expect(Math.abs(drawn / model.height - 1)).toBeLessThanOrEqual(0.02);
@@ -68,7 +70,7 @@ describe('Proportions of every walking figure', () => {
 });
 
 // Scenario: Cost of a crowd
-test.each(DONE.flatMap((s) => Object.values(SECTOR_KITS[s])))(
+test.each([...new Set(DONE.flatMap(([, kits]) => Object.values(kits)))])(
   'Cost of a crowd: 60 of %s take as many draw calls as one',
   async (id) => {
     const model = modelOf(id);
@@ -134,16 +136,14 @@ async function outline(figure: ReviewFigure, camera: THREE.Camera, yaw: number):
 }
 
 // Scenario: Outlines differ
-test.each(DONE)('Outlines differ: Sector %i', async (sector) => {
-  const zone = SECTORS.find((s) => s.sector === sector)?.zones[0];
-  if (!zone) throw new Error(`Sector ${sector} has no Zone`);
-  const roles = [...new Set(Object.values(SECTOR_KITS[sector]))];
+test.each(DONE)('Outlines differ: %s', async (place, kits) => {
+  const roles = [...new Set(Object.values(kits))];
   const rig = createCameraRig(16 / 9, { testMode: true });
   rig.snap(0, 0);
   const camera = rig.camera as THREE.PerspectiveCamera;
   // The same view, enlarged around the figure.
   const [w, h] = [16 * 130, 9 * 130];
-  camera.setViewOffset(w, h, w / 2 - SIZE / 2, h / 2 - SIZE * 0.64, SIZE, SIZE);
+  camera.setViewOffset(w, h, w / 2 - SIZE / 2, h / 2 - SIZE * 0.6, SIZE, SIZE);
   camera.updateProjectionMatrix();
   const yaws = [0.5, 2.1, 3.7, 5.2];
   const seen = new Map<string, Uint8Array[]>();
@@ -154,7 +154,7 @@ test.each(DONE)('Outlines differ: Sector %i', async (sector) => {
     figure.dispose();
     seen.set(id, masks);
   }
-  if (shots) await sheet([...seen], `${shots}/outlines-${sector}.png`);
+  if (shots) await sheet([...seen], `${shots}/outlines-${place.replace('Sector ', '')}.png`);
   for (const [id, masks] of seen)
     for (const mask of masks) {
       const area = mask.reduce((sum, v) => sum + v, 0);

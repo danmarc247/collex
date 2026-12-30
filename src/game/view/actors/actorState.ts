@@ -11,7 +11,12 @@ import type { SciFiChassis } from './enemyMesh';
 import type { HeroLean } from './heroLean';
 import type { HeroVisual } from './heroMesh';
 import type { KitBody } from './kits';
+import type { Reactions } from './reactions';
+import type { Floating } from './reactions/floating';
 import type { Role } from './roles';
+import type { Lag } from './secondary/lag';
+import type { Stance } from './stance';
+import type { DroneTilt } from './stance/droneStance';
 import { PLAYER_HEIGHT } from './tuning';
 
 export type ActorType = 'player' | 'enemy' | 'cast';
@@ -36,9 +41,18 @@ export interface Actor {
   ornament: THREE.Object3D | null;
   heroVisual?: HeroVisual | null;
   heroLean?: HeroLean;
+  /** How an enemy that floats hangs in the air (stance/droneStance.ts). */
+  tilt?: DroneTilt | null;
   sciFiChassis?: SciFiChassis | null;
   /** The same object as `sciFiChassis` when this is a named enemy. */
   kit: KitBody | null;
+  /** How a minor enemy on two legs holds itself over its clip. */
+  stance?: Stance | null;
+  /** What hits, deaths and entrances do to a minor enemy: on a skeleton, or hanging in the air. */
+  reactions?: Reactions | null;
+  floating?: Floating | null;
+  /** How far its strips, spines and claws are behind (secondary/). */
+  lag?: Lag | null;
   bossSpec?: BossModelSpec | null;
   bossVisual?: BossFigure | null;
   /** Sum of the active `AILMENT_BIT` flags; 0 for everyone but living enemies. */

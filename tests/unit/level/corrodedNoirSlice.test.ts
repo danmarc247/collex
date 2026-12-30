@@ -11,6 +11,7 @@ import {
   resolveLandmarkPlacement,
   SECONDARY_LANDMARKS,
 } from '../../../src/game/view/level/stations/landmarkAnchor';
+import { HUB_OPERATORS } from '../../../src/game/view/level/stations/stationModels';
 import { resolveTileset, SECTORS, TILESETS } from '../../../src/game/view/level/tilesets';
 import { worldToHex } from '../../../src/sim/core';
 import { buildLevel } from '../../../src/sim/level';
@@ -23,7 +24,7 @@ const LANDMARKS_DIR = join(PUBLIC_DIR, 'assets/landmarks');
 const CHARACTERS_DIR = join(PUBLIC_DIR, 'assets/characters');
 const BOSSES_DIR = join(PUBLIC_DIR, 'assets/bosses');
 
-const HUB_I_OPERATORS = ['op_optics_tech.glb', 'op_quartermaster.glb', 'op_telemetry_archivist.glb'] as const;
+const OPERATORS = HUB_OPERATORS.map((id) => `${id}.glb`).sort();
 
 const HUB_I_STATIONS = [
   'grit_station_salvage_press.glb',
@@ -100,13 +101,13 @@ describe('Sector I Vertical Slice: Hub I (projection_sanctuary) + Zone 1 (corrod
       expectNonEmptyFile(join(LANDMARKS_DIR, landmarkFile), `landmark ${landmarkFile}`);
     }
 
-    // Hub I operator GLBs (op_*.glb)
+    // Operator GLBs of all outposts (op_*.glb)
     const opFilesOnDisk = readdirSync(CHARACTERS_DIR).filter(
       (f) => f.startsWith('op_') && f.endsWith('.glb'),
     );
-    expect(opFilesOnDisk.length).toBeGreaterThanOrEqual(HUB_I_OPERATORS.length);
-    for (const opFile of HUB_I_OPERATORS) {
-      expectNonEmptyFile(join(CHARACTERS_DIR, opFile), `Hub I operator ${opFile}`);
+    expect(opFilesOnDisk.sort()).toEqual(OPERATORS);
+    for (const opFile of OPERATORS) {
+      expectNonEmptyFile(join(CHARACTERS_DIR, opFile), `operator ${opFile}`);
     }
 
     // Hub I station GLBs (grit_station_*.glb)

@@ -132,6 +132,7 @@ const characterFiles = scanFiles('characters', '.glb');
 const fieldFiles = [...scanFiles('field', '.webp'), ...scanFiles('field', '.glb')];
 const films = scanFiles('transmissions', '.webm');
 const muralFiles = scanFiles('murals', '.webp');
+const patternFiles = scanFiles('patterns', '.webp');
 
 const fileSizeByRel = new Map(
   [...bossFiles, ...enemyFiles, ...landmarkFiles, ...propFiles, ...characterFiles].map((f) => [
@@ -205,6 +206,7 @@ const totalAssetBytes =
   sumBytes(characterFiles) +
   sumBytes(muralFiles) +
   sumBytes(fieldFiles) +
+  sumBytes(patternFiles) +
   sumBytes(films);
 
 const lines = [];
@@ -222,15 +224,16 @@ push(
   '|---|---|---:|---:|---|',
   `| PBR Texture Sets | \`public/assets/textures/\` | ${textureSets.length} (${textureCount} maps) | ${fmtMb(sumBytes(textureSets))} | Scanned and generated sets with packed ORM and optional emission |`,
   `| Sectors & Tilesets | \`src/game/view/level/tilesets.ts\` | ${SECTORS.length} / ${TILESET_IDS.length} | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |`,
-  `| Hero & Character Rigs | \`public/assets/characters/\` + \`heroMesh.ts\` | ${characterFiles.length} GLBs (+ Unit K-04 rig) | ${fmtMb(sumBytes(characterFiles))} | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |`,
+  `| Hero & Character Rigs | \`public/assets/characters/\` + \`heroMesh.ts\` | ${characterFiles.length} GLBs (+ Unit K-04 rig) | ${fmtMb(sumBytes(characterFiles))} | Unit K-04, the people of the Outposts, one shared skeleton and its 51 clips |`,
   `| Sector Bosses | \`public/assets/bosses/\` | ${bossFiles.length} | ${fmtKb(sumBytes(bossFiles))} | 5 Sector Sovereigns + Finale Sovereign |`,
   `| Enemy Part Kits | \`public/assets/enemies/\` | ${enemyFiles.length} | ${fmtMb(sumBytes(enemyFiles))} | Hard-surface & bio-mechanical combat units |`,
   `| Biome Landmarks | \`public/assets/landmarks/\` | ${landmarkFiles.length} | ${fmtMb(sumBytes(landmarkFiles))} | Monumental focal structures per sector |`,
   `| Environment Props | \`public/assets/props/\` | ${propFiles.length} | ${fmtMb(sumBytes(propFiles))} | Environment and sector props |`,
   `| Light Wall Pictures | \`public/assets/murals/\` | ${muralFiles.length} | ${fmtKb(sumBytes(muralFiles))} | Pictures of the landmark light walls: ${muralFiles.map((f) => `\`${f.file}\``).join(', ')} |`,
   `| Surface maps and sculptures | \`public/assets/field/\` | ${fieldFiles.length} | ${fmtMb(sumBytes(fieldFiles))} | Engraving, alloy, suspended heads |`,
+  `| Relief patterns | \`public/assets/patterns/\` | ${patternFiles.length} | ${fmtMb(sumBytes(patternFiles))} | Fine relief on walls, landmark plates and machine housings |`,
   `| Silent projections | \`public/assets/transmissions/\` | ${films.length} | ${fmtMb(sumBytes(films))} | Shared wall and floor films |`,
-  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length + fieldFiles.length + films.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
+  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length + fieldFiles.length + patternFiles.length + films.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
   '',
 );
 
@@ -331,7 +334,7 @@ for (const c of characterFiles) {
     );
   } else {
     const roleNote =
-      id === 'actor' ? 'Base humanoid rig backing Unit K-04 skeleton' : 'Base humanoid skeletal unit rig';
+      id === 'rig_medium' ? 'Skeleton shared by all figures, without a body' : 'Person of the Outposts';
     push(
       `| \`${c.file}\` | \`${id}\` | ${spec ? `${spec.height.toFixed(2)}m` : '—'} | ${roleNote} | ${fmtKb(c.bytes)} |`,
     );
@@ -398,7 +401,8 @@ for (const p of propFiles) {
 push('');
 
 push('### 5.6 Field materials, sculpture and silent projections', '', '| File | Size |', '|---|---:|');
-for (const item of [...fieldFiles, ...films]) push(`| \`${item.relPath}\` | ${fmtKb(item.bytes)} |`);
+for (const item of [...fieldFiles, ...patternFiles, ...films])
+  push(`| \`${item.relPath}\` | ${fmtKb(item.bytes)} |`);
 push('');
 fs.writeFileSync(OUT_FILE, `${lines.join('\n')}\n`, 'utf8');
 console.log(

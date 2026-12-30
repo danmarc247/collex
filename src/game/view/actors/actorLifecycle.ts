@@ -1,7 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { CharacterId } from '../../../engine/assets/manifest';
 import { dropDrawn } from '../../../engine/forgetDrawn';
-import { setNeverDrawn } from '../../../engine/warmup';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/world/sim';
 import { hash01 } from '../fx/shared';
@@ -24,9 +23,12 @@ import { attachSciFiChassis } from './enemyMesh';
 import type { EnemyKits } from './kits';
 import { isLean } from './kits/table';
 import type { OrnamentLibrary } from './ornaments';
-import { initActorUserData } from './rematerial';
-import type { MergedCharacter } from './rig';
+import { layered, reactionsFor } from './reactions/wiring';
+import { type RigTemplate, resetFigureValues } from './rig';
 import type { Role } from './roles';
+import { lagOf } from './secondary/figures';
+import { isStanceRole, Stance } from './stance';
+import { tempoOf } from './stance/tempo';
 import { CROWD, ENEMY_SIZE, figureSize, PLAYER_HEIGHT } from './tuning';
 import type { WeaponLibrary } from './weapons';
 
@@ -35,13 +37,14 @@ interface ActorResources {
   actors: Map<number, Actor>;
   roster: ActorRoster;
   /** Every prepared character by `rigKey`. */
-  merged: ReadonlyMap<string, MergedCharacter>;
-  materials: ReadonlyMap<Role, THREE.MeshStandardNodeMaterial>;
+  merged: ReadonlyMap<string, RigTemplate>;
   pool: RigPool;
   ornaments: OrnamentLibrary;
   weapons: WeaponLibrary;
   kits: EnemyKits;
   currentSim(): Sim;
+  /** Whether reduced motion is on. */
+  calm(): boolean;
 }
 
 export function createActorLifecycle({
@@ -49,12 +52,12 @@ export function createActorLifecycle({
   actors,
   roster,
   merged,
-  materials,
   pool,
   ornaments,
   weapons,
   kits,
   currentSim,
+  calm,
 }: ActorResources) {
   let disposed = false;
   const resolvedBossTemplates = new Map<BossArchetypeId, BossModelTemplate | null>();
@@ -74,7 +77,6 @@ export function createActorLifecycle({
       a.weapon = null;
     }
     a.weaponKey = '';
-    setNeverDrawn(a.rig.mesh, true);
 
     const rigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
     a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow);
@@ -131,14 +133,10 @@ export function createActorLifecycle({
     if (tpl) attachBossVisual(a, tpl);
   }
 
-  function acquire(key: string, role: Role): CharacterRig {
-    const mat = materials.get(role) as THREE.Material;
-    const rig = pool.acquire(key, () => new CharacterRig(merged.get(key) as MergedCharacter, mat));
-    rig.mesh.material = mat;
-    setNeverDrawn(rig.mesh, false);
-    initActorUserData(rig.mesh);
+  function acquire(key: string): CharacterRig {
+    const rig = pool.acquire(key, () => new CharacterRig(merged.get(key) as RigTemplate));
+    resetFigureValues(rig.mesh);
     rig.mesh.castShadow = false;
-    rig.mesh.receiveShadow = false;
     group.add(rig.root);
     return rig;
   }
@@ -154,6 +152,13 @@ export function createActorLifecycle({
     }
     detachBossVisual(a);
     a.bossSpec = null;
+    a.rig.afterUpdate = null;
+    a.reactions?.release();
+    a.reactions = a.floating = a.lag = null;
+    if (a.stance) {
+      a.stance.release();
+      a.stance = null;
+    }
     if (a.heroVisual) {
       a.heroVisual.dispose();
       a.heroVisual = null;
@@ -163,7 +168,6 @@ export function createActorLifecycle({
       a.sciFiChassis = null;
       a.kit = null;
     }
-    setNeverDrawn(a.rig.mesh, false);
     a.deathTilt = 0;
     a.deathFlash = -1;
     a.deathFinished = false;
@@ -181,13 +185,20 @@ export function createActorLifecycle({
   ): Actor {
     const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
     const key = rigKey(meshId, isLean(kitId));
-    const rig = acquire(key, role);
+    const rig = acquire(key);
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
     rig.loopPhase = type === 'player' ? 0 : seed;
     const kit = kitId ? kits.attach(rig, kitId, seed) : null;
     const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);
+    const upright = isStanceRole(kind) && isLean(kitId) && !kit?.flies;
+    const stance = upright ? new Stance(rig, kind, seed, kit?.heavy, calm, tempoOf(kitId)) : null;
+    // Order of what moves the bones, each on top of the last: 1. the clip (mixer), 2. the stance (stance/), 3. reactions
+    // to hits, deaths and entrances (reactions/). Layers over the stance belong between its `update` and `seal`; they find
+    // the stance of this frame alone. Hanging parts (secondary/) move no bones, they swing in the vertex shader.
+    const { reactions, floating } = reactionsFor(rig, kind, seed, upright, kit?.flies ?? false, calm);
+    rig.afterUpdate = layered(rig, stance, reactions);
     return {
       ent,
       type,
@@ -205,6 +216,11 @@ export function createActorLifecycle({
       ornament: null,
       sciFiChassis,
       kit,
+      stance,
+      reactions,
+      floating,
+      lag: lagOf(rig, kit),
+      tilt: kit?.flies ? { pitch: 0, roll: 0, lift: 0 } : null,
       ailments: 0,
       flashT0: -1e9,
       flinchT0: -1e9,

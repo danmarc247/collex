@@ -3,7 +3,7 @@
  *
  * Uses scanned Poly Haven / ambientCG PBR maps (albedo, ORM, OpenGL normal) normalised to a
  * chiaroscuro or high-key albedo per regional tileset (`TILESET_FLOOR`), crisp recessed hex
- * paving seams, physical wet puddle roughness, at most one cheap static motif (`honeycomb` or
+ * paving seams, wear per tileset (`floorWear.ts`), physical wet puddle roughness, at most one cheap static motif (`honeycomb` or
  * `chalk_cells`), and permanent combat paint/residue decals.
  */
 import {
@@ -36,12 +36,17 @@ import { tintedAlbedo } from '../../../../engine/materials';
 import { createWetConcreteWearNode } from '../../../../engine/materials/tslTextures';
 import { HEX_ROW, HEX_W } from '../../../../sim/core';
 import { Surface } from '../../../../sim/level';
+import { WEAR_BALANCE } from '../harmony/wearBalance';
+import { SURFACE_WEAR } from '../harmony/wearTable';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { TilesetSpec } from '../tilesets';
 import { type FloorLook, WATER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
+import { type ScanSampler, sampleScan } from './floorDetail';
 import { getPuddleNoiseLut, PUDDLE_LUT_PERIOD_M, sampleFloorMask } from './floorMask';
 import type { TilesetFloorLook } from './floorSurfaces';
+import { wearFloor } from './floorWear';
+import type { WearMask } from './wearMask';
 
 /**
  * Minimum roughness inside wet puddles and flooded floor patches.
@@ -79,6 +84,8 @@ export interface FloorMaterialOptions {
   surface?: { look: TilesetFloorLook; mean: THREE.Color };
   /** Optional level floor mask (B channel holds pre-baked static puddle factor). */
   mask?: THREE.DataTexture;
+  /** Worn paths and dirt along the walls, baked from the plan of the level (`wearMask.ts`). */
+  wear?: WearMask;
   /** Level dimensions paired with `mask`. */
   level?: { w: number; h: number };
   /** Keep exact legacy runtime `puddleMask` in `?test=1` for bit-identical golden screenshots. */
@@ -106,15 +113,15 @@ interface Finish {
 const dryMinimum = (o: FloorMaterialOptions) => o.surface?.look.minRoughness ?? DRY_FLOOR_MIN_ROUGHNESS;
 
 /** Albedo and finish of the dry ground (before seams, water, and paint). */
-function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node): Finish {
+function ground(o: FloorMaterialOptions, uvT: Vec2Node, orm: Vec4Node, sharp: ScanSampler | null): Finish {
   const { maps, look } = o;
   const s = o.surface;
   if (s) {
     const t = s.look;
     const tint = lin(t.tint);
     const gain = vec3(tint.r / s.mean.r, tint.g / s.mean.g, tint.b / s.mean.b);
-    const scan = texture(maps.color, uvT).rgb;
-    const raw = scan.mul(gain);
+    const scan = sharp ? sharp.read(maps.color).rgb : texture(maps.color, uvT).rgb;
+    const raw = (sharp?.color ?? scan).mul(gain);
     let albedo: Vec3Node = mix(v3(tint), raw, t.contrast).max(float(0));
     if (t.motif === 'chalk_cells') {
       // Cyanotype (ref-33): the scan's dark cracks print as chalk-white borders between cells.
@@ -149,16 +156,20 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   const uvT = vec2(p.x, p.y.negate()).div(maps.tile);
 
   // 1. Scanned PBR albedo, ORM, and normal graded to the active regional tileset.
-  const orm = texture(maps.orm, uvT);
-  const g = ground(o, uvT, orm);
-  const nScale = t ? t.normalScale * (o.flooded ? 0.5 : 1) : look.normalScale;
-  const nt = texture(maps.normal, uvT).xyz.mul(2).sub(1);
-  const groundN = vec3(nt.x.mul(nScale), nt.y.mul(nScale), nt.z);
-
-  // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation & static macro grime.
   const inTestMode = o.testMode ?? isTestSearch();
   const chalk = t?.motif === 'chalk_cells';
   const hex = hexGrid(p.sub(vec2(0.5 * HEX_W, 0.5 * HEX_ROW)), 1 / HEX_W, chalk ? 0.05 : 0.036);
+  // The plain scan stays on the lower tiers and in test mode.
+  const row = o.detail && ts && !inTestMode ? SURFACE_WEAR[ts.id] : null;
+  const sharp = row && o.surface ? sampleScan(maps, uvT, hex.hash, o.surface.mean, row.detail) : null;
+  const orm = sharp ? sharp.read(maps.orm) : texture(maps.orm, uvT);
+  const g = ground(o, uvT, orm, sharp);
+  const nScale = t ? t.normalScale * (o.flooded ? 0.5 : 1) : look.normalScale;
+  const nt = (sharp ? sharp.read(maps.normal) : texture(maps.normal, uvT)).xyz.mul(2).sub(1);
+  const slope = sharp ? nt.xy.add(sharp.slope) : nt.xy;
+  const groundN = vec3(slope.x.mul(nScale), slope.y.mul(nScale), nt.z);
+
+  // 2. Crisp architectural hex paving seam + subtle per-slab tonal variation & static macro grime.
   const hexGroove = hex.edge.mul(o.flooded ? 0.2 : 0.62);
   const hexVar = hex.hash.mul(white ? 0.05 : 0.2).add(white ? 0.96 : 0.85);
 
@@ -259,6 +270,13 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     }
   } else {
     albedo = albedo.mul(float(1).sub(hexGroove.mul(white ? 0.12 : 0.35)));
+  }
+
+  if (row && sharp && ts) {
+    const worn = wearFloor({ albedo, rough }, row.floor, hex, sharp.grain, o.wear);
+    const [r, g, b] = WEAR_BALANCE[ts.id].floor;
+    albedo = worn.albedo.mul(vec3(r, g, b)) as Vec3Node;
+    rough = worn.rough.clamp(dryMinimum(o), 1);
   }
 
   const color = mix(albedo.mul(mix(vec3(1), pigment.stain, lying)), pigment.color, floorCoverage);

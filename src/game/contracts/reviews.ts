@@ -1,15 +1,45 @@
 import { debugViewAvailable } from './debugAccess';
+import { airReviews } from './reviewsAir';
+import { bossReviews } from './reviewsBosses';
 import { combatReviews, outpost } from './reviewsCombat';
+import { crossfadeReviews } from './reviewsCrossfade';
 import { figureReviews } from './reviewsFigures';
+import { gritReviews } from './reviewsGrit';
 import { hazardReviews } from './reviewsHazards';
+import { inkReviews } from './reviewsInk';
+import { lightReviews } from './reviewsLight';
+import { mediaReviews } from './reviewsMedia';
+import { objectReviews } from './reviewsObjects';
 import { operatorReviews } from './reviewsOperators';
+import { patternReviews } from './reviewsPatterns';
+import { pictureReviews } from './reviewsPictures';
+import { reactionReviews } from './reviewsReactions';
+import { screenReviews } from './reviewsScreens';
 import { surfaceReviews } from './reviewsSurfaces';
+import { towerReviews } from './reviewsTowers';
+import { traceReviews } from './reviewsTraces';
+import { wearReviews } from './reviewsWear';
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
   ...combatReviews,
   ...surfaceReviews,
+  ...airReviews,
+  ...wearReviews,
+  ...towerReviews,
+  ...traceReviews,
+  ...gritReviews,
   ...figureReviews,
+  ...bossReviews,
+  ...objectReviews,
+  ...crossfadeReviews,
+  ...reactionReviews,
+  ...inkReviews,
+  ...lightReviews,
+  ...mediaReviews,
+  ...patternReviews,
+  ...pictureReviews,
+  ...screenReviews,
   {
     ...outpost,
     id: 'dialogue-room',

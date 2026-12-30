@@ -72,7 +72,7 @@ module.exports = {
 		{
 			name: 'presentation-uses-observations',
 			severity: 'error',
-			from: { path: '^src/game/', pathNot: '^src/game/(contracts/simTransport|game/reviewStart)\\.ts$' },
+			from: { path: '^src/game/', pathNot: '^src/game/(contracts/simTransport|game/reviewStart|game/reviewCrossfade)\\.ts$' },
 			to: { path: '^src/sim/world/traits(\\.ts|/)', dependencyTypesNot: ['type-only'] },
 		},
 		{

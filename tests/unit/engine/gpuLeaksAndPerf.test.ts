@@ -60,6 +60,7 @@ import { spawnEnemy } from '../../../src/sim/systems/combat';
 import { must, type SimInternal } from '../../../src/sim/systems/internal';
 import { createSector3ProgressState } from '../../../src/sim/systems/sector3Progress';
 import { createHubGalleryState } from '../../../src/sim/systems/zones/hubGallery';
+import { crewFromDisk } from '../fixtures/crewFiles';
 import { refSim } from '../sim/helpers';
 
 afterEach(() => {
@@ -74,7 +75,7 @@ afterEach(() => {
 });
 
 describe('Task 1: standalone GPU BufferAttribute disposal', () => {
-  test('foundryHazardView, galleryOpticView, hubNpcView, hubTelemetryWall, and hubWeaponRack dispose standalone attributes', () => {
+  test('foundryHazardView, galleryOpticView, hubNpcView, hubTelemetryWall, and hubWeaponRack dispose standalone attributes', async () => {
     const parent = new THREE.Group();
     const foundry = createFoundryHazardView(parent);
     const attrDispose = vi.spyOn(THREE.BufferAttribute.prototype, 'dispose');
@@ -94,6 +95,7 @@ describe('Task 1: standalone GPU BufferAttribute disposal', () => {
     expect(alignedSpy).toHaveBeenCalledOnce();
     expect(pulseSpy).toHaveBeenCalledOnce();
 
+    await crewFromDisk();
     const npcView = createHubNpcView();
     const beaconSpy = vi.spyOn(npcView.beaconMesh.userData.intensityAttr as THREE.BufferAttribute, 'dispose');
     npcView.dispose();

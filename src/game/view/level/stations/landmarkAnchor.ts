@@ -16,10 +16,14 @@ import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
+import type { Sim } from '../../../../sim/world/sim';
 import { recolour } from '../harmony/finishes';
+import { gradeObject, loadGrain } from '../harmony/objectGrain';
+import { applyObjectPattern } from '../harmony/patternDetail';
 import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import { TILESET_LANDMARKS } from '../murals';
 import { fieldSurface } from '../props/fieldSurface';
+import { dressLandmark } from '../roots/dress';
 import type { TilesetId, TilesetSpec } from '../tilesets';
 import { landmarkHeight } from './landmarkHeight';
 import { disposeGltfScene } from './stationModels';
@@ -310,6 +314,7 @@ export const loadMergedLandmarkTemplate = createTemplateCache<string, LandmarkGe
 
 function createLandmarkMaterial(tilesetId: TilesetSpec['id']): THREE.MeshStandardNodeMaterial {
   const mat = fieldSurface(`landmark-anchor-${tilesetId}`, ZONE_PALETTES[tilesetId]);
+  applyObjectPattern(mat, tilesetId, 'landmark');
   glowsLikeALamp(mat);
   return mat;
 }
@@ -443,7 +448,11 @@ export function resolveLandmarkPlacement(level: Level): LandmarkPlacement | null
  * landmark variants such as `grit_ventilation_shaft.glb` for `corroded_noir`), normalizes
  * it to its configured height in a single draw call, and positions it near the focal/anchor/exit room.
  */
-export async function createLandmarkAnchor(level: Level, tileset: TilesetSpec): Promise<LandmarkAnchorPart> {
+export async function createLandmarkAnchor(
+  level: Level,
+  tileset: TilesetSpec,
+  sim?: Sim,
+): Promise<LandmarkAnchorPart> {
   const entry = TILESET_LANDMARKS[tileset.id];
   const resolvedGlb = resolveLandmarkGlb(level, tileset);
   if (!resolvedGlb) return { mesh: null, dispose() {} };
@@ -451,17 +460,20 @@ export async function createLandmarkAnchor(level: Level, tileset: TilesetSpec): 
   const placement = resolveLandmarkPlacement(level);
   if (!placement) return { mesh: null, dispose() {} };
 
-  let template = await loadMergedLandmarkTemplate(resolvedGlb);
+  const [loaded] = await Promise.all([loadMergedLandmarkTemplate(resolvedGlb), loadGrain()]);
+  let template = loaded;
   if (!template && entry?.landmarkGlb && resolvedGlb !== entry.landmarkGlb) {
     template = await loadMergedLandmarkTemplate(entry.landmarkGlb);
   }
   if (!template) return { mesh: null, dispose() {} };
 
-  const geometry = template.geometry.clone();
-  if (!template.texturedMaterial) recolour(geometry, ZONE_PALETTES[tileset.id]);
+  const own = template.geometry.clone();
+  const palette = template.texturedMaterial ? null : ZONE_PALETTES[tileset.id];
+  if (palette) recolour(gradeObject(own), palette);
   const material = template.texturedMaterial
     ? createTexturedLandmarkMaterial(tileset.id, template.texturedMaterial)
     : createLandmarkMaterial(tileset.id);
+  const geometry = dressLandmark(own, material, level, placement, palette, sim);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'landmark-anchor';
   mesh.castShadow = false;

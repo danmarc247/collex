@@ -2,16 +2,12 @@
  * Outpost-04 (`projection_sanctuary`) Living NPC & Debrief Beacon 3D View
  * (`src/game/view/actors/hubNpcView.ts`).
  *
- * Pre-allocates distinct hard sci-fi operator silhouettes for the Named Hub Triad
- * (`pell`, `solis`, `kroll`) and up to 4 bystanders in 3 looks (`sump_sweeper`,
- * `offshift_runner`, `crate_courier`), backed by shared cached merged `BufferGeometry`
- * and `MeshStandardNodeMaterial` instances (`three/webgpu` + `three/tsl` +
- * `three/addons/utils/BufferGeometryUtils.js`, `?forceWebGL=1` safe).
+ * Pre-allocates the figures of the Named Hub Triad (`pell`, `solis`, `kroll`) and up to 4 bystanders in
+ * 3 looks (`sump_sweeper`, `offshift_runner`, `crate_courier`). Their bodies come from files
+ * (`crew_*.glb`), so `loadHubCrew()` has to finish first.
  *
- * Draw-call budget:
- *  - Each ambient NPC renders in 2 meshes (1 merged opaque silhouette with `castShadow = true`,
- *    1 merged emissive accent with `castShadow = false`) -> 3 total draw calls incl. shadow pass.
- *  - Each triad NPC adds 1 merged `!` debrief beacon (`castShadow = false`) -> <= 4 total draw calls.
+ * Draw-call budget: everybody with their lamps is 1 drawing, plus 1 in the shadow pass; the `!` beacons
+ * of the triad are 1 more.
  *
  * Projects the `Npc` trait of the simulation and `DebriefBeaconsSnapshot` state into:
  *  - Smooth position and shortest-arc facing orientation per NPC
@@ -25,6 +21,7 @@
  */
 
 export { disposeSharedHubNpcCache, getSharedHubNpcCache } from './hubNpcView/cache';
+export { loadHubCrew } from './hubNpcView/crewBodies';
 export {
   BEACON_BASE_Y,
   BEACON_BOB_AMPLITUDE,

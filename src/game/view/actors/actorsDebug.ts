@@ -20,5 +20,6 @@ export interface ActorsDebug {
   playerClip: string;
   playerWeapon: string;
   /** Source sub-meshes per character and merged triangles, from load. */
-  merged: Record<string, { sourceMeshes: number; triangles: number }>;
+  /** Keys of the prepared rigs. */
+  rigs: string[];
 }

@@ -9,6 +9,100 @@ export const figureReviews = [
     level: 12,
     look: 'corroded_noir',
     check:
-      'You cannot die. The five roles of Sector I stand around you: the wrapped Proxy Frame with a mask in slices, the runner stripped down to claws and blades, the enforcer behind plates with a glass head, the heretic with hoses, coat and insulators, the bell drone on hanging legs. Judge whether they look as well made as a boss, whether outline and one hot lens tell them apart, and whether no foot slides.',
+      'You cannot die. The five roles of Sector I stand around you: the Proxy Frame with a mask in slices, a rain cape in shreds and bent rebar for a hand, the runner with torn feathers of armour and a folded blade, the enforcer with a torn door on its arm and sheared tanks on its back, the heretic with bare ribs and snapped electrodes, the drone with a cracked shell on five sickles. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+  },
+  {
+    ...outpost,
+    id: 'sector-two-crew',
+    issue: 'art-direction-overhaul',
+    level: 12,
+    look: 'sodium_lightbox',
+    check:
+      'You cannot die. The five roles of Sector II stand around you: the furnace hand with a split weld mask and a hooked torch for an arm, the hound of open ribs with a jaw of slag, the brute with its head sunk behind a collar wall and a press for an arm, the smelter with a burning seam from chin to crown and flues for a spine, the drone, a wedge of furnace plate with three hooks. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+  },
+  {
+    ...outpost,
+    id: 'sector-three-crew',
+    issue: 'art-direction-overhaul',
+    level: 14,
+    look: 'bloom_gallery',
+    check:
+      'You cannot die. The five roles of Sector III stand around you: the usher without a face, with a mantle in shreds and a glass blade for a forearm, the stalker with a beak, quills and one mantis blade, the warden with broken slabs on its back and a saw-edged wall on its arm, the sentinel with long shards standing out of its back, the prism, a burst pane around a black heart. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+  },
+  {
+    ...outpost,
+    id: 'sector-four-crew',
+    issue: 'art-direction-overhaul',
+    level: 20,
+    look: 'white_void',
+    check:
+      'You cannot die. The five roles of Sector IV stand around you on the white floor: the trooper with a cracked chalk mask and needles in one shoulder, the runner with a swept crest on raptor legs, the enforcer with broken plate on its back and a crushing claw, the heretic with a needle mask, scalpel fingers and a coat cut into strips, the drone with two hanging blades. Judge whether each looks dangerous and never funny, whether it keeps its inner shapes instead of turning into a black cut-out, and whether outline and one slit of light tell them apart.',
+  },
+  {
+    ...outpost,
+    id: 'ivory-trooper',
+    issue: 'Collex-xohe.17',
+    level: 20,
+    look: 'white_void',
+    check:
+      'You cannot die. Two ivory troopers of Sector IV come at you on the white floor. Zoom in and walk round them: worn ivory shells over black works, a skull with a layered jaw, two clipped cyan optics, cables from head to shoulder. Watch them walk, strike and stagger. Feet should not slide, and no shell should cut into the next. Then zoom out: they must still stand out from the floor.',
+  },
+  {
+    ...outpost,
+    id: 'sector-five-crew',
+    issue: 'art-direction-overhaul',
+    level: 25,
+    look: 'astrolabe_abyss',
+    check:
+      'You cannot die. The five roles of Sector V stand around you: the torn trooper with bare sinews and a long splinter for an arm, the hound with broken edges along its back, the enforcer with pieces of a ring on its back and a cleaver on its arm, the arbiter that hangs on a bare spine between ring blades, the weaver with an ember in a cage of ribs and six saws for legs. Judge whether each looks dangerous and never funny, whether the two arbiters can be told apart at once, and whether they look as well made as a boss.',
+  },
+  {
+    ...outpost,
+    id: 'finale-crew',
+    issue: 'art-direction-overhaul',
+    level: 30,
+    weapon: 'rifle',
+    look: 'wet_room_finale',
+    check:
+      'You cannot die. The three operatives of the last arena stand around you, white over black with one red cut from the brow down: the trooper with a lancet arm, the enforcer with white slabs on its back and one on its arm, the heretic with open ribs and needle hands. Judge whether they are more frightening than every Sector before, whether they belong to the Pale Sovereign, and whether each outline is clear.',
+  },
+  {
+    ...outpost,
+    id: 'people-outpost-one',
+    issue: 'art-direction-overhaul',
+    check:
+      'You stand before the supply post of Outpost-04. Pell Hargreave compares two pads: flat cap, apron, seals on a ring, tin cups. Go on to Maren Solis at the bench (pale lab coat, loupe, probe) and Vesper Kroll at the records desk (long dark coat, headset, tape spool). Then watch the crew that walks: pack frame, lens tube, cable drum, wide hat, shoulder bag, crates. Judge whether you know each from above by outline alone, and whether they look like people at work.',
+  },
+  {
+    ...outpost,
+    id: 'people-outpost-two',
+    issue: 'art-direction-overhaul',
+    depth: 1,
+    check:
+      'You stand before the bench of Outpost II. Marguerite Okonkwo-Bell has it here: head wrap with goggles, rigging harness, a coil of cable over the shoulder, steel knees, a lamp head open in her hand. Philippa Marrow has the records desk. Judge whether both read against the hot floor, and whether the coats fit the Foundry.',
+  },
+  {
+    ...outpost,
+    id: 'people-outpost-three',
+    issue: 'art-direction-overhaul',
+    depth: 2,
+    check:
+      'You stand before the bench of Outpost III, where Maren Solis works again. Judge whether coat, loupe and gauge read against the dark violet hall, and whether Pell at the shop and Philippa at the records desk belong to the same place.',
+  },
+  {
+    ...outpost,
+    id: 'people-outpost-four',
+    issue: 'art-direction-overhaul',
+    depth: 3,
+    check:
+      'You stand before the records desk of the white Outpost IV. Philippa Marrow stamps a ledger: hair pinned up with a pencil, straight coat, files strapped to the back. Judge whether she keeps her inner shapes on the pale floor instead of turning into a black cut-out. Marguerite is at the bench.',
+  },
+  {
+    ...outpost,
+    id: 'people-outpost-five',
+    issue: 'art-direction-overhaul',
+    depth: 4,
+    check:
+      'You stand before the supply post of Outpost V. Pell, Solis and Philippa are here in grey with red lamps. Judge whether they stand out from the dark floor and still look like the same three people as before.',
   },
 ] as const;

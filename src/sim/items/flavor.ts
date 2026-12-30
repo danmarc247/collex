@@ -74,7 +74,7 @@ export const TELLS: Record<Tier, string[]> = {
     'Counter clerk checks the serial twice, then reaches for the other clipboard.',
     'Cleared above your grade; vendors straighten up when it hits the counter.',
     'Assigned its own duty roster, with your code pencilled in.',
-    'The Optics Technician lowers his goggles, says nothing, and marks the price up.',
+    'The Optics Technician lowers her goggles, says nothing, and marks the price up.',
   ],
   5: [
     'Brushed titanium frame cinched with duct tape \u2014 Batch {t}.',

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Regenerates public/assets/ and src/engine/assets/manifest.ts from assets-src/raw/ (fetch them with assets-fetch.mjs).
-// Characters: mesh + skin + texture only, props removed, no animations (rig-safe optimize flags).
+// Rig: the bones that all figures share, without a body (rig-file.mjs).
 // Animations: skeleton + a subset of clips in one shared file per rig family.
 // Surfaces: colour / OpenGL normal / packed ORM, 1024 px WebP.
 // Every GLB is validated and linted; any failure exits non-zero. Safe to run repeatedly.
@@ -14,6 +14,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { skeletonOnly } from './rig-file.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const raw = path.join(root, 'assets-src', 'raw');
@@ -21,9 +22,6 @@ const out = path.join(root, 'public', 'assets');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'assets-src', 'manifest.json'), 'utf8'));
 const cli = path.join(root, 'node_modules', '.bin', 'gltf-transform');
 const SIZE = 1024;
-// Unskinned mesh nodes with these names are costume and stay (hats, hoods, helmets, capes). Other unskinned meshes are
-// hand props (weapons, shields, mugs, books, crossbows) and are removed.
-const KEEP_COSTUME = /(hat|helmet|hood|cape|cloak)$/i;
 
 await MeshoptDecoder.ready;
 const io = new NodeIO()
@@ -32,7 +30,6 @@ const io = new NodeIO()
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'collex-build-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const failures = [];
-const removedNodes = new Set();
 
 const rel = (p) => path.relative(root, p);
 const size = (p) => fs.statSync(p).size;
@@ -76,46 +73,12 @@ function checkGlb(file, cls) {
 }
 
 // ---------------------------------------------------------------------------------------------- characters
-async function buildCharacter(id, c) {
-  const src = path.join(raw, 'kaykit', c.pack, c.file);
-  const doc = await io.read(src);
-  const r = doc.getRoot();
-  for (const a of r.listAnimations()) a.dispose();
-  for (const n of r.listNodes()) {
-    if (n.getMesh() && !n.getSkin() && !KEEP_COSTUME.test(n.getName())) {
-      removedNodes.add(n.getName());
-      n.dispose();
-    }
-  }
-  // keepLeaves: joint nodes with no children are still bones the animation file drives.
-  await doc.transform(prune({ keepLeaves: true }));
-  const height = measureHeight(doc); // before meshopt quantizes the positions
-  const stripped = path.join(tmp, `${id}.glb`);
-  await io.write(stripped, doc);
-  const dst = path.join(out, 'characters', `${id}.glb`);
+async function buildRig({ pack, file }) {
+  const dst = path.join(out, 'characters', 'rig_medium.glb');
   fs.mkdirSync(path.dirname(dst), { recursive: true });
-  optimize(stripped, dst);
-  checkGlb(dst, c.class);
-  return { dst, height };
-}
-
-/** Height of the skinned geometry in the bind pose, in metres (hats and hoods included when skinned). */
-function measureHeight(doc) {
-  let lo = Number.POSITIVE_INFINITY;
-  let hi = Number.NEGATIVE_INFINITY;
-  const v = [0, 0, 0];
-  for (const n of doc.getRoot().listNodes()) {
-    if (!n.getMesh() || !n.getSkin()) continue;
-    for (const p of n.getMesh().listPrimitives()) {
-      const a = p.getAttribute('POSITION');
-      for (let i = 0; i < a.getCount(); i++) {
-        a.getElement(i, v);
-        lo = Math.min(lo, v[1]);
-        hi = Math.max(hi, v[1]);
-      }
-    }
-  }
-  return Math.round((hi - lo) * 100) / 100;
+  await io.write(dst, await skeletonOnly(await io.read(path.join(raw, 'kaykit', pack, file))));
+  checkGlb(dst, 'character');
+  return dst;
 }
 
 // ------------------------------------------------------------------------------------------------ animations
@@ -213,27 +176,16 @@ async function buildSurface(sid, s) {
 }
 
 // ------------------------------------------------------------------------------------------------------ main
+const rig = await buildRig(manifest.rig);
 const characters = {};
-for (const [id, c] of Object.entries(manifest.characters)) {
-  console.log(`character ${id} <- ${c.file}`);
-  const { dst, height } = await buildCharacter(id, c);
-  characters[id] = {
-    file: `assets/characters/${id}.glb`,
-    anim: 'medium',
-    bytes: size(dst),
-    height,
-    abs: dst,
-  };
-}
+for (const [id, height] of Object.entries(manifest.rig.heights))
+  characters[id] = { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: size(rig), height };
 
 const anims = {};
 for (const [family, a] of Object.entries(manifest.anims)) {
   const { dst, clips } = await buildAnim(family, a);
   anims[family] = { file: `assets/characters/anim_${family}.glb`, bytes: size(dst), clips };
-  await checkAnimTargets(
-    dst,
-    Object.values(characters).map((c) => c.abs),
-  );
+  await checkAnimTargets(dst, [rig]);
 }
 
 const surfaces = {};
@@ -270,7 +222,7 @@ export interface CharacterAsset {
   file: string;
   anim: string;
   bytes: number;
-  height: number /* metres, measured or estimated */;
+  height: number /* metres, of the figure the clips were made for */;
 }
 export interface AnimAsset {
   file: string;
@@ -304,7 +256,6 @@ try {
   failures.push(`manifest.ts: biome check failed\n${e.stdout ?? ''}`);
 }
 
-console.log(`removed prop nodes: ${[...removedNodes].sort().join(', ')}`);
 if (failures.length) {
   console.error(`\nASSET BUILD FAILED\n- ${failures.join('\n- ')}`);
   process.exit(1);

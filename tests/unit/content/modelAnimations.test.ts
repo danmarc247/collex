@@ -26,7 +26,7 @@ describe('animations of bosses and outpost operators', () => {
   ];
 
   test('there are models to check', () => {
-    expect(models.length).toBe(9);
+    expect(models.length).toBe(11);
   });
 
   test.each(models)('%s has every clip', (file) => {

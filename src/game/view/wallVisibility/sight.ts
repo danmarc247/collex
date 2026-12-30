@@ -48,12 +48,10 @@ export function isBehindWall(
 }
 
 /**
- * Checks whether a vertical actor column at `(x, z)` is covered by a wall (centre ray first,
- * then +/-0.35 m shoulder rays). Uses a quick hex-grid bounding-box scan when the centre ray is
- * clear to skip both side raymarches in open rooms with zero visual approximation.
+ * Checks whether a vertical actor column at `(x, z)` is covered by a wall. All three rays (centre, and
+ * +/-0.35 m at the shoulders) lie in one small box: when it holds no wall, as in an open room, none is walked.
  */
 export function isColumnCovered(level: Level, wallTop: number, eye: Eye, x: number, z: number): boolean {
-  if (isBehindWall(level, wallTop, eye, x, 0.1, z)) return true;
   const rise = eye.y - 0.1;
   if (rise <= 0) return false;
   const dx = eye.x - x;
@@ -91,6 +89,7 @@ export function isColumnCovered(level: Level, wallTop: number, eye: Eye, x: numb
   }
 
   return (
+    isBehindWall(level, wallTop, eye, x, 0.1, z) ||
     isBehindWall(level, wallTop, eye, x + 0.35, 0.1, z - 0.35) ||
     isBehindWall(level, wallTop, eye, x - 0.35, 0.1, z + 0.35)
   );

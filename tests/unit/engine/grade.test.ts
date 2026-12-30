@@ -4,7 +4,6 @@ import {
   applyGradeCpu,
   createGradeFade,
   hexLinear,
-  lerpGrade,
   luma,
   NEUTRAL_GRADE,
   type RGB,
@@ -147,12 +146,11 @@ test('actual TSL path includes bloom tint within 40 arithmetic nodes and has no 
   expect(createGradeNode(false).bloomTint).toBeNull();
 });
 
-test('regular play uses restrained per-tileset grading, ?grade=0 disables it, and ?test=1 stays opt-in', async () => {
-  const { gradePreview, createLevelGrade, REGULAR_PLAY_GRADE_STRENGTH } = await import(
-    '../../../src/game/game/levelGrade'
-  );
-  expect(REGULAR_PLAY_GRADE_STRENGTH).toBe(0.65);
-  expect(gradePreview(false, '')).toBe(true);
+test('Regular play: no colour filter; ?grade=1 shows it for comparison and ?grade=0 always wins', async () => {
+  const { gradePreview, createLevelGrade } = await import('../../../src/game/game/levelGrade');
+  expect(gradePreview(false, '')).toBe(false);
+  expect(gradePreview(false, '?tileset=amber_dew')).toBe(false);
+  expect(gradePreview(false, '?grade=1')).toBe(true);
   expect(gradePreview(false, '?grade=0')).toBe(false);
   expect(gradePreview(false, '?grade=0&tileset=amber_dew')).toBe(false);
   expect(gradePreview(true, '')).toBe(false);
@@ -169,15 +167,13 @@ test('regular play uses restrained per-tileset grading, ?grade=0 disables it, an
   const controls = {} as import('../../../src/engine/look').PostControls;
   const drive = createLevelGrade(controls, false);
   const level = { theme: 'tenement', tilesetId: 'corroded_noir' } as import('../../../src/sim/level').Level;
-  const restrainedNoir = lerpGrade(NEUTRAL_GRADE, noir, REGULAR_PLAY_GRADE_STRENGTH);
-  const restrainedSub = lerpGrade(NEUTRAL_GRADE, sub, REGULAR_PLAY_GRADE_STRENGTH);
   drive(level, 0, false);
   drive(level, 54, false);
-  expect(controls.gradeTarget).toEqual(restrainedNoir);
+  expect(controls.gradeTarget).toEqual(noir);
   const next = { ...level, tilesetId: 'subdeck_media' };
   drive(next, 60, false);
   drive(next, 87, false);
-  const midSat = (restrainedNoir.saturation + restrainedSub.saturation) / 2;
+  const midSat = (noir.saturation + sub.saturation) / 2;
   expect(controls.gradeTarget?.saturation).toBeCloseTo(midSat);
   drive(next, 87, true);
   expect(controls.gradeTarget).toEqual(NEUTRAL_GRADE);
@@ -185,12 +181,6 @@ test('regular play uses restrained per-tileset grading, ?grade=0 disables it, an
   expect(controls.gradeTarget?.saturation).toBeCloseTo(midSat);
   drive({ ...level, theme: 'reference' }, 88, false);
   expect(controls.gradeTarget).toEqual(NEUTRAL_GRADE);
-
-  const reviewControls = {} as import('../../../src/engine/look').PostControls;
-  const reviewDrive = createLevelGrade(reviewControls, false, gradedNoir);
-  reviewDrive(level, 0, false);
-  reviewDrive(level, 54, false);
-  expect(reviewControls.gradeTarget).toEqual(noir);
 });
 
 test('Test preview: ?tileset puts its grade in use, and &grade=0 leaves the picture neutral', async () => {

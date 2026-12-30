@@ -30,6 +30,10 @@ import {
   type PlayerGlowPos,
   type PlayerGlowRig,
 } from './playerGlow';
+import { ReactionSync } from './reactions/sync';
+import { casterStance, Turns } from './stance/droneStance';
+import { deathSigns, fallSteps, gazeAt } from './stance/signs';
+import { tempoOf } from './stance/tempo';
 import type { SupportGear } from './supportGear';
 import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT } from './tuning';
 
@@ -111,6 +115,7 @@ export function createActorSync({
     seed: 0,
     figureHeight: PLAYER_HEIGHT,
   };
+  const turns = new Turns();
   const enemyAnimParams = {
     kind: 'standin' as SkinnedEnemy,
     state: 'idle' as EnemyAnim,
@@ -127,6 +132,7 @@ export function createActorSync({
     style: null as KitBody['style'],
   };
 
+  const reacts = new ReactionSync();
   const build2 = CROWD.buildDistance * CROWD.buildDistance;
   const release2 = CROWD.releaseDistance * CROWD.releaseDistance;
 
@@ -146,6 +152,7 @@ export function createActorSync({
   function syncEntities(s: Sim, frame: FrameInfo): void {
     const snapshot = observeWorld(s);
     roster.frameNo++;
+    reacts.frame(s, roster.frameNo, frame.dt);
     const alpha = frame.alpha;
 
     // Player.
@@ -177,6 +184,7 @@ export function createActorSync({
       lookup.player.ok = true;
       const wc = (row.player.weaponClass ?? 'halberd') as WeaponClass;
       const equipped = snapshot.inventory?.equipped;
+      reacts.weapon = equipped?.weapon?.weaponClass;
       setWeapon(a, equipped ? (equipped.weapon?.weaponClass ?? '') : wc, 1);
       // Follow the displacement that survived collision resolution, including wall slides.
       const vx = row.previous.x == null ? (row.velocity?.x ?? 0) : (x1 - row.previous.x) * 60;
@@ -250,6 +258,7 @@ export function createActorSync({
         a = newActor(ent, 'enemy', sk, ENEMY_MESH[sk], kind, figureSize(sk, elite) * row.size);
         a.elite = elite;
         a.size = row.size;
+        reacts.arrived(a, !!row.enemy.awake, row.position.x ?? 0, row.position.z ?? 0, frame.focus);
         if (sk === 'understudy') {
           a.ornament = ornaments.bossCrown();
           a.rig.root.add(a.ornament);
@@ -316,8 +325,23 @@ export function createActorSync({
       enemyAnimParams.time = frame.time;
       enemyAnimParams.style = a.kit?.style ?? null;
       enemyAnimParams.gait = a.kit?.style?.gait ?? (isLean(a.kit?.kit ?? null) ? LEAN_GAIT : KIT_GAIT);
+      // It gets up by its entrance (reactions/), not by a leap of its clip.
+      if (a.stance && a.reactions && enemyAnimParams.awake) a.mem.wasAsleep = false;
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
+      if (a.tilt)
+        casterStance(a.tilt, state, enemyAnimParams.steps, tempoOf(a.kit?.kit), turns.turn(ent, state));
+      if (a.stance) {
+        const yaw = a.rig.root.rotation.y;
+        const vx = row.velocity?.x ?? 0;
+        const vz = row.velocity?.z ?? 0;
+        a.stance.unit = figureScale(a.meshId, figureSize(sk, elite) * a.size);
+        a.stance.heading = vx || vz ? Math.atan2(vx, vz) - yaw : 0;
+        if (state === 'stagger' && a.reactions?.reacting) enemyAnimParams.state = 'chase';
+        a.stance.follow(enemyAnimParams, yaw, gazeAt(lookup.player, a.x, a.z, yaw));
+        enemyAnimParams.state = state;
+      }
+      reacts.alive(a, state, !!row.enemy.awake, row.health?.max ?? 0);
       if (a.bossVisual) {
         const { motion, watch } = a.bossVisual;
         motion.follow(watch.read(row, enemyAnimParams, frame.tick + alpha));
@@ -353,8 +377,10 @@ export function createActorSync({
       a.rig.root.position.set(a.x, 0, a.z);
       a.rig.root.rotation.y = row.facing?.angle ?? a.rig.root.rotation.y;
       a.dist2 = (a.x - frame.focus.x) ** 2 + (a.z - frame.focus.z) ** 2;
-      animateDeath(a.rig, elapsed, a.seed, a.kit?.style);
-      a.rig.speedNow = 1;
+      animateDeath(a.rig, a.stance ? fallSteps(elapsed) : elapsed, a.seed, a.kit?.style);
+      if (a.tilt) casterStance(a.tilt, 'dead', 0);
+      a.stance?.follow(deathSigns(elapsed), a.rig.root.rotation.y, 0);
+      a.rig.speedNow = reacts.dead(a, elapsed) ? 0 : 1;
       a.bossVisual?.motion.fall(elapsed);
       if (a.deathFinished) {
         a.rig.mesh.userData.dissolve = 1;
@@ -399,6 +425,7 @@ export function createActorSync({
         const a = actors.get(e.target);
         if (a) {
           a.flashT0 = frame.time;
+          reacts.hit(a, e);
           if (a.type === 'enemy' && !e.killed) {
             a.flinchT0 = frame.time;
             const hit = a.rig.root.userData;

@@ -1,6 +1,6 @@
 /**
- * Light walls (landmark-light-walls): measures, and what each tileset shows. The murals are painted by
- * `scripts/forge-light-walls.mjs`.
+ * Light walls (landmark-light-walls): measures, and what each tileset shows. Each wall carries its own
+ * Zone-graded mural made by `scripts/media/generate.mjs` and `scripts/media/grade.mjs`.
  */
 import type { TilesetId } from '../tilesets';
 
@@ -48,8 +48,10 @@ export interface LightWallEntry {
   readonly tint: number;
   readonly brightness: number;
   readonly flicker: LightWallFlicker;
-  /** Site path of the picture; null for a wall without light. */
+  /** Site path of the lit picture; null for a wall without light. */
   readonly mural: string | null;
+  /** Non-emissive ink plate drawn inside the frame on white-Zone slabs (brightness stays 0). */
+  readonly plate?: string;
 }
 
 const lit = (
@@ -59,30 +61,37 @@ const lit = (
   brightness: number,
   flicker: LightWallFlicker = 'steady',
 ): LightWallEntry => ({ kind, tint, brightness, flicker, mural: `/assets/murals/${mural}.webp` });
-const INK: LightWallEntry = { kind: 'ink', tint: 0, brightness: 0, flicker: 'steady', mural: null };
+const ink = (plate: string): LightWallEntry => ({
+  kind: 'ink',
+  tint: 0,
+  brightness: 0,
+  flicker: 'steady',
+  mural: null,
+  plate: `/assets/murals/${plate}.webp`,
+});
 /** The last arena retains its own landmark. */
-const NONE: LightWallEntry = { ...INK, kind: 'none' };
+const NONE: LightWallEntry = { kind: 'none', tint: 0, brightness: 0, flicker: 'steady', mural: null };
 
 export const LIGHT_WALLS: Record<TilesetId, LightWallEntry> = {
-  projection_sanctuary: lit('fall', 'cascade', 0x18e0d0, 1.5),
-  hub_foundry: lit('scan', 'signal_bands', 0xe89830, 1.4),
-  hub_gallery: lit('plain', 'petal_field', 0x9c74e4, 1.5),
-  hub_bleach: INK,
-  hub_collapse: lit('triptych', 'pale_grain', 0xb7cddd, 0.76),
-  corroded_noir: lit('scan', 'signal_bands', 0xe6e8ec, 1.3, 'dropout'),
-  subdeck_media: lit('plain', 'cell_lattice', 0x5caed8, 1.2),
-  cyanotype_vault: lit('plain', 'survey_arcs', 0xdce8f5, 1.2),
-  sodium_lightbox: lit('scan', 'signal_bands', 0xe4e8ec, 1.4, 'dropout'),
-  ferrofluid_forge: lit('fall', 'slag_ridges', 0xc84e14, 1.1),
-  splintered_web: lit('scan', 'cell_lattice', 0xf0f2f5, 1.3, 'dropout'),
-  bloom_gallery: lit('plain', 'petal_field', 0xb088ff, 1.5),
-  triptych_monolith: lit('triptych', 'pale_grain', 0xf2f2f5, 1.6),
-  polarized_prism: lit('fall', 'cascade', 0x18e0d0, 1.4),
-  white_void: INK,
-  astrolabe_abyss: lit('plain', 'survey_arcs', 0xe6ecf4, 1.3),
-  synaptic_cortex: lit('plain', 'cell_lattice', 0xe4c694, 1.2),
-  schematic_vellum: INK,
-  amber_dew: lit('plain', 'slag_ridges', 0xc87d1a, 1.2),
-  frost_monolith: INK,
+  projection_sanctuary: lit('fall', 'projection_sanctuary', 0x18e0d0, 1.5),
+  hub_foundry: lit('scan', 'hub_foundry', 0xe89830, 1.4),
+  hub_gallery: lit('plain', 'hub_gallery', 0x9c74e4, 1.5),
+  hub_bleach: ink('hub_bleach'),
+  hub_collapse: lit('triptych', 'hub_collapse', 0xb7cddd, 0.76),
+  corroded_noir: lit('scan', 'corroded_noir', 0xe6e8ec, 1.3, 'dropout'),
+  subdeck_media: lit('plain', 'subdeck_media', 0x5caed8, 1.2),
+  cyanotype_vault: lit('plain', 'cyanotype_vault', 0xdce8f5, 1.2),
+  sodium_lightbox: lit('scan', 'sodium_lightbox', 0xe4e8ec, 1.4, 'dropout'),
+  ferrofluid_forge: lit('fall', 'ferrofluid_forge', 0xc84e14, 1.1),
+  splintered_web: lit('scan', 'splintered_web', 0xf0f2f5, 1.3, 'dropout'),
+  bloom_gallery: lit('plain', 'bloom_gallery', 0xb088ff, 1.5),
+  triptych_monolith: lit('triptych', 'triptych_monolith', 0xf2f2f5, 1.6),
+  polarized_prism: lit('fall', 'polarized_prism', 0x18e0d0, 1.4),
+  white_void: ink('white_void'),
+  astrolabe_abyss: lit('plain', 'astrolabe_abyss', 0xe6ecf4, 1.3),
+  synaptic_cortex: lit('plain', 'synaptic_cortex', 0xe4c694, 1.2),
+  schematic_vellum: ink('schematic_vellum'),
+  amber_dew: lit('plain', 'amber_dew', 0xc87d1a, 1.2),
+  frost_monolith: ink('frost_monolith'),
   wet_room_finale: NONE,
 };

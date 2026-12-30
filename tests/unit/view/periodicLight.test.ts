@@ -20,6 +20,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'engine/orbitalGlitchVariants.ts 23': 'same: gate',
   'game/view/fx/drops.ts 31': 'height of the thin beam over the rarest loot, 10 % at its faded tip',
   'game/view/fx/sprites.ts 40': 'shape of a lightning bolt that lives for a moment',
+  'game/view/recording/score.ts 21': 'shakes the shoulders of the recorded figure, no light',
   'game/view/level/floorHazardView.ts 40': 'size of a steam jet, 8 %',
   'game/view/level/hubLandmarks/outpost1/lightboxes.ts 60': 'turns seconds into ticks for flickerLevel',
 };

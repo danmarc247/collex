@@ -20,6 +20,25 @@ export interface GameBusEvents {
   /** Debug view asks for the landmark and light walls of the level; answered with one line each. */
   'debug:landmarks-query': () => void;
   'debug:landmarks': (lines: readonly string[]) => void;
+  /** Debug view asks what the graphics card holds; answered with `debug:memory`. */
+  'debug:memory-query': () => void;
+  'debug:memory': (report: GpuMemoryReport) => void;
+  /** Story lines shown on the current conversation page. */
+  'story:lines': (lines: readonly { readonly speaker: string; readonly line: string }[]) => void;
+}
+
+/** What one pass or scene holds on the graphics card. */
+export interface GpuMemoryRow {
+  creator: string;
+  count: number;
+  textureBytes: number;
+  bufferBytes: number;
+}
+
+export interface GpuMemoryReport {
+  /** Largest first. */
+  rows: readonly GpuMemoryRow[];
+  bytes: number;
 }
 
 export interface InspectorState {

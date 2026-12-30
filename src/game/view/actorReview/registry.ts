@@ -5,6 +5,7 @@
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import { ACT2_ENEMY_ROSTER, KIND_SIZE } from '../../../sim/enemies';
 import type { EnemyKind } from '../../../sim/level';
+import { HUB_CREW_IDS, type HubCrewId } from '../../../sim/npc/crewCast';
 import { ENEMY_STATS } from '../../../sim/tuning';
 import {
   type ENEMY_ANIM,
@@ -21,9 +22,10 @@ import {
   drawnBossHeight,
 } from '../actors/bossSpecs';
 import { type GaitTable, KIT_GAIT, LEAN_GAIT } from '../actors/gait';
-import { isLean, SECTOR_KITS } from '../actors/kits/table';
+import { FINALE_KITS, isLean, SECTOR_KITS } from '../actors/kits/table';
 import type { AssetClass } from '../actors/modelBar';
-import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
+import { PLAYER_HEIGHT } from '../actors/tuning';
+import { HUB_OPERATORS } from '../level/stations/stationModels';
 import { SECTORS, type TilesetId } from '../level/tilesets';
 
 type Body =
@@ -36,7 +38,8 @@ type Body =
       readonly zone: TilesetId;
     }
   | { readonly type: 'boss'; readonly spec: BossModelSpec }
-  | { readonly type: 'operator' };
+  | { readonly type: 'operator' }
+  | { readonly type: 'crew'; readonly look: HubCrewId };
 
 export interface ReviewModel {
   readonly id: string;
@@ -57,23 +60,11 @@ const HOUNDS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fracture_
 const FLYERS: ReadonlySet<string> = new Set([
   'astrolabe_arbiter',
   'drafting_drone',
-  'monochrome_auditor',
   'noir_drone',
   'prism_caster',
   'sodium_arc_drone',
   'synaptic_weaver',
 ]);
-
-const figures: ReviewModel[] = (['standin', 'runner', 'enforcer', 'heretic'] as const).map((kind) => ({
-  id: kind,
-  file: CHARACTERS[ENEMY_MESH[kind]].file,
-  cls: kind === 'enforcer' ? 'heavy' : 'grunt',
-  body: { type: 'chassis', mesh: ENEMY_MESH[kind], kind },
-  height: PLAYER_HEIGHT * KIND_SIZE[kind],
-  speed: ENEMY_STATS[kind].speed,
-  gait: LEAN_GAIT,
-  clips: [...enemyClips(kind)],
-}));
 
 const outpost: ReviewModel[] = (['actor'] as const).map((mesh) => ({
   id: mesh,
@@ -88,10 +79,15 @@ const outpost: ReviewModel[] = (['actor'] as const).map((mesh) => ({
 
 function kitModels(compact = false): ReviewModel[] {
   const out = new Map<string, ReviewModel>();
-  for (const { sector, zones } of SECTORS) {
-    const kits = Object.entries(SECTOR_KITS[sector as keyof typeof SECTOR_KITS] ?? {});
-    for (const [kind, id] of kits as [EnemyKind, string][]) {
-      const zone = zones[0];
+  const places = [
+    ...SECTORS.map(({ sector, zones }) => ({
+      zone: zones[0],
+      kits: SECTOR_KITS[sector as keyof typeof SECTOR_KITS] ?? {},
+    })),
+    { zone: 'wet_room_finale' as const, kits: FINALE_KITS },
+  ];
+  for (const { zone, kits } of places) {
+    for (const [kind, id] of Object.entries(kits) as [EnemyKind, string][]) {
       if (!zone || out.has(id)) continue;
       const hound = HOUNDS.has(id);
       const flies = FLYERS.has(id);
@@ -101,7 +97,7 @@ function kitModels(compact = false): ReviewModel[] {
       out.set(id, {
         id: compact ? `${id}_low` : id,
         file: `assets/enemies/${compact ? 'crowd' : 'parts'}/${id}.glb`,
-        cls: isLean(id) ? 'figure' : 'parts',
+        cls: isLean(id) || HOUNDS.has(id) ? 'figure' : 'parts',
         body: { type: 'kit', id, compact, kind, zone },
         height: PLAYER_HEIGHT * KIND_SIZE[kind],
         speed: own?.speed ?? ENEMY_STATS[kind].speed,
@@ -131,24 +127,34 @@ const bosses: ReviewModel[] = [
   clips: BOSS_CLIPS,
 }));
 
-const operators: ReviewModel[] = ['op_quartermaster', 'op_optics_tech', 'op_telemetry_archivist'].map(
-  (id) => ({
-    id,
-    file: `assets/characters/${id}.glb`,
-    cls: 'npc',
-    body: { type: 'operator' },
-    height: PLAYER_HEIGHT,
-    speed: 0,
-    gait: null,
-    clips: [],
-  }),
-);
+const operators: ReviewModel[] = HUB_OPERATORS.map((id) => ({
+  id,
+  file: `assets/characters/${id}.glb`,
+  cls: 'npc',
+  body: { type: 'operator' },
+  height: PLAYER_HEIGHT,
+  speed: 0,
+  gait: null,
+  clips: [],
+}));
+
+/** Who walks about in Outpost-04. They move by `stride`, not by clips. */
+const crew: ReviewModel[] = HUB_CREW_IDS.map((look) => ({
+  id: `crew_${look}`,
+  file: `assets/characters/crew_${look}.glb`,
+  cls: 'npc',
+  body: { type: 'crew', look },
+  height: PLAYER_HEIGHT,
+  speed: 0,
+  gait: null,
+  clips: [],
+}));
 
 export const REVIEW_MODELS: readonly ReviewModel[] = [
-  ...figures,
   ...kitModels(),
   ...kitModels(true),
   ...bosses,
   ...operators,
+  ...crew,
   ...outpost,
 ];

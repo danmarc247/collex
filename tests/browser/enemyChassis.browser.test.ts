@@ -5,7 +5,7 @@ import { CharacterRig } from '../../src/game/view/actors/character';
 import { addChassisBatches, attachSciFiChassis } from '../../src/game/view/actors/enemyMesh';
 import type { FigureBatches, FigureSpec } from '../../src/game/view/actors/figureBatches';
 import { leanCharacter } from '../../src/game/view/actors/leanRig';
-import { mergeCharacter } from '../../src/game/view/actors/rig';
+import { prepareRig } from '../../src/game/view/actors/rig';
 import { ENEMY_MESH } from '../../src/game/view/actors/tuning';
 
 const KINDS = ['standin', 'runner', 'enforcer', 'heretic'] as const;
@@ -20,11 +20,7 @@ test.each(KINDS)(
       },
     };
     const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
-    const material = new THREE.MeshBasicMaterial();
-    const rig = new CharacterRig(
-      leanCharacter(mergeCharacter(await loadCharacter(ENEMY_MESH[kind]))),
-      material,
-    );
+    const rig = new CharacterRig(leanCharacter(prepareRig(await loadCharacter(ENEMY_MESH[kind]))));
     const chassis = attachSciFiChassis(rig, kind);
     rig.root.updateMatrixWorld(true);
 
@@ -73,7 +69,6 @@ test.each(KINDS)(
 
     chassis.dispose();
     rig.dispose();
-    material.dispose();
     dispose();
   },
 );
@@ -105,11 +100,10 @@ function comparePoses(baseline: CharacterRig, compact: CharacterRig, required?: 
 
 test('the crowd idle drops redundant bindings and keeps every bone pose through a spawn fade', async () => {
   const template = await loadCharacter(ENEMY_MESH.standin);
-  const merged = mergeCharacter(template);
+  const merged = prepareRig(template);
   const original = new Map(template.clips.map((clip) => [clip.name, clip]));
-  const material = new THREE.MeshBasicMaterial();
-  const baseline = new CharacterRig({ ...merged, clips: original }, material);
-  const compact = new CharacterRig(merged, material);
+  const baseline = new CharacterRig({ ...merged, clips: original });
+  const compact = new CharacterRig(merged);
   try {
     const before = original.get('Idle')?.tracks.length ?? 0;
     const after = merged.clips.get('Idle')?.tracks.length ?? 0;
@@ -120,31 +114,21 @@ test('the crowd idle drops redundant bindings and keeps every bone pose through 
   } finally {
     baseline.dispose();
     compact.dispose();
-    material.dispose();
-    merged.geometry.dispose();
   }
 });
 
 test.each(KINDS)('%s: crowd clips keep all deform and attachment transforms', async (kind) => {
   const template = await loadCharacter(kind);
-  const merged = mergeCharacter(template, kind);
-  const material = new THREE.MeshBasicMaterial();
-  const baseline = new CharacterRig(
-    { ...merged, clips: new Map(template.clips.map((c) => [c.name, c])) },
-    material,
-  );
-  const crowd = new CharacterRig(merged, material);
+  const merged = prepareRig(template, kind);
+  const baseline = new CharacterRig({
+    ...merged,
+    clips: new Map(template.clips.map((c) => [c.name, c])),
+  });
+  const crowd = new CharacterRig(merged);
   try {
     const tracks = merged.clips.get('Idle')?.tracks.length ?? 0;
     expect(tracks).toBe(46);
-    const indices = merged.geometry.getAttribute('skinIndex');
-    const weights = merged.geometry.getAttribute('skinWeight');
     const required = new Set<number>();
-    for (let i = 0; i < indices.count; i++) {
-      for (let j = 0; j < 4; j++) {
-        if (weights.getComponent(i, j) > 0) required.add(indices.getComponent(i, j));
-      }
-    }
     for (const [i, bone] of baseline.bones.entries()) {
       if (!/IK|control-/.test(bone.name)) required.add(i);
     }
@@ -153,7 +137,5 @@ test.each(KINDS)('%s: crowd clips keep all deform and attachment transforms', as
   } finally {
     baseline.dispose();
     crowd.dispose();
-    merged.geometry.dispose();
-    material.dispose();
   }
 });

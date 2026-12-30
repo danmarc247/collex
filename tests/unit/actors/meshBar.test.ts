@@ -32,9 +32,9 @@ describe('Registry check', () => {
   test('names every enemy kit, boss and outpost file once', () => {
     const files = REVIEW_MODELS.map((m) => m.file);
     const onDisk = globSync('assets/{enemies,bosses}/**/*.glb', { cwd: 'public' });
-    const operators = globSync('assets/characters/op_*.glb', { cwd: 'public' });
+    const people = globSync('assets/characters/{op,crew}_*.glb', { cwd: 'public' });
     expect(new Set(files).size).toBe(files.length);
-    expect(files).toEqual(expect.arrayContaining([...onDisk, ...operators]));
+    expect(files).toEqual(expect.arrayContaining([...onDisk, ...people]));
   });
 
   test.each(REVIEW_MODELS.map((m) => [m.id, m] as const))('%s passes its class', async (_, model) => {
@@ -57,10 +57,10 @@ describe('Registry check', () => {
   });
 });
 
-test('Class mapping accepts the shipped stand-in as a grunt on the command line', () => {
+test('Class mapping accepts the shipped skeleton as a grunt on the command line', () => {
   const result = spawnSync(
     process.execPath,
-    ['scripts/asset-lint.mjs', 'public/assets/characters/standin.glb', 'grunt'],
+    ['scripts/asset-lint.mjs', 'public/assets/characters/rig_medium.glb', 'grunt'],
     { encoding: 'utf8' },
   );
   expect(result.status, result.stderr + result.stdout).toBe(0);
@@ -111,7 +111,7 @@ describe('Required clips', () => {
   test('a missing clip names the figure and the clip', () => {
     const fewer = new Set(clips);
     fewer.delete('Running_A');
-    expect(lacking(fewer)).toContain('standin: Running_A');
+    expect(lacking(fewer)).toContain('noir_runner: Running_A');
   });
 });
 
@@ -126,7 +126,7 @@ describe('Locomotion fit', () => {
   });
 
   test('the stand-in needs no jog clip', () => {
-    const standin = walkers.find((m) => m.id === 'standin');
+    const standin = walkers.find((m) => m.id === 'noir_standin');
     expect(standin?.height).toBeCloseTo(PLAYER_HEIGHT * KIND_SIZE.standin);
     const play = vi.fn();
     playGait({ play }, standin?.gait as GaitTable, standin?.speed ?? 0, standin?.height ?? 0);

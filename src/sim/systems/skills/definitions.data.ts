@@ -343,7 +343,7 @@ export const SKILL_DEFS: Record<SkillId, SkillDef> = {
   rebar_sweep: {
     id: 'rebar_sweep',
     name: 'Rebar Sweep',
-    description: 'Commit to a heavy full-circle pole-cannon sweep with high stagger and laceration.',
+    description: 'Commit to a heavy full-circle hammer sweep with high stagger and laceration.',
     energyCost: 28,
     cooldownSteps: 270,
     maxCharges: 1,

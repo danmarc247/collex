@@ -171,6 +171,9 @@ async function boot(): Promise<void> {
     : undefined;
   loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
   const [[loadedSettings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
+  if (review?.id === 'sound-comparison' && modules.audio) {
+    (await import('../overlays/soundComparison')).showSoundComparison(modules.audio);
+  }
   loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
   fatal.signal.throwIfAborted();
   const settings = calibratedTier ? { ...loadedSettings, quality: calibratedTier } : loadedSettings;

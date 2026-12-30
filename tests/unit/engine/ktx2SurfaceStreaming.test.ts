@@ -62,7 +62,7 @@ describe('KTX2 surface texture streaming', () => {
     expect(toKtx2Path('assets/textures/RUST_NORMAL.WEBP')).toBe('assets/textures/RUST_NORMAL.ktx2');
     expect(toKtx2Path('assets/textures/concrete_wall_color.ktx2')).toBeNull();
     expect(toKtx2Path('assets/textures/concrete_wall_color.png')).toBeNull();
-    expect(toKtx2Path('assets/characters/auditor.glb')).toBeNull();
+    expect(toKtx2Path('assets/characters/rig_medium.glb')).toBeNull();
   });
 
   test('shouldUseKtx2Textures returns false when KTX2Loader is uninitialized or when ?test=1 is active', () => {

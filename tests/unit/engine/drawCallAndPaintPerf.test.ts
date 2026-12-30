@@ -35,7 +35,7 @@ afterEach(() => {
   disposeSharedProvingDummyCache();
 });
 
-function makeOperatorTemplate(): { template: OperatorTemplate; dispose(): void } {
+function makeOperatorTemplate(): { template: OperatorTemplate; mat: THREE.Material; dispose(): void } {
   const geometry = new THREE.BoxGeometry(0.4, 1.6, 0.3);
   const count = geometry.getAttribute('position').count;
   const skinIndex = new Uint16Array(count * 4);
@@ -73,9 +73,8 @@ function makeOperatorTemplate(): { template: OperatorTemplate; dispose(): void }
       joints,
       arms: { left: arm(-1), right: arm(1) },
       idle,
-      sources: [mat],
-      material: () => mat.clone(),
     },
+    mat,
     dispose() {
       geometry.dispose();
       mat.dispose();
@@ -249,8 +248,7 @@ describe('hubWeaponRack, hubTelemetryWall & hubLandmarks static freeze and mater
 
 describe('operatorFigure shadow culling, shared frustum & stationsView freeze', () => {
   test('disables castShadow when off-screen, restores when on-screen, and stays dynamic under frozen parent', () => {
-    const { template, dispose } = makeOperatorTemplate();
-    const mat = template.material();
+    const { template, mat, dispose } = makeOperatorTemplate();
     const place = new THREE.Group();
     place.position.set(10, 0, 10);
     const op = new OperatorFigure(template, 0, 0, mat);

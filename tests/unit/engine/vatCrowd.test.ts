@@ -1,13 +1,8 @@
-// Scenario: Joint pose caching for JointedBatch crowds (no KayKit VAT substitution), JointedBatch
-// dynamic row growth & dirty-upload skipping, bossWarmup post-warmup disposal, and Afterimages
-// dead-ghost cleanup.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { revealForWarmup } from '../../../src/engine/warmup';
 import type { Actor } from '../../../src/game/view/actors/actorState';
-import { Afterimages, createAfterimageMaterial } from '../../../src/game/view/actors/afterimage';
+import { Afterimages } from '../../../src/game/view/actors/afterimage';
 import * as bossModels from '../../../src/game/view/actors/bossModels';
 import {
   BOSS_WARMUP_NAME,
@@ -18,8 +13,9 @@ import { CharacterRig } from '../../../src/game/view/actors/character';
 import { createCrowdDraw } from '../../../src/game/view/actors/crowdDraw';
 import { createFinishes } from '../../../src/game/view/actors/enemyMesh';
 import { FigureBatches, type FigurePart } from '../../../src/game/view/actors/figureBatches';
+import { FlatPose } from '../../../src/game/view/actors/flatPose';
 import { JointedBatch } from '../../../src/game/view/actors/jointedBatch';
-import type { MergedCharacter } from '../../../src/game/view/actors/rig';
+import type { RigTemplate } from '../../../src/game/view/actors/rig';
 import { AFTERIMAGE } from '../../../src/game/view/actors/tuning';
 import { createJointPoseCache } from '../../../src/game/view/actors/vatCrowd';
 import type { FrameInfo, ViewContext } from '../../../src/game/view/types';
@@ -167,7 +163,7 @@ function makeChassisEnemyActor(ent: number, x: number, z: number, frameSkip = 0)
   return { actor, fixture, weapon, ornament, updateSpy, disposeFixture };
 }
 
-function makeMergedHeroFixture(): MergedCharacter {
+function makeRigFixture(): RigTemplate {
   const root = new THREE.Group();
   const rootBone = Object.assign(new THREE.Bone(), { name: 'hips' });
   const childBone = Object.assign(new THREE.Bone(), { name: 'spine' });
@@ -175,17 +171,12 @@ function makeMergedHeroFixture(): MergedCharacter {
   rootBone.add(childBone);
   root.add(rootBone);
   root.updateMatrixWorld(true);
-  const { geo, mesh } = makeSkinnedBox(0.4, 1, 0.4, [rootBone, childBone], new THREE.MeshBasicNodeMaterial());
-  mesh.name = 'body';
+  const { mesh } = makeSkinnedBox(0.4, 1, 0.4, [rootBone, childBone], new THREE.MeshBasicNodeMaterial());
+  mesh.name = 'rig';
   root.add(mesh);
   return {
     scene: root,
-    geometry: geo,
-    map: null,
     clips: new Map(),
-    height: 1.7,
-    sourceMeshes: 1,
-    triangles: 12,
   };
 }
 
@@ -262,13 +253,21 @@ describe('JointPoseCache & crowdDraw LOD matrix-skip (real chassis fidelity)', (
         expect(cachedOrn.elements[i]).toBeCloseTo(overflow.ornament.matrixWorld.elements[i] as number, 5);
       }
 
-      // Frame 3: mixer updates again -> full updateMatrixWorld refreshes JointPoseCache.
+      // Frame 3: mixer updates again -> the flat pass over all bones refreshes them and JointPoseCache.
       const callsBefore = mwSpy.mock.calls.length;
+      const flatSpy = vi.spyOn(FlatPose.prototype, 'update');
       batches.begin();
       crowd.runMixers({ ...f0, time: 1 + 3 / 60, tick: 63 }, 3);
       crowd.drawFigures(1 + 3 / 60);
       expect(overflow.updateSpy).toHaveBeenCalledTimes(2);
-      expect(mwSpy).toHaveBeenCalledTimes(callsBefore + 1);
+      expect(flatSpy.mock.calls.filter(([lean]) => lean === overflow.actor.rig.lean)).toHaveLength(1);
+      expect(mwSpy).toHaveBeenCalledTimes(callsBefore);
+      const { rootBone, upperBone } = overflow.fixture;
+      const flat = [rootBone, upperBone, overflow.weapon].map((o) => o.matrixWorld.clone());
+      overflow.actor.rig.root.updateMatrixWorld(true);
+      for (const [i, o] of [rootBone, upperBone, overflow.weapon].entries())
+        for (let e = 0; e < 16; e++)
+          expect(flat[i]?.elements[e]).toBeCloseTo(o.matrixWorld.elements[e] as number, 9);
     } finally {
       crowd.dispose();
       batches.dispose();
@@ -416,15 +415,10 @@ describe('bossWarmup post-warmup disposal', () => {
 });
 
 describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', () => {
-  test('avoids eager KayKit ghosts, disposes base ghosts on costume attach, toggles matrixWorldAutoUpdate, and eliminates array literals', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/game/view/actors/afterimage.ts'), 'utf8');
-    expect(src).not.toContain('[this.ghosts, this.costumeGhosts]');
-
-    const merged = makeMergedHeroFixture();
-    const rigMat = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig(merged, rigMat);
-    const ghostMat = createAfterimageMaterial(AFTERIMAGE.color);
-    const afterimages = new Afterimages(merged, ghostMat, 'mid');
+  test('makes ghosts only for a costume and toggles matrixWorldAutoUpdate', () => {
+    const merged = makeRigFixture();
+    const rig = new CharacterRig(merged);
+    const afterimages = new Afterimages('mid');
     const figureRoot = new THREE.Group();
     const cBone = new THREE.Bone();
     const cMat = new THREE.MeshBasicNodeMaterial();
@@ -437,21 +431,16 @@ describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', (
       expect(afterimages.group.children.length).toBe(0);
 
       afterimages.update(rig, null, 0.1, 'mid');
-      expect(afterimages.group.children.length).toBe(4);
-      const baseSkelSpies: ReturnType<typeof vi.spyOn>[] = [];
-      for (const child of afterimages.group.children) {
-        expect(child.visible).toBe(false);
-        expect(child.matrixWorldAutoUpdate).toBe(false);
-        expect(child.matrixAutoUpdate).toBe(false);
-        child.traverse((o) => {
-          if (o instanceof THREE.SkinnedMesh) baseSkelSpies.push(vi.spyOn(o.skeleton, 'dispose'));
-        });
-      }
+      expect(afterimages.group.children.length).toBe(0);
 
       rig.costume = costumeMesh;
       afterimages.update(rig, null, 0.2, 'mid');
       expect(afterimages.group.children.length).toBe(4);
-      for (const spy of baseSkelSpies) expect(spy).toHaveBeenCalledOnce();
+      for (const child of afterimages.group.children) {
+        expect(child.visible).toBe(false);
+        expect(child.matrixWorldAutoUpdate).toBe(false);
+        expect(child.matrixAutoUpdate).toBe(false);
+      }
 
       afterimages.update(rig, 1, 1.0, 'mid');
       expect(afterimages.visibleCount).toBe(1);
@@ -464,23 +453,19 @@ describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', (
       for (const c of afterimages.group.children) expect(c.matrixWorldAutoUpdate).toBe(false);
     } finally {
       afterimages.dispose();
-      ghostMat.dispose();
       cGeom.dispose();
       cMat.dispose();
       rig.dispose();
-      rigMat.dispose();
-      merged.geometry.dispose();
     }
   });
 });
 
 describe('Field motion', () => {
   test('stops discarded clips when several actions arrive before the next frame', () => {
-    const merged = makeMergedHeroFixture();
+    const merged = makeRigFixture();
     const clips = new Map<string, THREE.AnimationClip>();
     for (let i = 0; i < 6; i++) clips.set(String(i), new THREE.AnimationClip(String(i), 1, []));
-    const material = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig({ ...merged, clips }, material);
+    const rig = new CharacterRig({ ...merged, clips });
     try {
       for (const name of clips.keys()) rig.play(name, 0.15);
       rig.update(0.1);
@@ -489,19 +474,16 @@ describe('Field motion', () => {
       ).toEqual(['5']);
     } finally {
       rig.dispose();
-      material.dispose();
-      merged.geometry.dispose();
     }
   });
 
   test('Carries stride between different clip lengths and resets pooled figures', () => {
-    const merged = makeMergedHeroFixture();
+    const merged = makeRigFixture();
     const walk = new THREE.AnimationClip('Walking_A', 2, []);
     const run = new THREE.AnimationClip('Running_A', 1, []);
     const hit = new THREE.AnimationClip('Hit', 0.35, []);
     const clips = new Map([walk, run, hit].map((c) => [c.name, c]));
-    const material = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig({ ...merged, clips }, material);
+    const rig = new CharacterRig({ ...merged, clips });
     try {
       rig.loopPhase = 0.25;
       rig.play(walk.name, 0);
@@ -523,8 +505,6 @@ describe('Field motion', () => {
       expect(rig.mixer.clipAction(walk).time).toBe(0);
     } finally {
       rig.dispose();
-      material.dispose();
-      merged.geometry.dispose();
     }
   });
 });

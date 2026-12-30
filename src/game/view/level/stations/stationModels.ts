@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import type { StationKind } from '../../../../sim/level';
+import type { TilesetId } from '../tilesets';
 
 export type HubStationGlbId =
   | 'grit_station_workbench'
@@ -12,13 +13,23 @@ export type HubStationGlbId =
   | 'grit_station_salvage_press'
   | 'grit_station_supply_locker';
 
-export type HubOperatorGlbId = 'op_quartermaster' | 'op_optics_tech' | 'op_telemetry_archivist';
+/** Pell Hargreave, Maren Solis, Vesper Kroll, Marguerite Okonkwo-Bell and Philippa Marrow. */
+export const HUB_OPERATORS = [
+  'op_quartermaster',
+  'op_optics_tech',
+  'op_telemetry_archivist',
+  'op_lamp_rigger',
+  'op_records_clerk',
+] as const;
+export type HubOperatorGlbId = (typeof HUB_OPERATORS)[number];
 
 export interface HubStationAssetSpec {
   readonly stationGlb: HubStationGlbId;
   /** Who works there, where in the space of the station (+z is its front), and turned how far. */
   readonly operator?: {
     readonly glb: HubOperatorGlbId;
+    /** Outposts where somebody else has the post. */
+    readonly elsewhere?: Partial<Record<TilesetId, HubOperatorGlbId>>;
     readonly x: number;
     readonly z: number;
     readonly yaw: number;
@@ -32,16 +43,39 @@ export const HUB_STATION_ASSETS: Partial<Record<StationKind, HubStationAssetSpec
   },
   gaffer: {
     stationGlb: 'grit_station_workbench',
-    operator: { glb: 'op_optics_tech', x: -1.48, z: 0.35, yaw: 0.38 },
+    operator: {
+      glb: 'op_optics_tech',
+      elsewhere: { hub_foundry: 'op_lamp_rigger', hub_bleach: 'op_lamp_rigger' },
+      x: -1.48,
+      z: 0.35,
+      yaw: 0.38,
+    },
   },
   supervisor: {
     stationGlb: 'grit_station_telemetry_rack',
-    operator: { glb: 'op_telemetry_archivist', x: -1.48, z: 0.35, yaw: 0.38 },
+    operator: {
+      glb: 'op_telemetry_archivist',
+      elsewhere: {
+        hub_foundry: 'op_records_clerk',
+        hub_gallery: 'op_records_clerk',
+        hub_bleach: 'op_records_clerk',
+        hub_collapse: 'op_records_clerk',
+      },
+      x: -1.48,
+      z: 0.35,
+      yaw: 0.38,
+    },
   },
   vending: { stationGlb: 'grit_station_supply_locker' },
   proptable: { stationGlb: 'grit_station_workbench' },
   dubbing: { stationGlb: 'grit_station_salvage_press' },
 };
+
+/** The file of whoever works at a station of an outpost. null: nobody does. */
+export function operatorAt(spec: HubStationAssetSpec, outpost: TilesetId): HubOperatorGlbId | null {
+  const { operator } = spec;
+  return operator ? (operator.elsewhere?.[outpost] ?? operator.glb) : null;
+}
 
 export interface StationTemplate {
   readonly geometry: THREE.BufferGeometry;

@@ -1,0 +1,100 @@
+/**
+ * How high a tower may be so that it hides no walkable ground: up to the line from the camera to the first
+ * floor behind it. The camera turns, tilts and zooms, so the height is worked out for the camera of each frame.
+ */
+import { HEX_R, hexToWorld } from '../../../../sim/core';
+import { cellIndex, type Level, Tile } from '../../../../sim/level';
+
+/** Directions around a tower for which the distance to the floor is known. */
+export const DIRECTIONS = 48;
+const TURN = Math.PI * 2;
+const SLICE = TURN / DIRECTIONS;
+/** Height of the part of the player that stays in sight, in metres: where the camera looks. */
+export const SIGHT = 0.9;
+/** Floor farther behind a tower than this is out of every picture. */
+const FAR = 70;
+
+export interface Post {
+  readonly x: number;
+  readonly z: number;
+  /** Radius of the circle around its foot. */
+  readonly radius: number;
+}
+
+export interface Floor {
+  readonly x: Float32Array;
+  readonly z: Float32Array;
+}
+
+export function floorOf(level: Level): Floor {
+  const x: number[] = [];
+  const z: number[] = [];
+  for (let row = 0; row < level.h; row++)
+    for (let col = 0; col < level.w; col++) {
+      if (level.tiles[cellIndex(level, col, row)] !== Tile.FLOOR) continue;
+      const at = hexToWorld(col, row);
+      x.push(at.x);
+      z.push(at.z);
+    }
+  return { x: Float32Array.from(x), z: Float32Array.from(z) };
+}
+
+/** Metres from a place to the nearest edge of the floor. */
+export function floorDistance(floor: Floor, x: number, z: number): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < floor.x.length; i++) {
+    const dx = (floor.x[i] as number) - x;
+    const dz = (floor.z[i] as number) - z;
+    const d = dx * dx + dz * dz;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best) - HEX_R;
+}
+
+/**
+ * Metres to the first floor behind a post per direction, for its whole width. Each value also holds for
+ * the directions up to its neighbours, so a mix of two of them is never too long.
+ */
+export function floorBehind(floor: Floor, post: Post): Float32Array {
+  const out = new Float32Array(DIRECTIONS).fill(FAR);
+  for (let i = 0; i < floor.x.length; i++) {
+    const dx = (floor.x[i] as number) - post.x;
+    const dz = (floor.z[i] as number) - post.z;
+    const d = Math.hypot(dx, dz);
+    if (d - HEX_R >= FAR) continue;
+    const spread = Math.asin(Math.min(1, (post.radius + HEX_R) / d)) + SLICE;
+    const angle = Math.atan2(dx, dz);
+    const last = Math.floor((angle + spread) / SLICE);
+    for (let k = Math.ceil((angle - spread) / SLICE); k <= last; k++) {
+      const slot = ((k % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
+      if (d - HEX_R < (out[slot] as number)) out[slot] = d - HEX_R;
+    }
+  }
+  return out;
+}
+
+/** Metres to the floor in a direction given in slices, between two known ones. */
+function behindAt(behind: Float32Array, turn: number): number {
+  const k = Math.floor(turn);
+  const a = behind[((k % DIRECTIONS) + DIRECTIONS) % DIRECTIONS] as number;
+  const b = behind[(((k + 1) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS] as number;
+  return a + (b - a) * (turn - k);
+}
+
+/** Height in metres at which the tower ends for a camera at this place. */
+export function sightCut(
+  post: Post,
+  behind: Float32Array,
+  eye: { readonly x: number; readonly y: number; readonly z: number },
+): number {
+  const dx = post.x - eye.x;
+  const dz = post.z - eye.z;
+  const away = Math.hypot(dx, dz);
+  // All directions in which the camera sees some part of the tower: many when it hangs right above it.
+  const turn = Math.atan2(dx, dz) / SLICE;
+  const wide = (away > post.radius ? Math.asin(post.radius / away) : Math.PI) / SLICE;
+  let floor = Math.min(behindAt(behind, turn - wide), behindAt(behind, turn + wide));
+  for (let k = Math.ceil(turn - wide); k <= turn + wide; k++)
+    floor = Math.min(floor, behind[((k % DIRECTIONS) + DIRECTIONS) % DIRECTIONS] as number);
+  return SIGHT + ((eye.y - SIGHT) * Math.max(0, floor - post.radius)) / (away + floor);
+}

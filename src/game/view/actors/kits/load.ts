@@ -1,4 +1,4 @@
-/** Reads kit files: scripts/forge-enemy-kits.mjs and scripts/forge-figures.mjs describe the two formats. */
+/** Reads kit files: the head of scripts/forge-figures.mjs describes the format. */
 
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,6 +7,8 @@ import { loadPackedGltf } from '../../../../engine/assets';
 import { type EnemyAnimStyle, HOUND_STYLE } from '../anim-table';
 import type { Finish } from '../finish';
 import { PIECE } from '../pieceSurface';
+import { type FigureSkin, loadSkin } from '../skin/maps';
+import { SKIN } from '../skin/surface';
 import type { KitPart, Motion } from './motion';
 
 export interface Kit {
@@ -22,6 +24,11 @@ export interface Kit {
   readonly style: EnemyAnimStyle | null;
   /** Colour and finish lie on every piece, so the look of a zone (look.ts) does not touch them. */
   readonly pieced: boolean;
+  /** Its textures, or null for a body without. */
+  readonly skin: FigureSkin | null;
+  /** Matched, lower-detail parts for the same body, present above the compact quality tiers. */
+  readonly crowdGeometries?: readonly THREE.BufferGeometry[];
+  readonly crowdSkin?: FigureSkin | null;
 }
 
 /** Bone names without dots, as the loader delivers them. */
@@ -63,6 +70,9 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
         mesh.geometry.setAttribute(PIECE.finish, finish);
         mesh.geometry.deleteAttribute('color');
         mesh.geometry.deleteAttribute('_finish');
+        const skin = mesh.geometry.getAttribute('_skin');
+        if (skin) mesh.geometry.setAttribute(SKIN, skin);
+        mesh.geometry.deleteAttribute('_skin');
       }
       // Recover the baked cavity factor. Instance colours still belong to the zone.
       const paint = mesh.geometry.getAttribute('color');
@@ -91,8 +101,10 @@ export async function readKit(id: string, compact = false): Promise<Kit> {
     box.union(one.copy(mesh.geometry.boundingBox as THREE.Box3).applyMatrix4(local));
   });
   if (parts.length === 0) throw new Error('no parts in the file');
+  const textured = geometries.some((g) => g.hasAttribute(SKIN));
   return {
     id,
+    skin: textured ? await loadSkin(id) : null,
     flies: info.skeleton === null,
     parts,
     geometries,

@@ -9,42 +9,45 @@ import {
   dodgePhase,
 } from '../../../src/game/view/actors/afterimage';
 import { CharacterRig } from '../../../src/game/view/actors/character';
-import type { MergedCharacter } from '../../../src/game/view/actors/rig';
 import { AFTERIMAGE } from '../../../src/game/view/actors/tuning';
 
-function makeMergedFixture(): MergedCharacter {
-  const root = new THREE.Group();
-  const rootBone = new THREE.Bone();
-  rootBone.name = 'hips';
-  const childBone = new THREE.Bone();
-  childBone.name = 'spine';
-  childBone.position.set(0, 0.5, 0);
-  rootBone.add(childBone);
-  root.add(rootBone);
-  root.updateMatrixWorld(true);
-
-  const geometry = new THREE.BoxGeometry(0.4, 1.0, 0.4);
-  const count = geometry.attributes.position?.count ?? 0;
-  const skinIndex = new Uint16Array(count * 4);
-  const skinWeight = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) skinWeight[i * 4] = 1;
-  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
-  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
-
-  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicNodeMaterial());
-  mesh.name = 'body';
-  const skeleton = new THREE.Skeleton([rootBone, childBone]);
-  mesh.bind(skeleton, new THREE.Matrix4());
-  root.add(mesh);
-
+/** A rig that wears a costume with bones of its own, as the hero does. */
+function dressedRig(): { rig: CharacterRig; costume: THREE.SkinnedMesh; dispose(): void } {
+  const skinned = (bones: THREE.Bone[]) => {
+    const geometry = new THREE.BoxGeometry(0.4, 1, 0.4);
+    const count = geometry.getAttribute('position').count;
+    const weights = new Float32Array(count * 4).map((_, i) => (i % 4 ? 0 : 1));
+    geometry.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(count * 4), 4));
+    geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
+    const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicNodeMaterial());
+    mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
+    return mesh;
+  };
+  const chain = () => {
+    const hips = Object.assign(new THREE.Bone(), { name: 'hips' });
+    const spine = Object.assign(new THREE.Bone(), { name: 'spine' });
+    spine.position.set(0, 0.5, 0);
+    hips.add(spine);
+    return [hips, spine];
+  };
+  const bare = new THREE.Group();
+  const bones = chain();
+  bare.add(bones[0] as THREE.Bone, skinned(bones));
+  const rig = new CharacterRig({ scene: bare, clips: new Map() });
+  const figure = new THREE.Group();
+  const own = chain();
+  const costume = skinned(own);
+  figure.add(own[0] as THREE.Bone, costume);
+  rig.root.add(figure);
+  rig.costume = costume;
   return {
-    scene: root,
-    geometry,
-    map: null,
-    clips: new Map(),
-    height: 1.7,
-    sourceMeshes: 1,
-    triangles: 12,
+    rig,
+    costume,
+    dispose() {
+      rig.dispose();
+      costume.geometry.dispose();
+      (costume.material as THREE.Material).dispose();
+    },
   };
 }
 
@@ -81,10 +84,8 @@ test('a roll has four ghost moments: steps 1, 4, 7 and 10', () => {
 
 describe('Afterimages deterministic stateSteps spawning & tier suppression', () => {
   test('spawns exactly on stateSteps 1, 4, 7, 10 on mid+ tiers and freezes each pose', () => {
-    const merged = makeMergedFixture();
-    const rigMat = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig(merged, rigMat);
-    const afterimages = new Afterimages(merged, undefined, 'mid');
+    const { rig, dispose } = dressedRig();
+    const afterimages = new Afterimages('mid');
 
     try {
       const spawnsPerStep: number[] = [];
@@ -125,35 +126,27 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
       expect(afterimages.visibleCount).toBe(1);
     } finally {
       afterimages.dispose();
-      rig.dispose();
-      rigMat.dispose();
-      merged.geometry.dispose();
+      dispose();
     }
   });
 
   test.each([2, 3, 4])('a picture only every %i steps still leaves a trail', (stride) => {
-    const merged = makeMergedFixture();
-    const rigMat = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig(merged, rigMat);
-    const afterimages = new Afterimages(merged, undefined, 'mid');
+    const { rig, dispose } = dressedRig();
+    const afterimages = new Afterimages('mid');
     try {
       for (let step = 0; step <= 13; step += stride) afterimages.update(rig, step, step / 60);
       expect(afterimages.visibleCount).toBe(stride === 4 ? 3 : 4);
     } finally {
       afterimages.dispose();
-      rig.dispose();
-      rigMat.dispose();
-      merged.geometry.dispose();
+      dispose();
     }
   });
 
   test('suppresses all afterimages on low and minimal tiers', () => {
-    const merged = makeMergedFixture();
-    const rigMat = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig(merged, rigMat);
+    const { rig, dispose } = dressedRig();
 
     for (const tier of ['low', 'minimal'] as const) {
-      const afterimages = new Afterimages(merged, undefined, tier);
+      const afterimages = new Afterimages(tier);
       try {
         expect(afterimages.group.children.length).toBe(0);
         for (let step = 0; step <= 12; step++) {
@@ -166,7 +159,7 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
     }
 
     // Switching tier down to low/minimal mid-dodge immediately hides active ghosts.
-    const dynamic = new Afterimages(merged, undefined, 'high');
+    const dynamic = new Afterimages('high');
     try {
       dynamic.update(rig, 1, 1 / 60, 'high');
       expect(dynamic.visibleCount).toBe(1);
@@ -176,37 +169,14 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
       expect(dynamic.visibleCount).toBe(0);
     } finally {
       dynamic.dispose();
-      rig.dispose();
-      rigMat.dispose();
-      merged.geometry.dispose();
+      dispose();
     }
   });
 
   test('ghosts copy the costume and freeze its place', () => {
-    const merged = makeMergedFixture();
-    const rigMat = new THREE.MeshBasicNodeMaterial();
-    const rig = new CharacterRig(merged, rigMat);
-
-    // Attach a mock K-04 costume mesh on its own figure root.
-    const figureRoot = new THREE.Group();
-    figureRoot.position.set(3, 0, -2);
-    const cBone = new THREE.Bone();
-    const cGeom = new THREE.BoxGeometry(0.3, 1.0, 0.3);
-    const count = cGeom.attributes.position?.count ?? 0;
-    const si = new Uint16Array(count * 4);
-    const sw = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) sw[i * 4] = 1;
-    cGeom.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
-    cGeom.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    const costumeMesh = new THREE.SkinnedMesh(cGeom, new THREE.MeshBasicNodeMaterial());
-    costumeMesh.bind(new THREE.Skeleton([cBone]), new THREE.Matrix4());
-    figureRoot.add(cBone, costumeMesh);
-    rig.root.add(figureRoot);
-    rig.costume = costumeMesh;
-
-    const ghostMat = createAfterimageMaterial(AFTERIMAGE.color);
-    const afterimages = new Afterimages(merged, ghostMat);
-
+    const { rig, costume, dispose } = dressedRig();
+    (costume.parent as THREE.Object3D).position.set(3, 0, -2);
+    const afterimages = new Afterimages();
     try {
       afterimages.update(rig, 1, 2.0, 'ultra');
       expect(afterimages.visibleCount).toBe(1);
@@ -215,12 +185,20 @@ describe('Afterimages deterministic stateSteps spawning & tier suppression', () 
       expect(visible?.position.z).toBeCloseTo(-2, 5);
     } finally {
       afterimages.dispose();
-      ghostMat.dispose();
-      cGeom.dispose();
-      (costumeMesh.material as THREE.Material).dispose();
-      rig.dispose();
-      rigMat.dispose();
-      merged.geometry.dispose();
+      dispose();
+    }
+  });
+
+  test('a rig without a costume leaves no ghosts', () => {
+    const { rig, dispose } = dressedRig();
+    rig.costume = null;
+    const afterimages = new Afterimages();
+    try {
+      for (let step = 0; step <= 12; step++) afterimages.update(rig, step, step / 60);
+      expect(afterimages.group.children).toHaveLength(0);
+    } finally {
+      afterimages.dispose();
+      dispose();
     }
   });
 });

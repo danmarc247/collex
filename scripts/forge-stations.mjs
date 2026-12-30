@@ -1,5 +1,4 @@
-/** Bake one shared finish for all four counters and their three operators. Keep limb positions in metres. */
-import { execFileSync } from 'node:child_process';
+/** Bake one shared finish for all four counters. */
 import fs from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -12,10 +11,8 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const mode = process.argv[2] ?? 'stations',
-  animated = mode === 'operators';
 const { output, palette } = JSON.parse(
-  fs.readFileSync(`${process.env.HOME}/.cache/collex/foundry/${mode}.json`),
+  fs.readFileSync(`${process.env.HOME}/.cache/collex/foundry/stations.json`),
 );
 const size = 1024,
   raw = { width: size, height: size, channels: 3 },
@@ -34,11 +31,7 @@ for (let i = 0; i < size * size; i++) {
   const [rgb, r, m, light] = palette[cell] ?? palette[0];
   for (let k = 0; k < 3; k++) {
     const c = (rgb >> ((2 - k) * 8)) & 255;
-    layers[0][j + k] = byte(
-      animated
-        ? c * (0.87 + grit[j] / 1080) + grit[j + 1] * 0.052
-        : c * (0.68 + grit[j] / 437) + grit[j + 1] * 0.135 + grit[j + 2] * 0.27,
-    );
+    layers[0][j + k] = byte(c * (0.68 + grit[j] / 437) + grit[j + 1] * 0.135 + grit[j + 2] * 0.27);
     layers[3][j + k] = byte(c * Math.min(light, 0.87));
   }
   layers[1][j] = 255;
@@ -56,16 +49,10 @@ const images = await Promise.all(
   ),
 );
 for (const [id, parts] of Object.entries(output)) {
-  const file = `public/assets/${animated ? 'characters' : 'props'}/${id}.glb`;
-  const doc = animated
-    ? await io.readBinary(execFileSync('git', ['show', `6ca4bb1f:${file}`], { maxBuffer: 4000000 }))
-    : new Document();
-  const root = doc.getRoot(),
-    scene = root.listScenes()[0] ?? doc.createScene(id);
-  const skin = root.listSkins()[0];
-  const joints = skin?.listJoints().map((j) => j.getName());
-  const buffer = root.listBuffers()[0] ?? doc.createBuffer();
-  for (const n of root.listNodes()) if (n.getMesh()) n.dispose();
+  const file = `public/assets/props/${id}.glb`;
+  const doc = new Document();
+  const scene = doc.createScene(id);
+  const buffer = doc.createBuffer();
   doc.createExtension(EXTTextureWebP).setRequired(true);
   const [pigment, orm, normal, emission] = images.map((img, i) =>
     doc.createTexture(['Transfer', 'Finish', 'Burr', 'LED'][i]).setImage(img).setMimeType('image/webp'),
@@ -74,8 +61,7 @@ for (const [id, parts] of Object.entries(output)) {
     .createMaterial('Service')
     .setBaseColorTexture(pigment)
     .setNormalTexture(normal)
-    .setMetallicRoughnessTexture(orm);
-  const lit = (animated ? surface.clone() : surface)
+    .setMetallicRoughnessTexture(orm)
     .setName('Instrument')
     .setEmissiveTexture(emission)
     .setEmissiveFactor([1, 1, 1]);
@@ -88,7 +74,7 @@ for (const [id, parts] of Object.entries(output)) {
     const uv = Float32Array.from(
       rows.flatMap((r) => {
         const mat = r[3],
-          scale = animated ? 1.12 : 0.72;
+          scale = 0.72;
         return [
           ((mat % count) + 0.5 + 0.42 * Math.tanh(r[5] * scale)) / count,
           (Math.floor(mat / count) + 0.5 - 0.42 * Math.tanh((r[6] - 0.87) * scale)) / count,
@@ -97,28 +83,12 @@ for (const [id, parts] of Object.entries(output)) {
     );
     const p = doc
       .createPrimitive()
-      .setMaterial(name.endsWith('_lit') ? lit : surface)
+      .setMaterial(surface)
       .setAttribute('POSITION', input('VEC3', pos))
       .setAttribute('NORMAL', input('VEC3', g.getAttribute('normal').array))
       .setAttribute('TEXCOORD_0', input('VEC2', uv))
       .setAttribute('COLOR_0', input('VEC3', Float32Array.from(rows.flatMap((r) => [r[4], r[4], r[4]]))));
-    if (animated)
-      p.setAttribute(
-        'JOINTS_0',
-        input(
-          'VEC4',
-          Uint8Array.from(
-            rows.flatMap((r) => {
-              const index = joints.indexOf(r[7]);
-              if (index < 0) throw Error(r[7]);
-              return [index, 0, 0, 0];
-            }),
-          ),
-        ),
-      ).setAttribute('WEIGHTS_0', input('VEC4', Float32Array.from(rows.flatMap(() => [1, 0, 0, 0]))));
-    const node = doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(p));
-    if (animated) node.setSkin(skin);
-    scene.addChild(node);
+    scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(p)));
   }
   await doc.transform(prune({ keepAttributes: true }), weld());
   doc

@@ -237,14 +237,17 @@ describe('kind and tint per tileset', () => {
     const lit = TILESET_IDS.filter((id) => LIGHT_WALLS[id].mural);
     expect(lit).toHaveLength(16);
     const files = new Set(lit.map((id) => LIGHT_WALLS[id].mural as string));
-    expect(files.size).toBe(7);
+    expect(files.size).toBe(16);
     for (const file of files) expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);
   });
   test('white tilesets carry ink, which emits nothing', () => {
     const white = TILESET_IDS.filter((id) => TILESETS[id].whiteMode);
     expect(white).toHaveLength(4);
-    for (const id of white)
+    for (const id of white) {
       expect(LIGHT_WALLS[id]).toMatchObject({ kind: 'ink', brightness: 0, mural: null });
+      expect(LIGHT_WALLS[id].plate).toBeTruthy();
+      expect(existsSync(join(ROOT, 'public', LIGHT_WALLS[id].plate as string)), id).toBe(true);
+    }
   });
 });
 

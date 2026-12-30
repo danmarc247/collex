@@ -6,8 +6,9 @@
  */
 import { hash01 } from '../../fx/shared';
 
-/** check: compares two pads. patch: plugs a probe in and out. type: taps on a tablet. */
-export type OperatorTask = 'check' | 'patch' | 'type';
+/** check: compares two pads. patch: plugs a probe in and out. type: taps on a tablet.
+ * stamp: stamps a ledger page by page. */
+export type OperatorTask = 'check' | 'patch' | 'type' | 'stamp';
 
 export const OPERATOR_MOTION = {
   /** Seconds of one round of work and rest, and the share of it that is work. */
@@ -114,6 +115,22 @@ const POSES: Record<OperatorTask, (t: number, out: OperatorPose) => void> = {
     out.right.x = 0.25 + Math.sin(t * 2.2) * 0.035;
     out.right.y = 0.36 + burst * Math.sin(t * TAU * 2.1) * 0.022;
     out.right.z = 0.26 + Math.cos(t * 1.7) * 0.02;
+  },
+  stamp(t, out) {
+    // Looks for the line, brings the stamp down, holds it there and lifts it again.
+    const press = reach(t, 2.9);
+    const line = Math.sin(Math.floor(t / 2.9) * 1.9);
+    const before = Math.sin((Math.floor(t / 2.9) - 1) * 1.9);
+    const at = before + (line - before) * ease(fract(t / 2.9) / 0.2);
+    out.bend = 0.07 + press * 0.05;
+    out.twist = 0.05;
+    out.nod = 0.27 + press * 0.05;
+    out.look = 0.06 + at * 0.08;
+    out.left.y = 0.01 + press * -0.012;
+    // The right arm hangs at the side in the model, with the stamp in its hand.
+    out.right.x = 0.17 + at * 0.04;
+    out.right.y = 0.47 - press * 0.085;
+    out.right.z = 0.24 + at * 0.02;
   },
 };
 

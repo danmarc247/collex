@@ -32,7 +32,7 @@ export interface CharacterAsset {
   file: string;
   anim: string;
   bytes: number;
-  height: number /* metres, measured or estimated */;
+  height: number /* metres, of the figure the clips were made for */;
 }
 export interface AnimAsset {
   file: string;
@@ -50,12 +50,12 @@ export interface SurfaceAsset {
   tile: number;
 }
 export const CHARACTERS: Record<CharacterId, CharacterAsset> = {
-  auditor: { file: 'assets/characters/auditor.glb', anim: 'medium', bytes: 89916, height: 2.25 },
-  actor: { file: 'assets/characters/actor.glb', anim: 'medium', bytes: 93596, height: 2.19 },
-  standin: { file: 'assets/characters/standin.glb', anim: 'medium', bytes: 120320, height: 2.17 },
-  enforcer: { file: 'assets/characters/enforcer.glb', anim: 'medium', bytes: 137300, height: 2.17 },
-  heretic: { file: 'assets/characters/heretic.glb', anim: 'medium', bytes: 106976, height: 2.17 },
-  runner: { file: 'assets/characters/runner.glb', anim: 'medium', bytes: 125424, height: 2.17 },
+  auditor: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.25 },
+  actor: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.19 },
+  standin: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.17 },
+  enforcer: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.17 },
+  heretic: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.17 },
+  runner: { file: 'assets/characters/rig_medium.glb', anim: 'medium', bytes: 10840, height: 2.17 },
 };
 export const ANIMS: Record<string, AnimAsset> = {
   medium: {

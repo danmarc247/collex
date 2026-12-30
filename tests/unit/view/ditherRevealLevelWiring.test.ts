@@ -234,7 +234,8 @@ describe('LevelView dither reveal wiring', () => {
       await pending;
       sim.world.destroy();
     }
-    expect(dispose).toHaveBeenCalledOnce();
+    // The far body of the landmark is made in between.
+    await vi.waitFor(() => expect(dispose).toHaveBeenCalledOnce());
   });
 
   test('level/index.ts stays strictly on three/webgpu without WebGL/GLSL leaks', () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes `public/assets/characters/anim_hound.glb`: clips that make the shared runner skeleton run on
+ * Writes `public/assets/characters/anim_hound.glb`: clips that make the shared skeleton run on
  * all fours, for the Ferrofluid Hound and the Void Fracture Hound. The spine lies level, the arms are
  * the forelegs. No new skeleton: the clips turn bones the skeleton already has.
  *
@@ -37,7 +37,7 @@ await MeshoptDecoder.ready;
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const doc = await io.read(path.join(CHARACTERS, 'runner.glb'));
+const doc = await io.read(path.join(CHARACTERS, 'rig_medium.glb'));
 const root = doc.getRoot();
 const nodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
 const parentOf = new Map();
@@ -299,7 +299,7 @@ for (const [name, [seconds, poseAt]] of Object.entries(CLIPS)) {
   track('hips', 'translation', 'VEC3', hips);
   for (const b of BONES) track(b, 'rotation', 'VEC4', rot[b]);
 }
-// Bones only: the figure's own body, materials and images stay in runner.glb.
+// Bones only: the carrier of the skin stays in rig_medium.glb.
 for (const n of root.listNodes()) n.setMesh(null).setSkin(null);
 for (const list of [root.listMeshes(), root.listSkins(), root.listMaterials(), root.listTextures()])
   for (const x of list) x.dispose();

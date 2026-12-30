@@ -2,7 +2,8 @@
  * All rigid parts of a kind of figure in one drawing.
  *
  * The parts are joined into one geometry. Every vertex knows its joint, and a small table (a float
- * texture, one row per figure, four texels per joint) holds the place and the colour of each joint.
+ * texture, one row per figure, four texels per joint) holds the place and the colour of each joint, and at
+ * its end how far the hanging parts lag (secondary/).
  * A crowd of one kind therefore costs one draw call and one for its shadow, however many parts it
  * has. A joint without an entry shrinks to a point: a cloaked plate, or a crest the figure lacks.
  * The fourth value of the colour is 0 without an entry, else 1 plus the light of a hit (0 to 1) plus
@@ -29,74 +30,53 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { crossfadeMask } from '../detail/crossfade';
+import { CrowdLine } from '../ink/crowd';
+import { inked } from '../ink/hatch';
+import { contoursOn } from '../ink/look';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
 import { hitLight, hitSurface, whiteHit } from './hitTone';
+import { type Joint, joined, lampsOf, pieced } from './jointedShape';
 import { press } from './patina';
-import { PIECE, pieceSurface } from './pieceSurface';
+import { pieceSurface } from './pieceSurface';
+import { LAG_TEXELS } from './secondary/lag';
+import { lagged } from './secondary/lagged';
+import type { FigureSkin } from './skin/maps';
 
-export interface Joint {
-  readonly key: string;
-  readonly geometry: THREE.BufferGeometry;
-  readonly finish: Finish;
-  /** How many of it one figure has. */
-  readonly copies: number;
-  readonly castShadow: boolean;
-}
+export type { Joint } from './jointedShape';
 
-const FINISH: Readonly<Record<Finish, number>> = { dark: 0, plate: 1, optic: 2 };
 /** Texels of one joint: three rows of its matrix, then its colour. */
 const TEXELS = 4;
 /** Initial DataTexture row capacity; grows dynamically (doubling up to `maxCapacity`) on demand. */
 const INITIAL_ROWS = 16;
 
-/** Whether the pieces carry their own finish (pieceSurface.ts). Then `finishes` says nothing about them. */
-const pieced = (joints: readonly Joint[]) => joints.every((j) => j.geometry.hasAttribute(PIECE.finish));
+/** Where the table puts a corner of a joint, and its direction there. */
+function posed(tableNode: ReturnType<typeof uniformTexture>, slots: number) {
+  const joint = attribute<'vec4'>('joint', 'vec4');
+  const texel = (i: number) =>
+    textureLoad(tableNode, ivec2(int(joint.x).mul(TEXELS).add(i), int(instanceIndex)));
+  const [x, y, z] = [texel(0), texel(1), texel(2)];
+  const at = vec4(positionGeometry, 1);
+  const place = lagged(tableNode, slots * TEXELS, joint.w, vec3(dot(x, at), dot(y, at), dot(z, at)));
+  // Inverse transpose of the matrix, up to a positive factor.
+  const [yz, zx, xy] = [cross(y.xyz, z.xyz), cross(z.xyz, x.xyz), cross(x.xyz, y.xyz)];
+  const turned = vec3(dot(yz, normalLocal), dot(zx, normalLocal), dot(xy, normalLocal));
+  return { joint, texel, place, out: turned.mul(sign(dot(x.xyz, yz))) };
+}
 
-/** Joins the geometries. The attribute `joint` holds: number of the joint, finish, casts a shadow. */
-function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
-  const position: number[] = [];
-  const normal: number[] = [];
-  const cavity: number[] = [];
-  const color: number[] = [];
-  const surface: number[] = [];
-  const own = pieced(joints);
-  const joint: number[] = [];
-  const index: number[] = [];
-  let slot = 0;
-  for (const { geometry, finish, copies, castShadow } of joints) {
-    const p = geometry.getAttribute('position');
-    const n = geometry.getAttribute('normal');
-    const ao = geometry.getAttribute('cavity');
-    const rgb = geometry.getAttribute(PIECE.color);
-    const pbr = geometry.getAttribute(PIECE.finish);
-    for (let c = 0; c < copies; c++, slot++) {
-      const first = position.length / 3;
-      for (let i = 0; i < p.count; i++) {
-        position.push(p.getX(i), p.getY(i), p.getZ(i));
-        normal.push(n.getX(i), n.getY(i), n.getZ(i));
-        if (own) {
-          color.push(rgb.getX(i), rgb.getY(i), rgb.getZ(i));
-          surface.push(pbr.getX(i), pbr.getY(i), pbr.getZ(i));
-        } else cavity.push(ao?.getX(i) ?? 1);
-        joint.push(slot, FINISH[finish], castShadow ? 1 : 0);
-      }
-      const corners = geometry.index?.count ?? p.count;
-      for (let i = 0; i < corners; i++) index.push(first + (geometry.index?.getX(i) ?? i));
-    }
-  }
-  const out = new THREE.InstancedBufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  if (own) {
-    out.setAttribute(PIECE.color, new THREE.Float32BufferAttribute(color, 3));
-    out.setAttribute(PIECE.finish, new THREE.Float32BufferAttribute(surface, 3));
-  } else out.setAttribute('cavity', new THREE.Float32BufferAttribute(cavity, 1));
-  out.setAttribute('joint', new THREE.Float32BufferAttribute(joint, 3));
-  out.setIndex(index);
-  return out;
+/**
+ * How far a figure has changed to its crowd body, for every pixel; and per corner 0 where its body is not drawn at
+ * all, else 1. Times 0 the corners meet in one point: a hidden body costs no pixels, the mask would throw away each.
+ */
+function detailOf(tableNode: ReturnType<typeof uniformTexture>, slots: number) {
+  const now = textureLoad(tableNode, ivec2(slots * TEXELS + LAG_TEXELS, int(instanceIndex))).x;
+  const crowd = attribute<'float'>('aDetail', 'float').greaterThan(0.5);
+  const kept = select(select(crowd, now.greaterThan(0), now.lessThan(1)), 1, 0) as unknown as Node<'float'>;
+  return { progress: varying(now), kept };
 }
 
 /**
@@ -105,27 +85,23 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
  */
 function createMaterial(
   tableNode: ReturnType<typeof uniformTexture>,
+  slots: number,
   painted: boolean,
   own: boolean,
   finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
+  skin: FigureSkin | null,
 ): THREE.MeshStandardNodeMaterial {
-  const joint = attribute<'vec3'>('joint', 'vec3');
-  const texel = (i: number) =>
-    textureLoad(tableNode, ivec2(int(joint.x).mul(TEXELS).add(i), int(instanceIndex)));
-  const [x, y, z] = [texel(0), texel(1), texel(2)];
-  const at = vec4(positionGeometry, 1);
-  const place = vec3(dot(x, at), dot(y, at), dot(z, at));
-  // Inverse transpose of the matrix, up to a positive factor.
-  const [yz, zx, xy] = [cross(y.xyz, z.xyz), cross(z.xyz, x.xyz), cross(x.xyz, y.xyz)];
-  const turned = vec3(dot(yz, normalLocal), dot(zx, normalLocal), dot(xy, normalLocal));
-
+  const { joint, texel, place, out } = posed(tableNode, slots);
+  const { progress, kept } = detailOf(tableNode, slots);
   const m = new THREE.MeshStandardNodeMaterial();
   m.name = 'figure_jointed';
   m.positionNode = Fn(() => {
-    normalLocal.assign(turned.mul(sign(dot(x.xyz, yz))).normalize());
-    return place;
+    normalLocal.assign(out.normalize());
+    return place.mul(kept);
   })();
-  m.castShadowPositionNode = place.mul(joint.z);
+  m.castShadowPositionNode = place.mul(joint.z).mul(kept);
+  const detail = attribute<'float'>('aDetail', 'float');
+  m.maskNode = crossfadeMask(select(detail.greaterThan(0.5), progress, progress.sub(1)));
 
   const finish = varying(joint.y);
   const t3 = texel(3);
@@ -139,11 +115,12 @@ function createMaterial(
   const mask = whiteHit(struck);
   const flash = hitLight(vec3(...HIT_FLASH.color), struck);
   if (own) {
-    const piece = pieceSurface(m, tint);
+    const piece = pieceSurface(m, tint, undefined, skin);
     m.colorNode = hitSurface(body.tint(piece.color), struck, 0);
     m.emissiveNode = piece.light.mul(mask.oneMinus()).add(flash).add(body.light);
     m.roughnessNode = mix(piece.roughness, 0.4, body.ice);
     m.metalnessNode = mix(piece.metalness, 0, body.ice.max(mask));
+    inked(m, 'apart');
     return m;
   }
   const optic = finish.greaterThan(1.5);
@@ -170,6 +147,7 @@ function createMaterial(
   m.emissiveNode = glow.mul(mask.oneMinus()).add(flash).add(body.light);
   m.roughnessNode = mix(value('roughness'), 0.4, body.ice);
   m.metalnessNode = mix(value('metalness'), 0, body.ice.max(mask));
+  inked(m, 'apart');
   return m;
 }
 
@@ -181,6 +159,7 @@ export class JointedBatch {
   private readonly slots = new Map<string, { readonly first: number; readonly copies: number }>();
   private readonly maxCapacity: number;
   private readonly slotCount: number;
+  readonly hasDetail: boolean;
   private readonly texWidth: number;
   private readonly width: number;
   private readonly taken: Uint8Array;
@@ -196,6 +175,7 @@ export class JointedBatch {
   private dirty = false;
   private shadowCount = 0;
   private readonly casts: boolean;
+  private readonly line: CrowdLine | null = null;
   /** Light of a hit and ailments of the figure that is open, as one number of the table. */
   private extra = 0;
 
@@ -204,8 +184,10 @@ export class JointedBatch {
     joints: readonly Joint[],
     finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
     capacity: number,
+    skin: FigureSkin | null = null,
   ) {
     this.maxCapacity = Math.max(1, capacity);
+    this.hasDetail = joints.some((joint) => Boolean(joint.crowdGeometry));
     let slots = 0;
     for (const j of joints) {
       this.slots.set(j.key, { first: slots, copies: j.copies });
@@ -213,7 +195,7 @@ export class JointedBatch {
     }
     this.slotCount = slots;
     this.taken = new Uint8Array(slots);
-    this.texWidth = slots * TEXELS;
+    this.texWidth = slots * TEXELS + LAG_TEXELS + 1;
     this.width = this.texWidth * 4;
     this.rowCapacity = Math.min(this.maxCapacity, INITIAL_ROWS);
     this.data = new Float32Array(this.width * this.rowCapacity);
@@ -231,13 +213,24 @@ export class JointedBatch {
       joined(joints),
       createMaterial(
         this.tableNode,
+        slots,
         joints.some((j) => j.geometry.hasAttribute('cavity') || j.geometry.hasAttribute('pbr')),
         pieced(joints),
         finishes,
+        skin,
       ),
     );
     this.mesh.name = `figures_${key}`;
     this.mesh.userData.batch = this;
+    const { geometry } = this.mesh;
+    const group = (i: number) => geometry.getAttribute('joint').getX(i);
+    if (contoursOn())
+      this.line = new CrowdLine(this.mesh, {
+        ...posed(this.tableNode, slots),
+        ...detailOf(this.tableNode, slots),
+        group,
+        skip: lampsOf(geometry),
+      });
     // Figures are culled one by one by the caller.
     this.mesh.frustumCulled = false;
     this.casts = joints.some((j) => j.castShadow);
@@ -331,9 +324,9 @@ export class JointedBatch {
   /**
    * Starts the next figure, still without parts, with the light `lit` (0 to 1) of a hit on it and the
    * sum of its ailment flags.
-   * Returns false when there is no room for it.
+   * `lag`: how far its hanging parts are behind (secondary/lag.ts). Returns false when there is no room for it.
    */
-  open(lit = 0, ailments = 0, casts = true): boolean {
+  open(lit = 0, ailments = 0, casts = true, lag: Float32Array | null = null, detail = 0): boolean {
     this.finalizeOpenFigure();
     if (this.figures >= this.maxCapacity) return false;
     if (this.figures >= this.rowCapacity) this.grow(this.figures + 1);
@@ -341,6 +334,19 @@ export class JointedBatch {
     this.extra = lit + ailments * 2;
     this.openFigure = this.figures++;
     this.taken.fill(0);
+    const o = this.openFigure * this.width + this.slotCount * TEXELS * 4;
+    for (let i = 0; i < LAG_TEXELS * 4; i++) {
+      const v = lag ? (lag[i] as number) : 0;
+      if (this.data[o + i] === v) continue;
+      this.data[o + i] = v;
+      this.dirty = true;
+    }
+    const progressOffset = this.openFigure * this.width + (this.texWidth - 1) * 4;
+    const progress = Math.fround(this.hasDetail ? detail : 0);
+    if (this.data[progressOffset] !== progress) {
+      this.data[progressOffset] = progress;
+      this.dirty = true;
+    }
     return true;
   }
 
@@ -439,7 +445,8 @@ export class JointedBatch {
     return found;
   }
 
-  end(): void {
+  /** `all`: figures of every kind on screen. */
+  end(all = this.figures): void {
     this.finalizeOpenFigure();
     // Clear tail rows left over when fewer figures are drawn than last frame so stale joints never ghost.
     const slotFloats = TEXELS * 4;
@@ -460,12 +467,14 @@ export class JointedBatch {
     this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0);
     // Never 0: the loading warm-up shows the mesh and must find something to compile.
     this.mesh.geometry.instanceCount = Math.max(1, this.figures);
+    this.line?.show(this.figures, all);
     if (this.dirty) this.table.needsUpdate = true;
     this.dirty = false;
     this.prevFigures = this.figures;
   }
 
   dispose(): void {
+    this.line?.dispose();
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

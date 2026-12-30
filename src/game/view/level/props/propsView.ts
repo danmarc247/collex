@@ -18,6 +18,13 @@ import { instanceCapacity } from '../../instances';
 import { type HarmonyRole, recolour } from '../harmony/finishes';
 import { createGroundContact, type Footprint, footprintOf } from '../harmony/groundContact';
 import type { ZonePalette } from '../harmony/zonePalettes';
+import {
+  type BatchedKit,
+  createKitBatch,
+  geometryBounds,
+  isBatchCompatible,
+  type KitEntry,
+} from './kitBatch';
 import { buildPropGeometry, castKit } from './propBuilders';
 
 export interface PropsPart {
@@ -84,46 +91,6 @@ interface KindBatch {
   radius: number;
 }
 
-/** All shared-material shadow-casting kit props collapsed into one THREE.BatchedMesh. */
-interface BatchedKit {
-  mesh: THREE.BatchedMesh;
-  propIndices: Int32Array;
-  instIds: Int32Array;
-  posX: Float32Array;
-  posZ: Float32Array;
-  centerY: Float32Array;
-  radius: Float32Array;
-  shown: Uint8Array;
-  slotOf: (number | undefined)[];
-  visibleCount: number;
-}
-
-/** Checks that `geo` matches `ref` in index presence and vertex attribute layout for BatchedMesh. */
-function isBatchCompatible(ref: THREE.BufferGeometry, geo: THREE.BufferGeometry): boolean {
-  if (Boolean(ref.getIndex()) !== Boolean(geo.getIndex())) return false;
-  const refKeys = Object.keys(ref.attributes);
-  const geoKeys = Object.keys(geo.attributes);
-  if (refKeys.length !== geoKeys.length) return false;
-  for (const name of refKeys) {
-    const a = ref.getAttribute(name);
-    const b = geo.getAttribute(name);
-    if (!a || !b) return false;
-    if (a.itemSize !== b.itemSize || a.normalized !== b.normalized) return false;
-    if (a.array.constructor !== b.array.constructor) return false;
-  }
-  return true;
-}
-
-function geometryBounds(geo: THREE.BufferGeometry): { centerY: number; radius: number } {
-  if (!geo.boundingSphere) geo.computeBoundingSphere();
-  const sphere = geo.boundingSphere;
-  return {
-    centerY: sphere?.center.y ?? 0,
-    // The sphere centre may sit off the pivot; its horizontal offset widens the radius.
-    radius: (sphere?.radius ?? 1) + Math.hypot(sphere?.center.x ?? 0, sphere?.center.z ?? 0),
-  };
-}
-
 export function createProps(
   level: Level,
   material: THREE.Material,
@@ -152,7 +119,7 @@ export function createProps(
 
   // Partition kit prop kinds: shadow-casting non-overridden kinds collapse into ONE BatchedMesh.
   // Non-shadow-casting rubble and GLB overrides (per-kind materials) stay on InstancedMesh.
-  const kitCandidates: { kind: PropKind; list: number[]; geo: THREE.BufferGeometry }[] = [];
+  const kitCandidates: KitEntry[] = [];
   const instancedEntries: {
     kind: PropKind;
     list: number[];
@@ -178,8 +145,18 @@ export function createProps(
       ownedGeos.push(geo);
       if (palette) recolour(geo, palette, roleOf(kind));
       footprints.set(kind, footprintOf(geo));
-      if (kind === 'rubble') instancedEntries.push({ kind, list: indices, geo, mat: material });
-      else kitCandidates.push({ kind, list: indices, geo });
+      if (kind === 'rubble') {
+        instancedEntries.push({ kind, list: indices, geo, mat: material });
+        continue;
+      }
+      if (compact || !palette) {
+        kitCandidates.push({ kind, list: indices, geo });
+        continue;
+      }
+      const plain = buildPropGeometry(kind, variant, true);
+      ownedGeos.push(plain);
+      recolour(plain, palette, roleOf(kind));
+      kitCandidates.push({ kind, list: indices, geo, plain });
     }
   }
 
@@ -195,66 +172,12 @@ export function createProps(
       }
     }
     if (compatible.length >= 2) {
-      let totalInstances = 0;
-      let totalVerts = 0;
-      let totalIndices = 0;
-      for (const entry of compatible) {
-        totalInstances += entry.list.length;
-        totalVerts += entry.geo.getAttribute('position')?.count ?? 0;
-        totalIndices += entry.geo.getIndex()?.count ?? 0;
-      }
-      const batched = new THREE.BatchedMesh(totalInstances, totalVerts, totalIndices, material);
-      batched.name = 'props-kit-batched';
-      batched.castShadow = true;
-      batched.receiveShadow = true;
-      batched.frustumCulled = false;
-      batched.perObjectFrustumCulled = false;
-      batched.sortObjects = false;
-
-      const propIndices = new Int32Array(totalInstances);
-      const instIds = new Int32Array(totalInstances);
-      const posX = new Float32Array(totalInstances);
-      const posZ = new Float32Array(totalInstances);
-      const centerY = new Float32Array(totalInstances);
-      const radius = new Float32Array(totalInstances);
-      const shown = new Uint8Array(totalInstances).fill(1);
-      const slotOf: (number | undefined)[] = [];
-
-      let slot = 0;
-      for (const entry of compatible) {
-        const geoId = batched.addGeometry(entry.geo);
-        const bounds = geometryBounds(entry.geo);
-        for (const propIndex of entry.list) {
-          const p = level.props[propIndex];
-          if (!p) continue;
-          const instId = batched.addInstance(geoId);
-          q.setFromAxisAngle(up, p.yaw ?? (p.rot * Math.PI) / 2);
-          pos.set(p.x, 0, p.z);
-          m.compose(pos, q, one);
-          batched.setMatrixAt(instId, m);
-          propIndices[slot] = propIndex;
-          instIds[slot] = instId;
-          posX[slot] = p.x;
-          posZ[slot] = p.z;
-          centerY[slot] = bounds.centerY;
-          radius[slot] = bounds.radius;
-          slotOf[propIndex] = slot;
-          slot++;
-        }
-      }
-      batchedKit = {
-        mesh: batched,
-        propIndices,
-        instIds,
-        posX,
-        posZ,
-        centerY,
-        radius,
-        shown,
-        slotOf,
-        visibleCount: slot,
-      };
-      meshes.push(batched);
+      batchedKit = createKitBatch(compatible, material, (index, into) => {
+        const p = level.props[index] as Level['props'][number];
+        q.setFromAxisAngle(up, p.yaw ?? (p.rot * Math.PI) / 2);
+        into.compose(pos.set(p.x, 0, p.z), q, one);
+      });
+      meshes.push(batchedKit.mesh);
     } else {
       for (const entry of compatible) {
         instancedEntries.push({ kind: entry.kind, list: entry.list, geo: entry.geo, mat: material });
@@ -366,7 +289,7 @@ export function createProps(
       alive[index] = 0;
       if (batchedKit.shown[bSlot] === 1) {
         batchedKit.shown[bSlot] = 0;
-        batchedKit.mesh.setVisibleAt(batchedKit.instIds[bSlot] ?? bSlot, false);
+        batchedKit.show(bSlot, false, 0);
         batchedKit.visibleCount--;
         batchedKit.mesh.visible = batchedKit.visibleCount > 0;
         drawn--;
@@ -419,7 +342,8 @@ export function createProps(
       const focusShadowRadius = Math.min(shadowRadius, MAX_FOCUS_SHADOW_RADIUS);
       let total = 0;
       if (batchedKit) {
-        const { mesh, propIndices, instIds, posX, posZ, centerY, radius, shown } = batchedKit;
+        const { mesh, propIndices, posX, posZ, centerY, radius, shown } = batchedKit;
+        const eye = camera.matrixWorld.elements;
         let visibleCount = 0;
         for (let s = 0; s < propIndices.length; s++) {
           const propIndex = propIndices[s] ?? -1;
@@ -441,10 +365,11 @@ export function createProps(
           }
           if (show) visibleCount++;
           const nextShown = show ? 1 : 0;
-          if (shown[s] !== nextShown) {
-            shown[s] = nextShown;
-            mesh.setVisibleAt(instIds[s] ?? s, show);
-          }
+          // A shown prop changes its detail as the camera moves.
+          if (!show && shown[s] === nextShown) continue;
+          shown[s] = nextShown;
+          const away = Math.hypot((posX[s] ?? 0) - eye[12], eye[13], (posZ[s] ?? 0) - eye[14]);
+          batchedKit.show(s, show, away);
         }
         const wasEmpty = batchedKit.visibleCount === 0;
         batchedKit.visibleCount = visibleCount;
@@ -484,6 +409,7 @@ export function createProps(
     },
     dispose() {
       contact?.dispose();
+      batchedKit?.dispose();
       for (const geo of ownedGeos) geo.dispose();
       for (const mesh of meshes) mesh.dispose();
     },

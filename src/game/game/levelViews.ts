@@ -118,6 +118,8 @@ export function createLevelViews(deps: {
 
   const warm = async (): Promise<void> => {
     warming = true;
+    // Only pale Zones have enough light from their surroundings for a shade in it to show.
+    pipeline.useContactShade?.(resolveTileset(sim.level).whiteMode);
     const restore = revealForWarmup(scene);
     try {
       await pipeline.warm();

@@ -11,6 +11,7 @@
  * - ring:    thin circle of radius `fill` (shock waves)
  * - polygon: outline with `sides` (0 circle, -2 double ring, 3..n polygon, -5 star) (loot tiers)
  * - band:    annulus sector from `inner` to 1, swept by `fill` (weapon swing trails)
+ * - casing, chips, burn, gouge, arcs: what a fight leaves on the floor (./traces/traceShapes.ts), alpha batch only
  * Telegraph shapes carry animated hazard stripes, a strike flash and an outline that reads on every
  * ground (./markerEdge.ts).
  */
@@ -24,6 +25,7 @@ import {
   float,
   floor,
   fract,
+  fwidth,
   If,
   instancedBufferAttribute,
   length,
@@ -43,11 +45,24 @@ import * as THREE from 'three/webgpu';
 import { screenPlate } from '../atmosphere';
 import { edgeDistanceFor, MARKER_EDGE, markerEdge } from './markerEdge';
 import { viewTime } from './shared';
+import { drawTrace } from './traces/traceShapes';
 
 /** Marks on the floor that tell the player something. The same on every tier: a tier may not hide a warning. */
 export const GROUND_MARKS = 240;
 
-export const DECAL = { disk: 0, sector: 1, line: 2, ring: 3, polygon: 4, band: 5 } as const;
+export const DECAL = {
+  disk: 0,
+  sector: 1,
+  line: 2,
+  ring: 3,
+  polygon: 4,
+  band: 5,
+  casing: 6,
+  chips: 7,
+  burn: 8,
+  gouge: 9,
+  arcs: 10,
+} as const;
 
 type F = Node<'float'>;
 
@@ -155,8 +170,12 @@ export class DecalBatch {
       const mask = float(0).toVar();
       const r = float(0).toVar();
       const theta = float(0).toVar();
+      const tone = float(1).toVar();
+      // Taken here: WGSL allows no derivative inside a branch.
+      const pixel = float(aa).toVar();
+      if (!additive) pixel.assign(max(fwidth(p.x), fwidth(p.y)));
 
-      If(shape.lessThan(0.5), () => {
+      const shapes = If(shape.lessThan(0.5), () => {
         // Disk: filled circle, fills from centre outward.
         r.assign(length(p));
         const inCircle = float(1).sub(smoothstep(1 - aa, 1, r));
@@ -232,7 +251,7 @@ export class DecalBatch {
             .mul(0.25);
           mask.assign(poly.add(polyFill));
         })
-        .Else(() => {
+        .ElseIf(shape.lessThan(5.5), () => {
           // Swing band: annulus inner..1 within the arc, swept by fill.
           r.assign(length(p));
           theta.assign(atan(p.x, p.y));
@@ -249,6 +268,14 @@ export class DecalBatch {
               .mul(smoothstep(inner, 1.0, r).mul(0.7).add(0.3)),
           );
         });
+      if (!additive)
+        shapes.Else(() =>
+          drawTrace(
+            { shape, p, amount: fill, seed: arc, half: sides, form: inner, pixel: pixel as unknown as F },
+            mask as unknown as F,
+            tone as unknown as F,
+          ),
+        );
 
       const base = vec3(col.xyz).toVar();
       const coverScale = float(1).toVar();
@@ -270,7 +297,7 @@ export class DecalBatch {
         return vec4(rgb.mul(a.mul(gain)), a);
       }
 
-      const outRgb = rgb.mul(gain).toVar();
+      const outRgb = rgb.mul(gain).mul(tone).toVar();
       const outA = a.toVar();
       // Attack markers (stripes on) bring their half extents in `sides` and `inner`, see push().
       If(stripes.greaterThan(0.5).and(shape.lessThan(DECAL.line + 0.5)), () => {

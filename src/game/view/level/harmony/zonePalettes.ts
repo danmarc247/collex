@@ -43,7 +43,7 @@ const pale = (
 export const ZONE_PALETTES: Readonly<Record<TilesetId, ZonePalette>> = {
   // Sector I: wet concrete, aged steel, cobalt. ref-05, 31, 33.
   projection_sanctuary: dark(0x4a5157, 0x2b3036, 0x9aa3ab, 0xa9506c, 0x2fcabd, 0x101215),
-  corroded_noir: dark(0x50555b, 0x55443b, 0x8b9096, 0xa84656, 0xe6e8ec, 0x111214),
+  corroded_noir: dark(0x50555b, 0x3b4046, 0x8b9096, 0xa84656, 0xe6e8ec, 0x111214),
   subdeck_media: dark(0x44525e, 0x57564e, 0x8fa0ac, 0xb88a46, 0x68afd4, 0x10141a),
   cyanotype_vault: dark(0x2c4a70, 0xa9b6c2, 0x8ea2b8, 0x4f7ab2, 0xdce8f5, 0x0a1426),
   // Sector II: cracked slab, verdigris, copper rust, resin. ref-04, 07, 36, 29.
@@ -68,3 +68,13 @@ export const ZONE_PALETTES: Readonly<Record<TilesetId, ZonePalette>> = {
   synaptic_cortex: dark(0x4e4744, 0x2b2624, 0xb09a74, 0x4aaab2, 0xdcc49a, 0x100e0f),
   wet_room_finale: dark(0x505257, 0x2b2c31, 0xa9adb5, 0xa84a58, 0xf0f1f4, 0x0d0e10),
 };
+
+/**
+ * The main palette of the game: the palettes of all Sectors and Zones taken together (owner, 30 December 2026).
+ * It has no colours of its own. What stands in one Zone keeps to that Zone; what is met everywhere keeps to this.
+ */
+export const MAIN_PALETTE: readonly number[] = [
+  ...new Set(
+    Object.values(ZONE_PALETTES).flatMap((z) => [z.base, z.second, z.metal, z.accent, z.light, z.ink]),
+  ),
+];

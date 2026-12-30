@@ -31,7 +31,7 @@ const createStartState = (opts: GameOptions) => createBaseStartState(opts, prepa
 const SECTOR_ONE = ['corroded_noir', 'subdeck_media', 'cyanotype_vault'];
 
 function expectedTheme(review: Review) {
-  if (review.id === 'finale-daylight') return 'stacks';
+  if ('look' in review && review.look === 'wet_room_finale') return 'stacks';
   if ('look' in review) return SECTOR_ONE.includes(review.look) ? 'tenement' : 'foundry';
   if ('hazard' in review) return 'foundry';
   return 'zone' in review ? 'tenement' : review.scene;

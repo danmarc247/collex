@@ -2,12 +2,12 @@
  * Draw-call batching & clean disposal verification across all Outpost-04 Hub & Sector III views:
  *  - hubGalleryView (Outpost III): static geometry merges + instanced plinth crystals + frozen static subtree
  *  - galleryOpticView (Sector III): instanced prisms, pedestals, emitters, monoliths, gate pylons, flora & arches
- *  - hubNpcView (Outpost-04 crew): 2 BatchedMeshes (silhouettes + accents) + 1 beacon InstancedMesh
+ *  - hubNpcView (Outpost-04 crew): 1 BatchedMesh (bodies with lamps) + 1 beacon InstancedMesh
  *  - hubWeaponRack (Outpost-04 rack): 2 merged weapon silhouette meshes + merged pad bezel + 5x1 DataTexture
  *  - hubTelemetryWall (Outpost-04 wall): 1 instanced plaques mesh + 1 instanced seals mesh
  */
 import * as THREE from 'three/webgpu';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import {
   createHubNpcView,
   disposeSharedHubNpcCache,
@@ -34,6 +34,7 @@ import {
   generateBloomGalleryLayout,
   TRIPTYCH_MONOLITH_IDS,
 } from '../../../src/sim/systems/zones/opticZones';
+import { crewFromDisk } from '../fixtures/crewFiles';
 
 function collectMeshes(root: THREE.Object3D): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
@@ -43,6 +44,7 @@ function collectMeshes(root: THREE.Object3D): THREE.Mesh[] {
   return meshes;
 }
 
+beforeAll(crewFromDisk);
 afterEach(() => {
   vi.restoreAllMocks();
   disposeSharedHubNpcCache();
@@ -150,7 +152,7 @@ describe('Hub & Sector III draw-call batching budgets and clean disposal', () =>
     expect(instDisposeSpy).toHaveBeenCalledTimes(remainingInstanced.length);
   });
 
-  test('hubNpcView renders 7 crew silhouettes, 7 accents, and 3 beacons in 3 draw calls total', () => {
+  test('hubNpcView renders 7 people with their lamps and 3 beacons in 2 draw calls total', () => {
     const view = createHubNpcView();
     const crew: HubNpcPose[] = HUB_CREW_CAST.map(({ npcId }, i) => ({
       id: npcId,
@@ -168,10 +170,9 @@ describe('Hub & Sector III draw-call batching budgets and clean disposal', () =>
     view.sync(crew, snapshotDebriefBeacons(tracker), 1 / 60);
 
     const meshes = collectMeshes(view.group);
-    expect(meshes).toHaveLength(3);
+    expect(meshes).toHaveLength(2);
     expect(meshes.filter((m) => m.castShadow)).toHaveLength(1);
     expect(view.silhouetteBatch.visible).toBe(true);
-    expect(view.accentBatch.visible).toBe(true);
     expect(view.beaconMesh.visible).toBe(true);
     expect(view.beaconMesh.count).toBe(3);
 
@@ -184,10 +185,10 @@ describe('Hub & Sector III draw-call batching budgets and clean disposal', () =>
     const batchDisposeSpy = vi.spyOn(THREE.BatchedMesh.prototype, 'dispose');
     const instDisposeSpy = vi.spyOn(THREE.InstancedMesh.prototype, 'dispose');
     view.dispose();
-    expect(batchDisposeSpy).toHaveBeenCalledTimes(2);
+    expect(batchDisposeSpy).toHaveBeenCalledTimes(1);
     expect(instDisposeSpy).toHaveBeenCalledTimes(1);
     view.dispose();
-    expect(batchDisposeSpy).toHaveBeenCalledTimes(2);
+    expect(batchDisposeSpy).toHaveBeenCalledTimes(1);
     expect(instDisposeSpy).toHaveBeenCalledTimes(1);
   });
 

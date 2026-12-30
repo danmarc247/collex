@@ -19,6 +19,7 @@ import type { LevelUniforms } from '../uniforms';
 import { buildFloorChunks, floorKinds } from './floorGeometry';
 import { createFloorMaterial } from './floorMaterial';
 import { floorMeanColor, TILESET_FLOOR } from './floorSurfaces';
+import { createWearMask } from './wearMask';
 
 export interface FloorPart {
   readonly meshes: THREE.Mesh[];
@@ -40,6 +41,7 @@ export function createFloor(
   const surfaceMaps = surfaceLook ? maps.get(surfaceLook.set) : undefined;
   const surface =
     surfaceLook && surfaceMaps ? { look: surfaceLook, mean: floorMeanColor(surfaceLook.set) } : undefined;
+  const wear = detail && surface ? createWearMask(level) : undefined;
   for (const kind of floorKinds(level)) {
     const look = FLOOR[kind] ?? FLOOR[Surface.CONCRETE];
     const kindMaps = surfaceMaps ?? (look ? maps.get(look.set) : undefined);
@@ -58,6 +60,7 @@ export function createFloor(
       surfaceKind: kind,
       tileset,
       surface,
+      wear,
     });
     materials.push(mat);
     for (const { cx, cz, geometry } of chunks) {
@@ -75,6 +78,7 @@ export function createFloor(
     dispose() {
       for (const m of meshes) m.geometry.dispose();
       for (const mat of materials) mat.dispose();
+      wear?.texture.dispose();
     },
   };
 }

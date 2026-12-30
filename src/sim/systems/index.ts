@@ -55,7 +55,12 @@ export { equipmentSheet } from './buildSheet';
 export * from './campaignExtras';
 export { type FinaleStory, finaleMissing, isOutpostOpen } from './campaignGate';
 export { isPostFinaleFreeroam } from './campaignOver';
-export { applyPaidEnemies, clearedCampaignZones, isReplayableZone } from './campaignXp';
+export {
+  applyPaidEnemies,
+  CAMPAIGN_ZONES,
+  clearedCampaignZones,
+  isReplayableZone,
+} from './campaignXp';
 export {
   CHASSIS_ENDGAME_STAGE_LEVEL,
   CHASSIS_MID_STAGE_LEVEL,
@@ -81,7 +86,9 @@ export {
   getPlayerArmorShredSteps,
   spawnEnemy,
 } from './combat';
+export { damageEnemy } from './combat/enemyDamage';
 export { type EnemyLiveState, liveEnemies } from './combat/enemyState';
+export { wakePack } from './combat/spawn';
 export type { DamageCause, DamageSource } from './damageCause';
 export { type KillingBlow, readDamageHistory, readKillingBlow } from './damageHistory';
 export { UNOWNED_MARK } from './deathBlasts';
@@ -114,7 +121,13 @@ export {
   finaleTellsEnd,
 } from './finaleRuntime';
 export { FINALE, FINALE_ARENA } from './finaleTuning';
-export { areFloorHazardsEnabledForScene, getWorldFloorHazardsState } from './floorHazardState';
+export { buildWorldFloorHazardsState } from './floorHazardPlacement';
+export {
+  areFloorHazardsEnabledForScene,
+  getWorldFloorHazardsState,
+  levelHasFloorHazards,
+  resolveLevelTilesetId,
+} from './floorHazardState';
 export {
   authorizeSector3Outpost3,
   completePrologueHubBriefing,
@@ -190,10 +203,12 @@ export { isLateZoneOpen, LATE_ZONES, type LateSectorProgress, lateZone } from '.
 export {
   isMarkedSquare,
   LATE_HAZARD_TUNING,
+  LATE_HAZARDS,
   type LateHazard,
   type LateHazardKind,
   type LateHazardSpec,
   type LateZoneHazards,
+  placeLateHazards,
   readLateZoneHazards,
   setLateZoneHazards,
 } from './lateZoneHazards';

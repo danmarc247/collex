@@ -3,11 +3,14 @@ import { existsSync } from 'node:fs';
 import type { NodeIO } from '@gltf-transform/core';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { modelReader } from '../../../scripts/asset-lint.mjs';
-import { isLean, kitsOfZone, SECTOR_KITS } from '../../../src/game/view/actors/kits/table';
+import { FINALE_KITS, isLean, kitsOfZone, SECTOR_KITS } from '../../../src/game/view/actors/kits/table';
 import { SECTORS } from '../../../src/game/view/level/tilesets';
+import { finaleOperativeStations } from '../../../src/sim/level';
 
-/** Every body on the lean skeleton. The bodies in STOCK_KITS follow as they are rebuilt. */
-const BODIES = [...new Set(Object.values(SECTOR_KITS).flatMap((kits) => Object.values(kits)))].filter(isLean);
+/** Every body on the lean skeleton, and the two hounds. */
+const BODIES = [
+  ...new Set([...Object.values(SECTOR_KITS), FINALE_KITS].flatMap((kits) => Object.values(kits))),
+].filter((id) => isLean(id) || id.endsWith('_hound'));
 const ENEMY_KINDS = ['standin', 'runner', 'enforcer', 'heretic', 'drone'] as const;
 const VERSIONS = ['parts', 'crowd'] as const;
 
@@ -63,17 +66,35 @@ describe.each(BODIES)('%s', (id) => {
   });
 });
 
-test('Sector I has bodies: every role has one of its own, in both versions', () => {
-  // Scenario: Sector I has bodies
-  const zones = SECTORS.find((s) => s.sector === 1)?.zones ?? [];
-  expect(zones.length).toBeGreaterThan(0);
-  for (const zone of zones) {
-    const kits = kitsOfZone(zone);
-    const worn = ENEMY_KINDS.map((kind) => kits?.[kind]);
-    expect(worn, zone).not.toContain(undefined);
-    expect(new Set(worn).size, zone).toBe(ENEMY_KINDS.length);
-    for (const id of worn)
-      for (const version of VERSIONS)
-        expect(existsSync(`public/assets/enemies/${version}/${id}.glb`), `${version}/${id}`).toBe(true);
+test.each([1, 2, 3, 4, 5])(
+  'Sector %i has bodies: every role has one of its own, in both versions',
+  (sector) => {
+    // Scenario: Sector I has bodies
+    const zones = SECTORS.find((s) => s.sector === sector)?.zones ?? [];
+    expect(zones.length).toBeGreaterThan(0);
+    for (const zone of zones) {
+      const kits = kitsOfZone(zone);
+      const worn = ENEMY_KINDS.map((kind) => kits?.[kind]);
+      expect(worn, zone).not.toContain(undefined);
+      expect(new Set(worn).size, zone).toBe(ENEMY_KINDS.length);
+      for (const id of worn)
+        for (const version of VERSIONS)
+          expect(existsSync(`public/assets/enemies/${version}/${id}.glb`), `${version}/${id}`).toBe(true);
+    }
+  },
+);
+
+test('The finale has bodies: each role that stands there has one that no Sector uses', () => {
+  // Scenario: The finale has bodies
+  const worn = Object.values(FINALE_KITS);
+  expect(Object.keys(FINALE_KITS).sort()).toEqual(
+    [...new Set(finaleOperativeStations().map((s) => s.kind))].sort(),
+  );
+  expect(new Set(worn).size).toBe(worn.length);
+  const others = new Set(Object.values(SECTOR_KITS).flatMap((kits) => Object.values(kits)));
+  for (const id of worn) {
+    expect(others.has(id), id).toBe(false);
+    for (const version of VERSIONS)
+      expect(existsSync(`public/assets/enemies/${version}/${id}.glb`), `${version}/${id}`).toBe(true);
   }
 });

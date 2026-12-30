@@ -8,8 +8,12 @@ import * as THREE from 'three/webgpu';
 import { createDisposalBag } from '../../../../engine/disposalBag';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, Station } from '../../../../sim/level';
+import { createPersonMaterial } from '../../actors/people/personSurface';
+import { addContour } from '../../ink/contour';
+import { withContour } from '../../ink/edges';
+import { inked } from '../../ink/hatch';
+import { contoursOn } from '../../ink/look';
 import type { HubOperatorAnchor } from '../../types';
-
 import { recolour } from '../harmony/finishes';
 import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import { resolveTileset } from '../tilesets';
@@ -24,6 +28,7 @@ import {
   type HubOperatorGlbId,
   type HubStationGlbId,
   loadHubStationTemplate,
+  operatorAt,
   type StationTemplate,
 } from './stationModels';
 import { createStationMaterial, STATION_PALETTES } from './stationPalette';
@@ -63,9 +68,10 @@ function kitGeometry(s: Station, build: typeof standIn): THREE.BufferGeometry {
 /** The files behind the stations of an outpost. */
 function assetsOf(level: Level): { stations: HubStationGlbId[]; operators: HubOperatorGlbId[] } {
   const specs = level.stations.flatMap((s) => HUB_STATION_ASSETS[s.kind] ?? []);
+  const outpost = resolveTileset(level).id;
   return {
     stations: [...new Set(specs.map((spec) => spec.stationGlb))],
-    operators: [...new Set(specs.flatMap((spec) => spec.operator?.glb ?? []))],
+    operators: [...new Set(specs.flatMap((spec) => operatorAt(spec, outpost) ?? []))],
   };
 }
 
@@ -106,7 +112,11 @@ export function createStations(level: Level, material: THREE.Material): Stations
     recolour(piece, ZONE_PALETTES[tileset]);
     return [piece];
   });
-  if (built.length > 0) addMesh(mergedMesh('stations-kit', built, material));
+  if (built.length > 0) {
+    const kit = mergedMesh('stations-kit', built, material);
+    addContour(kit);
+    addMesh(kit);
+  }
 
   const addModels = (loaded: ReadonlyMap<HubStationGlbId, StationTemplate | null>): void => {
     const parts: THREE.BufferGeometry[] = [];
@@ -125,6 +135,8 @@ export function createStations(level: Level, material: THREE.Material): Stations
     if (source) {
       const look = bag.material(createStationMaterial(source, palette));
       models = mergedMesh('stations-models', parts, look);
+      if (contoursOn()) withContour(models.geometry);
+      inked(look);
       addMesh(models);
     }
     if (missing.length > 0) addMesh(mergedMesh('stations-stand-ins', missing, material));
@@ -132,17 +144,18 @@ export function createStations(level: Level, material: THREE.Material): Stations
 
   const addOperators = async (): Promise<void> => {
     const staffed = level.stations.flatMap((s) => {
-      const operator = HUB_STATION_ASSETS[s.kind]?.operator;
-      return operator ? [{ s, operator }] : [];
+      const spec = HUB_STATION_ASSETS[s.kind];
+      const glb = spec && operatorAt(spec, tileset);
+      return glb && spec.operator ? [{ s, glb, operator: spec.operator }] : [];
     });
-    const templates = await Promise.all(staffed.map(({ operator }) => loadHubOperatorTemplate(operator.glb)));
+    const templates = await Promise.all(staffed.map(({ glb }) => loadHubOperatorTemplate(glb)));
     if (disposed) return;
-    let look: THREE.Material | null = null;
-    staffed.forEach(({ s, operator }, i) => {
+    let look: THREE.MeshStandardNodeMaterial | null = null;
+    staffed.forEach(({ s, glb, operator }, i) => {
       const template = templates[i];
       if (!template) return;
       if (!look) {
-        look = bag.material(template.material(palette));
+        look = bag.material(createPersonMaterial(palette));
       }
       const place = new THREE.Group();
       place.name = `hub-station-${s.kind}`;
@@ -150,7 +163,7 @@ export function createStations(level: Level, material: THREE.Material): Stations
       const figure = bag.track(
         new OperatorFigure(template, operatorPhase(level.seed, i), operator.yaw, look),
       );
-      figure.root.name = `operator-${operator.glb}`;
+      figure.root.name = `operator-${glb}`;
       figure.root.userData.dynamicMatrix = true;
       figure.root.position.set(operator.x, 0, operator.z);
       place.add(figure.root);

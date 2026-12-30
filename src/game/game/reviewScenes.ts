@@ -23,7 +23,7 @@ import type { Sim } from '../../sim/world/sim';
 import { localSession } from '../contracts/simTransport';
 import { resolveLightWalls } from '../view/level/stations/lightWall';
 
-type Spot = { x: number; z: number };
+export type Spot = { x: number; z: number };
 
 // --- Light wall vantage ---
 

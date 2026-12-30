@@ -9,7 +9,7 @@ import {
   workShare,
 } from '../../../src/game/view/level/stations/operatorMotion';
 
-const TASKS: readonly OperatorTask[] = ['check', 'patch', 'type'];
+const TASKS: readonly OperatorTask[] = ['check', 'patch', 'type', 'stamp'];
 const FRAME = 1 / 60;
 const values = (p: OperatorPose) => [
   p.bend,
@@ -41,7 +41,7 @@ test('Different start: no two operators of an outpost begin a round within a sec
   }
 });
 
-test('Work fits the station: the three tasks move, stay small and never jump', () => {
+test('Work fits the station: the four tasks move, stay small and never jump', () => {
   const seen = new Set<string>();
   for (const task of TASKS) {
     const pose = createOperatorPose();
@@ -63,6 +63,6 @@ test('Work fits the station: the three tasks move, stay small and never jump', (
     expect(Math.max(...range.slice(0, 4))).toBeLessThan(0.8);
     seen.add(range.map((r) => r.toFixed(2)).join());
   }
-  expect(seen.size).toBe(3);
+  expect(seen.size).toBe(4);
   expect(OPERATOR_MOTION.notice).toBeLessThan(OPERATOR_MOTION.forget);
 });

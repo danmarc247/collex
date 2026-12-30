@@ -8,6 +8,7 @@
  */
 import { gameBus, type InspectorState } from '../../../engine/bus';
 import { h, setText } from '../dom';
+import { createMemoryPanel } from './memoryPanel';
 import type { DebugTabMount } from './types';
 import { chip, section } from './ui';
 
@@ -55,7 +56,7 @@ export const mountInspectorTab: DebugTabMount = (ctx) => {
   });
 
   const el = section(
-    h('h4', { class: 'dbg-group-title', text: 'THREE.JS r187 INSPECTOR (three/addons/inspector)' }),
+    h('h4', { class: 'dbg-group-title', text: 'THREE.JS r188 INSPECTOR (three/addons/inspector)' }),
     h('div', { class: 'dbg-card-head' }, badge, status),
     h('div', { class: 'dbg-grid' }, btn, statsBtn),
     h(
@@ -74,5 +75,13 @@ export const mountInspectorTab: DebugTabMount = (ctx) => {
     }),
   );
   el.dataset.testid = 'dbg-inspector';
-  return { el, dispose: off };
+  const memory = createMemoryPanel();
+  el.append(memory.el);
+  return {
+    el,
+    dispose() {
+      off();
+      memory.dispose();
+    },
+  };
 };

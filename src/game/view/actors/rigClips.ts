@@ -77,61 +77,24 @@ export function rigClips(
   return result;
 }
 
-// KayKit exports authoring controls alongside baked deform animation. Drop a
-// control only when its entire subtree is unweighted and contains no sockets.
-const CONTROL = /^(?:(?:knee|heel|elbow|hand)IK|IK-(?:foot|toe)|control-(?:toe|heel|foot)-roll)[lr]$/;
+/** Controls of the animator, baked into the bones that carry something. */
+const CONTROL = /^(?:(?:knee|heel|elbow|hand)IK|IK-(?:foot|toe)|control-(?:toe|heel|foot)-roll)\.?[lr]$/;
 
 /** Leaf bones never read by crowd chassis, forged kits, or right-hand weapon sockets. */
 const CROWD_LEAF = /^(?:wrist\.?l|hand\.?l|handslot\.?l|toes\.?[lr])$/i;
 
-export function unusedCrowdControls(
-  bones: readonly THREE.Bone[],
-  indices: Uint16Array,
-  weights: Float32Array,
-): Set<string> {
-  const weighted = new Set<number>();
-  for (let i = 0; i < weights.length; i++) {
-    if (weights[i] !== 0) weighted.add(indices[i] as number);
-  }
-  const candidates = new Set<THREE.Object3D>();
-  for (const [i, bone] of bones.entries()) {
-    if (!weighted.has(i) && CONTROL.test(bone.name)) candidates.add(bone);
-  }
-  const unused = (node: THREE.Object3D): boolean => candidates.has(node) && node.children.every(unused);
-  const omit = new Set<string>();
-  for (const node of candidates) {
-    if (!unused(node)) continue;
-    for (const property of ['position', 'quaternion', 'scale']) omit.add(`${node.name}.${property}`);
-  }
-  return omit;
+/** Names of the controls whose whole subtree holds nothing else. */
+export function crowdControls(bones: readonly THREE.Bone[]): Set<string> {
+  const unused = (node: THREE.Object3D): boolean => CONTROL.test(node.name) && node.children.every(unused);
+  return new Set(bones.filter(unused).map((bone) => bone.name));
 }
 
-/** Returns animation track names for unused crowd leaf bones (left wrist/hand/socket and toes). */
-export function unusedCrowdLeaves(bones: readonly THREE.Bone[]): Set<string> {
-  const omit = new Set<string>();
-  for (const bone of bones) {
-    if (!CROWD_LEAF.test(bone.name)) continue;
-    for (const property of ['position', 'quaternion', 'scale']) omit.add(`${bone.name}.${property}`);
-  }
-  return omit;
+/** Names of the leaf bones a crowd figure does without (left wrist, hand and socket, toes). */
+export function crowdLeaves(bones: readonly THREE.Bone[]): Set<string> {
+  return new Set(bones.filter((bone) => CROWD_LEAF.test(bone.name)).map((bone) => bone.name));
 }
 
-/** Returns bone names that can be detached from cloned crowd rigs to shrink `updateMatrixWorld(true)`. */
-export function prunableCrowdBoneNames(
-  bones: readonly THREE.Bone[],
-  indices: Uint16Array,
-  weights: Float32Array,
-  includeLeaves = false,
-): Set<string> {
-  const names = new Set<string>();
-  for (const track of unusedCrowdControls(bones, indices, weights)) {
-    const dot = track.lastIndexOf('.');
-    if (dot > 0) names.add(track.slice(0, dot));
-  }
-  if (includeLeaves) {
-    for (const bone of bones) {
-      if (CROWD_LEAF.test(bone.name)) names.add(bone.name);
-    }
-  }
-  return names;
+/** The animation tracks that move `bones`. */
+export function tracksOf(bones: ReadonlySet<string>): Set<string> {
+  return new Set([...bones].flatMap((n) => [`${n}.position`, `${n}.quaternion`, `${n}.scale`]));
 }

@@ -87,14 +87,20 @@ async function ensureStressTab(page) {
   await tabEl.waitFor({ state: 'visible', timeout: 10_000 });
 }
 
+/** The browser may have no timer for the graphics card: the report then says so. */
+const gpuText = (gpu) =>
+  gpu && typeof gpu === 'object'
+    ? `${gpu.median.toFixed(2)} ±${(gpu.spread / 2).toFixed(2)}`
+    : 'not available';
+
 function formatMarkdownTable(rows) {
   const header = [
-    '| Enemies (Target / Alive) | Backend | FPS | P95 CPU (ms) | P95 Frame (ms) | Draws | Tris | Scale |',
-    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+    '| Enemies (Target / Alive) | Backend | FPS | P95 CPU (ms) | GPU median ± half spread (ms) | P95 Frame (ms) | Draws | Tris | Scale |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
   ];
   const body = rows.map(
     (r) =>
-      `| ${r.targetEnemies} / ${r.aliveEnemies} | ${r.backend} | ${r.fps.toFixed(1)} | ${r.p95CpuMs.toFixed(2)} | ${r.p95FrameMs.toFixed(2)} | ${r.draws} | ${r.tris} | ${Math.round(r.adaptiveScale * 100)}% |`,
+      `| ${r.targetEnemies} / ${r.aliveEnemies} | ${r.backend} | ${r.fps.toFixed(1)} | ${r.p95CpuMs.toFixed(2)} | ${gpuText(r.gpuMs)} | ${r.p95FrameMs.toFixed(2)} | ${r.draws} | ${r.tris} | ${Math.round(r.adaptiveScale * 100)}% |`,
   );
   return [...header, ...body].join('\n');
 }
@@ -104,7 +110,7 @@ async function main() {
   const preview = opts.url ? { origin: opts.url, stop: () => {} } : await startPreview(opts.port);
   const launchArgs =
     opts.backend === 'webgpu'
-      ? ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']
+      ? ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--ignore-gpu-blocklist']
       : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
   let browser;
@@ -163,6 +169,7 @@ async function main() {
         backend: sample.snap.backend ?? opts.backend,
         fps: Number((1000 / meanFrameMs).toFixed(1)),
         p95CpuMs: Number(sample.result.cpuMs.p95.toFixed(2)),
+        gpuMs: sample.result.gpuMs ?? 'not available',
         p95FrameMs: Number(sample.result.frameMs.p95.toFixed(2)),
         draws: sample.result.drawCalls,
         tris: sample.result.triangles,

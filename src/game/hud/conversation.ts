@@ -5,6 +5,7 @@
  */
 
 import './storyPages.css';
+import { gameBus } from '../../engine/bus';
 import { animateConversationLines, cancelConversationLines } from '../../engine/gsapUi';
 import { formatSpeakerDisplayName, isKnownSpeaker } from '../contracts/speakerName';
 import { outpostAt } from '../outpostNames';
@@ -244,6 +245,7 @@ export function createConversation(
         if (mood !== null) activeMood = mood;
       }
       intents.storyMood?.(activeMood);
+      gameBus.emit('story:lines', lines);
     }
 
     if (talksOn) choicesEl.replaceChildren(continueButton());

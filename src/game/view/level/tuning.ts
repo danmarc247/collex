@@ -173,7 +173,7 @@ export const PAINT = {
   throwsPerFrame: 5,
   uploadBytesPerFrame: 4 * 1024 * 1024,
   /** Colours by Paint id (index), sRGB. Index 0 unused. */
-  colors: [0x000000, 0x18e0d0, 0xd1123f, 0xc8922a, 0xffb347, 0xe8ecef, 0x9aa1a6, 0x07060a],
+  colors: [0x000000, 0x18e0d0, 0xd1123f, 0xa5884f, 0xc08a40, 0xe8ecef, 0x9aa1a6, 0x07060a],
   /** Self-light as a share of the pigment: red, ochre and amber stay paint, cyan keeps a faint charge. */
   glow: { warm: 0.05, cold: 0.3 },
   roughness: { wet: 0.34, damp: 0.74, dry: 0.86 },
@@ -264,6 +264,8 @@ export interface TierLook {
   motes: number;
   steamVents: number;
   litter: number;
+  /** Share of the loose parts on the floor that is drawn (litter/). */
+  looseParts: number;
   reflectionStreaks: boolean;
   /** Second ripple layer and parallax-style relief on walls. */
   detail: boolean;
@@ -277,6 +279,7 @@ export const TIER: Record<TierName, TierLook> = {
     motes: 0,
     steamVents: 0,
     litter: 0,
+    looseParts: 0,
     reflectionStreaks: false,
     detail: false,
     chunkTiles: 20,
@@ -286,6 +289,7 @@ export const TIER: Record<TierName, TierLook> = {
     motes: 90,
     steamVents: 4,
     litter: 0,
+    looseParts: 0,
     reflectionStreaks: true,
     detail: false,
     chunkTiles: 28,
@@ -295,6 +299,7 @@ export const TIER: Record<TierName, TierLook> = {
     motes: 90,
     steamVents: 6,
     litter: 32,
+    looseParts: 0.6,
     reflectionStreaks: true,
     detail: true,
     chunkTiles: 64,
@@ -304,6 +309,7 @@ export const TIER: Record<TierName, TierLook> = {
     motes: 90,
     steamVents: 10,
     litter: 60,
+    looseParts: 0.85,
     reflectionStreaks: true,
     detail: true,
     chunkTiles: 64,
@@ -313,6 +319,7 @@ export const TIER: Record<TierName, TierLook> = {
     motes: 90,
     steamVents: 12,
     litter: 84,
+    looseParts: 1,
     reflectionStreaks: true,
     detail: true,
     chunkTiles: 64,

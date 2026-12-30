@@ -51,10 +51,12 @@ export const CONTRACT_FILES: readonly string[] = [
   'engine/materials/tslTextures.ts',
   // The audio index loads the sound engine.
   'engine/audio/api.ts',
+  'engine/audio/audition.ts',
   'engine/audio/boot.ts',
   'engine/audio/musicHook.ts',
   'engine/audio/musicPlayer.ts',
   'engine/audio/ownerLoop.ts',
+  'engine/audio/samples/manifest.ts',
   'engine/audio/startup.ts',
   // The story index loads the ink runtime.
   'game/story/narrator.ts',
@@ -124,7 +126,9 @@ export function presentationViolation(file: string, code: string): string | unde
   if (
     !file.startsWith('game/') ||
     file === 'game/contracts/simTransport.ts' ||
-    file === 'game/game/reviewStart.ts'
+    // These two build the scene of a review before the session runs.
+    file === 'game/game/reviewStart.ts' ||
+    file === 'game/game/reviewCrossfade.ts'
   )
     return;
   if (/\bsim\s*\??\.\s*world\b|\bstoreOf\s*\(/.test(code))

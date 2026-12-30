@@ -17,6 +17,9 @@
 import * as THREE from 'three/webgpu';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
+import { withContour } from '../ink/edges';
+import { twoFinishes } from '../ink/finishes';
+import { contoursOn } from '../ink/look';
 import { castModel } from './foundry';
 /**
  * Fore-grip of two-handed props: where the hero's left hand goes, as a distance (m) along an axis
@@ -72,6 +75,10 @@ export class WeaponLibrary {
       (ENEMY_WEAPONS as Record<string, (() => THREE.BufferGeometry) | undefined>)[key.replace(/^enemy:/, '')];
     if (!make) return null;
     g = make();
+    const lamp = g.getAttribute('glow');
+    const skip = (i: number) => lamp.getX(i) > 0;
+    twoFinishes(g, { name: 'pbr', skip });
+    if (contoursOn()) withContour(g, { skip, crowd: key.startsWith('enemy:') });
     this.geos.set(key, g);
     return g;
   }

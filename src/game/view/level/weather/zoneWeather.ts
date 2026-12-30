@@ -1,0 +1,52 @@
+/** Builds what is in the air of a Zone from `ZONE_WEATHER`: rain with its rings, or one of the alternatives. */
+import type * as THREE from 'three/webgpu';
+import type { Quality } from '../../../../engine/quality';
+import { ZONE_WEATHER, type ZoneWeather } from '../../../../shared/zoneWeather.data';
+import type { Level } from '../../../../sim/level';
+import { type AirPart, NO_AIR } from '../air/shafts';
+import { createSteam } from '../air/steam';
+import { ZONE_PALETTES } from '../harmony/zonePalettes';
+import type { TilesetId } from '../tilesets';
+import { TIER } from '../tuning';
+import type { LevelUniforms } from '../uniforms';
+import { createArcs, type FaultPlace } from './arcs';
+import { createRain, type WeatherPart } from './rain';
+import { createSparks } from './sparks';
+import { createSplashes } from './splashes';
+
+export interface ZoneAir {
+  readonly weather: readonly WeatherPart[];
+  readonly steam: AirPart;
+}
+
+/** Vents and broken pipes that steam. A steam Zone has twice the vents, and every broken pipe leaks. */
+export function steamPlan<T>(kind: ZoneWeather, vents: number, places: readonly T[]) {
+  if (kind === 'still') return { vents: 0, outlets: [] };
+  if (kind === 'steam') return { vents: vents * 2, outlets: places };
+  return { vents, outlets: places.filter((_, i) => i % 3 === 0) };
+}
+
+export function createZoneWeather(
+  tileset: TilesetId,
+  level: Level,
+  mask: THREE.DataTexture,
+  u: LevelUniforms,
+  quality: Quality,
+  places: readonly FaultPlace[],
+): ZoneAir {
+  const kind = ZONE_WEATHER[tileset];
+  const tier = TIER[quality.tier];
+  const color = ZONE_PALETTES[tileset].light;
+  const weather: WeatherPart[] = [];
+  if (kind === 'rain' && quality.rainStreaks > 0) {
+    weather.push(createRain(quality.rainStreaks, u, level.seed));
+    if (tier.splashes > 0) weather.push(createSplashes(tier.splashes, level, mask, u, level.seed));
+  }
+  // The minimal tier has no air effects at all.
+  const on = tier.steamVents > 0 && places.length > 0;
+  if (on && kind === 'arcs') weather.push(createArcs(places, u, color));
+  if (on && kind === 'sparks') weather.push(createSparks(places, u, color, level.seed));
+  const plan = steamPlan(kind, tier.steamVents, places);
+  const steam = plan.vents > 0 ? createSteam(level, plan.vents, u, plan.outlets) : NO_AIR;
+  return { weather, steam };
+}

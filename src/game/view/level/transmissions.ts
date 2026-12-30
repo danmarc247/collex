@@ -1,20 +1,26 @@
 import * as THREE from 'three/webgpu';
 import type { TilesetId } from './tilesets';
 
+/** Outposts only: a Zone keeps its abstract picture on wall screens (pictures/). */
 const reels: Partial<Record<TilesetId, string>> = {
   projection_sanctuary: 'memory',
   hub_foundry: 'nerve',
   hub_gallery: 'plume',
   hub_bleach: 'reliquary',
   hub_collapse: 'eclipse',
-  corroded_noir: 'shutters',
-  cyanotype_vault: 'nerve',
-  bloom_gallery: 'bloom',
-  triptych_monolith: 'memory',
-  astrolabe_abyss: 'orbits',
+};
+/** Showcase Zone light-wall loops that layer behind the Zone's drawn print. */
+const zoneWallReels: Partial<Record<TilesetId, string>> = {
+  corroded_noir: 'spine',
+  ferrofluid_forge: 'ferro',
+  astrolabe_abyss: 'armillary',
 };
 export function screenReel(id: TilesetId) {
   return reels[id] ?? null;
+}
+/** Silent looping projection for a place's light wall (Outposts and filmed showcase Zones). */
+export function wallReel(id: TilesetId) {
+  return reels[id] ?? zoneWallReels[id] ?? null;
 }
 
 /** Decode on demand. A blocked codec, hidden tab or calm mode leaves the original mural intact. */

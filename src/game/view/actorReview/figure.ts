@@ -1,6 +1,7 @@
 /** Builds one figure of the review sheet from the same code that draws it in the game. */
 import * as THREE from 'three/webgpu';
 import { loadCharacter } from '../../../engine/assets/loader';
+import { HUB_CREW_CAST, type HubCrewId } from '../../../sim/npc/crewCast';
 import { figureScale } from '../actors/actorState';
 import { createBossFigure } from '../actors/bossFigure';
 import { loadBossModel } from '../actors/bossModels';
@@ -9,16 +10,21 @@ import { CharacterRig } from '../actors/character';
 import { addChassisBatches, attachSciFiChassis, type SciFiChassis } from '../actors/enemyMesh';
 import { FigureBatches } from '../actors/figureBatches';
 import { playGait } from '../actors/gait';
+import { createHubNpcView, loadHubCrew } from '../actors/hubNpcView';
 import { EnemyKits, type KitBody } from '../actors/kits';
 import { isLean } from '../actors/kits/table';
 import { leanCharacter } from '../actors/leanRig';
-import { mergeCharacter } from '../actors/rig';
+import { createPersonMaterial } from '../actors/people/personSurface';
+import { prepareRig } from '../actors/rig';
+import { isStanceRole, Stance } from '../actors/stance';
+import { tempoOf } from '../actors/stance/tempo';
 import { ENEMY_MESH, PLAYER_HEIGHT } from '../actors/tuning';
 import { OperatorFigure } from '../level/stations/operatorFigure';
 import { loadHubOperatorTemplate } from '../level/stations/operatorModel';
 import type { HubOperatorGlbId } from '../level/stations/stationModels';
 import { type FootSample, footSlide } from './footSlide';
 import type { ReviewModel } from './registry';
+import { stanceSigns } from './stanceSigns';
 
 /** What the figure does: moving at its speed in the game, or one clip. */
 export type Act = 'move' | (string & {});
@@ -38,6 +44,8 @@ export interface ReviewFigure {
 type Leg = { readonly node: THREE.Object3D; readonly foot: THREE.Vector3 };
 const SAMPLE = 1 / 120;
 const SECONDS = 2;
+/** Walking pace of the crew, in m/s. */
+const WALK = 1.1;
 
 /** Centre of the lowest three centimetres of some points. */
 function sole(points: readonly THREE.Vector3[]): THREE.Vector3 {
@@ -144,7 +152,7 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
   const id = model.id as HubOperatorGlbId;
   const template = await loadHubOperatorTemplate(id);
   if (!template) throw new Error(`${id} did not load`);
-  const look = template.material();
+  const look = createPersonMaterial();
   const operator = new OperatorFigure(template, 0, 0, look);
   let time = 0;
   let act: Act = 'work';
@@ -169,20 +177,52 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
   };
 }
 
+/** One of the walking crew, from the view that draws all of them. The walk stays on its spot. */
+async function crewMember(look: HubCrewId): Promise<ReviewFigure> {
+  await loadHubCrew();
+  const root = new THREE.Group();
+  const view = createHubNpcView(root);
+  const npcId = HUB_CREW_CAST.find((c) => c.look === look)?.npcId ?? look;
+  let act: Act = 'walk';
+  let z = 0;
+  return {
+    root,
+    acts: ['walk', 'idle'],
+    missing: [],
+    play(next) {
+      act = next;
+    },
+    update(dt) {
+      const walks = act === 'walk';
+      if (walks) z += WALK * dt;
+      view.sync(
+        [{ id: npcId, x: 0, z, yaw: 0, state: walks ? 'patrol' : 'idle_console', braced: false }],
+        null,
+        dt,
+      );
+      view.group.position.z = -view.getSlot(npcId).root.position.z;
+    },
+    slide: () => null,
+    dispose() {
+      view.dispose();
+    },
+  };
+}
+
 export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigure> {
   const { body } = model;
   if (body.type === 'operator') return operator(model);
+  if (body.type === 'crew') return crewMember(body.look);
   const mesh =
     body.type === 'chassis'
       ? body.mesh
       : body.type === 'boss'
         ? 'enforcer'
         : ENEMY_MESH[body.kind === 'drone' ? 'runner' : body.kind];
-  const stock = mergeCharacter(await loadCharacter(mesh, 'core'), mesh);
+  const stock = prepareRig(await loadCharacter(mesh, 'core'), mesh);
   const lean = body.type === 'chassis' || (body.type === 'kit' && isLean(body.id));
   const merged = lean ? leanCharacter(stock) : stock;
-  const hidden = new THREE.MeshBasicMaterial();
-  const rig = new CharacterRig(merged, hidden);
+  const rig = new CharacterRig(merged);
   const scale = figureScale(mesh, model.height / PLAYER_HEIGHT);
   rig.root.scale.setScalar(body.type === 'boss' ? 1 : scale);
   rig.root.updateMatrixWorld(true);
@@ -215,11 +255,19 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
   } else {
     const template = await loadBossModel(body.spec);
     if (!template) throw new Error(`${model.id} did not load`);
-    rig.mesh.visible = false;
     rig.root.scale.setScalar(model.height / body.spec.targetHeight);
     const boss = createBossFigure(template, rig, 1, false);
     cleanup.push(() => boss.dispose());
     showBoss = (act, steps) => boss.motion.follow(bossSigns(act, steps, model.speed));
+  }
+  const role = body.type === 'kit' || body.type === 'chassis' ? body.kind : null;
+  const stance =
+    lean && isStanceRole(role) && !kit?.flies
+      ? new Stance(rig, role, 0, kit?.heavy, undefined, tempoOf(body.type === 'kit' ? body.id : null))
+      : null;
+  if (stance) {
+    stance.unit = scale;
+    rig.afterUpdate = (dt) => stance.update(dt, 1);
   }
   root.updateMatrixWorld(true);
   if (chassis && !(kit && model.gait === null)) legs = drawnLegs(chassis, batches);
@@ -243,6 +291,7 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
     update(dt: number) {
       time += dt;
       showBoss?.(act, time * 60);
+      if (stance && isStanceRole(role)) stance.follow(stanceSigns(role, act, time * 60, model.speed), 0, 0);
       rig.update(dt);
       kit?.animate(time, 'live');
       root.updateMatrixWorld(true);
@@ -259,8 +308,6 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
       chassis?.dispose();
       for (const f of cleanup) f();
       rig.dispose();
-      merged.geometry.dispose();
-      hidden.dispose();
       batches.dispose();
       root.removeFromParent();
     },

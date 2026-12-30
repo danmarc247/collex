@@ -3,18 +3,12 @@ import { resolve } from 'node:path';
 import { float, screenCoordinate } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
+import { shows } from '../../../src/game/view/detail/crossfade';
 import {
   applyDitherReveal,
-  createBayerDitherMaskNode,
+  createRevealMaskNode,
   createRevealUniform,
 } from '../../../src/game/view/level/ditherReveal';
-
-const EXPECTED_BAYER_4X4 = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-] as const;
 
 function collectReachableNodes(root: unknown): Set<unknown> {
   const visited = new Set<unknown>();
@@ -23,6 +17,8 @@ function collectReachableNodes(root: unknown): Set<unknown> {
     const curr = stack.pop();
     if (!curr || typeof curr !== 'object' || visited.has(curr)) continue;
     visited.add(curr);
+    // A replaced node hides behind a function.
+    if (curr instanceof Map) for (const value of curr.values()) stack.push(value());
     for (const value of Object.values(curr)) {
       if (value && typeof value === 'object') {
         if (Array.isArray(value)) {
@@ -36,25 +32,6 @@ function collectReachableNodes(root: unknown): Set<unknown> {
   return visited;
 }
 
-/** Pure JS reference matching the exact TSL math in `createBayerDitherMaskNode`. */
-function evalBayerThreshold(coordX: number, coordY: number): number {
-  const px = Math.floor(coordX) % 4;
-  const py = Math.floor(coordY) % 4;
-  const x1 = px >= 1.5 ? 1 : 0;
-  const y1 = py >= 1.5 ? 1 : 0;
-  const x0 = px - x1 * 2;
-  const y0 = py - y1 * 2;
-  const b2Low = Math.abs(x0 - y0) * 2 + y0;
-  const b2High = Math.abs(x1 - y1) * 2 + y1;
-  return (b2Low * 4 + b2High) / 16;
-}
-
-function evalBayerMask(coordX: number, coordY: number, reveal: number): number {
-  const threshold = evalBayerThreshold(coordX, coordY);
-  const stepVal = threshold >= reveal ? 1 : 0;
-  return 1 - stepVal;
-}
-
 describe('ditherReveal — three/webgpu & three/tsl import hygiene', () => {
   test('imports strictly from three/webgpu and three/tsl with zero WebGL/GLSL artifacts', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/game/view/level/ditherReveal.ts'), 'utf8');
@@ -62,7 +39,7 @@ describe('ditherReveal — three/webgpu & three/tsl import hygiene', () => {
 
     expect(imports.length).toBeGreaterThan(0);
     for (const spec of imports) {
-      expect(spec === 'three/webgpu' || spec === 'three/tsl').toBe(true);
+      expect(spec === 'three/webgpu' || spec === 'three/tsl' || spec === '../detail/crossfade').toBe(true);
     }
     expect(imports).not.toContain('three');
     expect(source).not.toMatch(
@@ -89,37 +66,26 @@ describe('createRevealUniform', () => {
   });
 });
 
-describe('createBayerDitherMaskNode', () => {
+describe('createRevealMaskNode', () => {
   test('wires revealUniform and screenCoordinate into a valid TSL float mask node', () => {
     const reveal = createRevealUniform(0.5);
-    const maskNode = createBayerDitherMaskNode(reveal);
+    const maskNode = createRevealMaskNode(reveal);
     const nodes = collectReachableNodes(maskNode);
 
     expect(nodes.has(reveal)).toBe(true);
     expect(nodes.has(screenCoordinate)).toBe(true);
   });
 
-  test('4x4 Bayer formula reproduces canonical 0..15 / 16 thresholds and monotonic dissolve steps', () => {
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
-        const expected = (EXPECTED_BAYER_4X4[y % 4]?.[x % 4] ?? 0) / 16;
-        expect(evalBayerThreshold(x + 0.5, y + 0.5)).toBe(expected);
-      }
-    }
-
-    // Check monotonic pixel survival across all 17 steps (0/16 .. 16/16).
+  test('reveals one pixel after the other: monotonic, nothing at 0, everything at 1', () => {
+    let before = -1;
     for (let k = 0; k <= 16; k++) {
-      const reveal = k / 16;
       let kept = 0;
-      for (let y = 0; y < 4; y++) {
-        for (let x = 0; x < 4; x++) {
-          const m = evalBayerMask(x + 0.5, y + 0.5, reveal);
-          expect(m === 0 || m === 1).toBe(true);
-          if (m > 0.5) kept += 1;
-        }
-      }
-      expect(kept).toBe(k);
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (shows(k / 16, x + 0.5, y + 0.5)) kept++;
+      expect(kept).toBeGreaterThan(before);
+      expect(Math.abs(kept / 1024 - k / 16)).toBeLessThan(0.04);
+      before = kept;
     }
+    expect(before).toBe(1024);
   });
 });
 
@@ -163,7 +129,7 @@ describe('applyDitherReveal', () => {
     material.dispose();
   });
 
-  test('preserves a pre-existing opacityNode by multiplying with the Bayer dither mask', () => {
+  test('preserves a pre-existing opacityNode by multiplying with the mask', () => {
     const material = new THREE.MeshStandardNodeMaterial();
     const baseOpacity = float(0.8);
     material.opacityNode = baseOpacity;

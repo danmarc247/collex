@@ -71,7 +71,7 @@ test('failed animation releases its paired mesh and both retry on demand', async
   const dispose = vi.spyOn((first.scene.children[0] as THREE.Mesh).geometry, 'dispose');
   let fail = true;
   const fetch = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockImplementation(async (url) => {
-    if (url.includes('enforcer.glb')) return fail ? first : model();
+    if (url.includes('rig_medium.glb')) return fail ? first : model();
     if (fail) throw new Error('animation unavailable');
     return model();
   });

@@ -8,11 +8,13 @@
  *  - heavy oil-soaked base plinth & floor-contact AO,
  *  - 60/120-degree hex corner AO and crisp architectural coping reveal below the ceiling,
  *  - subtle vertical rainwater runoff streaks (darkened albedo + damp specular sheen),
+ *  - wear per tileset from `wallWear.ts` (runs, chips, damp, scuffs, pencil),
  *  - restrained Sector I `wallMode` architectural trim (`corroded_conduit`, `cellular_media`,
  *    `cyanotype_wall`, `waterfall_projection`).
  */
 import {
   attribute,
+  cameraPosition,
   float,
   floor,
   fract,
@@ -20,6 +22,7 @@ import {
   mix,
   mod,
   mx_noise_float,
+  normalGeometry,
   normalMap,
   output,
   positionWorld,
@@ -41,8 +44,12 @@ import {
 } from '../../../../engine/materials/tslTextures';
 import { HEX_R } from '../../../../sim/core';
 import { getPuddleNoiseLut } from '../floor/floorMask';
+import { applyWallPattern } from '../harmony/patternDetail';
+import { WEAR_BALANCE } from '../harmony/wearBalance';
+import { SURFACE_WEAR } from '../harmony/wearTable';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
+import { wearWall } from './wallWear';
 
 function isTestSearch(): boolean {
   const search = typeof globalThis !== 'undefined' ? globalThis.location?.search : '';
@@ -56,6 +63,9 @@ const revSmooth = (lo: number, hi: number, x: FloatNode): FloatNode => float(1).
 
 /** Chevrons on the crystal walls: lowest point and height in metres, colour of the point, strength. */
 const CHEVRON = { from: 1.4, height: 1.35, tip: 0xffb347, light: 0.5 } as const;
+
+/** Cosine between a wall face and the direction to the camera: black below the first, fully lit from the second. */
+const EDGE_ON = { black: 0.2, full: 0.5 } as const;
 
 /** Unlit solid ceiling-cap material: `#000000` (or high-key `bgColor` in Sector IV `whiteMode`). */
 export function createWallCapMaterial(tileset?: TilesetSpec): THREE.MeshBasicNodeMaterial {
@@ -249,14 +259,40 @@ export function createWallMaterial(
     if (detail) sideEmissive = secCol.mul(datumLine);
   }
 
+  let baseNormal = texture(maps.normal, uvT).rgb;
+  if (detail && tileset && !inTestMode) {
+    const worn = wearWall(
+      { color: sideColor, rough: sideRough },
+      SURFACE_WEAR[tileset.id].wall,
+      wuv as unknown as Vec2Node,
+      uEdge as unknown as FloatNode,
+    );
+    const [r, g, b] = WEAR_BALANCE[tileset.id].wall;
+    sideColor = worn.color.mul(vec3(r, g, b)) as Vec3Node;
+    sideRough = worn.rough;
+    const pat = applyWallPattern(mat, tileset.id, wuv as unknown as Vec2Node, sideColor, sideRough);
+    sideColor = pat.color;
+    sideRough = pat.rough;
+    if (pat.normalSlope) {
+      baseNormal = vec3(baseNormal.xy.add(pat.normalSlope).clamp(0.02, 0.98), baseNormal.z);
+    }
+  }
+
   mat.colorNode = vec4(sideColor, 1);
   mat.emissiveNode = sideEmissive;
   // Relief follows the scanned colour and ORM even when one repeat spans several metres.
-  mat.normalNode = normalMap(texture(maps.normal, uvT), vec2(1.15));
+  mat.normalNode = normalMap(baseNormal, vec2(1.15));
   mat.roughnessNode = sideRough;
   // Crystal colours its reflections; without that the lamp paints its walls grey.
   mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24);
   mat.aoNode = orm.r.max(float(0.2));
-  mat.outputNode = output;
+  // A face seen almost from its edge is only a sliver between two black tops. Lit, it looks like a loose
+  // splinter lying on them, so it goes black with them.
+  if (inTestMode) mat.outputNode = output;
+  else {
+    const towards = cameraPosition.xz.sub(positionWorld.xz).normalize();
+    const turned = smoothstep(EDGE_ON.black, EDGE_ON.full, normalGeometry.xz.dot(towards));
+    mat.outputNode = vec4(output.rgb.mul(turned), output.a);
+  }
   return mat;
 }

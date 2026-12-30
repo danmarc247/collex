@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { type CrowdDetailState, createCrowdDetailState, updateCrowdDetail } from '../detail/crowdDetail';
 import type { DeathChoreographyFrame } from '../fx/deathChoreography';
 import type { FrameInfo, ViewContext } from '../types';
 import { type Actor, figureScale } from './actorState';
@@ -6,6 +7,7 @@ import type { SkinnedEnemy } from './anim-table';
 import { CLOAK } from './cloak';
 import { contactLean } from './contactLean';
 import type { FigureBatches, FigurePart } from './figureBatches';
+import { FlatPose } from './flatPose';
 import { HitFlashes } from './hitFlash';
 import { CROWD, FLASH_TIME, FLINCH, figureSize } from './tuning';
 import { createJointPoseCache, type JointPoseCache } from './vatCrowd';
@@ -63,6 +65,7 @@ interface MatrixState {
   clip: string;
   fadeLeft: number;
   poseCache: JointPoseCache | null;
+  readonly flat: FlatPose;
 }
 
 function createMatrixState(
@@ -98,6 +101,7 @@ function createMatrixState(
     clip: a.rig.current,
     fadeLeft: 0.3,
     poseCache,
+    flat: new FlatPose(),
   };
 }
 
@@ -120,7 +124,8 @@ function updateAttachedNode(node: THREE.Object3D, root: THREE.Object3D): void {
 
 /** Deterministic `expo.out` squash-and-stretch matching `pulseHitSquash` without GSAP tween allocations. */
 function applyHitSquash(a: Actor, time: number, skipMotion: boolean): void {
-  if (a.type !== 'enemy' || a.corpse) return;
+  // Figures that react with their joints are not squashed on top.
+  if (a.type !== 'enemy' || a.corpse || a.reactions || a.floating) return;
   const ud = a.rig.root.userData;
   const elapsed = time - a.flinchT0;
   const crit = ud.flinchCrit === true;
@@ -149,6 +154,7 @@ export function createCrowdDraw(
   const nodePart = { key: '', node: group as THREE.Object3D, local: null, color: null };
   const sorted: Actor[] = [];
   const matrixState = new WeakMap<Actor, MatrixState>();
+  const detailState = new WeakMap<Actor, CrowdDetailState>();
   const hitFlashes = new HitFlashes();
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
@@ -201,7 +207,7 @@ export function createCrowdDraw(
         a.bossVisual?.setAilments(a.ailments);
         const fl = ctx.reducedMotion ? 0 : Math.max(0, 1 - (frame.time - a.flinchT0) / FLINCH.time);
         const lean = a.rig.lean.rotation;
-        if (fl > 0 && a.type === 'enemy') {
+        if (fl > 0 && a.type === 'enemy' && !a.reactions && !a.floating) {
           const { dirX, dirZ, flinchCrit } = a.rig.root.userData;
           const amount = FLINCH.lean * fl * fl * (flinchCrit ? 1.18 : 1);
           if (dirX || dirZ) contactLean(lean, dirX, dirZ, a.rig.root.rotation.y, amount);
@@ -211,17 +217,24 @@ export function createCrowdDraw(
           }
           lean.z += a.deathTilt;
         } else {
-          lean.x = a.heroLean?.pitch ?? 0;
-          lean.z = a.deathTilt + (a.heroLean?.roll ?? 0);
+          lean.x = a.heroLean?.pitch ?? a.tilt?.pitch ?? 0;
+          lean.z = a.deathTilt + (a.heroLean?.roll ?? a.tilt?.roll ?? 0);
         }
         applyHitSquash(a, frame.time, skipSquash);
       }
       const withinFullBudget = a.type === 'player' || (onScreen && full < ctx.quality.crowdFull);
       if (withinFullBudget) full++;
+      let detail = detailState.get(a);
+      if (!detail) {
+        detail = createCrowdDetailState();
+        detailState.set(a, detail);
+      }
+      updateCrowdDetail(detail, Math.sqrt(a.dist2), withinFullBudget, frame.dt, Boolean(ctx.reducedMotion));
       const every =
         a.type === 'player' ? 1 : resolveCrowdAnimStride(a.dist2, onScreen, withinFullBudget, ctx.testMode);
       const acc = a.rig.acc + frame.dt;
-      if (hidden || (every > 1 && (frameNo + a.frameSkip) % every !== 0)) {
+      const urgent = onScreen && a.reactions?.urgent;
+      if (hidden || (every > 1 && !urgent && (frameNo + a.frameSkip) % every !== 0)) {
         a.rig.acc = Math.min(0.5, acc);
         continue;
       }
@@ -284,6 +297,8 @@ export function createCrowdDraw(
           ms.ornamentRotY !== ornRotY ||
           ms.ornamentScaleX !== ornScaleX;
       }
+      // The bones are where they were: the lag waits for the next full pose.
+      let stale = false;
       if (needsMatrix) {
         if (a.kit?.flies) {
           // Flying kits only need 3 nodes (`root -> lean -> body`, plus optional ornament) instead of 52.
@@ -298,11 +313,16 @@ export function createCrowdDraw(
           // chassis/weapon joint matrices by the new `lean.matrixWorld`, skipping 40+ bone updates.
           updateRootAndLean(root, leanObj);
           ms.poseCache.apply(leanObj.matrixWorld);
+          stale = true;
           if (a.weapon && ms.poseCache.externalWeapon) updateAttachedNode(a.weapon, root);
           if (orn) updateAttachedNode(orn, root);
           poseCacheReplays++;
         } else {
-          root.updateMatrixWorld(true);
+          if (chassis && ms) {
+            updateRootAndLean(root, leanObj);
+            ms.flat.update(leanObj, chassis.parts, a.weapon);
+            for (const c of root.children) if (c !== leanObj) c.updateMatrixWorld(true);
+          } else root.updateMatrixWorld(true);
           if (chassis) {
             const cache = ms?.poseCache ?? createJointPoseCache();
             cache.capture(leanObj, chassis.parts, a.weapon);
@@ -339,7 +359,20 @@ export function createCrowdDraw(
       const cloaked: number = a.corpse ? 0 : (a.rig.mesh.userData.dissolve ?? 0);
       if (chassis) {
         const lit = a.corpse ? 0 : hitFlashes.read(a, a.flashT0, time, ctx.reduceFlashing === true);
-        batches.pushFigure(chassis.parts, cloaked, a.seed, lit, a.ailments, a.castingShadow);
+        // Frozen, its strips stand still as well.
+        if (!stale && (a.corpse || a.rig.speedNow !== 0)) a.lag?.follow(time, a.dist2, ctx.reducedMotion);
+        const lag = a.lag?.out ?? null;
+        const detailProgress = detailState.get(a)?.progress ?? 0;
+        batches.pushFigure(
+          chassis.parts,
+          cloaked,
+          a.seed,
+          lit,
+          a.ailments,
+          a.castingShadow,
+          lag,
+          detailProgress,
+        );
       }
       if (cloaked > CLOAK.gearAbove) continue;
       if (a.weapon) pushNode(a.weapon, a.castingShadow);
@@ -361,8 +394,9 @@ export function createCrowdDraw(
     const baseScale = figureScale(a.meshId, figureSize(sk, a.elite) * a.size);
     const dissolveScale = a.bossVisual || a.sciFiChassis ? Math.max(0.05, df.ditherReveal) : 1;
     a.rig.root.position.set(a.x + df.jitterX, 0, a.z + df.jitterZ);
-    // A boss falls by its own clip; squashed and tilted are only the figures that have none.
-    const bend = a.bossVisual ? 0 : 1;
+    a.reactions?.shift(a.rig.root);
+    // A boss falls by its own clip and a minor enemy by its reactions; the others are squashed and tilted.
+    const bend = a.bossVisual || a.reactions || a.floating ? 0 : 1;
     const size = baseScale * dissolveScale;
     a.rig.root.scale.set(
       size * (1 + (df.scaleX - 1) * bend),

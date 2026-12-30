@@ -57,7 +57,7 @@ describe('models keep the shape of their files', () => {
     expect(LANDMARKS.length).toBeGreaterThan(30);
     expect(PROPS.length).toBeGreaterThan(60);
     expect(STATIONS).toHaveLength(4);
-    expect(OPERATORS).toHaveLength(3);
+    expect(OPERATORS).toHaveLength(5);
   });
 
   test.each(LANDMARKS)('landmark %s', async (name) => {

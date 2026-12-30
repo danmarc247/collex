@@ -1,17 +1,21 @@
 /**
- * Real-Time GPU / CPU / FPS Performance Overlay (`stats-gl@4.2.3`).
+ * Live overlay: frame rate and processor time from `stats-gl@4.2.3`, and the time of the graphics
+ * card from three's `GPUTimer` (stats-gl reads timestamps in a way three r188 has removed).
  *
  * Mounted cleanly in the bottom-right corner (disabled in `?test=1`), toggleable live via
  * the `Tab` Debug Console or `gameBus.emit('stats:toggle')`.
  */
 import type Stats from 'stats-gl';
 import type * as THREE from 'three/webgpu';
+import { createGpuMeter } from './gpuTime';
 import { markUsed } from './libraryRegistry';
 
 export interface StatsOverlay {
   setVisible(visible: boolean): void;
   toggle(): boolean;
   isVisible(): boolean;
+  /** Call before the frame draws anything; `update` closes the measurement. */
+  begin(): void;
   update(opacity?: number): void;
   /** A short line under the graphs (the adaptive resolution scale). Written only when it changes. */
   setNote(text: string): void;
@@ -30,7 +34,7 @@ async function loadStats(
   const { default: StatsGl } = await import('stats-gl');
   if (isDisposed()) return null;
   const stats = new StatsGl({
-    trackGPU: true,
+    trackGPU: false,
     trackHz: false,
     trackCPT: false,
     logsPerSecond: 4,
@@ -86,6 +90,7 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       setVisible() {},
       toggle: () => false,
       isVisible: () => false,
+      begin() {},
       update() {},
       setNote() {},
       dispose() {},
@@ -96,7 +101,9 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
   let alpha = 1;
   let disposed = false;
   let noteText = 'res 100%';
-  let shown: { stats: Stats; note: HTMLElement; restoreRenderer: () => void } | null = null;
+  let shown: { stats: Stats; note: HTMLElement; gpu: HTMLElement; restoreRenderer: () => void } | null = null;
+  const meter = createGpuMeter(renderer);
+  let framesToText = 0;
 
   const applyVisible = (): void => {
     if (!shown) return;
@@ -113,13 +120,19 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       return;
     }
     const { stats, restoreRenderer } = loaded;
-    const note = document.createElement('div');
-    note.style.cssText = 'font: 10px monospace; color: #18e0d0; padding: 2px 4px; align-self: center;';
-    note.textContent = noteText;
-    stats.dom.appendChild(note);
+    const line = (text: string): HTMLElement => {
+      const el = document.createElement('div');
+      el.style.cssText = 'font: 10px monospace; color: #18e0d0; padding: 2px 4px; align-self: center;';
+      el.textContent = text;
+      stats.dom.appendChild(el);
+      return el;
+    };
+    const gpu = line(meter.text());
+    gpu.dataset.testid = 'stats-gpu';
+    const note = line(noteText);
     stats.dom.dataset.testid = 'stats-overlay';
     document.body.appendChild(stats.dom);
-    shown = { stats, note, restoreRenderer };
+    shown = { stats, note, gpu, restoreRenderer };
     applyVisible();
   });
 
@@ -138,13 +151,21 @@ export function createStatsOverlay(renderer: THREE.WebGPURenderer, enabled: bool
       noteText = text;
       if (shown) shown.note.textContent = text;
     },
+    begin() {
+      if (!disposed && shown && visible && alpha > 0) meter.begin();
+    },
     update(opacity = 1) {
+      meter.end();
       if (disposed) return;
       if (alpha !== opacity) {
         alpha = opacity;
         applyVisible();
       }
-      if (visible) shown?.stats.update();
+      if (!visible || !shown) return;
+      shown.stats.update();
+      if (framesToText-- > 0) return;
+      framesToText = 15;
+      shown.gpu.textContent = meter.text();
     },
     dispose() {
       if (disposed) return;

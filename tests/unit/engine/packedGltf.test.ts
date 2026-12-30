@@ -21,7 +21,7 @@ test('the build packs the animation banks, and they unpack to the same bytes', a
       expect(packed.byteLength).toBeLessThan(plain.byteLength * 0.7);
       expect(Buffer.from(await unpack(packed)).equals(Buffer.from(plain))).toBe(true);
     }
-    const model = buffer(join(dir, 'assets/characters/auditor.glb'));
+    const model = buffer(join(dir, 'assets/characters/rig_medium.glb'));
     expect(await unpack(model)).toBe(model);
   } finally {
     rmSync(dir, { recursive: true, force: true });

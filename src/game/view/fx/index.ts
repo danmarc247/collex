@@ -44,13 +44,13 @@ import { isSector2BossDeathArchetype, LiveBossTelegraphs } from './liveBossTeleg
 import { Particles } from './particles';
 import { Projectiles } from './projectiles';
 import { PROP_FX_MATERIAL } from './propFxMaterial';
-import { PropScuffs } from './propScuffs';
 import type { QuarksFx } from './quarks';
 import { SectorFx } from './sectors';
 import { type CameraBasis, CosmeticRng } from './shared';
 import { SpriteBatch } from './sprites';
 import { SupportMarks } from './supportMarks';
 import { Telegraphs } from './telegraphs';
+import { FightTraces } from './traces/fightTraces';
 import { Trails } from './trails';
 import { WorldTextLayer } from './worldText';
 
@@ -94,7 +94,7 @@ export class Fx {
   private look: ActorLookup | null = null;
 
   private readonly deaths: DeathPool;
-  private readonly propScuffs = new PropScuffs();
+  readonly traces: FightTraces;
   private readonly liveBoss: LiveBossTelegraphs;
   private computeParticles: WebGpuComputeParticles | null = null;
   private disposed = false;
@@ -123,6 +123,7 @@ export class Fx {
     this.spritesAlpha = new SpriteBatch(Math.round(cap.sprites * 0.6), false, 'alpha');
     this.decalsAlpha = new DecalBatch(GROUND_MARKS, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
+    this.traces = new FightTraces(quality.tier);
     this.sectors = new SectorFx(this.decalsAlpha, reduced);
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
@@ -137,12 +138,7 @@ export class Fx {
     const burst = this.burstPayload;
     this.quarks = {
       burst(x, y, z, color, count = 10) {
-        burst.x = x;
-        burst.y = y;
-        burst.z = z;
-        burst.color = color;
-        burst.count = count;
-        gameBus.emit('combat:burst', burst);
+        gameBus.emit('combat:burst', Object.assign(burst, { x, y, z, color, count }));
       },
       update() {},
       dispose() {},
@@ -231,6 +227,7 @@ export class Fx {
     this.time = time;
     this.splatPaint = -1;
     for (const e of events) {
+      this.traces.on(e, look.player);
       switch (e.type) {
         case 'telegraph':
           this.telegraphs.add(e, time);
@@ -349,7 +346,7 @@ export class Fx {
             P.burst('debrisWood', e.x, 0.5, e.z, 0, -1, m);
             P.burst('dust', e.x, 0.3, e.z, 0, -1, m);
           }
-          this.propScuffs.add(e.x, e.z, mat, this.rng, this.time);
+          this.traces.scuffs.add(e.x, e.z, mat, this.rng, this.time);
           break;
         }
         case 'explosion':
@@ -447,7 +444,7 @@ export class Fx {
     this.ailments.update(sim, alpha, time, this.decalsAlpha);
     this.heroMarks.update(sim, alpha, time, this.decalsAlpha, this.decalsAdd, this.deaths.reducedMotion);
     this.supportMarks.update(sim, alpha, time, this.decalsAlpha);
-    this.propScuffs.update(time, this.decalsAlpha);
+    this.traces.update(sim, time, this.decalsAlpha);
     this.liveBoss.update(time);
     this.trails.update(time, this.decalsAdd);
     this.drops.update(sim, alpha, time, this.decalsAdd);
@@ -466,7 +463,7 @@ export class Fx {
   clear(): void {
     this.ailments.clear();
     this.heroMarks.clear();
-    this.propScuffs.clear();
+    this.traces.clear();
     this.deaths.clear();
     this.particles.clear();
     this.telegraphs.clear();

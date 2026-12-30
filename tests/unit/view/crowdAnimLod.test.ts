@@ -153,6 +153,34 @@ describe('Distance-tiered crowd animation LOD', () => {
     batches.dispose();
   });
 
+  // Scenario: Normal hit
+  // Scenario: A reacting enemy keeps its size
+  test('A reacting enemy keeps its size', () => {
+    const camera = makeCamera();
+    const batches = new FigureBatches();
+    const plain = makeMockActor(1, -1, 0, { frameSkip: 0 });
+    const reacting = makeMockActor(2, 1, 0, { frameSkip: 0 });
+    for (const { actor } of [plain, reacting]) actor.flinchT0 = 1;
+    reacting.actor.reactions = { urgent: false } as Actor['reactions'];
+    const actors = new Map<number, Actor>([plain, reacting].map(({ actor }) => [actor.ent, actor]));
+    const draw = createCrowdDraw(makeViewContext(camera, false), new THREE.Group(), actors, batches);
+    const at = (time: number): FrameInfo => ({
+      tick: 1,
+      alpha: 1,
+      time,
+      dt: 1 / 60,
+      focus: { x: 0, z: 0 },
+      azimuth: 0,
+    });
+    const size = (of: typeof plain) => of.actor.rig.root.scale;
+    draw.runMixers(at(1), 6);
+    expect(size(plain).x / size(plain).y).toBeCloseTo(1.11 / 0.901, 3);
+    expect(size(reacting).x).toBe(1);
+    expect(size(reacting).y).toBe(1);
+    expect(reacting.actor.rig.lean.rotation.x).toBe(0);
+    batches.dispose();
+  });
+
   test('drawFigures skips redundant updateMatrixWorld for stationary actors on skipped mixer frames', () => {
     const camera = makeCamera();
     const ctx = makeViewContext(camera, false);

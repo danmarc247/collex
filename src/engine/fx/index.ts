@@ -128,6 +128,8 @@ export interface HexSample {
   edge: FloatNode;
   hash: FloatNode;
   vertex: FloatNode;
+  /** 0 in the middle of a cell, 0.5 on its border. */
+  distance: FloatNode;
 }
 
 const HEX_R = vec2(1, 1.7320508);
@@ -158,5 +160,5 @@ export function hexGrid(worldXZ: Vec2Node, scale = 0.72, grooveWidth = 0.055): H
     0.08,
     min(abs(gv.x), abs(gv.y)).add(abs(d.sub(0.42))),
   ).oneMinus() as FloatNode;
-  return { edge, hash, vertex };
+  return { edge, hash, vertex, distance: d };
 }

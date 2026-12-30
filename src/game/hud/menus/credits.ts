@@ -12,6 +12,9 @@ export function createCredits(ui: Ui, back: () => void) {
     h('p', { text: 'Game design and development · Collex contributors' }),
     h('p', { text: 'Rendering · Three.js   /   Simulation · Koota' }),
     h('p', { text: 'Story · ink and inkjs   /   Sound · ZzFX and Tone.js' }),
+    h('p', {
+      text: 'Wall prints & loops (AI-generated / model-made) · Ming Image 0.2, LTX-2.5 and MiniMax H3',
+    }),
     h('p', { text: 'Type · Noto Sans' }),
     // AGPL-3.0, section 13: whoever plays over a network is offered the source.
     h(

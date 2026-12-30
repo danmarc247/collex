@@ -12,8 +12,8 @@ import { gameBus } from '../../../src/engine/bus';
 import { QUALITY } from '../../../src/engine/quality';
 import { createCameraRig } from '../../../src/game/camera';
 import { FigureBatches, type FigurePart } from '../../../src/game/view/actors/figureBatches';
-import { cloneMerged, type MergedCharacter } from '../../../src/game/view/actors/rig';
-import { prunableCrowdBoneNames, rigClips, unusedCrowdLeaves } from '../../../src/game/view/actors/rigClips';
+import { cloneRig, type RigTemplate } from '../../../src/game/view/actors/rig';
+import { crowdControls, crowdLeaves, rigClips, tracksOf } from '../../../src/game/view/actors/rigClips';
 import { DECAL, DecalBatch, decalSpec } from '../../../src/game/view/fx/decals';
 import {
   CANVAS_H,
@@ -331,7 +331,7 @@ describe('P0.4 — Crowd rigClips bind-pose stripping, leaf pruning, and matrix 
       b.name = n;
       return b;
     });
-    const omit = unusedCrowdLeaves(bones);
+    const omit = tracksOf(crowdLeaves(bones));
     expect(omit.has('wristl.quaternion')).toBe(true);
     expect(omit.has('handl.quaternion')).toBe(true);
     expect(omit.has('handslotl.position')).toBe(true);
@@ -343,7 +343,7 @@ describe('P0.4 — Crowd rigClips bind-pose stripping, leaf pruning, and matrix 
     expect(omit.has('footr.quaternion')).toBe(false);
   });
 
-  test('cloneMerged detaches prunable IK and leaf subtrees from cloned crowd skeletons', () => {
+  test('cloneRig detaches prunable IK and leaf subtrees from cloned crowd skeletons', () => {
     const root = new THREE.Group();
     const hips = new THREE.Bone();
     hips.name = 'hips';
@@ -374,19 +374,13 @@ describe('P0.4 — Crowd rigClips bind-pose stripping, leaf pruning, and matrix 
     mesh.bind(new THREE.Skeleton(bones));
     root.add(mesh);
 
-    const pruneBones = prunableCrowdBoneNames(bones, sIdx, sW, true);
-    const merged: MergedCharacter = {
+    const pruneBones = new Set([...crowdControls(bones), ...crowdLeaves(bones)]);
+    const merged: RigTemplate = {
       scene: root,
-      geometry: geo,
-      map: null,
       clips: new Map(),
-      height: 1.8,
-      sourceMeshes: 1,
-      triangles: 12,
       pruneBones,
     };
-    const mat = new THREE.MeshBasicMaterial();
-    const cloned = cloneMerged(merged, mat);
+    const cloned = cloneRig(merged);
     let nodeCount = 0;
     const seen = new Set<string>();
     cloned.root.traverse((o) => {
@@ -401,7 +395,6 @@ describe('P0.4 — Crowd rigClips bind-pose stripping, leaf pruning, and matrix 
     expect(seen.has('kneeIKl')).toBe(false);
     expect(nodeCount).toBe(4); // root, hips, lowerarml, SkinnedMesh
     geo.dispose();
-    mat.dispose();
   });
 
   test('crowdDraw skips unconditional corpse matrix refresh and routes flying kits through 3-node updates', () => {
@@ -430,7 +423,7 @@ describe('P0.5 & P1.1 & P1.3 & P1.8 — Shader branching, inline rgbShift, Joint
 
   test('look.ts uses inline 3-tap rgbShift on standard tiers without extra convertToTexture RTT', () => {
     const code = src('src/engine/look.ts');
-    expect(code).toContain('if (!quality.ao && !quality.dof && !quality.flares)');
+    expect(code).toContain('if (!quality.dof && !quality.flares)');
     expect(code).toContain('sampleOutAt(baseUV.add(offset))');
   });
 

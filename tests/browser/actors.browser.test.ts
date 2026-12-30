@@ -173,10 +173,11 @@ test('characters load and animate: a named clip is active for move and mixer tim
     const d = view.debug();
     expect(d.actors).toBe(2);
     expect(d.playerClip).toMatch(/^(Running|Walking)_/);
-    const rig = view.group.getObjectByName('body') as THREE.SkinnedMesh;
+    const rig = view.group.getObjectByName('rig') as THREE.SkinnedMesh;
     expect(rig).toBeTruthy();
-    // One merged skinned mesh per character (one draw call), not 7 to 10 sub-meshes.
-    for (const m of Object.values(d.merged)) expect(m.sourceMeshes).toBeGreaterThanOrEqual(7);
+    expect(d.rigs).toContain('auditor');
+    // The shared file brings bones, never a body: its carrier stays out of every picture.
+    expect(rig.visible).toBe(false);
     const bonesBefore = rig.skeleton.bones.map((b) => b.quaternion.clone());
     for (let i = 0; i < 10; i++) view.update(sim, [], frame());
     const moved = rig.skeleton.bones.some(
@@ -580,7 +581,7 @@ test('the hero K-04 is one lean skinned mesh in budget, on its own skeleton, Kay
     expect(tris).toBeGreaterThan(3000);
     expect(tris).toBeLessThanOrEqual(15000);
     expect(Array.isArray(hero.material)).toBe(false);
-    const body = view.group.getObjectByName('body') as THREE.SkinnedMesh;
+    const body = view.group.getObjectByName('rig') as THREE.SkinnedMesh;
     expect(body.visible).toBe(false);
     // Proportions are pose-independent bone lengths: legs about half the 1.7 m height
     // (the KayKit source has 27%), arm span about the height.
@@ -601,7 +602,7 @@ test('both coat tails keep their local pose after a turn and teleport at reset',
   await withView(async (view, sim, world) => {
     spawnPlayer(world);
     view.update(sim, [], frame());
-    const hero = new HeroSkeleton(view.group.getObjectByName('body') as THREE.SkinnedMesh);
+    const hero = new HeroSkeleton(view.group.getObjectByName('rig') as THREE.SkinnedMesh);
     try {
       const pose = () => {
         hero.resetCoat();

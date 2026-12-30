@@ -29,9 +29,12 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
-import type { FloatNode } from '../../../../engine/fx';
+import type { FloatNode, Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
+import type { ZonePalette } from '../harmony/zonePalettes';
+import { zoneWear } from '../harmony/zoneWear';
 import { FX } from '../kit/partKit';
+import { metalBounce } from '../props/fieldSurface';
 import { GLOW } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 
@@ -57,8 +60,14 @@ function tubeGlow(tint: Node<'vec3'>): Node<'vec3'> {
   return mix(tint.mul(0.45), hot, core.mul(uneven)) as Node<'vec3'>;
 }
 
-/** Opaque Early-Z material shared by `tube`, `sign`, `flood`, `crt`, `sodium`, and `emergency`. */
-export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeMaterial {
+/**
+ * Opaque Early-Z material shared by `tube`, `sign`, `flood`, `crt`, `sodium`, and `emergency`.
+ * With a palette the housing wears like the furniture of its Zone, and the glass stays clean.
+ */
+export function createFixtureMaterial(
+  u: LevelUniforms,
+  palette?: ZonePalette,
+): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = 'fixtures';
   mat.side = THREE.DoubleSide;
@@ -70,10 +79,12 @@ export function createFixtureMaterial(u: LevelUniforms): THREE.MeshStandardNodeM
 
   const glowColor = mix(base, tubeGlow(tint), isLamp);
   const glowLevel = mix(float(1), level, isLamp);
-  mat.colorNode = vec4(mix(base, base.mul(0.2), isLamp), 1);
+  const housing = palette ? zoneWear(mat, 1.13, 0.74, palette)(base as unknown as Vec3Node) : base;
+  mat.colorNode = vec4(mix(housing, base.mul(0.2), isLamp), 1);
   mat.roughnessNode = surf.y;
   mat.metalnessNode = surf.z;
-  mat.emissiveNode = glowColor.mul(surf.x).mul(glowLevel).mul(GLOW.fixtureEmissive);
+  const glow = glowColor.mul(surf.x).mul(glowLevel).mul(GLOW.fixtureEmissive);
+  mat.emissiveNode = palette ? glow.add(metalBounce().mul(surf.z).mul(isLamp.oneMinus())) : glow;
   glowsLikeALamp(mat);
   fixtureUniforms.set(mat, u);
   return mat;

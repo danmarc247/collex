@@ -13,7 +13,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { residencyTracker, selectAssetScope } from '../../../src/engine/assets/residency';
 import { BOSS_MODELS, disposeBossModelCache, loadBossModel } from '../../../src/game/view/actors/bossModels';
 import { CharacterRig } from '../../../src/game/view/actors/character';
-import type { MergedCharacter } from '../../../src/game/view/actors/rig';
+import type { RigTemplate } from '../../../src/game/view/actors/rig';
 import {
   acquireSharedWeaponCache,
   createWeaponMountRig,
@@ -48,7 +48,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function makeMinimalMergedCharacter(): MergedCharacter {
+function makeMinimalRig(): RigTemplate {
   const root = new THREE.Group();
   const bone = new THREE.Bone();
   bone.name = 'root_bone';
@@ -72,12 +72,7 @@ function makeMinimalMergedCharacter(): MergedCharacter {
 
   return {
     scene: root,
-    geometry,
-    map: null,
     clips: new Map(),
-    height: 1,
-    sourceMeshes: 1,
-    triangles: 1,
   };
 }
 
@@ -172,16 +167,13 @@ afterEach(() => {
 
 describe('P0 #4: CharacterRig skeleton disposal', () => {
   test('CharacterRig.dispose() calls this.mesh.skeleton.dispose()', () => {
-    const merged = makeMinimalMergedCharacter();
-    const mat = new THREE.MeshStandardNodeMaterial();
-    const rig = new CharacterRig(merged, mat);
+    const merged = makeMinimalRig();
+    const rig = new CharacterRig(merged);
     const skeletonDispose = vi.spyOn(rig.mesh.skeleton, 'dispose');
 
     rig.dispose();
 
     expect(skeletonDispose).toHaveBeenCalledOnce();
-    merged.geometry.dispose();
-    mat.dispose();
   });
 });
 
@@ -522,74 +514,51 @@ describe('P0 #5 & P1 #6: GLTF source disposal, boss residency eviction, and ligh
     expect(lMatDispose).toHaveBeenCalledOnce();
   });
 
-  test('operatorModel disposes source GLTF geometries, materials, skeletons, and intermediate geometries', async () => {
+  test('operatorModel disposes source GLTF geometry, material and skeleton, and keeps one copy', async () => {
     const bones = ['Chest', 'Arm_L', 'ForeArm_L', 'Arm_R', 'ForeArm_R'].map((name) => {
       const b = new THREE.Bone();
       b.name = name;
       return b;
     });
-    const biGeo = () => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute(
-        'position',
-        new THREE.BufferAttribute(
-          new Float32Array([
-            0.2, 1.2, 0, 0.2, 0.9, 0, -0.2, 1.2, 0, -0.2, 0.9, 0, 0.2, 1.0, 0.1, -0.2, 1.0, 0.1,
-          ]),
-          3,
-        ),
-      );
-      g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(18).fill(1), 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(12), 2));
-      g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(24), 4));
-      const w = new Float32Array(24);
-      for (let i = 0; i < 6; i++) w[i * 4] = 1;
-      g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
-      return g;
-    };
-
-    const clothTex = new THREE.Texture();
-    clothTex.image = { width: 64, height: 64 };
-    const screenTex = new THREE.Texture();
-    screenTex.image = { width: 64, height: 64 };
-    const clothMat = new THREE.MeshStandardMaterial({ map: clothTex });
-    const screenMat = new THREE.MeshStandardMaterial({ emissiveMap: screenTex });
-
-    const armsGeo = biGeo();
-    const handsGeo = biGeo();
-    const armsMesh = new THREE.SkinnedMesh(armsGeo, clothMat);
-    armsMesh.name = 'arms_upper';
-    armsMesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
-    const handsMesh = new THREE.SkinnedMesh(handsGeo, screenMat);
-    handsMesh.name = 'hands_mono';
-    handsMesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
-
-    const armsGeoDispose = vi.spyOn(armsGeo, 'dispose');
-    const handsGeoDispose = vi.spyOn(handsGeo, 'dispose');
-    const clothMatDispose = vi.spyOn(clothMat, 'dispose');
-    const screenMatDispose = vi.spyOn(screenMat, 'dispose');
-    const armsSkelDispose = vi.spyOn(armsMesh.skeleton, 'dispose');
-    const handsSkelDispose = vi.spyOn(handsMesh.skeleton, 'dispose');
-    const protoGeoDispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
-
-    const opScene = new THREE.Group();
-    opScene.add(armsMesh, handsMesh);
+    const source = new THREE.BufferGeometry();
+    const floats = (size: number) => new THREE.BufferAttribute(new Float32Array(3 * size).fill(1), size);
+    for (const [name, size] of [
+      ['position', 3],
+      ['normal', 3],
+      ['color', 3],
+      ['_finish', 3],
+      ['_dye', 1],
+      ['skinWeight', 4],
+    ] as const)
+      source.setAttribute(name, floats(size));
+    source.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4));
+    source.setIndex([0, 1, 2]);
+    const material = new THREE.MeshStandardMaterial();
+    const body = new THREE.SkinnedMesh(source, material);
+    body.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
+    const arm = [
+      [0.2, 1.4, 0],
+      [0.2, 1.1, 0],
+      [0.2, 1, 0.3],
+    ];
+    const scene = new THREE.Group();
+    scene.userData.arms = { left: arm, right: arm };
+    scene.add(body);
+    const disposals = [
+      vi.spyOn(source, 'dispose'),
+      vi.spyOn(material, 'dispose'),
+      vi.spyOn(body.skeleton, 'dispose'),
+    ];
     vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValueOnce({
-      scene: opScene,
+      scene,
       animations: [new THREE.AnimationClip('Idle', 1, [])],
     } as unknown as GLTF);
 
     selectAssetScope('sector-1');
     const op = await loadHubOperatorTemplate('op_optics_tech');
-    expect(op).not.toBeNull();
-    expect(armsGeoDispose).toHaveBeenCalledOnce();
-    expect(handsGeoDispose).toHaveBeenCalledOnce();
-    expect(clothMatDispose).toHaveBeenCalledOnce();
-    expect(screenMatDispose).toHaveBeenCalledOnce();
-    expect(armsSkelDispose).toHaveBeenCalledOnce();
-    expect(handsSkelDispose).toHaveBeenCalledOnce();
-    // 2 intermediate `src` geos inside skinnedPart + 2 merged `parts` geos = 4 prototype disposes (+ 2 own-spied source geos = 6 total).
-    expect(protoGeoDispose).toHaveBeenCalledTimes(4);
+    expect(op?.geometry).toBeDefined();
+    expect(op?.geometry).not.toBe(source);
+    for (const disposal of disposals) expect(disposal).toHaveBeenCalledOnce();
   });
 
   test('lightWallView caches mural textures in residencyTracker and skips spill uploads when levels are unchanged', async () => {

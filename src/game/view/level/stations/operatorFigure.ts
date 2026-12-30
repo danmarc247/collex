@@ -1,8 +1,10 @@
 /** One operator on the floor: joints of its own, geometry and material shared with the others. */
 import * as THREE from 'three/webgpu';
+import type { PersonArm } from '../../actors/people/personFile';
 import { lerpAngle } from '../../fx/shared';
+import { addContour } from '../../ink/contour';
 import { frustumOf } from './frustumOf';
-import type { OperatorArm, OperatorTemplate } from './operatorModel';
+import type { OperatorTemplate } from './operatorModel';
 import {
   createOperatorPose,
   OPERATOR_MOTION,
@@ -38,7 +40,7 @@ const _sphere = new THREE.Sphere();
 
 /** Upper arm and forearm that bring the hand `shift` away from where the model holds it. */
 function solveArm(
-  arm: OperatorArm,
+  arm: PersonArm,
   shift: Readonly<{ x: number; y: number; z: number }>,
   upper: THREE.Quaternion,
   lower: THREE.Quaternion,
@@ -105,6 +107,7 @@ export class OperatorFigure {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.mesh = mesh;
+    addContour(mesh);
     this.root.add(mesh);
     for (const track of idle.tracks) {
       const [name = '', of] = track.name.split('.');
@@ -191,7 +194,7 @@ export class OperatorFigure {
   private reach(
     upper: string,
     lower: string,
-    arm: OperatorArm,
+    arm: PersonArm,
     shift: Readonly<{ x: number; y: number; z: number }>,
     share: number,
   ): void {

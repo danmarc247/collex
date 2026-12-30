@@ -5,15 +5,12 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOSS_MODELS } from '../../../src/game/view/actors/bossModels';
+import { HUB_OPERATORS } from '../../../src/game/view/level/stations/stationModels';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const REQUIRED_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'] as const;
 
-const OPERATOR_GLBS = [
-  'public/assets/characters/op_optics_tech.glb',
-  'public/assets/characters/op_quartermaster.glb',
-  'public/assets/characters/op_telemetry_archivist.glb',
-] as const;
+const OPERATOR_GLBS = HUB_OPERATORS.map((id) => `public/assets/characters/${id}.glb`);
 
 function collectAllActorGlbs(): string[] {
   const paths = new Set<string>();
@@ -23,7 +20,7 @@ function collectAllActorGlbs(): string[] {
     paths.add(spec.glbPath);
   }
 
-  // 2. All 3 hub operator GLBs
+  // 2. All 5 hub operator GLBs
   for (const op of OPERATOR_GLBS) {
     paths.add(op);
   }
@@ -43,7 +40,7 @@ describe('Actor Mesh Rig & Animation Bar (Collex-arb)', () => {
   });
 
   it('covers every boss and operator GLB', () => {
-    expect(actorGlbs.length).toBe(9);
+    expect(actorGlbs.length).toBe(11);
   });
 
   it.each(actorGlbs)(

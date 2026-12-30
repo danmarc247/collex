@@ -1,6 +1,7 @@
 /** Geometry and materials of all persons, built once and shared. */
 import type * as THREE from 'three/webgpu';
 import { HUB_CREW_IDS, type HubCrewId } from '../../../../sim/npc/crewCast';
+import { contoursOn } from '../../ink/look';
 import { mergeBakedParts } from './bake';
 import { createSharedMaterials } from './materials';
 import { createPrimitiveTemplates, crewGeometry } from './parts';
@@ -16,23 +17,23 @@ function trackGeo<T extends THREE.BufferGeometry>(set: Set<THREE.BufferGeometry>
 
 /**
  * Returns the lazily initialized shared geometry and `MeshStandardNodeMaterial` cache
- * used across all Outpost-04 Living NPC rigs.
+ * used across all Outpost-04 Living NPC rigs. `loadHubCrew()` comes first.
  */
 export function getSharedHubNpcCache(): SharedHubNpcCache {
-  if (sharedCache) return sharedCache;
+  const contours = contoursOn();
+  if (sharedCache?.contours === contours) return sharedCache;
+  disposeSharedHubNpcCache();
 
   const uniqueGeometries = new Set<THREE.BufferGeometry>();
   const materials = createSharedMaterials();
   const templates = createPrimitiveTemplates();
 
   const silhouettes = {} as Record<HubCrewId, THREE.BufferGeometry>;
-  const accents = {} as Record<HubCrewId, THREE.BufferGeometry>;
 
   let beacon: THREE.BufferGeometry;
   try {
     for (const id of HUB_CREW_IDS) {
-      silhouettes[id] = trackGeo(uniqueGeometries, `hub_npc_silhouette_geo_${id}`, crewGeometry(id, false));
-      accents[id] = trackGeo(uniqueGeometries, `hub_npc_accent_geo_${id}`, crewGeometry(id, true));
+      silhouettes[id] = trackGeo(uniqueGeometries, `hub_npc_silhouette_geo_${id}`, crewGeometry(id));
     }
 
     beacon = trackGeo(
@@ -54,10 +55,10 @@ export function getSharedHubNpcCache(): SharedHubNpcCache {
   }
 
   sharedCache = {
+    contours,
     materials,
     geometries: {
       silhouettes,
-      accents,
       beacon,
     },
     uniqueGeometries,

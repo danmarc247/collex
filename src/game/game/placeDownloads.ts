@@ -141,16 +141,18 @@ export function createPlaceDownloads(
     };
 
     const warmOutpost04Stations = async (): Promise<void> => {
-      const [assets, stationMod, operatorMod] = await Promise.all([
+      const [assets, stationMod, operatorMod, crewMod] = await Promise.all([
         import('../../engine/assets/loader'),
         import('../view/level/stations/stationModels'),
         import('../view/level/stations/operatorModel'),
+        import('../view/actors/hubNpcView/crewBodies'),
       ]);
       if (!active()) return;
       if (activeAssetScope() === undefined) assets.setActiveAssetScope('sector-1');
       await Promise.allSettled([
         ...OUTPOST04_STATIONS.map((id) => stationMod.loadHubStationTemplate(id)),
         ...OUTPOST04_OPERATORS.map((id) => operatorMod.loadHubOperatorTemplate(id)),
+        crewMod.loadHubCrew(),
       ]);
     };
 

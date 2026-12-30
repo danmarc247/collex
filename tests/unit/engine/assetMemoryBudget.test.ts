@@ -521,21 +521,14 @@ describe('loader integration with Sector residency tracking', () => {
     expect(evicted.evictedCount).toBe(1);
     expect(evicted.freedBytes).toBeGreaterThan(0);
 
-    const enforcerRecords = recordsByPath.get('/assets/characters/enforcer.glb') ?? [];
-    expect(enforcerRecords).toHaveLength(1);
-    expect(enforcerRecords[0]?.geoDispose).toHaveBeenCalledTimes(1);
-    expect(enforcerRecords[0]?.texDispose).toHaveBeenCalledTimes(1);
-    expect(enforcerRecords[0]?.matDispose).toHaveBeenCalledTimes(1);
-
-    const auditorRecords = recordsByPath.get('/assets/characters/auditor.glb') ?? [];
-    expect(auditorRecords).toHaveLength(1);
-    expect(auditorRecords[0]?.geoDispose).not.toHaveBeenCalled();
-    expect(auditorRecords[0]?.texDispose).not.toHaveBeenCalled();
-    expect(auditorRecords[0]?.matDispose).not.toHaveBeenCalled();
-
-    const runnerRecords = recordsByPath.get('/assets/characters/runner.glb') ?? [];
-    expect(runnerRecords).toHaveLength(1);
-    expect(runnerRecords[0]?.geoDispose).not.toHaveBeenCalled();
+    // All three kinds stand on the same file; the records come in the order of the requests.
+    const rigs = recordsByPath.get('/assets/characters/rig_medium.glb') ?? [];
+    expect(rigs).toHaveLength(3);
+    const [heroRig, enforcerRig, runnerRig] = rigs;
+    for (const spy of [enforcerRig?.geoDispose, enforcerRig?.texDispose, enforcerRig?.matDispose])
+      expect(spy).toHaveBeenCalledTimes(1);
+    for (const spy of [heroRig?.geoDispose, heroRig?.texDispose, heroRig?.matDispose, runnerRig?.geoDispose])
+      expect(spy).not.toHaveBeenCalled();
 
     // K-04 hero & medium anim remain cached and un-evictable; runner ('sector-2') also stays cached.
     expect(await loadCharacter('auditor')).toBe(hero);
@@ -545,7 +538,7 @@ describe('loader integration with Sector residency tracking', () => {
     // Evicted enforcer was removed from characters Map so reloading fetches a fresh template.
     const reloadedEnforcer = await loadCharacter('enforcer');
     expect(reloadedEnforcer).not.toBe(enforcer);
-    expect(recordsByPath.get('/assets/characters/enforcer.glb')).toHaveLength(2);
+    expect(recordsByPath.get('/assets/characters/rig_medium.glb')).toHaveLength(4);
   });
 
   test('tracks non-core animation families by scope and evicts them on sector switch', async () => {

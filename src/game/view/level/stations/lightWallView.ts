@@ -36,8 +36,9 @@ import type { Level } from '../../../../sim/level';
 import { screenPlate } from '../../atmosphere';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
+import { type Print, wallPrint } from '../pictures/surface';
 import type { TilesetSpec } from '../tilesets';
-import { screenReel, transmission } from '../transmissions';
+import { transmission, wallReel } from '../transmissions';
 import type { LevelUniforms } from '../uniforms';
 import { wallHeight } from '../walls/wallGeometry';
 import { type LightWall, resolveLightWalls } from './lightWall';
@@ -131,13 +132,17 @@ function panelNodes(material: THREE.NodeMaterial, u: LevelUniforms, rim: number)
   };
 }
 
-/** The kind only sets numbers, so all lit walls share one shader program. */
+/** The place on the lit part of the wall in heights of it, 0 in the middle. */
+const onWall = (p: Panel, rim: number) => vec2(p.x.div(p.top.sub(rim)), p.v.sub(0.5));
+
+/** The kind only sets numbers, so all lit walls share one shader program, but for the picture of the Zone. */
 export function createLitMaterial(
   entry: LightWallEntry,
   mural: THREE.Texture,
   u: LevelUniforms,
   rim: number,
   film?: THREE.VideoTexture,
+  print?: Print,
 ) {
   const levels = uniform(new THREE.Vector3(1, 1, 1));
   const scroll = uniform(0);
@@ -162,7 +167,8 @@ export function createLitMaterial(
   const third = p.x.abs().sub(p.half.div(3)).abs();
   const bars = float(1).sub(smoothstep(LIGHT.mullion / 2, LIGHT.mullion / 2 + 0.02, third));
 
-  const colour = mix(picture, tint.mul(luminance(picture)), 0.5) as Vec3Node;
+  const bare = mix(picture, tint.mul(luminance(picture)), 0.5) as Vec3Node;
+  const colour = print ? print.onLight(onWall(p, rim), bare) : bare;
   // The renderer reads an emissive node on every material; the types name it only on lit ones.
   const glowing = m as unknown as THREE.MeshStandardNodeMaterial;
   glowing.emissiveNode = colour
@@ -177,11 +183,13 @@ export function createLitMaterial(
   return { material: m, levels, scroll };
 }
 
-/** A black slab with one hairline frame, for the white tilesets. */
+/** A black slab with one hairline frame and an optional non-emissive ink plate, for the white tilesets. */
 function createInkMaterial(
   u: LevelUniforms,
   rim: number,
   film?: THREE.VideoTexture,
+  print?: Print,
+  plate?: THREE.Texture | null,
 ): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial();
   m.name = 'light-wall-ink';
@@ -195,14 +203,15 @@ function createInkMaterial(
     const c = new THREE.Color(hex);
     return vec3(c.r, c.g, c.b);
   };
-  const paper = film
-    ? rgb(slab).add(
-        texture(film, vec2(p.x.div(p.half).mul(0.5).add(0.5), p.v.clamp(0, 1)))
-          .rgb.mul(0.18)
-          .mul(step(width, inward)),
-      )
-    : rgb(slab);
-  m.colorNode = mix(paper, rgb(frame), on);
+  const texUv = vec2(p.x.div(p.half).mul(0.5).add(0.5), p.v.clamp(0, 1));
+  const inside = step(width * 2, inward);
+  const basePlate = plate ? mix(rgb(slab), texture(plate, texUv).rgb.mul(0.42), inside) : rgb(slab);
+  const paper = film ? basePlate.add(texture(film, texUv).rgb.mul(0.24).mul(step(width, inward))) : basePlate;
+  // The drawing stays inside the frame.
+  const drawn = print
+    ? mix(paper, print.onSlab(onWall(p, rim), paper as Vec3Node), step(width * 4, inward))
+    : paper;
+  m.colorNode = mix(drawn, rgb(frame), on);
   return m;
 }
 
@@ -329,15 +338,17 @@ export async function createLightWalls(
   if (walls.length === 0) return null;
   const mural = entry.mural ? await loadMural(entry.mural) : null;
   if (entry.mural && !mural) return null;
+  const plate = entry.plate ? await loadMural(entry.plate) : null;
 
   const rim = wallHeight(level, 0, 0, tileset);
-  const lit = mural ? createLitMaterial(entry, mural, u, rim) : null;
-  const material = lit?.material ?? createInkMaterial(u, rim);
+  const print = lively && playback ? wallPrint(tileset.id, u) : undefined;
+  const lit = mural ? createLitMaterial(entry, mural, u, rim, undefined, print) : null;
+  const material = lit?.material ?? createInkMaterial(u, rim, undefined, print, plate);
   const geometry = buildPanels(walls);
   const panels = new THREE.Mesh(geometry, material);
   panels.name = 'light-walls';
   panels.matrixAutoUpdate = false;
-  const reel = screenReel(tileset.id);
+  const reel = wallReel(tileset.id);
   // One walkable print in the Gallery. The tread joints interrupt the same film as the wall.
   const floor =
     lively && playback && tileset.id === 'hub_gallery'
@@ -370,8 +381,8 @@ export async function createLightWalls(
                 .mul(sampleFloorMask(mask, level, positionWorld.xz).r);
               floor.material.needsUpdate = true;
             }
-            if (!mural) return createInkMaterial(u, rim, map);
-            live = createLitMaterial(entry, mural, u, rim, map);
+            if (!mural) return createInkMaterial(u, rim, map, print, plate);
+            live = createLitMaterial(entry, mural, u, rim, map, print);
             if (lit) live.levels.value = lit.levels.value;
             return live.material;
           },

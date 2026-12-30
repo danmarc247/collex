@@ -6,6 +6,7 @@ import { formatSpeakerDisplayName } from '../contracts/speakerName';
 import { tagValue } from '../contracts/storyTag';
 import { castIndex, rehearse } from '../story/rehearsal';
 import { getSharedHubNpcCache } from '../view/actors/hubNpcView/cache';
+import { loadHubCrew } from '../view/actors/hubNpcView/crewBodies';
 import { createNpcSlot } from '../view/actors/hubNpcView/slot';
 import type { ViewContext } from '../view/types';
 import type { Point } from './targets';
@@ -20,7 +21,7 @@ function selector(name: string, values: string[]) {
 export async function dialogueRoom(ctx: Pick<ViewContext, 'camera' | 'scene'>) {
   const response = await fetch(`${import.meta.env.BASE_URL}story/collex.json`);
   if (!response.ok) throw Error('Cannot load dialogue room story');
-  const json = await response.text();
+  const [json] = await Promise.all([response.text(), loadHubCrew()]);
   const cast = castIndex(json);
   const sector = selector('Sector', [
     'I · Outpost-04',

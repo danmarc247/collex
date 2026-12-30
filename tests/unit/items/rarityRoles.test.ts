@@ -32,10 +32,11 @@ const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6];
 
 describe('Existing drops stay where they are', () => {
   test('the loot stream, tiers, stats, skills and values are those from before the roles', () => {
+    // Moved once since: a Tier 4 note now says "her goggles" (LORE.md 10.2). With the old word the old hashes return.
     expect([7, 11, 23].map(dropFingerprint)).toEqual([
-      '93196cefe93cc0de',
-      'b35d8fb6b4f616a5',
-      '05fd7f5d98aad515',
+      '008d8b928e4f825c',
+      '6a1d366c08bd259e',
+      '89d90129216021c7',
     ]);
   });
 });
