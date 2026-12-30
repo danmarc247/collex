@@ -6,6 +6,7 @@ import type { FrameInfo, ViewContext } from '../types';
 import type { Actor } from './actorState';
 import { bossCage, immuneGlow, SHELL_RADIUS } from './bossFigure';
 import { ACT2_AFFIX_RIM_COLORS } from './enemyView';
+import { signalGeometry } from './foundry';
 
 export function createAffixOverlays(
   group: THREE.Group,
@@ -14,8 +15,7 @@ export function createAffixOverlays(
 ) {
   // Pooled Sector 2 Affix Rims, Ferro-Shield Domes, and Phase-Shift Translucency Shells (<= 3 draw calls, 0 per-frame allocs).
   const ACT2_OVERLAY_CAP = 64;
-  const act2RimGeo = new THREE.TorusGeometry(0.62, 0.055, 6, 20);
-  act2RimGeo.rotateX(Math.PI / 2);
+  const act2RimGeo = signalGeometry('rim');
   const act2RimMat = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,
@@ -34,7 +34,7 @@ export function createAffixOverlays(
   for (let i = 0; i < ACT2_OVERLAY_CAP; i++) act2AffixRimBatch.setColorAt(i, defaultAct2Color);
   if (act2AffixRimBatch.instanceColor) act2AffixRimBatch.instanceColor.needsUpdate = true;
 
-  const act2ShieldGeo = new THREE.SphereGeometry(SHELL_RADIUS, 12, 8);
+  const act2ShieldGeo = signalGeometry('cage').scale(SHELL_RADIUS, SHELL_RADIUS, SHELL_RADIUS);
   const act2ShieldMat = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,
@@ -54,7 +54,7 @@ export function createAffixOverlays(
   for (let i = 0; i < ACT2_OVERLAY_CAP; i++) act2ShieldBatch.setColorAt(i, defaultShieldColor);
   if (act2ShieldBatch.instanceColor) act2ShieldBatch.instanceColor.needsUpdate = true;
 
-  const act2PhaseGeo = new THREE.CylinderGeometry(0.46, 0.54, 1.65, 12, 1, true);
+  const act2PhaseGeo = signalGeometry('phase');
   const act2PhaseMat = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,

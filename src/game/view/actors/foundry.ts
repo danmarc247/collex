@@ -87,3 +87,25 @@ export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry
   geo.computeBoundingSphere();
   return geo;
 }
+
+/** One indexed emitter at the local origin. No UVs or paint layers for unlit additive passes. */
+export function signalGeometry(id: 'rim' | 'wake' | 'cage' | 'phase' | 'iris') {
+  const key = `signal_${id}`;
+  const parts = kit.models[key];
+  const part = parts?.[0];
+  if (!part || parts?.length !== 1 || part[2] || part[3] || part[4] || part[5])
+    throw new Error(`Invalid emitter ${key}`);
+  const mesh = meshes[part[0]];
+  if (!mesh) throw new Error(`Missing emitter ${key}`);
+  const geometry = new THREE.BufferGeometry();
+  geometry.name = key;
+  geometry.setIndex(mesh.indices);
+  geometry.setAttribute(
+    'position',
+    new THREE.BufferAttribute(
+      Float32Array.from(mesh.coordinates, (v) => v * 0.0001),
+      3,
+    ),
+  );
+  return geometry;
+}

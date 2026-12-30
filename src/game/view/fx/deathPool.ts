@@ -3,6 +3,7 @@ import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { gameBus } from '../../../engine/bus';
 import type { EnemyKind } from '../../../sim/level';
+import { signalGeometry } from '../actors/foundry';
 import {
   type BossDeathArchetype,
   createDeathChoreographyFrame,
@@ -154,9 +155,8 @@ export class DeathPool {
     this.bossArchetype = deathOptions?.bossArchetype ?? 'ochre_sovereign';
     this.deathCallbacks = deathOptions?.callbacks ?? null;
     this.group.name = 'fx_death_choreography';
-    this.deathCoreGeo = new THREE.IcosahedronGeometry(0.45, 1);
-    this.deathRingGeo = new THREE.TorusGeometry(0.85, 0.045, 6, 24);
-    this.deathRingGeo.rotateX(-Math.PI / 2);
+    this.deathCoreGeo = signalGeometry('iris');
+    this.deathRingGeo = signalGeometry('wake');
 
     this.coreColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DEATH_SLOTS * 4), 4);
     this.ringColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DEATH_SLOTS * 4), 4);
