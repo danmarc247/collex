@@ -82,8 +82,8 @@ def gape(b, plug=None):
 
 
 @model("shotgun_absence", "shotgun", 6, "pale",
-       "A stack of black sheets with a hole in the shape of a gun. The hole is what shoots.",
-       ["The gun is a hole", "The sheets around it are held by nothing", "The rim of the hole glows although nothing burns in it"])
+       "A stack of black sheets, burst open in the shape of a gun. The hole is what shoots.",
+       ["The gun is a hole", "The sheets around it are held by nothing", "The rim has burst outwards and stands still, still liquid"])
 def absence(b, plug=None):
     stock_hand(b)
     left_hand(b, -4)
@@ -114,6 +114,15 @@ def absence(b, plug=None):
             b.box(paint_of(i), (x, (top + up) / 2, z), (15, top - up, wide), 1.5, (0, 0, .13), .8)
             if down - low > 12:
                 b.box(paint_of(i), (x, (down + low) / 2, z), (15, down - low, wide), 1.5, (0, 0, .13))
+    # The rim is metal that burst outwards and froze (grown/rim_long.json). Iron clamps tie it to the grip rail.
+    for s in (1, -1):
+        turn = Matrix(((s, 0, 0), (0, 0, 1), (0, s, 0))) if s > 0 else Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))
+        fit = Matrix.Translation((168, 70, s * (43 + 65))) @ turn.to_4x4() @ Matrix.Diagonal((362, 190, 150, 1))
+        b.cast("rim_long.obj", "liquid", fit, 1000, planes=[((0, -.34, 0), (0, -1, 0)), (((.62, 0, 0), (1, .0, .55)) if s > 0 else ((-.78, 0, 0), (-1, 0, .4)))], warp=b.torn_rim(-.34, 3.0, 1.0, 11, .4 * s, 2.6))
+        for x, y in ((-196, 6), (62, 2), (326, 2)):
+            b.beam("iron", (x, y, s * 12), (x + 10, y + 6, s * 62), 26, 13, (0, 1, 0), 2)
+            b.beam("shell", (x + 10, y - 2, s * 60), (x + 14, y + 38, s * 82), 24, 12, (0, 0, 1), 2)
+            b.screw((x + 13, y + 24, s * 82), 5, "z", s)
     with b.moving((180, 72, 0), (1, 0, 0), "drift", .5, 9):
         sheets(0, 2, lambda i: "bone" if i in (8, 20) else "gloss", 0, 86)
     with b.moving((180, 72, 0), (1, 0, 0), "drift", .5, -9, .8):

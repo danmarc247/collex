@@ -18,7 +18,8 @@ const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
-async function pack(id) {
+/** `less`: how much finer detail the pictures give up, for a model with so many corners that it would be too large. */
+async function pack(id, less = 0) {
   const from = `${process.env.HOME}/.cache/collex/impossible/${id}`;
   const { corners, faces, ...facts } = JSON.parse(fs.readFileSync(`${from}/mesh.json`, 'utf8'));
   const triangles = faces.length / 3;
@@ -49,7 +50,11 @@ async function pack(id) {
     doc
       .createTexture(name)
       .setMimeType('image/webp')
-      .setImage(await sharp(data, raw).webp({ quality, effort: 6, smartSubsample: true }).toBuffer());
+      .setImage(
+        await sharp(data, raw)
+          .webp({ quality: quality - less, effort: 6, smartSubsample: true })
+          .toBuffer(),
+      );
   const material = doc
     .createMaterial('impossible')
     .setBaseColorTexture(await picture('colour', pigment, 88))
@@ -108,6 +113,7 @@ async function pack(id) {
   const target = `public/assets/arsenal/${id}.glb`;
   fs.mkdirSync('public/assets/arsenal', { recursive: true });
   const bytes = await io.writeBinary(doc);
+  if (bytes.length > LIMIT.bytes && less < 8) return pack(id, less + 2);
   if (bytes.length > LIMIT.bytes) throw Error(`${id}: ${bytes.length} bytes`);
   fs.writeFileSync(target, bytes);
   console.log(

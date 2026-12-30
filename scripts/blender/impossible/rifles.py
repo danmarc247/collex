@@ -12,8 +12,8 @@ def skeleton_stock(b, low=0):
 
 
 @model("rifle_tripwire", "rifle", 5, "teal",
-       "The gun has been cut in two. A hair of light is all that runs between the halves.",
-       ["The front half hangs in the air, a hand's length ahead of the rest"])
+       "The gun ends after the left hand. Ahead of it hangs a split mass far too big for it, tied on by a hair of light.",
+       ["The front of the gun, larger than the rest, hangs in the air around a hair of light"])
 def tripwire(b, plug=None):
     stock_hand(b)
     skeleton_stock(b)
@@ -41,31 +41,25 @@ def tripwire(b, plug=None):
     b.lathe(b.light, (0, 66, 0), [(344, 15), (366, 13), (378, 4)], 7)
     for s in (1, -1):
         b.box(b.light, (80, 64, s * 38.5), (74, 4, 4), 1)
-    # Low sight that leans over the cut.
-    b.plate("iron", [(-20, 104, 5), (30, 146, 10), (250, 158, 14), (330, 142, 6), (270, 134, 10), (70, 124, 14), (40, 104, 4)], -11, 11, edge=4, both=True)
-    b.lathe("glass", (-26, 146, 0), [(0, 13), (30, 15), (54, 12)], 7)
-    b.wire([(376, 66, 0), (636, 66, 0)], 2.2, m=4, steps=1)
-    # The other half: longer, heavier, lit from within, turning a little around the hair.
-    with b.moving((820, 66, 0), (1, 0, 0), "sway", .5, .3):
-        # A block at the root and two jaws around the core, each a clean shape of its own.
-        cut2 = b.torn_edge((602, 14), (616, 120), 8, 6, 8)
-        b.plate("shell", [(602, 8), *cut2, (618, 126), (690, 124, 8), (700, 96), (668, 84), (668, 48), (700, 36), (690, 6, 8)], -36, 36, edge=6, both=True,
-                cuts=[c for s in (1, -1) for c in b.groove([(640, 126), (646, 90), (668, 84)], s * 36) + b.groove([(640, 6), (646, 42), (668, 48)], s * 36)])
-        b.plate("shell", [(676, 80), (684, 122), (760, 120, 20), (980, 98, 12), (1040, 86, 4), (1036, 74), (900, 77)], -34, 34, edge=3, both=True,
-                cuts=b.slots(716, 106, 7, 24, (9, 13, 140), 0, .35) + b.nicks((690, 121, 34), (1000, 94, 34), (0, 0, 1), 9, 5, 3) + b.nicks((690, 121, -34), (1000, 94, -34), (0, 0, 1), 9, 5, 9))
-        b.plate("shell", [(676, 52), (684, 6), (760, 8, 20), (900, 32, 14), (1006, 48, 4), (1002, 58), (900, 56)], -34, 34, edge=3, both=True,
-                cuts=b.slots(716, 26, 6, 24, (9, 13, 140), 0, -.35) + b.nicks((690, 8, 34), (950, 40, 34), (0, 0, 1), 9, 5, 5) + b.nicks((690, 8, -34), (950, 40, -34), (0, 0, 1), 9, 5, 6))
-        for s in (1, -1):
-            b.works((700, 89, s * 34), (900, 85, s * 34), (0, 0, s), 9, 3.5, 11)
-            b.works((700, 45, s * 34), (900, 48, s * 34), (0, 0, s), 8, 3.5, 12)
-            b.works((646, 66, s * 13), (980, 66, s * 13), (0, 0, s), 15, 4, 13)
-        b.box("steel", (800, 66, 0), (330, 18, 26), 2)
-        b.box(b.light, (820, 66, 0), (330, 6, 29), 1)
-        b.lathe(b.light, (0, 66, 0), [(622, 3), (634, 12), (650, 13)], 7)
-        b.plate("bone", [(640, 132, 8), (720, 138, 20), (850, 122, 10), (930, 108, 6), (850, 108, 10), (720, 118, 20)], -26, 26, edge=8, both=True)
-        for i in range(6):
-            b.loft("rib", [(668 + i * 34, 2 + i * 3, 0, 14 - i, 22 - 2 * i, 2.6), (680 + i * 34, -16 + i * 5, 0, 8 - i * .6, 12 - i, 2.6)], 6, 1, bevel=1)
-        b.screws([(632, 110), (636, 24), (742, 104)], 36, 5)
+    # What hangs ahead: a mass far too big for this gun, split into three slabs around the hair, each broken off elsewhere.
+    b.wire([(376, 66, 0), (1012, 66, 0)], 3.4, m=4, steps=1)
+    with b.moving((800, 66, 0), (1, 0, 0), "sway", .4, .34):
+        for i, (turn, x0, x1, deep, paint, seed) in enumerate(((24, 506, 1046, 176, "shell", 3), (150, 560, 960, 148, "gloss", 11), (262, 474, 884, 158, "shell", 19))):
+            with b.placed((0, 66, 0), spin((1, 0, 0), turn)):
+                root = b.torn_edge((x0 + 34, 30), (x0, deep - 30), 13, 6, seed)
+                line = [(x0 + 34, 26), *root, (x0 + 8, deep - 26), (x0 + 92, deep), (x0 + 210, deep - 6), (x1 - 120, 92 - i * 8), (x1, 40), (x1 - 8, 24)]
+                b.plate(paint, line, -31, 31, edge=8, both=True,
+                        cuts=[c for z in (1, -1) for c in b.trench((x0 + 74, deep * .56, z * 31), (x1 - 170, 62, z * 31), (0, 0, z), 34, 9)]
+                        + [c for z in (1, -1) for c in b.nicks((x0 + 90, deep, z * 30), (x1 - 120, 92, z * 30), (0, 0, z), 12, 9, seed + z)])
+                for z in (1, -1):
+                    b.works((x0 + 76, deep * .56, z * 31), (x1 - 172, 62, z * 31), (0, 0, z), 31, 8, seed + z, sink=9)
+                # The side that looks at the hair is lit, and torn hoses hang out of the broken root.
+                b.box(b.light, ((x0 + x1) / 2 + 20, 24, 0), (x1 - x0 - 90, 5, 22), 1)
+                for y, z, l in ((deep * .4, 12, 44), (deep * .62, -10, 62), (deep * .75, 9, 30)):
+                    b.tube("rib", [(x0 + 30, y, z), (x0 - l * .5, y - 5, z * 1.4), (x0 - l, y + 8, z * 2.2)], lambda t: 7 - 5 * t, 4, 3)
+                if i != 1:
+                    b.plate("bone", [(x0 + 104, deep + 6, 6), (x0 + 206, deep, 10), (x1 - 150, 104 - i * 8, 6), (x1 - 190, 90 - i * 8), (x0 + 214, deep - 22), (x0 + 112, deep - 18)], -36, 36, edge=7, both=True, cuts=b.nicks((x0 + 110, deep, 36), (x1 - 160, 100, 36), (0, 0, 1), 7, 8, seed + 5))
+                b.screws([(x0 + 48, deep * .3), (x0 + 48, deep * .74), (x1 - 128, 50)], 31, 6)
     for s in (1, -1):
         b.works((294, 30, s * 43.5), (294, 104, s * 43.5), (0, 0, s), 13, 4, 14)
         b.works((316, 104, s * 43.5), (316, 30, s * 43.5), (0, 0, s), 13, 4, 15)
@@ -108,19 +102,34 @@ def arch(b, plug=None):
     b.field("rib", lambda p: smin(smin(limb(p, [(-90, 40, 0), (0, 46, 0), (120, 34, 0), (250, 26, 0), (330, 32, 0)], [16, 30, 26, 14, 5], 18), limb(p, [(-40, 60, 0), (-150, 96, 0), (-240, 60, 0), (-330, -30, 0)], [24, 20, 15, 11], 18), 22), limb(p, [(-60, 30, 0), (-190, 0, 0), (-318, -34, 0)], [16, 10, 9], 12), 16) + noise(p, .06) * 2.6,
             (-356, -60, -44), (350, 124, 44), 2.4, 620)
     b.plate("bone", [(-356, -88, 8), (-334, -96, 8), (-306, -20, 40), (-308, 30, 10), (-336, 34, 8)], -22, 22, edge=8, both=True)
-    path = [(-150, 118, 0), (-40, 214, 0), (150, 262, 0), (380, 226, 0), (600, 150, 0), (800, 92, 0)]
-    with b.moving((-150, 118, 0), (0, 0, 1), "sway", .5, .022):
-        b.spine(path, 15, 32, "shell", 40, (0, 1, 0), (10,), .6, "gloss")
-        for i, (x, y) in enumerate(((-96, 196), (60, 296), (250, 292))):
-            b.plate("bone", [(x, y), (x + 70, y + 22 - i * 14), (x + 118, y + 18 - i * 22), (x + 96, y - 6 - i * 18), (x + 30, y - 16)], -15, 15, edge=6, both=True)
-        b.tube("rib", [(x, y - 12, 0) for x, y, _ in path], lambda t: 13 - 9 * t, 6, 12, ribbed=9)
-        for i, (x, y, l) in enumerate(((10, 214, 96), (100, 232, 122), (196, 232, 118), (296, 216, 104), (396, 192, 84), (500, 160, 62))):
+    # The spine is grown by a formula (grown/arch_spine.rhai) along a circle; clamps of black plate hold it.
+    def on_arch(q):
+        """Point, direction and half thickness of the spine at the angle q from its top."""
+        return Vector((325 + 805 * sin(q), 805 * cos(q) - 543, 0)), Vector((cos(q), -sin(q), 0)), 46 - 32 * q
+    with b.moving((-136, 117, 0), (0, 0, 1), "sway", .5, .022):
+        b.cast("arch_spine.stl", "rib", Matrix.Translation((325, 130, 0)) @ Matrix.Scale(520, 4), 2300)
+        for i, q in enumerate((-.52, -.3, -.08, .15, .38)):
+            at, d, r = on_arch(q)
+            out = Vector((-d.y, d.x, 0))
+            wide = 54 - i * 5
+            with b.face(at, d, out):
+                for s in (1, -1):
+                    b.box("shell" if i % 2 else "gloss", (0, r * .1, s * r * 1.3), (wide, r * 2.5, 11), 3, cuts=b.nicks((-wide / 2, r, s * r * 1.45), (wide / 2, r, s * r * 1.45), (0, 0, s), 4, 6, i))
+                    b.box("steel", (0, r * .1, s * r * 1.3 + s * 6), (wide * .36, r * 1.9, 5), 1)
+                    for x in (-.32, .32):
+                        for y in (-.8, .95):
+                            b.screw((x * wide, r * y, s * (r * 1.3 + 5.5)), 4.4, "z", s)
+                b.box("bone" if i in (0, 2) else "shell", (0, r * 1.45, 0), (wide * .8, 12, r * 2.85), 3)
+                b.box("iron", (0, -r * 1.2, 0), (wide * .6, 10, r * 2.7), 2)
+                b.box(b.light, (wide * .5 + 1, r * .1, 0), (3, 7, r * 2.7), 0)
+        # Three uneven pairs of legs reach down from the clamps towards the rail and end in the air.
+        for i, (q, l) in enumerate(((-.3, 128), (-.08, 150), (.15, 122))):
+            at, d, r = on_arch(q)
             for s in (1, -1):
-                if (i, s) in ((2, 1),):
+                if (i, s) == (1, 1):
                     continue
-                b.beam("shell" if i % 3 else "steel", (x, y + 6, s * 16), (x + 34 + i * 5, y - l * .62, s * 40), 9, 22 - i * 2, (1, .4, 0), 2, .8)
-                b.beam("steel", (x + 30 + i * 5, y - l * .55, s * 41), (x + 26 + i * 9, y - l - 6, s * 20), 7, 13 - i, (1, 0, 0), 1, .5)
-        b.tube(b.light, [(-120, 128, 0), (-30, 194, 0), (150, 238, 0), (300, 220, 0)], 5, 4, 7)
+                b.beam("shell" if i % 2 else "steel", at + Vector((0, -r, s * r * 1.2)), at + Vector((26, -r - l * .55, s * (r * 1.2 + 16))), 11, 24 - i * 2, (1, .3, 0), 2, .8)
+                b.beam("iron", at + Vector((24, -r - l * .48, s * (r * 1.2 + 17))), at + Vector((14, -r - l, s * 20)), 8, 15, (1, 0, 0), 1, .4)
     with b.moving((640, 66, 0), (1, 0, 0), "drift", .8, 14):
         for i, (x, l) in enumerate(((330, 90), (452, 74), (556, 86), (676, 58), (764, 70), (866, 40))):
             h = 26 - i * 2

@@ -6,6 +6,7 @@ New here: parts that move on their own, distance fields, open rings, broken slab
 import random
 import sys
 from contextlib import contextmanager
+from math import atan2 as math_atan2
 from math import copysign, cos, hypot, pi, radians, sin, tau
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
+GROWN = Path.home() / ".cache/collex/impossible/grown"
 for folder in (HERE, HERE.parent / "weapons", HERE.parent):
     if str(folder) not in sys.path:
         sys.path.append(str(folder))
@@ -32,6 +34,7 @@ PAINTS = {
     "bone": (0x87929C, "ceramic", .36, .1, 0),
     "rib": (0x222227, "sinew", .4, .45, 0),
     "rubber": (0x111214, "rubber", .82, .03, 0),
+    "liquid": (0x8B9096, None, .14, 1, 0),
     "glass": (0x0A1426, None, .07, .6, 0),
     "ember": (0xA84656, None, .35, .1, 1.5),
     "ice": (0x68AFD4, None, .3, .1, 1.7),
@@ -142,6 +145,76 @@ class Kit(Works, Bench):
             bpy.data.objects.remove(o, do_unlink=True)
         bpy.data.meshes.remove(me)
         return self.add(bm, paint, cuts=cuts)
+
+    def cast(self, name, paint, place, faces, planes=(), within=0.0, fine=1, warp=None):
+        """A shape grown by a formula or frozen from a fluid (grown/, see its README), cut by `planes` (point, side that goes)
+        and kept within a radius around its own y axis. A cut stays open: put it against a wall. warp: moves each corner before `place`. place: matrix from its units to ours. faces: of the game version."""
+        path = str(GROWN / name)
+        before = set(bpy.context.scene.objects)
+        if name.endswith("stl"):
+            bpy.ops.wm.stl_import(filepath=path)
+        else:
+            bpy.ops.wm.obj_import(filepath=path, forward_axis="Y", up_axis="Z")
+        o = (set(bpy.context.scene.objects) - before).pop()
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bpy.data.objects.remove(o, do_unlink=True)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        cuts = [(Vector(p), Vector(n)) for p, n in planes]
+        if within:
+            cuts += [(Vector((cos(a), 0, sin(a))) * within, Vector((cos(a), 0, sin(a)))) for a in (tau * i / 14 for i in range(14))]
+        for p, n in cuts:
+            bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=p, plane_no=n, clear_outer=True)
+        seen, drops = set(), []
+        for v in bm.verts:  # drops that fly alone are too small to draw
+            if v in seen:
+                continue
+            piece, todo = [], [v]
+            seen.add(v)
+            while todo:
+                w = todo.pop()
+                piece.append(w)
+                for e in w.link_edges:
+                    q = e.other_vert(w)
+                    if q not in seen:
+                        seen.add(q)
+                        todo.append(q)
+            if len(piece) < 160:
+                drops += piece
+        bmesh.ops.delete(bm, geom=drops, context="VERTS")
+        for v in bm.verts if warp else ():
+            v.co = warp(v.co)
+        bm.transform(place)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        count = len(me.polygons)
+        bm.free()
+        o = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(o)
+        if self.hi:
+            m = o.modifiers.new("round", "SUBSURF")
+            m.levels = m.render_levels = fine
+        else:
+            m = o.modifiers.new("few", "DECIMATE")
+            m.ratio, m.use_collapse_triangulate = min(1, faces / count), True
+        bm = bmesh.new()
+        bm.from_object(o, bpy.context.evaluated_depsgraph_get())
+        bpy.data.objects.remove(o, do_unlink=True)
+        return self.add(bm, paint)
+
+    @staticmethod
+    def torn_rim(floor, high, flare, tears, phase=0.0, long=1.0):
+        """Warp for a frozen splash: its rim opens outwards and stands up in uneven tongues. floor: height of the surface,
+        high: longest tongue as a multiple, flare: how far it opens, tears: tongues around, long: length to width."""
+        def go(p):
+            a = math_atan2(p.z * long, p.x)
+            h = max(0.0, p.y - floor)
+            tongue = .3 + high * abs(sin(a * tears / 2 + phase + .7 * sin(a * 2 + phase))) ** 2.6 * (.6 + .4 * sin(a * 3 + phase * 2))
+            k = 1 + flare * h * tongue
+            return Vector((p.x * (1 + (k - 1) / long), floor + min(0.0, p.y - floor) + h * tongue, p.z * k))
+        return go
 
     # --- forms of things that cannot be ------------------------------------------------------------------------
     def ring(self, paint, at, radius, wide, thick, start=0.0, end=360.0, turn=None, n=24, taper=1.0, edge=.22, skew=0.0, cuts=()):

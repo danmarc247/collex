@@ -99,6 +99,15 @@ def undertow(b, plug=None):
             for j in range(n):
                 bm.faces.new((A[j], A[(j + 1) % n], B[(j + 1) % n], B[j]))
         b.add(bm, ("shell", "gloss", "bone", "iron", "gloss", "shell", "gloss")[k], 1.6)
+    # The casing burst outwards on both faces and froze (grown/rim_round.json); straps of iron hold it on the block.
+    for s in (1, -1):
+        turn = Matrix(((1, 0, 0), (0, 0, s), (0, s, 0)))
+        fit = Matrix.Translation((c.x, c.y, s * (74 + 70))) @ turn.to_4x4() @ Matrix.Diagonal((205, 200, 205, 1)) @ Matrix.Rotation(0 if s > 0 else 2.2, 4, "Y")
+        b.cast("rim_round.obj", "liquid", fit, 1000, planes=[((0, -.35, 0), (0, -1, 0)), ((.0, 0, .34), (-.35, 0, 1))], within=.86, warp=b.torn_rim(-.35, 2.6, .9, 7, 1.1 * s))
+        for a in (.6, 2.3, 3.9, 5.4):
+            d = Vector((cos(a), sin(a), 0))
+            b.beam("iron", c + d * 178 + Vector((0, 0, s * 70)), c + d * 128 + Vector((0, 0, s * 98)), 26, 11, (0, 0, 1), 2)
+            b.screw(c + d * 168 + Vector((0, 0, s * 82)), 6, "z", s)
     for s in (1, -1):
         b.plate("steel", [(-158, 1190), (-150, 1270, 10), (-60, 1282, 10), (-40, 1262), (-116, 1238, 20), (-128, 1180)], s * 74, s * 86, edge=5)
         b.plate("bone", [(150, 960), (160, 1036), (138, 1060), (120, 990, 20), (60, 940), (110, 930, 10)], s * 74, s * 88, edge=5)
