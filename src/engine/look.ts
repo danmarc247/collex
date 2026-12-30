@@ -4,18 +4,13 @@ import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { lensflare } from 'three/addons/tsl/display/LensflareNode.js';
 import {
-  abs,
   convertToTexture,
-  cos,
   dither,
   Fn,
   float,
-  If,
-  mix,
   pass,
   renderOutput,
   screenUV,
-  sin,
   smoothstep,
   uniform,
   uv,
