@@ -20,6 +20,7 @@ import {
   mix,
   mod,
   mx_noise_float,
+  normalMap,
   output,
   positionWorld,
   smoothstep,
@@ -250,8 +251,8 @@ export function createWallMaterial(
 
   mat.colorNode = vec4(sideColor, 1);
   mat.emissiveNode = sideEmissive;
-  mat.normalMap = maps.normal;
-  mat.normalScale = new THREE.Vector2(1.15, 1.15);
+  // Relief follows the scanned colour and ORM even when one repeat spans several metres.
+  mat.normalNode = normalMap(texture(maps.normal, uvT), vec2(1.15));
   mat.roughnessNode = sideRough;
   // Crystal colours its reflections; without that the lamp paints its walls grey.
   mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24);

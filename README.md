@@ -1,6 +1,6 @@
 # Collex
 
-**Build 124** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 125** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -238,6 +238,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 125 | 30 Dec 2026 | Wall relief follows the scanned surface at its authored scale, aligning highlights with seams and chips. |
 | 124 | 30 Dec 2026 | **Suspension.** The title sculpture uses one indexed Blender mesh. Its wires stay attached as it moves. Reduced motion holds it still. |
 | 123 | 30 Dec 2026 | **Field equipment and silent installations.** K-04, crew, enemies and bosses wear new Blender models. Furniture varies across rooms. Eight silent loops play in the five hubs and selected combat zones. Reduced motion keeps the still murals. |
 | 122 | 30 Dec 2026 | **Shorter conversations and quieter menus.** Read dialogue in smaller pages. Pick replies with 1–3 and use 4 for more. Open one vendor service at a time, with three items before Show all. Between fights, a nearby pack can approach while you travel. |
