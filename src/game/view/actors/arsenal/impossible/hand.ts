@@ -20,13 +20,13 @@ export function uncannyHand(ctx: ViewContext, scene: THREE.Object3D) {
   const holder = new WeaponHolder(make);
   const floor = new FloorFigures(make, scene, () => ctx.reducedMotion);
   const cast = new WornCast(make);
-  const slots = new Set<ItemSlot>();
+  const slots = new Map<ItemSlot, string>();
   let wearer: Wearer | null = null;
   return {
     floor,
     /** Slots that show an armour model of their own. */
     worn: cast.own as ReadonlySet<ItemSlot>,
-    /** After the joints have moved: `hero` in their armour of the highest tier. */
+    /** After the joints have moved: `hero` in their armour of the two highest tiers. */
     wear(hero: HeroVisual | null, sim: Sim, time: number, dt: number): void {
       wornOwn(observeWorld(sim).inventory?.equipped, slots);
       if (!hero || slots.size === 0) wearer = null;

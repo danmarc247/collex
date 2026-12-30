@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createOrbitalGlitchFrame,
@@ -9,7 +7,6 @@ import {
   sampleOrbitalGlitchFrame,
   selectOrbitalGlitchVariant,
 } from '../../../src/engine/orbitalGlitchVariants';
-import { startIntroLoader } from '../../../src/game/overlays/introLoader';
 
 const APPROVED_ACCENTS = new Set<string>([
   ORBITAL_GLITCH_PALETTE.industrialCyan,
@@ -18,9 +15,6 @@ const APPROVED_ACCENTS = new Set<string>([
   ORBITAL_GLITCH_PALETTE.ultraviolet,
   ORBITAL_GLITCH_PALETTE.monochromeWhite,
 ]);
-
-const BANNED_INTRO_TERMS =
-  /\b(director|understudy|greenroom|soundstage|stage|film|movie|cinema|auditorium|curtain|encore|marquee|spotlight|rehearsal|performer|audience|script|take|cut|act|scene|drama|theat(?:er|re)|gaffer|neon|arcade)\b/i;
 
 describe('Dynamic Orbital Glitch Transition Variants', () => {
   afterEach(() => {
@@ -232,117 +226,5 @@ describe('Dynamic Orbital Glitch Transition Variants', () => {
     }
     expect(sameRef).toBe(true);
     expect(elapsedMs).toBeLessThan(16.6);
-  });
-
-  test('introLoader wires orbital glitch variants onto .intro-loader-canvas, respects bypasses, and stays clean of banned terms', () => {
-    const src = readFileSync(
-      resolve(import.meta.dirname, '../../../src/game/overlays/introLoader.ts'),
-      'utf8',
-    );
-    expect(src.replace(/intro-loader-stage/g, '')).not.toMatch(BANNED_INTRO_TERMS);
-
-    const drawCalls: string[] = [];
-    const ctxStub = {
-      fillStyle: '',
-      strokeStyle: '',
-      lineWidth: 1,
-      globalAlpha: 1,
-      fillRect: vi.fn(() => drawCalls.push('fillRect')),
-      beginPath: vi.fn(),
-      arc: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      stroke: vi.fn(() => drawCalls.push('stroke')),
-      fill: vi.fn(),
-      save: vi.fn(),
-      restore: vi.fn(),
-      translate: vi.fn(),
-      rotate: vi.fn(),
-      scale: vi.fn(),
-    };
-
-    const makeEl = (tag: string): Record<string, unknown> => {
-      const attrs = new Map<string, string>();
-      const children: Record<string, unknown>[] = [];
-      const classes = new Set<string>();
-      const el: Record<string, unknown> = {
-        tagName: tag.toUpperCase(),
-        style: {},
-        dataset: {},
-        children,
-        width: 0,
-        height: 0,
-        textContent: '',
-        className: '',
-        classList: {
-          add: (c: string) => classes.add(c),
-          remove: (c: string) => classes.delete(c),
-          contains: (c: string) => classes.has(c),
-        },
-        setAttribute: (k: string, v: string) => attrs.set(k, v),
-        getAttribute: (k: string) => attrs.get(k) ?? null,
-        append: (...nodes: Record<string, unknown>[]) => children.push(...nodes),
-        remove: vi.fn(),
-        getContext: (kind: string) => (kind === '2d' ? ctxStub : null),
-      };
-      return el;
-    };
-
-    const body = makeEl('body');
-    const doc = {
-      body,
-      createElement: makeEl,
-      querySelector: () => null,
-      querySelectorAll: () => [],
-    };
-    const rafCallbacks: FrameRequestCallback[] = [];
-    const storage = new Map<string, string>();
-
-    vi.stubGlobal('document', doc);
-    vi.stubGlobal('window', {
-      location: { search: '?seed=12' },
-      innerWidth: 1280,
-      innerHeight: 720,
-      devicePixelRatio: 1,
-      matchMedia: () => ({ matches: false }),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      sessionStorage: {
-        getItem: (k: string) => storage.get(k) ?? null,
-        setItem: (k: string, v: string) => storage.set(k, v),
-      },
-    });
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-      rafCallbacks.push(cb);
-      return rafCallbacks.length;
-    });
-    vi.stubGlobal('cancelAnimationFrame', vi.fn());
-
-    const loaderA = startIntroLoader(true);
-    const rootA = (body.children as Record<string, unknown>[])[0] as {
-      getAttribute: (k: string) => string | null;
-    };
-    const variantA = rootA.getAttribute('data-glitch-variant');
-    const profileA = rootA.getAttribute('data-glitch-profile');
-    const dirA = rootA.getAttribute('data-glitch-direction');
-
-    expect(ORBITAL_GLITCH_VARIANTS.some((v) => v.id === variantA)).toBe(true);
-    expect(ORBITAL_GLITCH_PROFILES).toContain(profileA);
-    expect(dirA === 'cw' || dirA === 'ccw').toBe(true);
-
-    // Trigger canvas draw frame
-    const cb = rafCallbacks.shift();
-    expect(cb).toBeTypeOf('function');
-    cb?.(performance.now() + 240);
-    expect(drawCalls.length).toBeGreaterThan(0);
-    loaderA.dispose();
-
-    // Consecutive boot chooses a different variant (no back-to-back repeat).
-    const loaderB = startIntroLoader(true);
-    const rootB = (body.children as Record<string, unknown>[])[1] as {
-      getAttribute: (k: string) => string | null;
-    };
-    expect(rootB.getAttribute('data-glitch-variant')).not.toBe(variantA);
-    loaderB.dispose();
   });
 });

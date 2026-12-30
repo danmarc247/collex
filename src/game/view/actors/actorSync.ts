@@ -34,6 +34,7 @@ import {
 } from './playerGlow';
 import { ReactionSync } from './reactions/sync';
 import { casterStance, Turns } from './stance/droneStance';
+import { flierOf } from './stance/fliers';
 import { deathSigns, fallSteps, gazeAt } from './stance/signs';
 import { tempoOf } from './stance/tempo';
 import type { SupportGear } from './supportGear';
@@ -182,7 +183,9 @@ export function createActorSync({
         a.heroMotion = new HeroMotion(a.heroVisual.skeleton, () => ctx.reducedMotion);
         a.heroMotion.trail = new HeroTrail(a.heroVisual.mesh.geometry, a.heroVisual.skeleton);
         a.heroMotion.feet.onLand = (foot, x, z, far) => {
-          if (far > HEARD) ctx.footfalls?.push({ foot, x, z });
+          if (far <= HEARD) return;
+          ctx.footfalls?.push({ foot, x, z });
+          fx.footDown(s, x, z);
         };
         a.heroVisual.skeleton.motion = a.heroMotion.write;
         actors.set(ent, a);
@@ -349,8 +352,22 @@ export function createActorSync({
       if (a.stance && a.reactions && enemyAnimParams.awake) a.mem.wasAsleep = false;
       const speedMul = animateEnemy(a.rig, enemyAnimParams, a.mem);
       a.rig.speedNow = speedMul;
-      if (a.tilt)
-        casterStance(a.tilt, state, enemyAnimParams.steps, tempoOf(a.kit?.kit), turns.turn(ent, state));
+      if (a.tilt && a.kit) {
+        const goes = Math.min(1, enemyAnimParams.speed / 3);
+        casterStance(
+          a.tilt,
+          state,
+          enemyAnimParams.steps,
+          tempoOf(a.kit.kit),
+          turns.turn(ent, state),
+          flierOf(a.kit.kit),
+          frame.time,
+          a.seed,
+          !!ctx.reducedMotion,
+          goes,
+        );
+        a.kit.open = a.tilt.open ?? 0;
+      }
       if (a.stance) {
         const yaw = a.rig.root.rotation.y;
         const vx = row.velocity?.x ?? 0;

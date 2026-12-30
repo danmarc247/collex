@@ -151,9 +151,8 @@ On `6041fbd2`, a Chromium performance trace of the same Tenement fixture
 showed GSAP forcing layout of 90 dirty objects when the streak first appeared.
 With the pulse change in `07c4d8fa` the trace contained no script-forced layout.
 The attack callback fell from 32.1 to 26.5 ms in those two traces. Chromium
-still laid out the counters after the callback. The [live pulse test](../../tests/browser/kineticUi.browser.test.ts)
-and [reduced-motion test](../../tests/browser/reducedMotion.browser.test.ts)
-guard against reading computed styles to start a fresh pulse.
+still laid out the counters after the callback. The pulse is gone since the counter of 30 December 2026.
+The [counter test](../../tests/browser/streakCounter.browser.test.ts) guards against style reads and layout in a kill.
 
 Untraced measurements used three fresh processes per build on the same host
 and settings as the floor paint probe. Each reached 103 peak draws.

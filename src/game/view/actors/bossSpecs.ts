@@ -27,6 +27,10 @@ export interface BossModelSpec {
   readonly edge: number;
   /** What it stands on. On white floors a dark metal body is easier to see. */
   readonly floor: 'dark' | 'white';
+  /** It has maps of its own in `public/assets/bosses/maps/` (./skin/maps.ts). */
+  readonly textured?: true;
+  /** Its whole paint is in maps (./bossMaps.ts), the corners carry none. */
+  readonly painted?: true;
 }
 
 const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
@@ -38,6 +42,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
     accentColor: 0xc8a258,
     edge: 1,
     floor: 'dark',
+    textured: true,
   },
   boss_02_cobalt_leviathan: {
     id: 'boss_02_cobalt_leviathan',
@@ -65,6 +70,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
     accentColor: 0xb088ff,
     edge: 0.35,
     floor: 'white',
+    painted: true,
   },
   boss_05_masked_wraith: {
     id: 'boss_05_masked_wraith',
@@ -74,6 +80,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
     accentColor: 0xffb347,
     edge: 1,
     floor: 'dark',
+    painted: true,
   },
   boss_06_pale_sovereign: {
     id: 'boss_06_pale_sovereign',

@@ -29,6 +29,10 @@ interface Options {
   readonly skip?: (corner: number) => boolean;
 }
 
+/** Roughness is stored in 32 bits, where 0.3 is a hair above 0.3. */
+const POLISHED = Math.fround(FINISH.polished);
+const MATT = Math.fround(FINISH.matt);
+
 /** Calls `see` with the first corner and the surface of every triangle that is no lamp. */
 function eachFace(
   geometry: THREE.BufferGeometry,
@@ -67,8 +71,8 @@ export function finishesOf(
   let [all, polished, matt] = [0, 0, 0];
   for (const [rough, area] of areas(geometry, options)) {
     all += area;
-    if (rough <= FINISH.polished) polished += area;
-    if (rough >= FINISH.matt) matt += area;
+    if (rough <= POLISHED) polished += area;
+    if (rough >= MATT) matt += area;
   }
   return { polished: all ? polished / all : 0, matt: all ? matt / all : 0 };
 }
@@ -87,10 +91,10 @@ export function twoFinishes<T extends THREE.BufferGeometry>(geometry: T, options
 function calm(geometry: THREE.BufferGeometry, options: Options): void {
   const found = [...areas(geometry, options)].sort(([a], [b]) => b - a);
   const all = found.reduce((sum, [, area]) => sum + area, 0);
-  let left = found.reduce((sum, [rough, area]) => sum + (rough <= FINISH.polished ? area : 0), 0);
+  let left = found.reduce((sum, [rough, area]) => sum + (rough <= POLISHED ? area : 0), 0);
   const satin = new Set<number>();
   for (const [rough, area] of found) {
-    if (rough > FINISH.polished || left <= all * FINISH.most) continue;
+    if (rough > POLISHED || left <= all * FINISH.most) continue;
     satin.add(rough);
     left -= area;
   }

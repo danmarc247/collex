@@ -3,6 +3,7 @@ import type { EnemyKind } from '../../../../sim/level';
 import { type NavGrid, walkable } from '../../../../sim/world/nav';
 import type { CharacterRig } from '../character';
 import type { Stance } from '../stance';
+import { feelOf } from './feel';
 import { Floating } from './floating';
 import { Reactions, type Room } from './index';
 
@@ -14,10 +15,15 @@ export function reactionsFor(
   upright: boolean,
   flies: boolean,
   calm: () => boolean,
+  kit: string | null = null,
 ): { reactions: Reactions | null; floating: Floating | null } {
   if (!kind || kind === 'drone' || kind === 'understudy') return { reactions: null, floating: null };
-  if (flies) return { reactions: null, floating: new Floating(calm) };
-  return { reactions: new Reactions(rig, kind, seed, upright, calm), floating: null };
+  if (flies) {
+    const floating = new Floating(calm);
+    floating.feel = feelOf(kit);
+    return { reactions: null, floating };
+  }
+  return { reactions: new Reactions(rig, kind, seed, upright, calm, kit), floating: null };
 }
 
 /** What moves the bones after each update of the mixer, or null. The order is explained in actorLifecycle.ts. */

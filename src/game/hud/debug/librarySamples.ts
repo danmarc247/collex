@@ -11,7 +11,6 @@ import { createWorld, trait } from 'koota';
 import { buildDebugZzfxSamples, probeToneContext } from '../../../engine/audio/boot';
 import { createDebugBus } from '../../../engine/bus';
 import { rendererRevision, sampleBvh, sampleHitSquash } from '../../../engine/debug/threeSamples';
-import { animateStreakPulse } from '../../../engine/gsapUi';
 import { evaluateTacticalIntent, YukaSteering } from '../../../sim/ai';
 import { createRng } from '../../../sim/core';
 import { createSimplexNoise2D, generateRotCaveMask, LABYRINTH, ThemeSchema } from '../../../sim/level';
@@ -257,12 +256,11 @@ export const SAMPLES: Record<string, Sample> = {
     return { ok: true, text: `lineRadial radar over ${axes.join(' / ')}`, visual: wrap };
   },
 
-  gsap: async ({ demo }) => {
-    animateStreakPulse(demo);
+  gsap: async () => {
     sampleHitSquash();
     return {
       ok: true,
-      text: 'GSAP unified adapter ran animateStreakPulse & pulseHitSquash (skipped if reduced motion is on).',
+      text: 'GSAP unified adapter ran pulseHitSquash (skipped if reduced motion is on).',
     };
   },
 

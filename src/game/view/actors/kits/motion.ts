@@ -25,16 +25,17 @@ export type KitState = 'live' | 'frozen' | 'dead';
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 
-/** The part's own movement at `t`, on top of its place: see the head of forge-figures.mjs. */
-export function moved(part: KitPart, t: number, out: THREE.Matrix4): THREE.Matrix4 {
+/** The part's own movement at `t`, on top of its place: see the head of forge-figures.mjs.
+ * `more`: what the body adds along the same axis (stance/fliers.ts). */
+export function moved(part: KitPart, t: number, out: THREE.Matrix4, more = 0): THREE.Matrix4 {
   const m = part.motion;
   if (!m) return out.copy(part.local);
   if (m.type === 'slide') {
-    _v.copy(m.axis).multiplyScalar(m.amplitude * Math.sin(m.speed * t));
+    _v.copy(m.axis).multiplyScalar(m.amplitude * Math.sin(m.speed * t) + more);
     _m.makeTranslation(_v);
   } else {
     const angle = m.type === 'spin' ? m.speed * t : m.amplitude * Math.sin(m.speed * t);
-    _m.makeRotationAxis(m.axis, angle);
+    _m.makeRotationAxis(m.axis, angle + more);
   }
   return out.multiplyMatrices(part.local, _m);
 }

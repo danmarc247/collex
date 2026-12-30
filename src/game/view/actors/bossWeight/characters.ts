@@ -1,10 +1,11 @@
 /**
- * What tells the six main bosses apart when they move: how they stand and walk, and one habit that no other has.
+ * What tells the six main bosses apart when they move: how they stand, walk and strike, and one habit that no other has.
+ * The smaller bosses that wear the same bodies: smaller.ts.
  * A habit is a function of the time alone, so it needs no memory and stays the same at every frame rate.
  */
 import type { BossArchetypeId } from '../bossSpecs';
 import type { Homes } from './blows';
-import { add, type Pose, poseOf } from './pose';
+import { add, type Pose, type PoseSpec, poseOf } from './pose';
 
 export interface Character {
   readonly rest: Pose;
@@ -17,6 +18,14 @@ export interface Character {
   readonly follows: readonly [number, number];
   /** Added to the pose: `t` seconds, `calm` 0 to 1 is how much it stands, `coil` how far it has wound up. */
   habit(p: Pose, t: number, calm: number, coil: number): void;
+  /** Its own way into the three attacks, laid over them: how it winds up, and how it ends. */
+  readonly accent: Accent;
+}
+export interface Accent {
+  readonly coil: PoseSpec;
+  readonly blow: PoseSpec;
+  /** Steps by which chest and arms arrive later than the pelvis, after the hit: a whip has many, a block none. */
+  readonly whip: number;
 }
 
 const TAU = Math.PI * 2;
@@ -54,6 +63,8 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.075, 6, 9, 0.035],
     shifts: 2.6,
     follows: [7, 12],
+    // Everything hangs on the slab: it drops back with it and is dragged after it.
+    accent: { coil: { rightRise: 10, chestR: 5 }, blow: { chestR: -4 }, whip: 0 },
     habit(p, t, calm, coil) {
       const round = fract(t / 3.6);
       const sags = Math.min(1, round / 0.7);
@@ -84,6 +95,12 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.05, 4, 12, 0.02],
     shifts: 3.4,
     follows: [5, 7],
+    // A whip: folded back in one bow, and the head arrives last.
+    accent: {
+      coil: { hipsP: 10, spineP: -10, chestP: -9, headP: -14, sink: 0.05 },
+      blow: { hipsP: -6, spineP: 5, chestP: 9, headP: 13, aside: 0.06, spineR: -9, chestR: -9 },
+      whip: 4,
+    },
     habit(p, t, calm, coil) {
       const much = (0.55 + 0.45 * calm) * (1 + 0.5 * coil);
       const wave = (behind: number) => much * Math.sin((t / 2.9) * TAU - behind);
@@ -116,6 +133,12 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.05, 3, 4, 0.05],
     shifts: 4,
     follows: [16, 22],
+    // A press: the legs drive it, the turret hardly bends, all of it stops at once.
+    accent: {
+      coil: { sink: 0.12, hipsP: 9, spineP: 5, chestP: 6, rightElbow: -26, leftElbow: -26 },
+      blow: { hipsP: -6, spineP: -5, chestP: -6, sink: 0.03, headP: 14 },
+      whip: -2,
+    },
     habit(p, t, calm, coil) {
       const round = fract(t / 6.4);
       const there = notched(round < 0.5 ? round * 2 : 2 - round * 2, 4);
@@ -144,6 +167,12 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.1, 9, 3, 0.045],
     shifts: 5,
     follows: [9, 9],
+    // A falling block: it leans back stiff and goes over in one piece.
+    accent: {
+      coil: { hipsP: -9, spineP: 5, chestP: 7, aside: 0.05, hipsR: -6 },
+      blow: { sink: -0.08, hipsP: 20, spineP: -11, chestP: -12, ahead: 0.08, hipsR: 4 },
+      whip: -1,
+    },
     habit(p, t, calm, coil) {
       const round = t / 4.4;
       const side = Math.floor(round) % 2 ? -1 : 1;
@@ -179,6 +208,12 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.02, 2, 16, 0.005],
     shifts: 1.9,
     follows: [4.5, 40],
+    // It crouches under its own head, then is thrown through the target.
+    accent: {
+      coil: { sink: 0.1, hipsP: 11, spineP: 8, headP: -16, leftRise: 14, rightRise: 14 },
+      blow: { sink: -0.05, ahead: 0.13, aside: -0.07, spineR: 11, chestR: 11, headR: -20 },
+      whip: 3,
+    },
     habit(p, t, calm, coil) {
       const drift = Math.sin((t / 3.1) * TAU) + 0.5 * Math.sin((t / 1.7) * TAU + 1);
       add(p, 'aside', 0.05 * drift * (0.4 + 0.6 * calm));
@@ -201,6 +236,12 @@ export const CHARACTERS: Readonly<Record<BossArchetypeId, Character>> = {
     tread: [0.025, 2, 5, 0.01],
     shifts: 7,
     follows: [3.5, 18],
+    // It grows while it winds up. The blow is only the arm; the head never moves.
+    accent: {
+      coil: { sink: -0.05, hipsP: 5, spineP: 3, chestP: 3, headP: -8, leftRise: 10 },
+      blow: { sink: -0.09, hipsP: -9, spineP: -6, chestP: -8, headP: 18, ahead: -0.04 },
+      whip: 1,
+    },
     habit(p, t, calm, coil) {
       const x = fract(t / 5.2);
       const rises = x < 0.86 ? x / 0.86 : 1 - Math.min(1, (x - 0.86) / 0.03);

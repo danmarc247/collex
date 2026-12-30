@@ -21,9 +21,10 @@ A level SHALL place props of 21 kinds (crate, barrel, barrel_red, dumpster, vend
 
 | Rule | Kinds |
 |---|---|
-| Breakable | crate, barrel_red, camera_post, terminal |
-| Solid and not breakable | barrel, dumpster, vending, telescreen, pipe, plywood_flat, scaffold, locker, table, floodlight_stand, ac_unit, cart, booth |
-| Not solid | cable_spool, chair, office_chair, rubble |
+| Solid and breakable | crate, barrel_red, telescreen, plywood_flat, locker, table, floodlight_stand, camera_post, terminal, cart |
+| Solid and not breakable | barrel, dumpster, vending, pipe, scaffold, ac_unit, booth |
+| Not solid and breakable | cable_spool, chair, office_chair |
+| Not solid and not breakable | rubble |
 
 ### Requirement: Strikes find props in the arc
 A strike SHALL hit every breakable prop within its range plus 0.5 m and, unless the arc is a full circle, inside the arc widened by the angle that 0.5 m subtends at the prop's distance.

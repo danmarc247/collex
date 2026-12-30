@@ -25,9 +25,12 @@ import type * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import { inked } from '../ink/hatch';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
+import { bossCoat } from './bossCoat';
+import type { BossMaps } from './bossMaps';
 import type { BossModelSpec } from './bossSpecs';
 import { hitLight, hitSurface } from './hitTone';
 import { PIECE_LOOK, pieceSurface } from './pieceSurface';
+import type { FigureSkin } from './skin/maps';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
@@ -52,13 +55,16 @@ const coldArc = (gain: number): V =>
 
 /**
  * Gives a material read from a boss file its look. `painted`: the shell, whose corners carry colour and
- * finish; otherwise the lamp. The meshes that use it carry `userData.flash`, 0 to 1, the light of a hit, and
+ * finish; otherwise the lamp. `skin`: the maps of the shell, if the boss has any. `coat`: the maps of a boss whose
+ * whole paint is in them. The meshes that use it carry `userData.flash`, 0 to 1, the light of a hit, and
  * `userData.ailments`, the sum of the active ailment flags.
  */
 export function shadeBoss(
   material: THREE.MeshStandardNodeMaterial,
   spec: BossModelSpec,
   painted = false,
+  skin: FigureSkin | null = null,
+  coat: BossMaps | null = null,
 ): void {
   const look = BOSS_SHADING;
   const flash = userData('flash', 'float') as unknown as F;
@@ -70,9 +76,13 @@ export function shadeBoss(
   const ailing = ailmentSurface(ailmentFlags(sum), around, positionWorld.y.div(size) as F);
   let light = coldArc(look.rest * spec.edge).add(ailing.light);
   let body = color(material.color) as unknown as V;
-  if (painted) {
-    const own = attribute<'vec3'>('color', 'vec3') as unknown as V;
-    const piece = pieceSurface(material, vec3(1) as unknown as V, own);
+  if (painted || coat) {
+    const paint = attribute<'vec4'>('color', 'vec4');
+    // Without its maps a textured boss finds its shade next to the colour.
+    const own = (spec.textured && !skin ? paint.rgb.mul(paint.a) : paint.rgb) as unknown as V;
+    const piece = coat
+      ? bossCoat(material, coat, spec.floor)
+      : pieceSurface(material, vec3(1) as unknown as V, own, skin);
     body = piece.color;
     material.roughnessNode = piece.roughness;
     material.metalnessNode = piece.metalness;

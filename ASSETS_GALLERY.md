@@ -10,15 +10,16 @@
 | PBR Texture Sets | `public/assets/textures/` | 26 (79 maps) | 10.86 MB | Scanned and generated sets with packed ORM and optional emission |
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
 | Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 27 GLBs (+ Unit K-04 rig) | 2.86 MB | Unit K-04, the people of the Outposts, one shared skeleton and its 51 clips |
-| Sector Bosses | `public/assets/bosses/` | 6 | 789.0 KB | 5 Sector Sovereigns + Finale Sovereign |
-| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.19 MB | Hard-surface & bio-mechanical combat units |
-| Biome Landmarks | `public/assets/landmarks/` | 36 | 4.65 MB | Monumental focal structures per sector |
+| Sector Bosses | `public/assets/bosses/` | 6 | 772.6 KB | 5 Sector Sovereigns + Finale Sovereign |
+| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.16 MB | Hard-surface & bio-mechanical combat units |
+| Biome Landmarks | `public/assets/landmarks/` | 36 | 5.46 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 41 | 3.56 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 20 | 2996.1 KB | Pictures of the landmark light walls: `amber_dew.webp`, `astrolabe_abyss.webp`, `bloom_gallery.webp`, `corroded_noir.webp`, `cyanotype_vault.webp`, `ferrofluid_forge.webp`, `frost_monolith.webp`, `hub_bleach.webp`, `hub_collapse.webp`, `hub_foundry.webp`, `hub_gallery.webp`, `polarized_prism.webp`, `projection_sanctuary.webp`, `schematic_vellum.webp`, `sodium_lightbox.webp`, `splintered_web.webp`, `subdeck_media.webp`, `synaptic_cortex.webp`, `triptych_monolith.webp`, `white_void.webp` |
-| Surface maps and sculptures | `public/assets/field/` | 13 | 2.68 MB | Engraving, alloy, suspended heads |
+| Surface maps and sculptures | `public/assets/field/` | 13 | 2.64 MB | Engraving, alloy, suspended heads |
 | Relief patterns | `public/assets/patterns/` | 3 | 1.04 MB | Fine relief on walls, landmark plates and machine housings |
 | Silent projections | `public/assets/transmissions/` | 8 | 4.01 MB | Shared wall and floor films |
-| **Total Packaged Assets** | `public/assets/` | **289 files** | **37.54 MB** | WebGPU + WebGL 2 compatible |
+| Weapons, floor devices, towers and figure maps | `public/assets/` | 115 | 30.56 MB | Listed in 5.6 |
+| **Total Packaged Assets** | `public/assets/` | **404 files** | **68.83 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -61,19 +62,19 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 
 | Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Prop Set (8 Slots) |
 |---|---|---|---|---|---|---|
-| **OUTPOST** (NOIR) | **OUTPOST-04 // PROJECTION SANCTUARY**<br>`projection_sanctuary` | `#000000` `#101317` `#14171C` `#18E0D0` `#C82458` | `ph_extra_clean_asphalt` (light_river) | `ph_extra_ribbed_concrete_wall` (waterfall_projection) | `biome_hub_projection_frame.glb` (33.9 KB) | `crate`: `transit_case`<br>`barrel`: `grit_b2_oil_drum_cluster`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `grit_b2_oil_drum_cluster`<br>`ac_unit`: `switch_housing`<br>`terminal`: `grit_b2_breaker_cabinet`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `grit_b2_rebar_barricade` |
-| **ZONE** (NOIR) | **CORRODED NOIR**<br>`corroded_noir` | `#000000` `#2A2E33` `#282B30` `#E6E8EC` `#FF2442` | `ph_painted_concrete` (honeycomb_noir) | `ph_b7_chipped_concrete` (corroded_conduit) | `biome_corroded_pylon.glb` (304.9 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `grit_noir_sump_pump`<br>`ac_unit`: `grit_noir_conduit_junction`<br>`terminal`: `grit_noir_callbox`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `grit_b2_rebar_barricade` |
-| **ZONE** (NOIR) | **SUB-DECK MEDIA**<br>`subdeck_media` | `#020408` `#24292E` `#282D34` `#5CAED8` `#C89228` | `ph_hangar_concrete` (subdeck_caustic) | `ph_b5_concrete_wall_007` (cellular_media) | `subdeck_numbered_column.glb` (328.2 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `fallen_duct` |
-| **ZONE** (NOIR) | **CYANOTYPE VAULT**<br>`cyanotype_vault` | `#020816` `#0E2248` `#0C1E3C` `#DCE8F5` `#102854` | `ph_cracked_concrete` (cyanotype_mosaic) | `acg_b6_concrete033` (cyanotype_wall) | `biome_cyanotype_arch.glb` (741.0 KB) | `crate`: `coil_carrier`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `coil_transformer`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
+| **OUTPOST** (NOIR) | **OUTPOST-04 // PROJECTION SANCTUARY**<br>`projection_sanctuary` | `#000000` `#101317` `#14171C` `#18E0D0` `#C82458` | `ph_extra_clean_asphalt` (light_river) | `ph_extra_ribbed_concrete_wall` (waterfall_projection) | `biome_hub_projection_frame.glb` (146.9 KB) | `crate`: `transit_case`<br>`barrel`: `grit_b2_oil_drum_cluster`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `grit_b2_oil_drum_cluster`<br>`ac_unit`: `switch_housing`<br>`terminal`: `grit_b2_breaker_cabinet`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `grit_b2_rebar_barricade` |
+| **ZONE** (NOIR) | **CORRODED NOIR**<br>`corroded_noir` | `#000000` `#2A2E33` `#282B30` `#E6E8EC` `#FF2442` | `ph_painted_concrete` (honeycomb_noir) | `ph_b7_chipped_concrete` (corroded_conduit) | `biome_corroded_pylon.glb` (246.7 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `grit_noir_sump_pump`<br>`ac_unit`: `grit_noir_conduit_junction`<br>`terminal`: `grit_noir_callbox`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `grit_b2_rebar_barricade` |
+| **ZONE** (NOIR) | **SUB-DECK MEDIA**<br>`subdeck_media` | `#020408` `#24292E` `#282D34` `#5CAED8` `#C89228` | `ph_hangar_concrete` (subdeck_caustic) | `ph_b5_concrete_wall_007` (cellular_media) | `subdeck_numbered_column.glb` (335.9 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `fallen_duct` |
+| **ZONE** (NOIR) | **CYANOTYPE VAULT**<br>`cyanotype_vault` | `#020816` `#0E2248` `#0C1E3C` `#DCE8F5` `#102854` | `ph_cracked_concrete` (cyanotype_mosaic) | `acg_b6_concrete033` (cyanotype_wall) | `biome_cyanotype_arch.glb` (784.3 KB) | `crate`: `coil_carrier`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `coil_transformer`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
 
 ### SECTOR II — FOUNDRY & FERROFLUID
 
 | Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Prop Set (8 Slots) |
 |---|---|---|---|---|---|---|
 | **OUTPOST** (NOIR) | **OUTPOST II // SODIUM SANCTUARY**<br>`hub_foundry` | `#000000` `#1A1510` `#221B15` `#E89830` `#228E84` | `ph_extra_metal_grate_rusty` (light_river) | `ph_metal_plate` (scanline_monolith) | `outpost_foundry_ladle.glb` (43.2 KB) | `crate`: `open_tray`<br>`barrel`: `grit_b2_oil_drum_cluster`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `grit_b2_breaker_cabinet`<br>`ac_unit`: `switch_housing`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `fallen_duct` |
-| **ZONE** (NOIR) | **SODIUM LIGHTBOX**<br>`sodium_lightbox` | `#020202` `#44423E` `#363430` `#E4E8EC` `#EA982E` | `ph_cracked_concrete` (hairline_slab) | `ph_metal_plate` (scanline_monolith) | `biome_sodium_pa_stack.glb` (308.7 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `strapped_pods`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
-| **ZONE** (NOIR) | **FERROFLUID FORGE**<br>`ferrofluid_forge` | `#020101` `#302018` `#261A14` `#C84E14` `#9AA2AA` | `ph_rusty_metal` (ferrofluid_wave) | `ph_metal_plate` (ferrofluid_iron) | `biome_ferrofluid_vat.glb` (765.3 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `burst_main`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `cable_nest` |
-| **ZONE** (NOIR) | **AMBER DEW**<br>`amber_dew` | `#030200` `#2C1E0D` `#201509` `#C87D1A` `#D8A84C` | `forge_amber_resin` (amber_resin) | `forge_amber_resin` (amber_spore) | `biome_amber_resin_pillar.glb` (84.6 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `gas_sled`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (NOIR) | **SODIUM LIGHTBOX**<br>`sodium_lightbox` | `#020202` `#44423E` `#363430` `#E4E8EC` `#EA982E` | `ph_cracked_concrete` (hairline_slab) | `ph_metal_plate` (scanline_monolith) | `biome_sodium_pa_stack.glb` (325.5 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `strapped_pods`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (NOIR) | **FERROFLUID FORGE**<br>`ferrofluid_forge` | `#020101` `#302018` `#261A14` `#C84E14` `#9AA2AA` | `ph_rusty_metal` (ferrofluid_wave) | `ph_metal_plate` (ferrofluid_iron) | `biome_ferrofluid_vat.glb` (461.5 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `burst_main`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (NOIR) | **AMBER DEW**<br>`amber_dew` | `#030200` `#2C1E0D` `#201509` `#C87D1A` `#D8A84C` | `forge_amber_resin` (amber_resin) | `forge_amber_resin` (amber_spore) | `biome_amber_resin_pillar.glb` (298.6 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `gas_sled`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
 
 ### SECTOR III — GALLERY & OPTIC
 
@@ -82,14 +83,14 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | **OUTPOST** (NOIR) | **OUTPOST III // OPTIC SANCTUARY**<br>`hub_gallery` | `#000000` `#120F18` `#181420` `#9C74E4` `#18B8AC` | `ph_extra_ribbed_concrete_wall` (light_river) | `ph_concrete_damaged` (lilac_bloom) | `outpost_gallery_iris.glb` (105.3 KB) | `crate`: `transit_case`<br>`barrel`: `cell_stack`<br>`barrel_red`: `grit_b2_oil_drum_cluster`<br>`dumpster`: `open_locker`<br>`ac_unit`: `switch_housing`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `cable_nest` |
 | **ZONE** (NOIR) | **BLOOM GALLERY**<br>`bloom_gallery` | `#020104` `#121018` `#181520` `#B088FF` `#4A70C8` | `asphalt` (mirror_bloom) | `ph_concrete_damaged` (lilac_bloom) | `voronoi_coral_column.glb` (96.8 KB) | `crate`: `strapped_pods`<br>`barrel`: `cell_stack`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `floor_drain` |
 | **ZONE** (NOIR) | **TRIPTYCH MONOLITH**<br>`triptych_monolith` | `#000000` `#101013` `#0E0E12` `#F2F2F5` `#883CD0` | `ph_slate` (triptych_mirror) | `ph_concrete_damaged` (triptych_white) | `triptych_monolith.glb` (27.8 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `gas_sled`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `switch_housing`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `broken_barrier` |
-| **ZONE** (NOIR) | **POLARIZED PRISM**<br>`polarized_prism` | `#030001` `#1C0A0F` `#4A0F1C` `#18E0D0` `#FF2442` | `forge_prism_crystal` (mirror_bloom) | `forge_prism_crystal` (prism_crystal) | `biome_prism_spire.glb` (616.0 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `gas_sled`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (NOIR) | **POLARIZED PRISM**<br>`polarized_prism` | `#030001` `#1C0A0F` `#4A0F1C` `#18E0D0` `#FF2442` | `forge_prism_crystal` (mirror_bloom) | `forge_prism_crystal` (prism_crystal) | `biome_prism_spire.glb` (645.3 KB) | `crate`: `transit_case`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `gas_sled`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `cable_nest` |
 
 ### SECTOR IV — BLUEPRINT & BLEACHED SPACE
 
 | Role | Tileset | Palette Hexes (`bg` / `floor` / `wall` / `accent1` / `accent2`) | Floor PBR & Mode | Wall PBR & Mode | Landmark GLB | Prop Set (8 Slots) |
 |---|---|---|---|---|---|---|
 | **OUTPOST** (HIGH-KEY) | **OUTPOST IV // BLEACHED SANCTUARY**<br>`hub_bleach` | `#F0F0F3` `#EDEDF0` `#E2E2E6` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `outpost_bleach_fold.glb` (20.0 KB) | `crate`: `open_tray`<br>`barrel`: `cell_stack`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `fallen_duct` |
-| **ZONE** (HIGH-KEY) | **WHITE VOID**<br>`white_void` | `#EDEDF0` `#E6E6EA` `#DCDCE2` `#9C487C` `#8E8638` | `ph_rough_concrete` (white_pointcloud) | `ph_concrete_tiles` (white_stipple) | `biome_armillary_ring.glb` (79.4 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (HIGH-KEY) | **WHITE VOID**<br>`white_void` | `#EDEDF0` `#E6E6EA` `#DCDCE2` `#9C487C` `#8E8638` | `ph_rough_concrete` (white_pointcloud) | `ph_concrete_tiles` (white_stipple) | `biome_armillary_ring.glb` (210.8 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
 | **ZONE** (HIGH-KEY) | **SCHEMATIC VELLUM**<br>`schematic_vellum` | `#F4F4F2` `#F0F0EC` `#E4E4E0` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `biome_vellum_totem.glb` (26.1 KB) | `crate`: `gutted_rack`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `open_locker`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
 | **ZONE** (HIGH-KEY) | **FROST MONOLITH**<br>`frost_monolith` | `#E2E6EE` `#D0D6E0` `#BAC2D0` `#D8A030` `#8EA4C4` | `ph_cracked_concrete` (hairline_slab) | `ph_concrete_tiles` (amber_spore) | `biome_frost_gold_spire.glb` (37.1 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
 
@@ -99,7 +100,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 |---|---|---|---|---|---|---|
 | **OUTPOST** (NOIR) | **OUTPOST V // COLLAPSE SANCTUARY**<br>`hub_collapse` | `#000000` `#0C0C0F` `#0E0E12` `#F0F0F2` `#FF2442` | `ph_slate` (triptych_mirror) | `ph_concrete_damaged` (triptych_white) | `outpost_collapse_mast.glb` (34.3 KB) | `crate`: `open_tray`<br>`barrel`: `sump_drum`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `grit_b2_oil_drum_cluster`<br>`ac_unit`: `switch_housing`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `cable_nest` |
 | **ZONE** (NOIR) | **SPLINTERED WEB**<br>`splintered_web` | `#000000` `#121417` `#0E0F12` `#F0F2F5` `#7E8896` | `ph_concrete_damaged` (voronoi_web) | `ph_antiskid` (cad_wireframe) | `biome_tensile_web_pylon.glb` (54.2 KB) | `crate`: `open_tray`<br>`barrel`: `cell_stack`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `broken_barrier` |
-| **ZONE** (NOIR) | **ASTROLABE ABYSS**<br>`astrolabe_abyss` | `#02040A` `#181E28` `#141A24` `#E6ECF4` `#C88A36` | `ph_metal_plate` (astrolabe_rings) | `ph_antiskid` (astrolabe_dark) | `biome_astrolabe_arch.glb` (61.3 KB) | `crate`: `coil_carrier`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `coil_transformer`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `floor_drain` |
+| **ZONE** (NOIR) | **ASTROLABE ABYSS**<br>`astrolabe_abyss` | `#02040A` `#181E28` `#141A24` `#E6ECF4` `#C88A36` | `ph_metal_plate` (astrolabe_rings) | `ph_antiskid` (astrolabe_dark) | `biome_astrolabe_arch.glb` (248.8 KB) | `crate`: `coil_carrier`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `coil_transformer`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `floor_drain` |
 | **ZONE** (NOIR) | **SYNAPTIC CORTEX**<br>`synaptic_cortex` | `#000000` `#18161A` `#141216` `#E4C694` `#18C4D0` | `ph_antiskid` (synaptic_ridges) | `ph_concrete_damaged` (synaptic_web) | `biome_synaptic_node_pylon.glb` (39.4 KB) | `crate`: `transit_case`<br>`barrel`: `cell_stack`<br>`barrel_red`: `burst_main`<br>`dumpster`: `coil_carrier`<br>`ac_unit`: `pump_block`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `cable_nest` |
 | **FINALE** (NOIR) | **SECTOR V // FINALE**<br>`wet_room_finale` | `#000000` `#0C0D10` `#101115` `#F5F5F7` `#FF2442` | `ph_slate` (triptych_mirror) | `ph_metal_plate` (scanline_monolith) | `wet_room_chair.glb` (48.5 KB) | `crate`: `open_tray`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `fallen_duct` |
 
@@ -143,10 +144,10 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 
 | File | Sovereign Title | Assignment | Target Height | Accent Hex | Size |
 |---|---|---|---:|---|---:|
-| `boss_01_ochre_sovereign.glb` | **OCHRE SOVEREIGN** | Sector 1 | 2.75m | `#C8A258` | 144.0 KB |
+| `boss_01_ochre_sovereign.glb` | **OCHRE SOVEREIGN** | Sector 1 | 2.75m | `#C8A258` | 143.2 KB |
 | `boss_02_cobalt_leviathan.glb` | **COBALT LEVIATHAN** | Sector 2 | 2.85m | `#18E0D0` | 136.8 KB |
 | `boss_03_chrome_dreadnought.glb` | **CHROME DREADNOUGHT** | Sector 3 | 3.05m | `#FF2442` | 133.3 KB |
-| `boss_04_ink_colossus.glb` | **INK COLOSSUS** | Sector 4 | 2.95m | `#B088FF` | 106.5 KB |
+| `boss_04_ink_colossus.glb` | **INK COLOSSUS** | Sector 4 | 2.95m | `#B088FF` | 90.9 KB |
 | `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 128.4 KB |
 | `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 140.0 KB |
 
@@ -154,7 +155,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 
 | File | Use | Size |
 |---|---|---:|
-| `crowd/astrolabe_arbiter.glb` | Part kit of a named enemy | 38.7 KB |
+| `crowd/astrolabe_arbiter.glb` | Part kit of a named enemy | 39.2 KB |
 | `crowd/chalk_standin.glb` | Part kit of a named enemy | 58.0 KB |
 | `crowd/court_enforcer.glb` | Part kit of a named enemy | 58.1 KB |
 | `crowd/court_heretic.glb` | Part kit of a named enemy | 57.9 KB |
@@ -164,8 +165,8 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `crowd/ferrofluid_hound.glb` | Part kit of a named enemy | 53.4 KB |
 | `crowd/foundry_hand.glb` | Part kit of a named enemy | 59.1 KB |
 | `crowd/foundry_smelter.glb` | Part kit of a named enemy | 59.6 KB |
-| `crowd/gallery_usher.glb` | Part kit of a named enemy | 57.0 KB |
-| `crowd/meridian_enforcer.glb` | Part kit of a named enemy | 54.9 KB |
+| `crowd/gallery_usher.glb` | Part kit of a named enemy | 56.9 KB |
+| `crowd/meridian_enforcer.glb` | Part kit of a named enemy | 57.2 KB |
 | `crowd/monochrome_auditor.glb` | Part kit of a named enemy | 58.7 KB |
 | `crowd/monolith_warden.glb` | Part kit of a named enemy | 53.2 KB |
 | `crowd/noir_drone.glb` | Part kit of a named enemy | 33.6 KB |
@@ -178,11 +179,11 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `crowd/refractive_sentinel.glb` | Part kit of a named enemy | 52.7 KB |
 | `crowd/slag_brute.glb` | Part kit of a named enemy | 59.2 KB |
 | `crowd/sodium_arc_drone.glb` | Part kit of a named enemy | 32.8 KB |
-| `crowd/splinter_standin.glb` | Part kit of a named enemy | 58.0 KB |
-| `crowd/synaptic_weaver.glb` | Part kit of a named enemy | 42.5 KB |
+| `crowd/splinter_standin.glb` | Part kit of a named enemy | 59.1 KB |
+| `crowd/synaptic_weaver.glb` | Part kit of a named enemy | 42.0 KB |
 | `crowd/vellum_phantom.glb` | Part kit of a named enemy | 59.6 KB |
-| `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 52.3 KB |
-| `parts/astrolabe_arbiter.glb` | Part kit of a named enemy | 66.0 KB |
+| `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 53.5 KB |
+| `parts/astrolabe_arbiter.glb` | Part kit of a named enemy | 65.6 KB |
 | `parts/chalk_standin.glb` | Part kit of a named enemy | 117.4 KB |
 | `parts/court_enforcer.glb` | Part kit of a named enemy | 118.6 KB |
 | `parts/court_heretic.glb` | Part kit of a named enemy | 123.8 KB |
@@ -192,8 +193,8 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `parts/ferrofluid_hound.glb` | Part kit of a named enemy | 99.9 KB |
 | `parts/foundry_hand.glb` | Part kit of a named enemy | 107.7 KB |
 | `parts/foundry_smelter.glb` | Part kit of a named enemy | 111.9 KB |
-| `parts/gallery_usher.glb` | Part kit of a named enemy | 113.3 KB |
-| `parts/meridian_enforcer.glb` | Part kit of a named enemy | 118.3 KB |
+| `parts/gallery_usher.glb` | Part kit of a named enemy | 100.2 KB |
+| `parts/meridian_enforcer.glb` | Part kit of a named enemy | 110.4 KB |
 | `parts/monochrome_auditor.glb` | Part kit of a named enemy | 118.1 KB |
 | `parts/monolith_warden.glb` | Part kit of a named enemy | 95.8 KB |
 | `parts/noir_drone.glb` | Part kit of a named enemy | 66.2 KB |
@@ -206,10 +207,10 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `parts/refractive_sentinel.glb` | Part kit of a named enemy | 112.5 KB |
 | `parts/slag_brute.glb` | Part kit of a named enemy | 108.5 KB |
 | `parts/sodium_arc_drone.glb` | Part kit of a named enemy | 60.0 KB |
-| `parts/splinter_standin.glb` | Part kit of a named enemy | 116.2 KB |
-| `parts/synaptic_weaver.glb` | Part kit of a named enemy | 61.3 KB |
+| `parts/splinter_standin.glb` | Part kit of a named enemy | 109.3 KB |
+| `parts/synaptic_weaver.glb` | Part kit of a named enemy | 64.4 KB |
 | `parts/vellum_phantom.glb` | Part kit of a named enemy | 114.7 KB |
-| `parts/void_fracture_hound.glb` | Part kit of a named enemy | 102.2 KB |
+| `parts/void_fracture_hound.glb` | Part kit of a named enemy | 95.4 KB |
 
 ### 5.4 Biome Landmarks (36 GLBs in `public/assets/landmarks/`)
 
@@ -217,16 +218,16 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 |---|---|---:|
 | `amber_comb_wall.glb` | Supplemental architectural landmark | 65.7 KB |
 | `astrolabe_dial_stand.glb` | Supplemental architectural landmark | 88.1 KB |
-| `biome_amber_resin_pillar.glb` | `amber_dew` | 84.6 KB |
-| `biome_armillary_ring.glb` | `white_void` | 79.4 KB |
-| `biome_astrolabe_arch.glb` | `astrolabe_abyss` | 61.3 KB |
-| `biome_corroded_pylon.glb` | `corroded_noir` | 304.9 KB |
-| `biome_cyanotype_arch.glb` | `cyanotype_vault` | 741.0 KB |
-| `biome_ferrofluid_vat.glb` | `ferrofluid_forge` | 765.3 KB |
+| `biome_amber_resin_pillar.glb` | `amber_dew` | 298.6 KB |
+| `biome_armillary_ring.glb` | `white_void` | 210.8 KB |
+| `biome_astrolabe_arch.glb` | `astrolabe_abyss` | 248.8 KB |
+| `biome_corroded_pylon.glb` | `corroded_noir` | 246.7 KB |
+| `biome_cyanotype_arch.glb` | `cyanotype_vault` | 784.3 KB |
+| `biome_ferrofluid_vat.glb` | `ferrofluid_forge` | 461.5 KB |
 | `biome_frost_gold_spire.glb` | `frost_monolith` | 37.1 KB |
-| `biome_hub_projection_frame.glb` | `projection_sanctuary` | 33.9 KB |
-| `biome_prism_spire.glb` | `polarized_prism` | 616.0 KB |
-| `biome_sodium_pa_stack.glb` | `sodium_lightbox` | 308.7 KB |
+| `biome_hub_projection_frame.glb` | `projection_sanctuary` | 146.9 KB |
+| `biome_prism_spire.glb` | `polarized_prism` | 645.3 KB |
+| `biome_sodium_pa_stack.glb` | `sodium_lightbox` | 325.5 KB |
 | `biome_synaptic_node_pylon.glb` | `synaptic_cortex` | 39.4 KB |
 | `biome_tensile_web_pylon.glb` | `splintered_web` | 54.2 KB |
 | `biome_vellum_totem.glb` | `schematic_vellum` | 26.1 KB |
@@ -241,13 +242,13 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `outpost_foundry_ladle.glb` | `hub_foundry` | 43.2 KB |
 | `outpost_gallery_iris.glb` | `hub_gallery` | 105.3 KB |
 | `prism_tower.glb` | Supplemental architectural landmark | 45.3 KB |
-| `sodium_lamp_rack.glb` | Supplemental architectural landmark | 42.6 KB |
-| `subdeck_numbered_column.glb` | `subdeck_media` | 328.2 KB |
+| `sodium_lamp_rack.glb` | Supplemental architectural landmark | 299.3 KB |
+| `subdeck_numbered_column.glb` | `subdeck_media` | 335.9 KB |
 | `synaptic_trunk.glb` | Supplemental architectural landmark | 65.8 KB |
 | `triptych_hinge.glb` | Supplemental architectural landmark | 25.0 KB |
 | `triptych_monolith.glb` | `triptych_monolith` | 27.8 KB |
 | `vellum_drafting_board.glb` | Supplemental architectural landmark | 48.9 KB |
-| `void_door_frame.glb` | Supplemental architectural landmark | 24.7 KB |
+| `void_door_frame.glb` | Supplemental architectural landmark | 214.9 KB |
 | `voronoi_coral_column.glb` | `bloom_gallery` | 96.8 KB |
 | `web_tension_ring.glb` | Supplemental architectural landmark | 87.3 KB |
 | `wet_room_chair.glb` | `wet_room_finale` | 48.5 KB |
@@ -298,23 +299,23 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `waste_hopper.glb` | Blender field prop | 4 tileset slots (dumpster) | 57.5 KB |
 | `work_lamp.glb` | Blender field prop | 5 tileset slots (floodlight_stand) | 49.0 KB |
 
-### 5.6 Field materials, sculpture and silent projections
+### 5.6 Field materials, sculpture, silent projections, weapons and devices
 
 | File | Size |
 |---|---:|
 | `public/assets/field/alloy.webp` | 134.0 KB |
-| `public/assets/field/arsenal_color_mid.webp` | 67.9 KB |
-| `public/assets/field/arsenal_color.webp` | 166.1 KB |
-| `public/assets/field/arsenal_relief_mid.webp` | 94.6 KB |
-| `public/assets/field/arsenal_relief.webp` | 250.8 KB |
+| `public/assets/field/arsenal_color_mid.webp` | 67.0 KB |
+| `public/assets/field/arsenal_color.webp` | 162.0 KB |
+| `public/assets/field/arsenal_relief_mid.webp` | 91.9 KB |
+| `public/assets/field/arsenal_relief.webp` | 242.2 KB |
 | `public/assets/field/grain.webp` | 324.2 KB |
 | `public/assets/field/inventory.webp` | 98.4 KB |
 | `public/assets/field/press.webp` | 721.8 KB |
 | `public/assets/field/wear.webp` | 49.7 KB |
-| `public/assets/field/trace_mid.glb` | 128.4 KB |
-| `public/assets/field/trace.glb` | 287.3 KB |
-| `public/assets/field/witness_mid.glb` | 125.9 KB |
-| `public/assets/field/witness.glb` | 293.8 KB |
+| `public/assets/field/trace_mid.glb` | 124.3 KB |
+| `public/assets/field/trace.glb` | 278.8 KB |
+| `public/assets/field/witness_mid.glb` | 122.1 KB |
+| `public/assets/field/witness.glb` | 285.5 KB |
 | `public/assets/patterns/hgsdf_milled_ribs.webp` | 142.8 KB |
 | `public/assets/patterns/nb_woven_cables.webp` | 516.7 KB |
 | `public/assets/patterns/pd_chladni_plates.webp` | 402.1 KB |
@@ -326,4 +327,119 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/transmissions/plume.webm` | 796.9 KB |
 | `public/assets/transmissions/reliquary.webm` | 341.4 KB |
 | `public/assets/transmissions/spine.webm` | 843.9 KB |
+| `public/assets/arsenal/armour_larger.glb` | 793.0 KB |
+| `public/assets/arsenal/armour_onesided.glb` | 844.3 KB |
+| `public/assets/arsenal/baton_cage.glb` | 771.2 KB |
+| `public/assets/arsenal/baton_collars.glb` | 848.8 KB |
+| `public/assets/arsenal/baton_helix.glb` | 742.0 KB |
+| `public/assets/arsenal/baton_shadow.glb` | 759.1 KB |
+| `public/assets/arsenal/halberd_countersigned.glb` | 783.3 KB |
+| `public/assets/arsenal/halberd_orrery.glb` | 646.1 KB |
+| `public/assets/arsenal/halberd_quarry.glb` | 678.8 KB |
+| `public/assets/arsenal/halberd_undertow.glb` | 943.6 KB |
+| `public/assets/arsenal/lamp_bent_light.glb` | 768.8 KB |
+| `public/assets/arsenal/lamp_eclipse.glb` | 715.6 KB |
+| `public/assets/arsenal/lamp_frames.glb` | 676.6 KB |
+| `public/assets/arsenal/lamp_inward.glb` | 787.2 KB |
+| `public/assets/arsenal/rifle_arch.glb` | 983.0 KB |
+| `public/assets/arsenal/rifle_parallax.glb` | 612.2 KB |
+| `public/assets/arsenal/rifle_slab.glb` | 653.1 KB |
+| `public/assets/arsenal/rifle_tripwire.glb` | 845.9 KB |
+| `public/assets/arsenal/shotgun_absence.glb` | 808.5 KB |
+| `public/assets/arsenal/shotgun_crown.glb` | 727.3 KB |
+| `public/assets/arsenal/shotgun_elsewhere.glb` | 670.8 KB |
+| `public/assets/arsenal/shotgun_gape.glb` | 734.3 KB |
+| `public/assets/devices/foundry.glb` | 281.4 KB |
+| `public/assets/devices/gallery.glb` | 615.8 KB |
+| `public/assets/towers/parts.glb` | 118.0 KB |
+| `public/assets/arsenal/armour_larger_boots.webp` | 9.4 KB |
+| `public/assets/arsenal/armour_larger_chest.webp` | 10.4 KB |
+| `public/assets/arsenal/armour_larger_gloves.webp` | 4.7 KB |
+| `public/assets/arsenal/armour_larger_head.webp` | 7.5 KB |
+| `public/assets/arsenal/armour_onesided_boots.webp` | 12.5 KB |
+| `public/assets/arsenal/armour_onesided_chest.webp` | 15.2 KB |
+| `public/assets/arsenal/armour_onesided_gloves.webp` | 10.6 KB |
+| `public/assets/arsenal/armour_onesided_head.webp` | 6.7 KB |
+| `public/assets/arsenal/baton_cage.webp` | 14.6 KB |
+| `public/assets/arsenal/baton_collars.webp` | 13.2 KB |
+| `public/assets/arsenal/baton_helix.webp` | 11.7 KB |
+| `public/assets/arsenal/baton_shadow.webp` | 15.7 KB |
+| `public/assets/arsenal/halberd_countersigned.webp` | 8.4 KB |
+| `public/assets/arsenal/halberd_orrery.webp` | 10.2 KB |
+| `public/assets/arsenal/halberd_quarry.webp` | 9.7 KB |
+| `public/assets/arsenal/halberd_undertow.webp` | 9.0 KB |
+| `public/assets/arsenal/lamp_bent_light.webp` | 11.2 KB |
+| `public/assets/arsenal/lamp_eclipse.webp` | 10.3 KB |
+| `public/assets/arsenal/lamp_frames.webp` | 13.0 KB |
+| `public/assets/arsenal/lamp_inward.webp` | 12.7 KB |
+| `public/assets/arsenal/rifle_arch.webp` | 15.8 KB |
+| `public/assets/arsenal/rifle_parallax.webp` | 13.2 KB |
+| `public/assets/arsenal/rifle_slab.webp` | 11.5 KB |
+| `public/assets/arsenal/rifle_tripwire.webp` | 11.1 KB |
+| `public/assets/arsenal/shotgun_absence.webp` | 15.1 KB |
+| `public/assets/arsenal/shotgun_crown.webp` | 11.1 KB |
+| `public/assets/arsenal/shotgun_elsewhere.webp` | 9.2 KB |
+| `public/assets/arsenal/shotgun_gape.webp` | 11.8 KB |
+| `public/assets/bosses/maps/boss_01_ochre_sovereign_mask.webp` | 150.1 KB |
+| `public/assets/bosses/maps/boss_01_ochre_sovereign_normal.webp` | 145.3 KB |
+| `public/assets/bosses/maps/boss_04_ink_colossus_color.webp` | 87.9 KB |
+| `public/assets/bosses/maps/boss_04_ink_colossus_normal.webp` | 139.2 KB |
+| `public/assets/bosses/maps/boss_04_ink_colossus_orm.webp` | 164.4 KB |
+| `public/assets/characters/crew_maps.webp` | 581.3 KB |
+| `public/assets/characters/hero/maps/k04_color.webp` | 84.4 KB |
+| `public/assets/characters/hero/maps/k04_normal.webp` | 295.7 KB |
+| `public/assets/characters/hero/maps/k04_orm.webp` | 150.8 KB |
+| `public/assets/characters/hero/maps/k04_portrait_color.webp` | 92.8 KB |
+| `public/assets/characters/hero/maps/k04_portrait_normal.webp` | 278.4 KB |
+| `public/assets/characters/hero/maps/k04_portrait_orm.webp` | 141.4 KB |
+| `public/assets/characters/op_lamp_rigger_maps.webp` | 101.5 KB |
+| `public/assets/characters/op_optics_tech_maps.webp` | 100.7 KB |
+| `public/assets/characters/op_quartermaster_maps.webp` | 95.4 KB |
+| `public/assets/characters/op_records_clerk_maps.webp` | 93.1 KB |
+| `public/assets/characters/op_telemetry_archivist_maps.webp` | 102.0 KB |
+| `public/assets/enemies/maps/astrolabe_arbiter_mask.webp` | 230.5 KB |
+| `public/assets/enemies/maps/astrolabe_arbiter_normal.webp` | 271.9 KB |
+| `public/assets/enemies/maps/chalk_standin_mask.webp` | 225.9 KB |
+| `public/assets/enemies/maps/chalk_standin_normal.webp` | 274.7 KB |
+| `public/assets/enemies/maps/cryo_lock_warden_mask.webp` | 233.6 KB |
+| `public/assets/enemies/maps/cryo_lock_warden_normal.webp` | 257.0 KB |
+| `public/assets/enemies/maps/drafting_drone_mask.webp` | 204.9 KB |
+| `public/assets/enemies/maps/drafting_drone_normal.webp` | 235.0 KB |
+| `public/assets/enemies/maps/ferrofluid_hound_mask.webp` | 180.4 KB |
+| `public/assets/enemies/maps/ferrofluid_hound_normal.webp` | 196.8 KB |
+| `public/assets/enemies/maps/foundry_hand_mask.webp` | 208.9 KB |
+| `public/assets/enemies/maps/foundry_hand_normal.webp` | 212.9 KB |
+| `public/assets/enemies/maps/foundry_smelter_mask.webp` | 224.7 KB |
+| `public/assets/enemies/maps/foundry_smelter_normal.webp` | 213.2 KB |
+| `public/assets/enemies/maps/gallery_usher_mask.webp` | 71.4 KB |
+| `public/assets/enemies/maps/gallery_usher_normal.webp` | 97.8 KB |
+| `public/assets/enemies/maps/library.webp` | 829.4 KB |
+| `public/assets/enemies/maps/meridian_enforcer_mask.webp` | 259.5 KB |
+| `public/assets/enemies/maps/meridian_enforcer_normal.webp` | 275.8 KB |
+| `public/assets/enemies/maps/monochrome_auditor_mask.webp` | 230.5 KB |
+| `public/assets/enemies/maps/monochrome_auditor_normal.webp` | 248.7 KB |
+| `public/assets/enemies/maps/noir_drone_mask.webp` | 180.6 KB |
+| `public/assets/enemies/maps/noir_drone_normal.webp` | 201.0 KB |
+| `public/assets/enemies/maps/noir_enforcer_mask.webp` | 190.8 KB |
+| `public/assets/enemies/maps/noir_enforcer_normal.webp` | 220.2 KB |
+| `public/assets/enemies/maps/noir_heretic_mask.webp` | 193.4 KB |
+| `public/assets/enemies/maps/noir_heretic_normal.webp` | 208.6 KB |
+| `public/assets/enemies/maps/noir_runner_mask.webp` | 196.5 KB |
+| `public/assets/enemies/maps/noir_runner_normal.webp` | 224.7 KB |
+| `public/assets/enemies/maps/noir_standin_mask.webp` | 183.5 KB |
+| `public/assets/enemies/maps/noir_standin_normal.webp` | 226.5 KB |
+| `public/assets/enemies/maps/prism_caster_mask.webp` | 213.8 KB |
+| `public/assets/enemies/maps/prism_caster_normal.webp` | 247.9 KB |
+| `public/assets/enemies/maps/slag_brute_mask.webp` | 187.4 KB |
+| `public/assets/enemies/maps/slag_brute_normal.webp` | 198.0 KB |
+| `public/assets/enemies/maps/sodium_arc_drone_mask.webp` | 161.6 KB |
+| `public/assets/enemies/maps/sodium_arc_drone_normal.webp` | 133.4 KB |
+| `public/assets/enemies/maps/splinter_standin_mask.webp` | 242.7 KB |
+| `public/assets/enemies/maps/splinter_standin_normal.webp` | 280.7 KB |
+| `public/assets/enemies/maps/synaptic_weaver_mask.webp` | 210.8 KB |
+| `public/assets/enemies/maps/synaptic_weaver_normal.webp` | 256.2 KB |
+| `public/assets/enemies/maps/vellum_phantom_mask.webp` | 235.8 KB |
+| `public/assets/enemies/maps/vellum_phantom_normal.webp` | 262.0 KB |
+| `public/assets/enemies/maps/void_fracture_hound_mask.webp` | 244.0 KB |
+| `public/assets/enemies/maps/void_fracture_hound_normal.webp` | 282.9 KB |
 

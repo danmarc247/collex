@@ -133,6 +133,26 @@ const fieldFiles = [...scanFiles('field', '.webp'), ...scanFiles('field', '.glb'
 const films = scanFiles('transmissions', '.webm');
 const muralFiles = scanFiles('murals', '.webp');
 const patternFiles = scanFiles('patterns', '.webp');
+/** Everything the lists above leave out: weapons, floor devices, towers and the maps of figures. */
+const listedFiles = new Set(
+  [
+    bossFiles,
+    enemyFiles,
+    landmarkFiles,
+    propFiles,
+    characterFiles,
+    fieldFiles,
+    films,
+    muralFiles,
+    patternFiles,
+  ]
+    .flat()
+    .map((f) => f.relPath),
+);
+const otherFiles = ['.glb', '.webp', '.webm']
+  .flatMap((ext) => scanFiles('.', ext))
+  .map((f) => ({ ...f, relPath: `public/assets/${f.file}` }))
+  .filter((f) => !listedFiles.has(f.relPath) && !f.file.startsWith('textures/'));
 
 const fileSizeByRel = new Map(
   [...bossFiles, ...enemyFiles, ...landmarkFiles, ...propFiles, ...characterFiles].map((f) => [
@@ -207,7 +227,8 @@ const totalAssetBytes =
   sumBytes(muralFiles) +
   sumBytes(fieldFiles) +
   sumBytes(patternFiles) +
-  sumBytes(films);
+  sumBytes(films) +
+  sumBytes(otherFiles);
 
 const lines = [];
 const push = (...args) => lines.push(...args);
@@ -233,7 +254,8 @@ push(
   `| Surface maps and sculptures | \`public/assets/field/\` | ${fieldFiles.length} | ${fmtMb(sumBytes(fieldFiles))} | Engraving, alloy, suspended heads |`,
   `| Relief patterns | \`public/assets/patterns/\` | ${patternFiles.length} | ${fmtMb(sumBytes(patternFiles))} | Fine relief on walls, landmark plates and machine housings |`,
   `| Silent projections | \`public/assets/transmissions/\` | ${films.length} | ${fmtMb(sumBytes(films))} | Shared wall and floor films |`,
-  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length + fieldFiles.length + patternFiles.length + films.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
+  `| Weapons, floor devices, towers and figure maps | \`public/assets/\` | ${otherFiles.length} | ${fmtMb(sumBytes(otherFiles))} | Listed in 5.6 |`,
+  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length + fieldFiles.length + patternFiles.length + films.length + otherFiles.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
   '',
 );
 
@@ -400,8 +422,13 @@ for (const p of propFiles) {
 }
 push('');
 
-push('### 5.6 Field materials, sculpture and silent projections', '', '| File | Size |', '|---|---:|');
-for (const item of [...fieldFiles, ...patternFiles, ...films])
+push(
+  '### 5.6 Field materials, sculpture, silent projections, weapons and devices',
+  '',
+  '| File | Size |',
+  '|---|---:|',
+);
+for (const item of [...fieldFiles, ...patternFiles, ...films, ...otherFiles])
   push(`| \`${item.relPath}\` | ${fmtKb(item.bytes)} |`);
 push('');
 fs.writeFileSync(OUT_FILE, `${lines.join('\n')}\n`, 'utf8');

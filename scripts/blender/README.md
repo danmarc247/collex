@@ -6,7 +6,11 @@ Run from the checkout root with Blender 5.3, the project Node dependencies and a
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/suspension.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/atmosphere.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/field_kit.py
-node scripts/forge-principals.mjs   # the six bosses: runs Blender itself; ids limit it, --packed skips Blender
+node scripts/forge-principals.mjs   # the bosses without `painted`: runs Blender itself; ids limit it, --packed skips Blender
+# a boss with maps (`textured` in bossSpecs.ts): the line above with its id, then its bake, then once more with --packed
+blender -b -P scripts/blender/figure_bake.py -- boss_01_ochre_sovereign
+# a boss whose whole paint is in maps (`painted` in bossSpecs.ts): boss.py, tools in boss_bench.py, one file per body
+blender -b -t 8 --python-exit-code 1 -P scripts/blender/boss.py -- colossus && node scripts/forge-boss.mjs boss_04_ink_colossus  # or wraith, boss_05_masked_wraith
 for group in landmarks objects; do
   blender -b -t 4 --python-exit-code 1 -P scripts/blender/sets.py -- "$group"
 done
@@ -38,16 +42,18 @@ bash scripts/blender/inventory-atlas.sh
 
 ## Stations, lamps and traps
 
-`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`, `furniture`, `street`, `lowtier`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `lowtier` cuts crates, barrels, skips, cooling units, terminals and floodlights down from the models of `sets.py -- objects`, so run that first. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
+`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`, `furniture`, `street`, `devices`, `lowtier`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `lowtier` cuts crates, barrels, skips, cooling units, terminals and floodlights down from the models of `sets.py -- objects`, so run that first. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
 
 ```bash
 blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- lamps traps
 blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/look.py -- src/game/view/actors/foundry.kit /tmp/look.png noir fixture_flood trap_column
 ```
 
-The four counters of the outposts have a detailed master with Blender plug-ins and one baked picture for all: `assets-src/machines/counters.py` has the three commands.
+The four counters of the outposts have a detailed master with Blender plug-ins and one baked picture for all: `assets-src/machines/counters.py` has the three commands. The floor devices of Sectors II and III are made the same way: `devices_foundry.py` and `devices_gallery.py`, packed by `scripts/forge-devices.mjs`. All three rows share `machine_row.py`.
 
 The centrepieces of the Ferrofluid Forge, the Polarized Prism and the Cyanotype Vault are built the same way: `assets-src/machines/{ferrofluid_vat,prism_spire,cyanotype_arch}.py`, on the shared helpers `master.py` and `grown.py`. The computed liquid is described in `assets-src/machines/shapes/README.md`. `node scripts/forge-machine.mjs <id> <file.glb> [picture size] [strength of its light]` packs a bake; `scripts/machine-finish.mjs` makes sure that polished and matt parts stand clearly apart.
+
+The centrepieces of nine more places use the same steps, one recipe each in `assets-src/machines/`; bent plates, broken rings and torn cable ends come from `landmark_shapes.py`. Each recipe names its plug-ins in its first lines. `BAKE_SIZE=1280` is enough for a 640 px picture and more than twice as fast.
 
 ## Loose parts on the floor
 
@@ -79,25 +85,25 @@ node scripts/forge-figures.mjs --skin noir_runner noir_standin noir_drone
 node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 ```
 
-| File                                        | Job                                                                                                   |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/game/view/actors/leanProportions.json` | Every bone place, hip and head height. Game, bench and exporter read it.                              |
-| `src/game/view/actors/leanRig.ts`           | Moves the clips onto these proportions once at load: hip height, stride, planted boots.               |
-| `figures.py`                                | The bench: tools, shading, hidden sides removed, crowd version.                                       |
-| `figures_drones.py`                         | The four flying machines of Sectors II, III and V. Bake them, then export with `--skin`.              |
-| `figures_noir.py`                           | The four soldiers and the drone of Sector I in midnight paint. Baked, export with `--skin`.           |
-| `figures_slag.py`                           | The four walkers of Sector II, fused by frozen metal. Bake, then export with `--skin`.                |
-| `figures_sector3.py`                        | Three walkers of Sector III: black lacquer, broken slabs, shards with a ground edge.                  |
+| File                                        | Job                                                                                                      |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/game/view/actors/leanProportions.json` | Every bone place, hip and head height. Game, bench and exporter read it.                                 |
+| `src/game/view/actors/leanRig.ts`           | Moves the clips onto these proportions once at load: hip height, stride, planted boots.                  |
+| `figures.py`                                | The bench: tools, shading, hidden sides removed, crowd version.                                          |
+| `figures_drones.py`                         | The four flying machines of Sectors II, III and V. Bake them, then export with `--skin`.                 |
+| `figures_noir.py`                           | The four soldiers and the drone of Sector I in midnight paint. Baked, export with `--skin`.              |
+| `figures_slag.py`                           | The four walkers of Sector II, fused by frozen metal. Bake, then export with `--skin`.                   |
+| `figures_sector3.py`                        | Three walkers of Sector III: black lacquer, broken slabs, shards with a ground edge.                     |
 | `figures_panes.py`                          | Sector III in stacked glass, so far the usher. `pane` cuts a slice, `late` lets it trail. With `--skin`. |
-| `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.  |
-| `figures_limbs.py`                          | Boots, legs and arms that several Sectors share.                                                      |
-| `figures_blades.py`                         | Hard heads, masks, slits, torn plates, ribs, claws and blades for Sectors IV, V and the finale.       |
-| `figures_sector4.py`                        | The five bodies of Sector IV: worn enamel over ink, needles and cut lines.                            |
-| `figures_warden.py`                         | Shells, optics, cables and the ivory trooper of Sector IV. Bake it, then export with `--skin`.        |
-| `figures_sector5.py`                        | The three walkers of Sector V: torn ring and bare sinew. The hound keeps the short skeleton.          |
-| `figures_finale.py`                         | The three roles of the finale: white over black with one red cut.                                     |
-| `scripts/forge-figures.mjs`                 | Writes `enemies/parts/<id>.glb` (at most 3,500 triangles) and `enemies/crowd/<id>.glb` (at most 700). |
-| `src/game/view/actors/pieceSurface.ts`      | The one material: colour, roughness, metal and light per vertex.                                      |
+| `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.     |
+| `figures_limbs.py`                          | Boots, legs and arms that several Sectors share.                                                         |
+| `figures_blades.py`                         | Hard heads, masks, slits, torn plates, ribs, claws and blades for Sectors IV, V and the finale.          |
+| `figures_sector4.py`                        | The five bodies of Sector IV: worn enamel over ink, needles and cut lines.                               |
+| `figures_warden.py`                         | Shells, optics, cables and the ivory trooper of Sector IV. Bake it, then export with `--skin`.           |
+| `figures_sector5.py`                        | The three walkers of Sector V, with baked maps: sliced trooper, split hound, enforcer under a vault rib. |
+| `figures_finale.py`                         | The three roles of the finale: white over black with one red cut.                                        |
+| `scripts/forge-figures.mjs`                 | Writes `enemies/parts/<id>.glb` (at most 3,500 triangles) and `enemies/crowd/<id>.glb` (at most 700).    |
+| `src/game/view/actors/pieceSurface.ts`      | The one material: colour, roughness, metal and light per vertex.                                         |
 
 ### The bench
 

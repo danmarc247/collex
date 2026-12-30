@@ -4,6 +4,7 @@ import { volume } from '../../../atmosphere';
 
 import * as THREE from 'three/webgpu';
 import { createTerminalHologramMaterial } from '../../../../../engine/materials';
+import { mountDevices, waitingDevice } from '../../devices/deviceModels';
 import type { BuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { SECTOR_02_DIORAMA_ZONES, SECTOR_02_ZONE_COUNT } from '../outpost2.data';
@@ -15,6 +16,7 @@ const FOUNDRY_CAPSTONE_THREAT = new THREE.Color(0xff5a1f);
 const FOUNDRY_CAPSTONE_CLEARED = new THREE.Color(0x18e0d0);
 
 export function buildFoundryDiorama({
+  bag,
   trackGeo,
   trackMat,
   uGlowTime,
@@ -33,19 +35,25 @@ export function buildFoundryDiorama({
   dioramaGroup.name = 'hub2_foundry_diorama';
   dioramaGroup.position.set(dioramaWorld.x, 0, dioramaWorld.z);
 
-  const pedestalGeo = trackGeo(castModel('d5_pedestal'));
-  const pedestalMat = trackMat(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x1a1510,
-      roughness: 0.6,
-      metalness: 0.55,
-    }),
-  );
-  pedestalMat.name = 'hub2_diorama_pedestal_mat';
-  const dioramaPedestalMesh = new THREE.Mesh(pedestalGeo, pedestalMat);
+  const waiting = waitingDevice(bag);
+  const dioramaPedestalMesh = new THREE.Mesh(waiting.geometry, waiting.material);
   dioramaPedestalMesh.name = 'hub2_diorama_pedestal';
-  dioramaPedestalMesh.position.set(0, 0.32, 0);
+  dioramaPedestalMesh.visible = false;
   dioramaPedestalMesh.receiveShadow = true;
+  let gone = false;
+  bag.onDispose(() => {
+    gone = true;
+  });
+  const ready = mountDevices(
+    'foundry',
+    'hub_foundry',
+    () => gone,
+    (devices) => {
+      dioramaPedestalMesh.geometry = trackGeo(devices.model('projector'));
+      dioramaPedestalMesh.material = trackMat(devices.material);
+      dioramaPedestalMesh.visible = true;
+    },
+  );
 
   const holoMat = createTerminalHologramMaterial({
     accentHex: 0xffb347,
@@ -187,6 +195,7 @@ export function buildFoundryDiorama({
   };
 
   return {
+    ready,
     dioramaGroup,
     dioramaPedestalMesh,
     dioramaHologramMesh,

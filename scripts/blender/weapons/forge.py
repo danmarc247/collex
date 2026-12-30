@@ -30,13 +30,15 @@ SIZE = int(size)
 module, _, single = name.partition(".")
 OUT = Path.home() / ".cache/collex/arsenal" / (single or name)
 OUT.mkdir(parents=True, exist_ok=True)
-CAGE, REACH = .005, .024  # metres from the game mesh outwards, and how far a ray looks for the master
 WORN = {"dirt": .68, "bare": .3, "dull": .84}  # share of ink on dirt, roughness of bare metal and of dirt
 GAME = Matrix.Scale(.001, 4) @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 LIB = ROOT / "assets-src/materials"
 TILES = {e["name"]: e for e in json.loads((LIB / "materials.json").read_text())["materials"]}
 PASSES = {"flat": ("EMIT", 6), "mask": ("EMIT", 6), "real": ("NORMAL", 6), "ao": ("AO", 10)}
 recipe = importlib.import_module(module)
+# Metres from the game mesh outwards, and how far a ray looks for the master. Too short leaves black spots.
+CAGE = getattr(recipe, "CAGE", .005)
+REACH = CAGE * 2 + .014
 models = getattr(recipe, "MODELS", {name: getattr(recipe, name, None)})
 if single:
     models = {single: models[single]}

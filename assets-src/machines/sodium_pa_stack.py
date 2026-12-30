@@ -19,7 +19,8 @@ SPINE = [(0, .2, .2), (0, 1.0, 1.1), (0, .95, 3.5), (0, -.62, 2.86)]
 COUNT = 9
 TORN = 5  # this horn came off its mount and hangs in its cable
 THROAT = .135  # the funnels end in front of the spine
-LIT = (1, 2, 4, 6, 8)
+PALE = (1, 3)  # these two mouths have a worn pale rim that catches the lamps
+LIT = 1  # the last lamp, deep in one throat and only half of it
 CABLES = [([(.16, .45, .3), (.4, .95, .9), (.34, 1.0, 1.9), (.12, .75, 2.4)], .036), ([(-.18, .42, .25), (-.4, .85, 1.0), (-.36, .8, 1.7), (-.14, .8, 2.2)], .03),
           ([(.1, .1, 2.86), (.42, .1, 2.8), (.52, -.05, 2.2), (.36, -.12, 1.86)], .024)]
 
@@ -105,7 +106,8 @@ def assemble(run, seed, modules, image):
     metal = b.finish("metal:brushed", 0xa39d90, 1, .3)
     accent = b.finish("accent:painted", 0xb27c3c, .2, .45)
     ink = b.finish("ink:rubber", 0x141311, .1, .6)
-    light = b.finish("light:none", 0xd69a50, 0, .4, 2.6)
+    pale = b.finish("pale:painted", 0xa39d90, .15, .38)
+    light = b.finish("light:none", 0xd69a50, 0, .4, 3.4)
 
     for o in foot(kit):
         done(o, base, .012)
@@ -118,10 +120,15 @@ def assemble(run, seed, modules, image):
         m, s, step = place(k)
         h = step * .5
         done(horn(kit, k, "shell"), accent if k == 3 else hull, .008)
-        done(horn(kit, k, "funnel"), ink)
-        if k in LIT:
-            glow = kit.loft([ring(.2 * s, h * .5, THROAT + .006 + (.27 * s - THROAT) * .26), ring(.108 * s, h * .41, THROAT + .006)], caps=(False, True))
+        done(horn(kit, k, "funnel"), base if k in PALE else second)
+        if k in PALE:
+            turned(done(kit.loft([ring(.455 * s, h * .965, .2 * s), ring(.458 * s, h * .97, .28 * s), ring(.37 * s, h * .73, .286 * s), ring(.35 * s, h * .7, .22 * s)], caps=(False, False)), pale, .006), m)
+        if k == LIT:
+            rows = [ring(.22 * s, h * .52, THROAT + .006 + (.27 * s - THROAT) * .32), ring(.108 * s, h * .41, THROAT + .006)]
+            glow = kit.loft([[Vector((min(q.x, .03 * s), q.y, q.z)) for q in row] for row in rows], caps=(False, True))
             turned(done(glow, light), m)
+            for i in range(5):
+                turned(done(kit.spike((.03 * s, (i - 2) * h * .17, THROAT + .012), (1, .3 * (i - 2), .1), 0, .05 + .03 * (i % 2), .014, 5), light), m)
         # Rim and vanes of the funnel.
         for y in (-1, 1):
             turned(done(kit.box((0, y * h * .885, .272 * s), (.8 * s, h * .09, .014), bottom=True), metal, .004), m)

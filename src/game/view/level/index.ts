@@ -65,8 +65,7 @@ import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
 import { fieldFurniture } from './props/fieldFurniture';
 import { createFurniture, type Furniture } from './props/furniture';
-import { dressProp, prepareSubpixel } from './props/propSurface';
-import type { PropOverride } from './props/propsView';
+import { prepareSubpixel } from './props/propSurface';
 import { withVariety } from './props/propVariety';
 import { makeExhibit } from './reliquary';
 import { growAtWalls } from './roots/dress';
@@ -227,7 +226,6 @@ export function createLevelView(
   let exhibit: Awaited<ReturnType<typeof makeExhibit>> = null;
   let repairSite: RepairSiteRig | null = null;
   let kitMat: THREE.Material | null = null;
-  const dressed: PropOverride[] = [];
   const operatorScene = {
     dt: 0,
     player: { x: 0, z: 0 },
@@ -248,7 +246,12 @@ export function createLevelView(
 
   const prepareLightWalls = async () => {
     const lively = ctx.quality.tier !== 'minimal';
-    const part = await createLightWalls(level, tileset, uniforms, mask, { lively, playback: !ctx.testMode });
+    const calm = ctx.reducedMotion || !!ctx.reduceFlashing;
+    const part = await createLightWalls(level, tileset, uniforms, mask, {
+      lively,
+      playback: !ctx.testMode,
+      calm,
+    });
     if (disposed) part?.dispose();
     else {
       lightWalls = part;
@@ -317,14 +320,7 @@ export function createLevelView(
     ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
-    const propOverrides: Partial<Record<PropKind, PropOverride[]>> = {};
-    loadedProps.forEach(({ kind, template }) => {
-      if (!template) return;
-      const prop = dressProp(kind, template, palette, tileset.id);
-      dressed.push(prop);
-      propOverrides[kind] = [...(propOverrides[kind] ?? []), prop];
-    });
-    props = createFurniture(level, kitMat, propOverrides, !tier.detail, palette);
+    props = createFurniture(level, kitMat, loadedProps, !tier.detail, palette, tileset.id);
     if (props.contact) group.add(props.contact);
     stations = createStations(level, kitMat, tier.detail);
     fittings = growAtWalls(sim, sites, landmarkAnchor, palette).concat(mountFittings(sites, kitMat, palette));
@@ -356,7 +352,14 @@ export function createLevelView(
       group.add(m);
     }
     // The station models replace their stand-ins before anything is shown.
-    await Promise.all([stations.ready, outpostHub?.ready, liveScreens?.ready]);
+    await Promise.all([
+      stations.ready,
+      outpostHub?.ready,
+      liveScreens?.ready,
+      foundryHub?.ready,
+      groundHazards.ready,
+      gallery?.ready,
+    ]);
     if (disposed) return;
     gameBus.emit('level:built', level);
     for (const tag of pendingBreaks) props.breakByTag(tag);
@@ -437,7 +440,7 @@ export function createLevelView(
       operatorScene.calm = calm;
       stations?.update(frame.time, operatorScene, frustum);
       exhibit?.update(ctx.reducedMotion ? 0 : uniforms.airTime.value, frame.focus);
-      lightWalls?.update(uniforms.airTime.value, calm, frustum);
+      lightWalls?.update(uniforms.airTime.value, calm, frustum, !!frame.posing);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);
       repairSite?.sync(s);
@@ -489,10 +492,6 @@ export function createLevelView(
         m.geometry.dispose();
       }
       kitMat?.dispose();
-      for (const prop of dressed) {
-        prop.geometry.dispose();
-        prop.material.dispose();
-      }
       mask.dispose();
       paint.dispose();
     },

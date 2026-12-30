@@ -109,8 +109,7 @@ export interface Pipeline {
    * Compiles every shader the frame can need: all materials now in the scene, for the target the
    * scene is really drawn to, and both output graphs. Call behind the loading screen.
    */
-  /** `stands` move the camera to other places that are drawn once too: the card is slow with what it never drew. */
-  warm(stands?: readonly (() => void)[]): Promise<void>;
+  warm(): Promise<void>;
   /** Frees internal render targets, post-pass materials, RTT nodes, and held shader references. Idempotent. */
   dispose(): void;
   /** Contact shade in this place, on tiers that have it. Off where no sky light falls. Call before `warm`. */
@@ -374,7 +373,7 @@ export function createPipeline(
     get bloomResolutionScale() {
       return glowNode ? glowNode.getResolutionScale() : 0;
     },
-    async warm(stands = []) {
+    async warm() {
       if (disposed) return;
       // What is compiled here includes everything that waits hidden: nobody may see it. Not every
       // path to a level has a loading screen, so the canvas itself stays out of sight until `render`.
@@ -403,12 +402,6 @@ export function createPipeline(
             return;
           }
           p.render();
-        }
-        for (const stand of stands) {
-          await new Promise(requestAnimationFrame);
-          if (disposed) break;
-          stand();
-          restPipeline.render();
         }
         // What only the draws above could ask for (shadows, the passes of the picture) is still being built.
         await cardIdle(renderer);

@@ -35,7 +35,8 @@ const steps16 = (numbers) =>
     }),
   );
 
-const paints = {};
+/** One table for all recipes, by name: a recipe baked earlier may know fewer paints. */
+const paints = new Map();
 const models = {};
 const tiles = { color: [], relief: [] };
 let triangles = 0;
@@ -46,9 +47,9 @@ for (const [recipe, [left, top]] of Object.entries(SHEET)) {
     continue;
   }
   const game = JSON.parse(fs.readFileSync(`${dir}/game.json`, 'utf8'));
-  game.paints.forEach(([name, ...of], i) => {
-    paints[i] = [name, ...of];
-  });
+  for (const [name, ...of] of game.paints) paints.set(name, of);
+  const names = [...paints.keys()];
+  const paintOf = game.paints.map(([name]) => names.indexOf(name));
   for (const [key, { corners, faces }] of Object.entries(game.models)) {
     // Corners in the order of their first use, so that a triangle needs only small numbers.
     const order = [...new Set(faces)];
@@ -57,7 +58,7 @@ for (const [recipe, [left, top]] of Object.entries(SHEET)) {
     const onSheet = (v, tile, tiles) => Math.min(Math.round(((v / 65535 + tile) / tiles) * 8192), 8191);
     const rows = [
       ...[0, 1, 2].map((k) => steps16(column((c) => c[k]))), // place in tenths of a millimetre
-      ...[3, 4, 5, 8].map((k) => steps8(column((c) => c[k]))), // normal, paint
+      ...[3, 4, 5, 8].map((k) => steps8(column((c) => (k === 8 ? paintOf[c[8]] : c[k])))), // normal, paint
       steps16(column((c) => onSheet(c[6], left, WIDE))),
       steps16(column((c) => onSheet(c[7], top, HIGH))),
     ];
@@ -115,5 +116,8 @@ for (const [kind, input] of Object.entries(tiles)) {
   }
 }
 fs.mkdirSync('src/game/view/actors/arsenal', { recursive: true });
-fs.writeFileSync(KIT, `${JSON.stringify({ paints: Object.values(paints), models })}\n`);
+fs.writeFileSync(
+  KIT,
+  `${JSON.stringify({ paints: [...paints].map(([name, of]) => [name, ...of]), models })}\n`,
+);
 console.log(KIT, `${(fs.statSync(KIT).size / 1024).toFixed(0)} KB, ${triangles} triangles`);

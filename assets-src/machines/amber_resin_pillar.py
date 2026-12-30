@@ -2,12 +2,12 @@
 
 Detailed master, metres, Z up, front to -Y, 3.1 m high. From the checkout root:
 blender-game-assets compose assets-src/machines/amber_resin_pillar.py <new dir> \
-  --plugins discombobulator,tech_cables,boltfactory --seed 37
+  --plugins boltfactory --seed 37
 Then scripts/blender/machine_bake.py lays the detail onto game().
 """
 import os
 import sys
-from math import cos, pi, sin, tau
+from math import cos, sin, tau
 
 from mathutils import Matrix, Vector
 
@@ -21,9 +21,10 @@ STRAPS = (.13, .4, .66)
 # Drips from the mouth: root, tip, thickness at the root. The first is the column that snapped.
 DRIPS = [((-.08, -.06, 2.86), (-.14, -.16, 1.62), .37), ((-.36, -.1, 2.76), (-.42, -.14, 1.9), .15), ((.2, -.22, 2.72), (.26, -.3, 1.72), .14),
          ((-.14, -.32, 2.7), (-.12, -.42, 2.08), .13), ((.3, .02, 2.74), (.36, 0, 2.12), .12), ((-.3, .14, 2.72), (-.36, .18, 2.2), .11)]
-STUMP = [(0, .84), (.05, .8), (.1, .62), (.2, .47), (.42, .36), (.7, .27), (.95, .2), (1.14, .17), (1.2, .15)]
-PUPS = [((-.6, -.34, .02), (-.64, -.36, .42), .13), ((.42, -.52, .02), (.44, -.55, .62), .15), ((.1, -.72, .02), (.1, -.74, .3), .1)]
-CRACKS = [(.3, .5), (2.2, .62), (4.1, .45), (5.3, .7)]
+PUDDLE = [(-.02, .84), (.035, .8), (.08, .66), (.13, .5)]
+# What still stands under each drip like a broken tooth: foot, height, thickness, direction in which it snapped.
+TEETH = [(-.14, -.16, 1.24, .3, .6), (-.46, -.12, .72, .2, 2.4), (.27, -.3, .9, .19, 5.2), (-.12, -.5, .5, .18, 4.0), (.36, .04, .42, .16, 1.2), (-.36, .24, .56, .17, 3.1)]
+SCRAP = [((-.5, -.42, .06), (-.8, -.6, .5)), ((.12, -.62, .04), (.42, -.86, .38)), ((-.62, .3, .05), (-.92, .34, .4))]  # steel that the resin swallowed
 
 
 def wave(a, z):
@@ -44,16 +45,57 @@ def drip(kit, k, n, m, grow=0.0):
     return kit.loft(rows, smooth=True)
 
 
-def stump(kit, n, grow=0.0):
-    rows = [[Vector((-.12 + (r + grow) * wave(tau * j / n, z * 1.4) * cos(tau * j / n), -.14 + (r + grow) * .9 * wave(tau * j / n, z * 1.4) * sin(tau * j / n), z)) for j in range(n)] for z, r in STUMP]
+def puddle(kit, n):
+    rows = [[Vector((-.08 + r * wave(tau * j / n, z * 4) * cos(tau * j / n), -.12 + r * .9 * wave(tau * j / n, z * 4) * sin(tau * j / n), z)) for j in range(n)] for z, r in PUDDLE]
     return kit.loft(rows, smooth=True, caps=(False, True))
 
 
-def pups(kit, m, n):
+def outwards(o, inside):
+    """An open skin has no inside of its own, so its faces are turned away from a point."""
+    if sum((p.center - inside).dot(p.normal) * p.area for p in o.data.polygons) < 0:
+        o.data.flip_normals()
+    return o
+
+
+def tooth_radius(k, t, a, z):
+    r = TEETH[k][3]
+    return r * (.42 + .58 * (1 - t) ** 1.5 + .5 * max(0, .16 - t)) * wave(a + k, z)
+
+
+def tooth(kit, k, n, m, grow=0.0):
+    """One stump. Its top is a slanted, ragged break."""
+    x, y, h, r, way = TEETH[k]
+    rows = []
+    for i in range(n + 1):
+        t = i / n
+        row = []
+        for j in range(m):
+            a = tau * j / m
+            q = tooth_radius(k, t, a, h * t) + grow
+            z = .05 + (h - .05) * t + (cos(a - way) * r * 1.1 + .05 * sin(a * 4 + k)) * t ** 3
+            row.append(Vector((x + q * cos(a) + .05 * t * cos(way), y + q * sin(a) + .05 * t * sin(way), z)))
+        rows.append(row)
+    return outwards(kit.loft(rows, smooth=True, caps=(False, False)), Vector((x, y, h / 2)))
+
+
+def snapped(kit, k, m):
+    """Face of the break: a fan with a deep middle, so it can be lit from inside."""
+    x, y, h, r, way = TEETH[k]
+    ring = []
+    for j in range(m):
+        a = tau * j / m
+        q = tooth_radius(k, 1, a, h)
+        ring.append(Vector((x + q * cos(a) + .05 * cos(way), y + q * sin(a) + .05 * sin(way), h + cos(a - way) * r * 1.1 + .05 * sin(a * 4 + k))))
+    mid = sum(ring, Vector()) / m - Vector((0, 0, .05))
+    return outwards(kit.loft([ring, [mid + (q - mid) * .12 for q in ring]], caps=(False, True)), Vector((x, y, -9)))
+
+
+def scrap(kit):
     out = []
-    for a, b, r in PUPS:
+    for a, b in SCRAP:
         a, b = Vector(a), Vector(b)
-        out.append(kit.tube([a + (b - a) * i / n for i in range(n + 1)], lambda t, r=r: r * (1.5 * (1 - t) ** 2 + .35 * (1 - t) + .06), m))
+        w = (b - a).cross(Vector((0, 0, 1))).normalized() * .07
+        out.append(kit.shard([a - w, a + w, b + w * .5, b - w * .1 + (b - a) * .2], .03))
     return out
 
 
@@ -84,9 +126,9 @@ def assemble(run, seed, modules, image):
     kit, done = b.kit, b.done
     hull = b.finish("hull:forged", 0x30271d, .7, .42)
     second = b.finish("second:oxide", 0x58452f, .5, .5)
-    metal = b.finish("metal:brushed", 0xa5884f, 1, .32)
-    resin = b.finish("glass:none", 0x9a6a2c, 0, .14)
-    deep = b.finish("glassdeep:none", 0x4e3112, 0, .2)
+    metal = b.finish("metal:forged", 0xa5884f, 1, .3)
+    resin = b.finish("glass:slag", 0x7d5220, .1, .16)
+    deep = b.finish("glassdeep:sinew", 0x30180a, .1, .24)
     ink = b.finish("ink:rubber", 0x140e07, .1, .6)
     light = b.finish("light:none", 0xc08a40, 0, .3, 2.4)
 
@@ -109,37 +151,35 @@ def assemble(run, seed, modules, image):
         done(o, metal)
     for k in range(len(DRIPS)):
         done(drip(kit, k, 60, 40), resin)
-        # Older runs under the surface show as darker cords.
+        # Older runs under the surface show as darker cords. They follow its folds.
         a, c, r = DRIPS[k]
         a, c = Vector(a), Vector(c)
-        for i in range(5):
-            q = tau * i / 5 + k
-            path = [a + (c - a) * t + Vector((cos(q + t * 1.4), .85 * sin(q + t * 1.4), 0)) * r * ((1 - t) ** .75 * .96 + (.4 if k == 0 else .03)) for t in (j / 30 for j in range(1, 27))]
-            done(kit.tube(path, lambda t, r=r: r * .12 * (1 - .7 * t), 8), deep if i % 2 else resin)
-    done(stump(kit, 96), resin)
-    for i in range(14):
-        q = tau * i / 14
-        path = [Vector((-.12 + r * wave(q, z * 1.4) * cos(q + z * .5), -.14 + r * .9 * wave(q, z * 1.4) * sin(q + z * .5), z)) for z, r in STUMP[1:]]
-        done(kit.tube(path, lambda t: .034 * (1 - .6 * t), 8), deep if i % 3 else resin)
-    for o in pups(kit, 28, 24):
-        done(o, resin)
-    # Both faces of the break still glow, and so do the cracks.
-    top, low = Vector(DRIPS[0][1]), Vector((-.12, -.14, 1.2))
-    for at, way, r in ((low, 1, .145), (top, -1, .15)):
-        for i in range(9):
-            a = tau * i / 9
-            q = at + Vector((cos(a), sin(a), 0)) * r * .55
-            done(kit.spike(q, (cos(a) * .3, sin(a) * .3, way), -.02, .05 + .035 * (i % 3), r * .42, 5), light if i % 3 else resin)
-    for a, h in CRACKS:
-        pts = []
-        for j in range(9):
-            z = .12 + h * j / 8
-            k = max(i for i, (q, _) in enumerate(STUMP) if q <= z)
-            (z0, r0), (z1, r1) = STUMP[k], STUMP[min(k + 1, len(STUMP) - 1)]
-            r = r0 + (r1 - r0) * ((z - z0) / max(z1 - z0, 1e-6))
-            q = a + .16 * sin(j * 2.3)
-            pts.append(Vector((-.12 + r * wave(q, z * 1.4) * cos(q), -.14 + r * .9 * wave(q, z * 1.4) * sin(q), z)))
-        done(kit.tube(pts, lambda t: .014 * (1.1 - t), 6), light)
+        for i in range(9 if k == 0 else 4):
+            q = tau * i / (9 if k == 0 else 4) + k
+            path = []
+            for t in (j / 40 for j in range(2, 37)):
+                at = a + (c - a) * t + Vector((.03 * sin(t * 5 + k), 0, 0))
+                turn = q + t * .5
+                w = r * ((1 - t) ** .75 * (.9 + .16 * sin(t * 13 + k)) + (.42 if k == 0 else .05)) * wave(turn, at.z) * .97
+                path.append(at + Vector((w * cos(turn), .85 * w * sin(turn), 0)))
+            done(kit.tube(path, lambda t, r=r, i=i: r * (.1 if i % 2 else .06) * (1 - .6 * t), 8), deep if i % 3 else resin)
+    done(puddle(kit, 120), resin)
+    for k, (x, y, h, r, way) in enumerate(TEETH):
+        done(tooth(kit, k, 40, 48), resin)
+        done(snapped(kit, k, 48), light if k in (0, 2, 3) else deep)
+        for i in range(8):
+            q = tau * i / 8 + k
+            path = []
+            for t in (j / 24 for j in range(2, 23)):
+                w = tooth_radius(k, t, q, h * t) * .98
+                path.append(Vector((x + w * cos(q) + .05 * t * cos(way), y + w * sin(q) + .05 * t * sin(way), .05 + (h - .05) * t + cos(q - way) * r * 1.1 * t ** 3)))
+            done(kit.tube(path, lambda t, r=r: r * .09 * (1 - .5 * t), 8), deep if i % 3 else resin)
+    for o in scrap(kit):
+        done(o, metal, .004)
+    top = Vector(DRIPS[0][1])
+    for i in range(9):
+        a = tau * i / 9
+        done(kit.spike(top + Vector((cos(a), sin(a), 0)) * .085, (cos(a) * .3, sin(a) * .3, -1), -.02, .06 + .04 * (i % 3), .06, 5), light if i % 3 else resin)
     b.close()
 
 
@@ -156,9 +196,11 @@ def game(kit):
     mouth(kit, 5)
     for k in range(len(DRIPS)):
         drip(kit, k, 9 if k == 0 else 6, 13 if k == 0 else 7, .012)
-    stump(kit, 20, .012)
-    pups(kit, 7, 4)
-    for at, way, r in ((Vector((-.12, -.14, 1.2)), 1, .145), (Vector(DRIPS[0][1]), -1, .15)):
-        for i in range(3, 9, 3):
-            a = tau * i / 9
-            kit.spike(at + Vector((cos(a), sin(a), 0)) * r * .5, (cos(a) * .3, sin(a) * .3, way), -.02, .1, r * .5, 4)
+    puddle(kit, 20)
+    for k in range(len(TEETH)):
+        tooth(kit, k, 5, 9, .008)
+        snapped(kit, k, 9)
+    scrap(kit)
+    for i in range(3, 9, 3):
+        a = tau * i / 9
+        kit.spike(Vector(DRIPS[0][1]) + Vector((cos(a), sin(a), 0)) * .08, (cos(a) * .3, sin(a) * .3, -1), -.02, .12, .075, 4)

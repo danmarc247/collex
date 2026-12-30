@@ -3,9 +3,10 @@ import { airReviews } from './reviewsAir';
 import { arsenalReviews } from './reviewsArsenal';
 import { breakupReviews } from './reviewsBreakup';
 import { characterReviews } from './reviewsCharacter';
-import { combatReviews, outpost } from './reviewsCombat';
+import { combatReviews } from './reviewsCombat';
 import { comfortReviews } from './reviewsComfort';
 import { crossfadeReviews } from './reviewsCrossfade';
+import { deviceReviews } from './reviewsDevices';
 import { allBossReviews } from './reviewsEntrance';
 import { figureReviews } from './reviewsFigures';
 import { gritReviews } from './reviewsGrit';
@@ -27,6 +28,7 @@ import { rankReviews } from './reviewsRanks';
 import { reactionReviews } from './reviewsReactions';
 import { screenReviews } from './reviewsScreens';
 import { serviceReviews } from './reviewsService';
+import { streakReviews } from './reviewsStreak';
 import { surfaceReviews } from './reviewsSurfaces';
 import { towerReviews } from './reviewsTowers';
 import { traceReviews } from './reviewsTraces';
@@ -37,6 +39,7 @@ import { zoneReviews } from './reviewsZones';
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
 export const reviews = [
   ...combatReviews,
+  ...streakReviews,
   ...surfaceReviews,
   ...airReviews,
   ...wearReviews,
@@ -64,6 +67,7 @@ export const reviews = [
   ...pictureReviews,
   ...screenReviews,
   ...serviceReviews,
+  ...deviceReviews,
   ...openingReviews,
   ...hazardReviews,
   ...characterReviews,

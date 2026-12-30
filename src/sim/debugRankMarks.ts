@@ -4,14 +4,14 @@ import { type SimInternal, spawnEnemy } from './systems';
 import type { Sim } from './world/sim';
 import { Enemy, Player, Position } from './world/traits';
 
-/** Kind, elite, and place from the hero in metres: a row on the side away from the camera. */
+/** Kind, elite, and place from the hero in metres: around the hero, the tall guard nearest to the camera. */
 const ROW: readonly (readonly [kind: EnemyKind, elite: boolean, x: number, z: number])[] = [
   ['standin', false, -3.4, 3.2],
   ['standin', true, -4, 1],
   ['enforcer', true, -5.6, -1.4],
-  ['understudy', true, -3.4, -3.4],
+  ['understudy', true, 3.9, -1],
   ['runner', true, 0.4, -4],
-  ['drone', true, 2.8, -3.2],
+  ['drone', true, -2.4, -3.8],
 ];
 /** They hold their pose for half an hour. */
 const STILL = -30 * 60 * 60;

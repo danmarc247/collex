@@ -53,22 +53,31 @@ export async function idle(): Promise<void> {
 }
 
 export function createRigPreload(
-  kind: () => RigPreloadKind,
-  load: Record<'files' | 'figure', () => Promise<void>>,
+  kind: () => RigPreloadKind | Promise<RigPreloadKind>,
+  /** `rest`: to be awaited between two steps. */
+  load: Record<'files' | 'figure', (rest: () => Promise<void>) => Promise<void>>,
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let begun = false;
   const run = async (): Promise<void> => {
-    const what = kind();
+    const what = await kind();
     if (what === 'none') return;
     // The first seconds of a Zone can still compile. The clock runs on meanwhile, so frames count here.
     await smoothFrames(1000, 15_000);
     await idle();
-    await load[what]();
+    await load[what](idle);
   };
   return {
+    /** Behind a loading screen, where no picture can be late: all at once, and nothing is left for play. */
+    async now(): Promise<void> {
+      if (begun || timer !== undefined) return;
+      begun = true;
+      const what = await kind();
+      if (what !== 'none') await load[what](() => new Promise((resolve) => setTimeout(resolve, 0)));
+    },
     /** Called with every state of the HUD. */
     update(flow: string): void {
-      if (timer !== undefined || flow !== 'playing') return;
+      if (begun || timer !== undefined || flow !== 'playing') return;
       timer = setTimeout(() => {
         // Whatever fails here is tried again when the screen opens.
         run().catch((error) => console.warn('K-04 could not be prepared ahead', error));

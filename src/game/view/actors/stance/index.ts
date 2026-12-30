@@ -14,7 +14,7 @@ import { glitch, guard, snap, twitch } from './rhythm';
 import type { StanceSheet } from './sheet';
 import { PoseSolver } from './solver';
 import { PoseSpring } from './spring';
-import { CLIP_ONLY, STANCES, type StanceRole } from './table';
+import { CLIP_ONLY, STANCES, type StanceRole, sheetOf } from './table';
 import { TEMPOS, type Tempo, walkIn } from './tempo';
 
 /** What the layer needs to know of a figure in a frame. */
@@ -94,8 +94,10 @@ export class Stance {
     private readonly calm: () => boolean = () => false,
     /** The rhythm of its Sector. */
     private readonly tempo: Tempo = TEMPOS[0] as Tempo,
+    /** The body it wears: some have a stance of their own. */
+    kit: string | null = null,
   ) {
-    this.sheet = STANCES[role];
+    this.sheet = sheetOf(role, kit);
     this.solver = new PoseSolver(rig.mesh.skeleton);
     // No two of a kind move alike: one is a little faster, one takes longer steps.
     this.own = 1 + (fractional(seed * 7.31) - 0.5) * VARIES;

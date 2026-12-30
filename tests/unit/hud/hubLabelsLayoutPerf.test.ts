@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createActionDock } from '../../../src/game/hud/actionDock';
-import { createCurrencies, createPlace, createStreak } from '../../../src/game/hud/currencies';
+import { createCurrencies, createPlace } from '../../../src/game/hud/currencies';
 import { createDockMeters } from '../../../src/game/hud/dockMeters';
 import { createEnemyBars, type EnemyBarView } from '../../../src/game/hud/floats';
 import { createHubNameplates } from '../../../src/game/hud/hubLabels';
@@ -373,22 +373,19 @@ describe('hubLabels forced-layout elimination & GPU transform caching', () => {
 });
 
 describe('HUD scalar dirty guards skip all redundant DOM work on idle frames', () => {
-  test('createPlace, createCurrencies, and createStreak perform 0 DOM work on consecutive identical frames', () => {
+  test('createPlace and createCurrencies perform 0 DOM work on consecutive identical frames', () => {
     const { metrics } = installTrackingDom();
     const place = createPlace();
     const currencies = createCurrencies();
-    const streak = createStreak();
     const state = makeState({ scene: 'tenement', place: 'CORRODED NOIR // SECTOR I', depth: 2, streak: 5 });
 
     place.update(state);
     currencies.update(state);
-    streak.update(state);
 
     metrics.reset();
     for (let f = 0; f < 10; f++) {
       place.update(state);
       currencies.update(state);
-      streak.update(state);
     }
     expect(metrics.writes).toBe(0);
     expect(metrics.reads).toBe(0);
@@ -397,9 +394,6 @@ describe('HUD scalar dirty guards skip all redundant DOM work on idle frames', (
     expect((place.el as unknown as TrackingEl).peekAttr('data-light-ground')).toBe('true');
     currencies.update({ ...state, onboardingStage: 0 });
     expect((currencies.el as unknown as TrackingEl).hidden).toBe(true);
-    streak.update({ ...state, streak: 1 });
-    expect((streak.el as unknown as TrackingEl).hidden).toBe(true);
-    streak.dispose?.();
   });
 
   test('createPrompt performs 0 DOM work on consecutive identical frames', () => {

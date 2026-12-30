@@ -92,7 +92,6 @@ test('one live status per promotion, stationary with reduced flashes, and no sta
   expect(part.el.dataset.still).toBe('true');
   const live = part.el.querySelector('[role=status]');
   expect(live?.textContent).toMatch(/chain/i);
-  expect(part.el.querySelectorAll('.ac-number [aria-hidden=true]')).toHaveLength(5);
   const record = new MutationObserver(() => {});
   record.observe(part.el, { subtree: true, attributes: true, childList: true, characterData: true });
   part.update(s);
@@ -109,7 +108,6 @@ test('one live status per promotion, stationary with reduced flashes, and no sta
     { ...s, scene: 'hub' as const },
     { ...s, flow: 'paused' as const },
     { ...s, hp: 0 },
-    { ...s, settings: { ...s.settings, combatText: false } },
     { ...s, actionStamp: null },
   ]) {
     part.update(state);

@@ -1,8 +1,8 @@
 import gsap from 'gsap';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { animateStreakPulse, animateTitleScreen } from '../../src/engine/gsapUi';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { animateTitleScreen } from '../../src/engine/gsapUi';
 import { isReducedMotion } from '../../src/engine/reducedMotion';
-import { createPlace, createStreak } from '../../src/game/hud/currencies';
+import { createPlace } from '../../src/game/hud/currencies';
 import { createDialog } from '../../src/game/hud/dialog';
 import '../../src/game/hud/hud.css';
 
@@ -120,65 +120,6 @@ describe('Kinetic editorial UI', () => {
     btn.focus();
     expect(getComputedStyle(btn).textShadow).toBe('none');
   });
-
-  test('Streak pulse snaps to scale 1 in test mode', () => {
-    window.history.replaceState(null, '', '?test=1');
-    expect(isReducedMotion()).toBe(true);
-    const el = document.createElement('div');
-    host.append(el);
-    gsap.set(el, { scale: 1.24 });
-    animateStreakPulse(el);
-    expect(gsap.getTweensOf(el)).toHaveLength(0);
-    expect(gsap.getProperty(el, 'scale')).toBe(1);
-    expect(el.style.filter).toBe('brightness(1)');
-  });
-});
-
-test('live streak pulse has no style reads, restarts cleanly and releases the counter', () => {
-  window.history.replaceState(null, '', '?test=0');
-  expect(isReducedMotion()).toBe(false);
-  const el = document.createElement('div');
-  host.append(el);
-  const styles = vi.spyOn(window, 'getComputedStyle');
-  try {
-    animateStreakPulse(el);
-    const tween = gsap.getTweensOf(el)[0];
-    expect(tween).toBeDefined();
-    tween?.progress(0.5);
-    const scale = Number(el.style.transform.slice(6, -1));
-    const brightness = Number(el.style.filter.slice(11, -1));
-    expect(scale).toBeGreaterThan(1);
-    expect(scale).toBeLessThan(1.24);
-    expect(brightness).toBeGreaterThan(1);
-    expect(brightness).toBeLessThan(1.35);
-    animateStreakPulse(el);
-    expect(gsap.getTweensOf(el)).toHaveLength(1);
-    gsap.getTweensOf(el)[0]?.progress(1);
-    expect(el.style.transform).toBe('');
-    expect(el.style.filter).toBe('');
-    expect(styles.mock.calls.filter(([target]) => target === el)).toHaveLength(0);
-  } finally {
-    styles.mockRestore();
-  }
-});
-
-test('a live streak stops immediately on reduced motion and on widget disposal', () => {
-  window.history.replaceState(null, '', '?test=0');
-  const widget = createStreak();
-  const el = widget.el;
-  host.append(el);
-  animateStreakPulse(el);
-  gsap.getTweensOf(el)[0]?.progress(0.5);
-  host.classList.add('reduced-motion');
-  animateStreakPulse(el);
-  expect(gsap.getTweensOf(el)).toHaveLength(0);
-  expect(getComputedStyle(el).transform).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
-  expect(el.style.filter).toBe('brightness(1)');
-  host.classList.remove('reduced-motion');
-  animateStreakPulse(el);
-  expect(gsap.getTweensOf(el)).toHaveLength(1);
-  widget.dispose?.();
-  expect(gsap.getTweensOf(el)).toHaveLength(0);
 });
 
 test('Banner on zone change: from the hub to a sector the entrance plays once', () => {
@@ -197,18 +138,4 @@ test('Banner on zone change: from the hub to a sector the entrance plays once', 
   // The same place in the next frames starts nothing again.
   show('tenement', 'CORRODED NOIR', 1);
   expect(playing().filter((t) => !atHub.includes(t))).toEqual(entrance);
-});
-
-test('Streak below 3: from 1 to 2 the counter stays hidden and nothing pulses', () => {
-  window.history.replaceState(null, '', '?test=0');
-  const widget = createStreak();
-  host.append(widget.el);
-  for (const streak of [1, 2]) {
-    widget.update({ streak } as Parameters<typeof widget.update>[0]);
-    expect(widget.el.hidden).toBe(true);
-    expect(gsap.getTweensOf(widget.el)).toHaveLength(0);
-  }
-  widget.update({ streak: 3 } as Parameters<typeof widget.update>[0]);
-  expect(widget.el.hidden).toBe(false);
-  expect(gsap.getTweensOf(widget.el)).toHaveLength(1);
 });

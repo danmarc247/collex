@@ -25,6 +25,7 @@ import { TILESET_LANDMARKS } from '../murals';
 import { fieldSurface } from '../props/fieldSurface';
 import { dressLandmark } from '../roots/dress';
 import type { TilesetId, TilesetSpec } from '../tilesets';
+import { landmarkTurn } from './landmarkFacing';
 import { landmarkHeight } from './landmarkHeight';
 import { disposeGltfScene } from './stationModels';
 
@@ -457,8 +458,9 @@ export async function createLandmarkAnchor(
   const resolvedGlb = resolveLandmarkGlb(level, tileset);
   if (!resolvedGlb) return { mesh: null, dispose() {} };
 
-  const placement = resolveLandmarkPlacement(level);
-  if (!placement) return { mesh: null, dispose() {} };
+  const spot = resolveLandmarkPlacement(level);
+  if (!spot) return { mesh: null, dispose() {} };
+  const placement = { ...spot, rotY: landmarkTurn(resolvedGlb, spot.rotY) };
 
   const [loaded] = await Promise.all([loadMergedLandmarkTemplate(resolvedGlb), loadGrain()]);
   let template = loaded;

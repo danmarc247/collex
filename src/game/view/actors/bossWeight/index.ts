@@ -8,11 +8,12 @@ import { BOSS_ATTACKS } from '../../../../sim/tuning';
 import type { BossSigns } from '../bossMotion';
 import type { BossArchetypeId } from '../bossSpecs';
 import { Spring } from '../heroMotion/spring';
-import { BLOWS, type Blow, CLOSES, coiling, driving, type Homes, rising, STEPS_IN } from './blows';
+import { accented, type Blow, CLOSES, coiling, driving, type Homes, rising, STEPS_IN } from './blows';
 import { CHARACTERS, type Character } from './characters';
 import { BossFooting, type Stand } from './footing';
 import { add, blank, type Pose, poseOf, SIZE } from './pose';
 import { BossSkeleton } from './skeleton';
+import { type Smaller, smallerCharacter } from './smaller';
 
 /** What the clips do in this frame: the phase of the walk, or null, and the share of it a foot carries. */
 export interface Gait {
@@ -42,8 +43,9 @@ export class BossWeight {
   private readonly began = blank();
   private readonly goal = blank();
   private readonly at: Stand = { x: 0, z: 0, yaw: 0 };
-  private readonly head: Spring;
-  private readonly trail: Spring;
+  private head: Spring;
+  private trail: Spring;
+  private readonly blows: ReturnType<typeof accented>;
   private signs: Readonly<BossSigns> | null = null;
   private act = '';
   private clock = 0;
@@ -63,7 +65,7 @@ export class BossWeight {
 
   private constructor(
     private readonly bones: BossSkeleton,
-    private readonly who: Character,
+    private who: Character,
     /** What the simulation moves and turns. */
     private readonly body: THREE.Object3D,
     private readonly calm: () => boolean,
@@ -71,6 +73,15 @@ export class BossWeight {
     this.held = who.rest.slice();
     this.trail = new Spring(who.follows[0], 0.7);
     this.head = new Spring(who.follows[1], 0.85);
+    this.blows = accented(who.accent);
+  }
+
+  /** It is a smaller boss in this body: from now on it has the ways of that one. */
+  becomes(own: Smaller): void {
+    this.who = smallerCharacter(this.who, own);
+    this.held.set(this.who.rest);
+    this.trail = new Spring(this.who.follows[0], 0.7);
+    this.head = new Spring(this.who.follows[1], 0.85);
   }
 
   follow(signs: Readonly<BossSigns>): void {
@@ -129,17 +140,17 @@ export class BossWeight {
 
   /** The pose of the state in `held`, and where the feet belong. */
   private pose(dt: number, s: Readonly<BossSigns>): { homes: Homes; seconds: number; coil: number } {
-    const { held, began, who } = this;
+    const { held, began, who, blows } = this;
     const own = BOSS_ATTACKS[s.attack] ?? BOSS_ATTACKS[0];
     let act = '';
     let share = 0;
     let steps = 0;
-    let blow: Blow = BLOWS[0];
+    let blow: Blow = blows[0];
     const hurt = s.state === 'stagger' || (s.shifted >= 0 && s.shifted < (s.protection ?? 0));
     if (hurt) act = 'hurt';
     else if (s.state === 'windup' || s.state === 'strike' || s.state === 'recover') {
       act = s.state;
-      blow = BLOWS[s.attack] ?? BLOWS[0];
+      blow = blows[s.attack] ?? blows[0];
       const length = s.state === 'windup' ? s.windup || own.windup : own.recover;
       share = Math.min(1, s.steps / Math.max(1, length));
       steps = s.state === 'windup' ? length - s.steps : s.steps;

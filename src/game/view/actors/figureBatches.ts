@@ -62,6 +62,8 @@ interface MeshEntry {
   readonly casts: boolean;
   shadowCount: number;
   totalCount: number;
+  /** The shadow pass has drawn it once, so its shader for that is there. */
+  hasCast: boolean;
 }
 
 const _m = new THREE.Matrix4();
@@ -91,7 +93,7 @@ export class FigureBatches {
     mesh.castShadow = casts;
     mesh.count = 0;
     mesh.visible = false;
-    const entry: MeshEntry = { mesh, casts, shadowCount: 0, totalCount: 0 };
+    const entry: MeshEntry = { mesh, casts, shadowCount: 0, totalCount: 0, hasCast: false };
     if (casts) {
       // Crowd figures arrive nearest first; cap weapon/support shadows to the eligible prefix.
       mesh.onBeforeShadow = () => {
@@ -99,6 +101,7 @@ export class FigureBatches {
         showContour(spec.geometry, false);
       };
       mesh.onAfterShadow = () => {
+        entry.hasCast = true;
         mesh.count = entry.totalCount;
         showContour(spec.geometry, true);
       };
@@ -239,7 +242,7 @@ export class FigureBatches {
       const m = entry.mesh;
       entry.totalCount = m.count;
       m.visible = m.count > 0;
-      m.castShadow = entry.casts && (m.count === 0 || entry.shadowCount > 0);
+      m.castShadow = entry.casts && (m.count === 0 || entry.shadowCount > 0 || !entry.hasCast);
       if (m.count === 0) continue;
       m.instanceMatrix.clearUpdateRanges();
       m.instanceMatrix.addUpdateRange(0, m.count * 16);

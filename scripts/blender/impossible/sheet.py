@@ -87,7 +87,7 @@ t.nodes.clear()
 e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
 e.inputs[0].default_value = (0, 0, 0, 1)
 t.links.new(e.outputs[0], o.inputs[0])
-VIEW = {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5), "back": (-1.4, 2.0, 1.1)} if which == "hi" or "armour_larger" in only else {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5)}
+VIEW = {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5), "back": (-1.4, 2.0, 1.1)} if which == "hi" or any("armour" in o for o in only) else {"side": (0, -3, 0), "lit": (1.0, -2.3, 1.5)}
 def whole(tier):
     def make(b):
         for one in MODELS.values():

@@ -6,7 +6,7 @@ import { LEAN_GAIT } from '../../../src/game/view/actors/gait';
 import { Stance } from '../../../src/game/view/actors/stance';
 import { deathSigns, fallSteps } from '../../../src/game/view/actors/stance/signs';
 import type { StanceRole } from '../../../src/game/view/actors/stance/table';
-import type { Tempo } from '../../../src/game/view/actors/stance/tempo';
+import { type Tempo, tempoOf } from '../../../src/game/view/actors/stance/tempo';
 import { KIND_SIZE } from '../../../src/sim/enemies/speciesBody';
 import { ENEMY_STATS } from '../../../src/sim/tuning';
 import type { EnemyAnim } from '../../../src/sim/world/traits';
@@ -23,6 +23,8 @@ export async function puppet(
     heavy?: 1 | -1;
     stance?: boolean;
     tempo?: Tempo;
+    /** The body it wears. */
+    kit?: string;
     over?: () => void;
   } = {},
 ) {
@@ -30,7 +32,15 @@ export async function puppet(
   const seed = how.seed ?? 0.3;
   const height = 1.7 * KIND_SIZE[role];
   rig.root.scale.setScalar(figureScale(role, KIND_SIZE[role]));
-  const stance = new Stance(rig, role, seed, how.heavy ?? -1, () => how.calm ?? false, how.tempo);
+  const stance = new Stance(
+    rig,
+    role,
+    seed,
+    how.heavy ?? -1,
+    () => how.calm ?? false,
+    how.tempo ?? (how.kit ? tempoOf(how.kit) : undefined),
+    how.kit,
+  );
   stance.unit = rig.root.scale.y;
   if (how.stance !== false)
     rig.afterUpdate = (dt) => {

@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getOutpostBootLines } from '../../../src/game/hud/bootLines';
 import { createTitle } from '../../../src/game/hud/menus/title';
 import type { HudIntents } from '../../../src/game/hud/state';
 import { createUi } from '../../../src/game/hud/ui';
-import { startIntroLoader } from '../../../src/game/overlays/introLoader';
+import { openIntroEarly, startIntroLoader } from '../../../src/game/overlays/introLoader';
+import { BOOT_TEXT } from '../../../src/game/overlays/loadingCircle/plans';
 
 const BANNED_TERMS =
   /\b(director|understudy|greenroom|soundstage|stage|film|movie|cinema|auditorium|curtain|encore|marquee|spotlight|rehearsal|performer|audience|script|take|cut|act|scene|drama|theat(?:er|re)|gaffer|neon|arcade)\b/i;
@@ -407,7 +406,7 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
       expect(body.classList.contains('intro-active')).toBe(false);
       expect(raf).not.toHaveBeenCalled();
 
-      loader.setProgress(50, 'CALIBRATING');
+      loader.step('modules');
       loader.finish();
       loader.dispose();
       expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
@@ -415,78 +414,42 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     }
   });
 
-  // Scenario: Calm loader
-  test('with Reduce flashing the loader draws no glitch, without it the pattern shakes', async () => {
-    for (const reduce of [true, false]) {
-      const { raf } = installDom();
-      const moves: [number, number][] = [];
-      const ctx = new Proxy({} as Record<string, unknown>, {
-        get: (target, key) =>
-          key === 'translate'
-            ? (x: number, y: number) => moves.push([x, y])
-            : (target[String(key)] ?? (() => {})),
-      });
-      const getContext = vi.spyOn(StubElement.prototype, 'getContext').mockReturnValue(ctx as never);
-      const loader = startIntroLoader(true, undefined, Promise.resolve(reduce));
-      await Promise.resolve();
-      await Promise.resolve();
-      const t0 = performance.now();
-      for (let ms = 100; ms < 1200; ms += 50) raf.mock.calls.at(-1)?.[0](t0 + ms);
-      loader.dispose();
-      getContext.mockRestore();
-      vi.unstubAllGlobals();
-
-      // The first move of each picture goes to the middle, plus the shake of the glitch.
-      const shaken = moves.filter(([x, y]) => x > 0 && (x !== 640 || y !== 360));
-      expect(moves.length).toBeGreaterThan(20);
-      expect(shaken.length > 0).toBe(!reduce);
-    }
-  });
-
-  test('active loader mounts stark #000000 framing, Bodoni Moda COLLEX mark, boot lines, and tears down cleanly on dispose', () => {
+  test('the loader names each step, tears down cleanly and calls back once', () => {
     vi.useFakeTimers();
-    const { doc, body, raf, caf, windowListeners } = installDom();
+    const { doc, body, windowListeners } = installDom();
     const dismiss = vi.fn();
     const loader = startIntroLoader(true, dismiss);
-
     const root = doc.querySelector('.intro-loader');
     expect(root).not.toBeNull();
-    expect(root?.style.background).toBe('#000000');
-    expect(root?.style.boxShadow).toBe('none');
     expect(body.classList.contains('intro-active')).toBe(true);
-    expect(raf).toHaveBeenCalled();
     expect(windowListeners.get('resize')?.size ?? 0).toBe(1);
+    expect(root?.querySelector('.logo')?.textContent).toBe('COLLEX');
 
-    const logo = root?.querySelector('.logo');
-    expect(logo?.textContent).toBe('COLLEX');
-    expect(logo?.style.fontFamily).toContain('Bodoni Moda');
-
-    const bootLog = root?.querySelector('[data-testid=intro-boot-log]');
-    expect(bootLog).not.toBeNull();
-    expect(bootLog?.style.fontFamily).toContain('IBM Plex Mono');
-    expect(bootLog?.textContent).toContain('OUTPOST-04');
-    expect(bootLog?.textContent).not.toMatch(BANNED_TERMS);
-
-    loader.setProgress(65, 'CALIBRATING ARRAY');
-    expect(root?.querySelector('.intro-loader-stage')?.textContent).toBe('CALIBRATING ARRAY');
+    loader.step('shaders');
+    expect(root?.querySelector('.intro-loader-stage')?.textContent).toBe(BOOT_TEXT.shaders);
+    for (const text of Object.values(BOOT_TEXT)) expect(text).not.toMatch(BANNED_TERMS);
 
     loader.finish();
-    expect(root?.querySelector('.intro-loader-stage')?.textContent).toBe('OUTPOST-04 // SIGNAL LOCKED');
-
     loader.dispose();
     loader.abort();
-    loader.dispose();
     loader.finish();
     expect(dismiss).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
-
     expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
     expect(body.classList.contains('intro-active')).toBe(false);
-    expect(caf).toHaveBeenCalled();
     expect(windowListeners.get('resize')?.size ?? 0).toBe(0);
+  });
 
-    // Ensure pending finish timers were cleared and do not mutate DOM after dispose.
-    vi.runAllTimers();
+  test('the circle opened by the first script goes on, and is taken away where none is wanted', () => {
+    vi.useFakeTimers();
+    const { doc } = installDom();
+    openIntroEarly();
+    const first = doc.querySelector('.intro-loader');
+    const loader = startIntroLoader(true);
+    expect(doc.querySelectorAll('.intro-loader')).toEqual([first]);
+    loader.dispose();
+    openIntroEarly();
+    startIntroLoader(false);
     expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
   });
 
@@ -548,15 +511,5 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
 
     dispatchKey('Home');
     expect(doc.activeElement).toBe(first);
-  });
-
-  test('introLoader.ts source contains zero banned film-set or neon arcade terminology', () => {
-    const src = readFileSync(
-      resolve(import.meta.dirname, '../../../src/game/overlays/introLoader.ts'),
-      'utf8',
-    );
-    // Allow only the existing CSS class token `intro-loader-stage` shared with hud.css.
-    const withoutCssToken = src.replace(/intro-loader-stage/g, '');
-    expect(withoutCssToken).not.toMatch(BANNED_TERMS);
   });
 });

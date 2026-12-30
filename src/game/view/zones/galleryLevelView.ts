@@ -22,6 +22,8 @@ import { createGalleryOpticView } from './galleryOpticView';
 import { createHubGalleryView } from './hubGalleryView';
 
 export interface GalleryLevelView {
+  /** Every model is read. */
+  readonly ready: Promise<void>;
   update(sim: Sim, timeSec: number): void;
   dispose(): void;
 }
@@ -58,6 +60,7 @@ export function createGalleryLevelView(parent: THREE.Group, level: Level): Galle
     const view = createHubGalleryView(createHubGalleryState(level.seed));
     parent.add(view.group);
     return {
+      ready: view.ready,
       update(sim, timeSec) {
         const state = readGalleryRuntime(sim)?.hubGallery;
         if (state) view.update(state, timeSec);
@@ -70,7 +73,7 @@ export function createGalleryLevelView(parent: THREE.Group, level: Level): Galle
   if (!isGalleryZoneId(zoneId)) return null;
   const view = createGalleryOpticView({
     gatePosition: [level.exit.x, level.exit.z],
-    ...(zoneId === 'bloom_gallery' ? { bloomLayout: buildBloomLayoutForLevel(level) } : {}),
+    ...(zoneId === 'bloom_gallery' ? { bloomLayout: buildBloomLayoutForLevel(level) } : { devices: zoneId }),
   });
   parent.add(view.group);
   let floorGeometry: THREE.BufferGeometry | null = null;
@@ -93,6 +96,7 @@ export function createGalleryLevelView(parent: THREE.Group, level: Level): Galle
   }
 
   return {
+    ready: view.ready,
     update(sim, timeSec) {
       const runtime = readGalleryRuntime(sim);
       if (runtime?.bloomLayout) view.updateBloom(runtime.bloomLayout, timeSec);

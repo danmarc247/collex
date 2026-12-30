@@ -124,8 +124,7 @@ test('black text on a red bar is readable in High-Contrast', () => {
 describe('signature', () => {
   test.each([
     'src/game/hud/menus/title.ts',
-    'src/game/overlays/introLoader.ts',
-    'src/game/overlays/zonePreloadOverlay.ts',
+    'src/game/overlays/loadingCircle/circle.css',
     'src/game/hud/styles/base.css',
   ])('%s keeps the Bodoni Moda serif', (file) => {
     expect(readFileSync(file, 'utf8')).toContain('"Bodoni Moda"');
@@ -136,8 +135,8 @@ describe('signature', () => {
   });
 
   test('the loader glitch keeps its crimson and cyan split', () => {
-    const loader = readFileSync('src/game/overlays/introLoader.ts', 'utf8');
-    expect(loader).toContain('rgba(255, 36, 66,');
-    expect(loader).toContain('rgba(24, 224, 208,');
+    const painter = readFileSync('src/game/overlays/loadingCircle/paint.ts', 'utf8');
+    expect(painter).toContain('ORBITAL_GLITCH_PALETTE.crimsonPulse');
+    expect(painter).toContain('ORBITAL_GLITCH_PALETTE.industrialCyan');
   });
 });

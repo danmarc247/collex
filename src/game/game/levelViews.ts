@@ -3,6 +3,7 @@ import type * as THREE from 'three/webgpu';
 import { residencyTracker } from '../../engine/assets/residency';
 import type { Pipeline } from '../../engine/look';
 import { isReducedMotion } from '../../engine/reducedMotion';
+import { createSceneShelf } from '../../engine/sceneShelf';
 import { revealForWarmup } from '../../engine/warmup';
 import { resolveTileset } from '../../shared/tilesets';
 import { isCombatWarmed, warmCombat } from '../../sim/combatWarmup';
@@ -14,7 +15,6 @@ import type { HudSync } from '../hudSync';
 import type { OrbitalTransitionOverlay } from '../overlays/orbitalTransitionOverlay';
 import type { ZonePreloadOverlay } from '../overlays/zonePreloadOverlay';
 import type { FrameInfo, View, ViewContext } from '../view/types';
-import { type CloseView, standAt } from './bossEntrance/view';
 import type { HeroPosition } from './heroPosition';
 import type { GameModules, ViewFactory } from './modules';
 import type { PlaceDownloads } from './placeDownloads';
@@ -37,6 +37,11 @@ export interface LevelViews {
   group(): THREE.Object3D | null;
   /** Builds the views for the level the simulation is in now. */
   build(next?: ViewFactory[]): Promise<void>;
+  /**
+   * Before the title: builds, compiles and draws the first place once, unseen, then keeps it out of the scene. A
+   * start in this very level only puts it back; from any other level it is disposed.
+   */
+  rehearse(step: (id: 'build' | 'shaders') => void): Promise<void>;
   /** Shows the loading screen, does `work` (which changes the level) and builds the views. */
   travel(label: string, work?: () => void): Promise<void>;
   dispose(): void;
@@ -58,14 +63,13 @@ export function createLevelViews(deps: {
   overlay: Pick<OrbitalTransitionOverlay, 'play' | 'stop'> | null;
   previousOpening?: boolean;
   downloads: PlaceDownloads | null;
-  /** Where the camera will stand in this level besides the view of play. */
-  closeUps?(): readonly CloseView[];
   persist(): Promise<void>;
   onFatal(reason: unknown): void;
 }): LevelViews {
   const { sim, scene, rig, pipeline, ctx, modules, flow, hero, terminal, loadingScreen, downloads } = deps;
   const frame: FrameInfo = { tick: 0, alpha: 1, time: 0, dt: STEP, focus: hero.focus, azimuth: 0 };
   let views: View[] = [];
+  const shelf = createSceneShelf<View>(scene);
   let group: THREE.Object3D | null = null;
   let rebuilding = false;
   let built = false;
@@ -124,15 +128,10 @@ export function createLevelViews(deps: {
     // Only pale Zones have enough light from their surroundings for a shade in it to show.
     pipeline.useContactShade?.(resolveTileset(sim.level).whiteMode);
     const restore = revealForWarmup(scene);
-    const { camera } = rig;
-    const closeUps = deps.closeUps?.() ?? [];
-    const back = closeUps.length ? camera.matrixWorld.clone() : null;
     try {
-      await pipeline.warm(closeUps.map((view) => () => standAt(camera, view)));
+      await pipeline.warm();
     } finally {
       restore();
-      if (back) back.decompose(camera.position, camera.quaternion, camera.scale);
-      if (back) camera.updateMatrixWorld();
       warming = false;
     }
   };
@@ -237,6 +236,7 @@ export function createLevelViews(deps: {
     downloads?.pause();
     deps.tension.levelChanged();
     clearViews();
+    const kept = shelf.take(sim.level);
     if (next) {
       if (!released) for (const make of modules.views) if (!next.includes(make)) make.release?.();
       modules.views = next;
@@ -245,7 +245,7 @@ export function createLevelViews(deps: {
     terminal.remove();
     deps.hudSync.reset();
     residencyTracker.enterPlace(resolveTileset(sim.level).id);
-    const prepared = await prepareViews();
+    const prepared = kept ?? (await prepareViews());
     if (!prepared) return;
     if (disposed) {
       for (const view of prepared) view.dispose();
@@ -266,7 +266,11 @@ export function createLevelViews(deps: {
     frame.focus = at;
     frame.dt = 0;
     updateViews([]);
+    if (travelling) await loadingScreen.step('shaders');
+    if (disposed) return;
     await warm();
+    if (disposed) return;
+    if (travelling) await loadingScreen.step('settle');
     if (disposed) return;
     if (kind) {
       // Pre-settle one hidden frame from the pulled-back fly-by start pose and drain 2 rAF ticks
@@ -286,6 +290,41 @@ export function createLevelViews(deps: {
     }
   }
 
+  async function rehearse(step: (id: 'build' | 'shaders') => void): Promise<void> {
+    if (disposed || built || running || journey) return;
+    rebuilding = true;
+    let ready = false;
+    shelf.mark();
+    try {
+      step('build');
+      residencyTracker.enterPlace(resolveTileset(sim.level).id);
+      const prepared = await prepareViews();
+      if (!prepared || disposed) return;
+      views = prepared;
+      const at = hero.at(1);
+      rig.snap(at.x, at.z);
+      frame.focus = at;
+      frame.dt = 0;
+      updateViews([]);
+      step('shaders');
+      await warm();
+      if (disposed) return;
+      pipeline.render?.();
+      await waitAnimationFrame();
+      ready = !disposed;
+    } catch (reason) {
+      // Only a preparation: the start builds the place again and reports what is wrong with it.
+      console.warn('first place not prepared', reason);
+    } finally {
+      if (ready) {
+        shelf.put(sim.level, views);
+        views = [];
+      }
+      clearViews();
+      rebuilding = false;
+    }
+  }
+
   // A second journey starts when the first has arrived, so neither changes the level under the other.
   async function travel(label: string, work?: () => void): Promise<void> {
     while (journey) await journey;
@@ -302,7 +341,7 @@ export function createLevelViews(deps: {
     travelling = true;
     rebuilding = true;
     try {
-      await loadingScreen.show(label, 'GENERATING SECTOR GEOMETRY', ctx.reduceFlashing);
+      await loadingScreen.show(label, ctx.reduceFlashing);
       if (disposed) return;
       if (running) await running;
       if (disposed) return;
@@ -310,12 +349,14 @@ export function createLevelViews(deps: {
       work?.();
       // Persist in parallel with view building; awaited before finish() to preserve reload durability.
       const persisted = work ? deps.persist().catch(reportError) : Promise.resolve();
-      await loadingScreen.setProgress(52, 'COMPILING MATERIALS & LIGHTING');
+      await loadingScreen.step('build');
       if (disposed) return;
       await buildUnlocked();
       await persisted;
       if (disposed) return;
-      loadingScreen.finish();
+      // The camera starts to turn as the circle opens onto the place.
+      await loadingScreen.finish();
+      if (disposed) return;
       arrive();
     } catch (reason) {
       // Half a level cannot be played. Dismiss the preload curtain so the fault overlay is visible.
@@ -347,12 +388,14 @@ export function createLevelViews(deps: {
       return group;
     },
     build,
+    rehearse,
     travel,
     dispose() {
       if (disposed) return;
       disposed = true;
       cancelDeferredDownload();
       clearViews();
+      for (const view of shelf.take(sim.level) ?? []) view.dispose();
       releaseFactories();
     },
   };

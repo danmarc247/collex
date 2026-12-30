@@ -27,15 +27,16 @@ def elite(b, plug):
         cuts = b.groove([(-60, 150), (120, 176)], 30, 10, 16) + b.slots(20, 268, 3, 34, (13, 96, 90), 0, -.2)
         b.plate("shell", [(-64, -40), (58, -60), (118, 170), (178, 392), (30, 356), (-20, 402), (-62, 330), (-132, 372), (-112, 160)], -30, 30, edge=13, both=True, cuts=cuts)
         b.plate("plate", [(-20, -20), (70, -30), (112, 180), (30, 214), (-34, 130)], 28, 52, edge=9, thin=True)
-        b.box("seam", (24, 392, 0), (196, 24, 40), 2, (0, 0, .1))
+        b.box("seam", (24, 392, 0), (196, 26, 76), 2, (0, 0, .1))
 
     def middle():
         cuts = b.groove([(-120, 90), (10, 128), (190, 96)], 28, 9, 16)
         b.plate("bone", [(-120, 6), (-54, -30), (-14, 34), (40, -8), (196, 40), (226, 214), (88, 238), (52, 196), (-22, 262), (-94, 168)], -28, 28, edge=12, both=True, cuts=cuts)
-        b.box("seam", (150, 238, 0), (136, 22, 38), 2, (0, 0, -.17))
+        b.box("seam", (150, 238, 0), (136, 24, 72), 2, (0, 0, -.17))
 
     def upper():
         b.plate("shell", [(-70, 40), (0, -14), (34, 28), (150, 4), (168, 210), (96, 560), (74, 330), (18, 390), (-8, 220), (-52, 236)], -25, 25, edge=11, both=True, cuts=b.groove([(-40, 130), (150, 164)], 25, 9, 15))
+        b.box("seam", (136, 385, 0), (330, 24, 66), 2, (0, 0, atan2(-350, 72)))
     placed(lower, (-150, 1240, -270), (-.3, 0, .16))
     placed(middle, (-276, 1640, -420), (-.32, .1, .18))
     placed(upper, (-286, 1912, -506), (-.36, -.12, .12))
@@ -67,7 +68,7 @@ def leader(b, plug):
             if paint == "bone":  # the outer edge of this one burns, in two lengths that do not meet
                 for a2, a3, r in ((46, 57, 1106), (59, 67, 1172)):
                     (x0, y0), (x1, y1) = ray(a2, r), ray(a3, r)
-                    placed(lambda: b.box("seam", ((x0 + x1) / 2, (y0 + y1) / 2, 0), (hypot(x1 - x0, y1 - y0), 20, 44), 2, (0, 0, atan2(y1 - y0, x1 - x0))), slip, (tip, 0, 0))  # noqa: B023
+                    placed(lambda: b.box("seam", ((x0 + x1) / 2, (y0 + y1) / 2, 0), (hypot(x1 - x0, y1 - y0), 26, 62), 2, (0, 0, atan2(y1 - y0, x1 - x0))), slip, (tip, 0, 0))  # noqa: B023
         # Of the other half only two splinters are left. They hang where it was.
         for deg, r, size, spin, paint in ((-30, 900, 210, .4, "bone"), (-62, 760, 150, -.5, "shell")):
             x, y = ray(deg, r)

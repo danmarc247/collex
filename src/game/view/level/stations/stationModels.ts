@@ -122,7 +122,8 @@ export function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshSt
   return nodeMat;
 }
 
-function normalizeMeshPart(mesh: THREE.Mesh): THREE.BufferGeometry {
+/** The geometry of a mesh where it stands, with position, normal and picture coordinates only. */
+export function normalizeMeshPart(mesh: THREE.Mesh): THREE.BufferGeometry {
   const part = floatGeometry(mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone());
   part.applyMatrix4(mesh.matrixWorld);
   if (!part.getAttribute('normal')) part.computeVertexNormals();

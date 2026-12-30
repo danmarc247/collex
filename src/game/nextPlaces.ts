@@ -25,3 +25,9 @@ export function nextPlaces(now: PlaceNow): TilesetId[] {
   const next = zone ?? sector.finale ?? SECTORS[index + 1]?.hub;
   return next ? [next] : [];
 }
+
+/** Every place of the Sector that `place` belongs to, its outpost first. */
+export function sectorPlaces(place: TilesetId): TilesetId[] {
+  const sector = SECTORS.find((s) => s.hub === place || s.zones.includes(place) || s.finale === place);
+  return sector ? [sector.hub, ...sector.zones, ...(sector.finale ? [sector.finale] : [])] : [];
+}

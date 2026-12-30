@@ -41,6 +41,7 @@ export function releaseBossWarmup(group: THREE.Group, onlyIfWarmed = true): bool
 export function createBossWarmup(
   group: THREE.Group,
   onLoaded: (spec: BossModelSpec, model: BossModelTemplate | null) => boolean,
+  detail = true,
 ) {
   let copy: THREE.Group | null = null;
   let generation = 0;
@@ -62,7 +63,7 @@ export function createBossWarmup(
     if (sim.level.theme === 'hub' || sim.level.zoneId === 'zone0_prologue') return;
     const request = generation;
     const spec = bossSpecForTileset(resolveTileset(sim.level).id);
-    const model = await loadBossModel(spec);
+    const model = await loadBossModel(spec, detail);
     if (request !== generation || !onLoaded(spec, model) || !model) return;
     const warmupCopy = cloneBossModel(model);
     warmupCopy.name = BOSS_WARMUP_NAME;

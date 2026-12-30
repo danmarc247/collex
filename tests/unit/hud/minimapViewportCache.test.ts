@@ -343,8 +343,8 @@ describe('minimap overlay viewport cache', () => {
     expect(dom.getBoundingClientRect).toHaveBeenCalledTimes(0);
     const wp = waypoint as { x: number; z: number } | null;
     expect(wp).not.toBeNull();
-    expect(wp?.x).toBeCloseTo(expectedWorld.x, 0);
-    expect(wp?.z).toBeCloseTo(expectedWorld.z, 0);
+    // The pin snaps to the middle of the hexagon under the pointer.
+    expect(Math.hypot((wp?.x ?? 0) - expectedWorld.x, (wp?.z ?? 0) - expectedWorld.z)).toBeLessThan(1);
 
     // Close and reopen after bounds move: reopening invalidates so next wheel picks up new rect.
     overlay.setOpen(false, null);

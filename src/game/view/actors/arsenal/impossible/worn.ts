@@ -1,10 +1,11 @@
 /**
  * Armour that touches nobody. Every plate has its place around one joint of the wearer and hurries there a little late,
  * so it seems to have weight. How late is limited, and a limb that comes near pushes it aside (evade.ts).
+ * Plates that stand `still` are worn: they sit on their joint like any other armour, and only give way.
  */
 import * as THREE from 'three/webgpu';
 import type { ItemSlot } from '../../../../../sim/items';
-import { LARGER_BODY } from '../../../../contracts/impossibleArmour';
+import { CASTS } from '../../../../contracts/impossibleArmour';
 import { evade, type Pushed, placeBody } from './evade';
 import type { Figure } from './holder';
 import { type Movement, poseParts } from './motion';
@@ -44,7 +45,8 @@ const back = new THREE.Quaternion();
 const from = new THREE.Vector3();
 const speed = new THREE.Vector3();
 
-export class WornCast {
+/** One model and its plates. */
+class Cast {
   private figure: Figure | null = null;
   private wearer: Wearer | null = null;
   private plates: Plate[] = [];
@@ -56,7 +58,10 @@ export class WornCast {
   /** Slots whose standard piece stays away. Empty until the model is ready. */
   readonly own = new Set<ItemSlot>();
 
-  constructor(private readonly make: (id: string) => Figure | null) {}
+  constructor(
+    private readonly make: (id: string) => Figure | null,
+    private readonly model: string,
+  ) {}
 
   /**
    * Call after the joints have moved. `dt`: seconds since the last picture, or null to hang still without delay.
@@ -67,7 +72,7 @@ export class WornCast {
     if (this.wearer?.root !== wearer.root) this.drop();
     this.wearer = wearer;
     if (!this.figure) {
-      this.figure = this.make(LARGER_BODY);
+      this.figure = this.make(this.model);
       if (!this.figure) return false;
       wearer.root.add(this.figure.root);
       this.plates = this.figure.parts.map(() => ({
@@ -117,24 +122,30 @@ export class WornCast {
       if (!bone) continue;
       local.compose(part.position, part.quaternion, one).premultiply(wearer.joint(bone, joint));
       local.decompose(place, turn, size);
-      // Turned as in the world, but counted from the wearer: running in a straight line leaves nothing behind.
-      place.applyQuaternion(facing);
-      turn.premultiply(facing);
-      plate.place.lerp(place, near);
-      const far = plate.place.distanceTo(place);
-      if (far > LATE.metres) plate.place.lerp(place, 1 - LATE.metres / far);
-      plate.turn.slerp(turn, nearTurn);
-      const wide = plate.turn.angleTo(turn);
-      if (wide > LATE.radians) plate.turn.slerp(turn, 1 - LATE.radians / wide);
-      part.position.copy(plate.place).add(speed);
-      const all = part.position.distanceTo(place);
-      if (all > LATE.metres) part.position.lerp(place, 1 - LATE.metres / all);
-      part.position.applyQuaternion(back);
-      part.quaternion.copy(back).multiply(plate.turn);
+      const seated = move.kind === 'still';
+      if (seated) {
+        part.position.copy(place);
+        part.quaternion.copy(turn);
+      } else {
+        // Turned as in the world, but counted from the wearer: running in a straight line leaves nothing behind.
+        place.applyQuaternion(facing);
+        turn.premultiply(facing);
+        plate.place.lerp(place, near);
+        const far = plate.place.distanceTo(place);
+        if (far > LATE.metres) plate.place.lerp(place, 1 - LATE.metres / far);
+        plate.turn.slerp(turn, nearTurn);
+        const wide = plate.turn.angleTo(turn);
+        if (wide > LATE.radians) plate.turn.slerp(turn, 1 - LATE.radians / wide);
+        part.position.copy(plate.place).add(speed);
+        const all = part.position.distanceTo(place);
+        if (all > LATE.metres) part.position.lerp(place, 1 - LATE.metres / all);
+        part.position.applyQuaternion(back);
+        part.quaternion.copy(back).multiply(plate.turn);
+      }
       const watched = feelers?.[i];
       if (!watched || !part.scale.x) continue;
       plate.away *= ease;
-      evade(part.position, part.quaternion, watched, move.axis, plate);
+      evade(part.position, part.quaternion, watched, move.axis, plate, seated ? bone : undefined);
       // Between two limbs there is no way out: such a plate folds up until there is room again.
       if (!plate.lies)
         part.scale.setScalar(1 - THREE.MathUtils.smoothstep(plate.away / watched.radius, 1.1, 1.9));
@@ -155,5 +166,48 @@ export class WornCast {
 
   dispose(): void {
     this.drop();
+  }
+}
+
+/** The armour of both tiers on one wearer: each slot shows the plates of its own model. */
+export class WornCast {
+  /** Slots whose standard piece stays away. Empty until the models are ready. */
+  readonly own = new Set<ItemSlot>();
+  private readonly casts: readonly {
+    readonly cast: Cast;
+    readonly model: string;
+    readonly slots: Set<ItemSlot>;
+  }[];
+
+  constructor(make: (id: string) => Figure | null, models: readonly string[] = CASTS) {
+    this.casts = models.map((model) => ({ model, cast: new Cast(make, model), slots: new Set<ItemSlot>() }));
+  }
+
+  /** `worn`: the slots with a model of their own (`wornOwn`). See `Cast.wear`. */
+  wear(
+    wearer: Wearer | null,
+    worn: ReadonlyMap<ItemSlot, string>,
+    dt: number | null,
+    time: number | null,
+  ): boolean {
+    let changed = false;
+    for (const { cast, model, slots } of this.casts) {
+      slots.clear();
+      for (const [slot, id] of worn) if (id === model) slots.add(slot);
+      if (cast.wear(wearer, slots, dt, time)) changed = true;
+    }
+    if (!changed) return false;
+    this.own.clear();
+    for (const { cast } of this.casts) for (const slot of cast.own) this.own.add(slot);
+    return true;
+  }
+
+  shadow(cast: boolean): void {
+    for (const c of this.casts) c.cast.shadow(cast);
+  }
+
+  dispose(): void {
+    for (const { cast } of this.casts) cast.dispose();
+    this.own.clear();
   }
 }

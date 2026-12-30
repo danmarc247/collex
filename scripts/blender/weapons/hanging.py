@@ -81,9 +81,9 @@ def witness(b, plug):
     mount(b)
     # Three thick slices of one shell, slipped far apart; between them is nothing. Each is open behind and on one side.
     # From below: height, thickness of the slice, first and last angle at its foot and head, how far it slipped, tilt.
-    slices = [("husk", -560, 262, (-96, 150), (-120, 128), (-120, -120, 26), (.05, 0, .07)),
+    slices = [("bone", -560, 262, (-96, 150), (-120, 128), (-120, -120, 26), (.05, 0, .07)),
               ("plate", -210, 196, (-150, 92), (-134, 104), (214, 0, -34), (-.03, 0, -.05)),
-              ("husk", 74, 268, (-88, 158), (-104, 96), (-76, 130, 52), (.04, 0, -.1))]
+              ("bone", 74, 268, (-88, 158), (-104, 96), (-76, 130, 52), (.04, 0, -.1))]
     # The broken edges run aslant: foot and head of each slice at ten places round it.
     rims = [((30, 0, 44, 10, -30, 20, -16, -40, 0, -20), (70, 66, 20, 34, 6, -44, -40, -74, -60, -90)),
             ((64, 20, 40, 6, 12, -30, -26, -60, -44, -80), (-66, -60, -16, -30, 14, 20, 62, 50, 84, 80)),
@@ -138,4 +138,6 @@ def trace(b, plug):
     b.torn((-470, 60, 0), (.5, -1, .3), 14)
 
 
+# Large shells in few facets lie up to 10 mm below the round master: the bake has to start further out.
+CAGE = .016
 MODELS = {"witness": witness, "trace": trace}

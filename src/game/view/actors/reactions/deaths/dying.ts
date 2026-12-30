@@ -3,6 +3,7 @@ import type * as THREE from 'three/webgpu';
 import { FOOT } from '../../stance/footwork';
 import { AT, blank, mix, type Pose } from '../../stance/pose';
 import { PoseSolver } from '../../stance/solver';
+import { ownFall } from './bodies';
 import type { Fall } from './pick';
 import { type Key, type Track, trackOf } from './tracks';
 
@@ -51,8 +52,8 @@ export class Dying {
   }
 
   /** `side` 1: it turns to its left. */
-  begin(fall: Fall, side: 1 | -1, seed: number, calm: boolean, role = ''): void {
-    this.track = trackOf(fall, role);
+  begin(fall: Fall, side: 1 | -1, seed: number, calm: boolean, role = '', kit: string | null = null): void {
+    this.track = ownFall(kit) ?? trackOf(fall, role);
     this.side = side;
     // Arms of the tables are written right and left; a mirrored fall swaps them.
     this.heavy = side > 0 ? -1 : 1;

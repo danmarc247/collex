@@ -1,0 +1,7 @@
+# Design
+
+- **Worker instead of CSS or a faster page.** Building and compiling hold the page for seconds in single calls (parsing, WebGPU encoding). CSS transforms would survive that, a number and drawn glitches would not. The canvas is handed to a worker and painted by the processor, because the graphics card is busy with shaders. Without `OffscreenCanvas` the same code runs in the page.
+- **Two clocks.** The worker asks for animation frames and also sets a timer of 34 ms, because a browser may hold back a worker's frames while its page is blocked.
+- **Progress by time shares.** `compileAsync` reports nothing, so counting files alone would again stand still in the longest step. Each step gets the share of the circle it took last time (`localStorage`), runs evenly to 75 percent of that time and then slows down without reaching its end. Downloads are counted.
+- **Build the first place for real.** A list of things to warm goes stale with every new model. Building the place itself cannot. The finished views stay, taken out of the scene while the title is shown (`sceneShelf.ts`). The first version disposed them and built them again after the click: 9 s of compiling a second time, because new materials mean new shader sources. A new character stands in Zone 0 already before the title, so the start leaves the level as it is.
+- **Not done:** keeping every Sector unpacked. That is more than 1 GB of textures. The rest of the current Sector is downloaded, not unpacked, while the title is shown.

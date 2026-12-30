@@ -96,6 +96,7 @@ function lift(place: THREE.Vector3, turn: THREE.Quaternion, plate: Feelers): boo
 /**
  * Moves a plate out of the body and off the floor. Call `placeBody` first. Both count from the root of the figure.
  * `axis`: the one way it gives, seen from the plate. With several ways it would be thrown back and forth.
+ * `own`: the joint whose limb wears it. It is avoided only on the floor, where the plate has left its seat.
  */
 export function evade(
   place: THREE.Vector3,
@@ -103,6 +104,7 @@ export function evade(
   plate: Feelers,
   axis: readonly [number, number, number],
   state: Pushed,
+  own?: string,
 ): void {
   out.set(...axis).applyQuaternion(turn);
   state.lies = lift(place, turn, plate);
@@ -118,6 +120,7 @@ export function evade(
     middle.copy(plate.middle).applyQuaternion(turn).add(place);
     let far = 0;
     for (const [i, limb] of limbs.entries()) {
+      if (limb.bone === own && !state.lies) continue;
       const { from, to } = seen[i] as (typeof seen)[number];
       line.set(from, to).closestPointToPoint(middle, true, q);
       if (q.distanceTo(middle) > plate.radius + limb.radius + MARGIN) continue;

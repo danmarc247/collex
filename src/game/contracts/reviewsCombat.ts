@@ -15,7 +15,7 @@ export const combatReviews = [
     issue: 'Collex-6qcg',
     scene: 'tenement',
     check:
-      'Sweep a group with the halberd. Check the dimensional chain count and its receding timer. Check for one number per hit and readable timing. The gains over you name their reason, such as “+4 Rating: kill streak” and “+12 Scrip”: judge whether you can read them in the fight.',
+      'Sweep a group with the halberd. Check for one number per hit and readable timing. The gains over you name their reason, such as “+4 Rating: kill streak” and “+12 Scrip”: judge whether you can read them in the fight.',
   },
   {
     ...outpost,

@@ -26,7 +26,7 @@ export const motionCastReviews = [
     id: 'motion-boss-colossus',
     level: 23,
     look: 'frost_monolith',
-    check: `${BOSS}The Ink Colossus leans like a block until it falls, and catches itself. When it walks the whole block goes over the leg that carries.`,
+    check: `${BOSS}The Ink Colossus carries a black polished sphere, cut into slices that slipped sideways, around a body with nobody inside. It leans like a block until it falls, and catches itself. When it walks the whole block goes over the leg that carries.`,
   },
   {
     ...jump,

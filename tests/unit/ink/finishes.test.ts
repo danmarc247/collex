@@ -89,7 +89,7 @@ describe('two finishes', () => {
   });
 
   it('leaves everything between the two ends alone', () => {
-    const g = castArsenal('mast');
+    const g = castArsenal('canister');
     const before = Float32Array.from(g.getAttribute('pbr').array);
     twoFinishes(g, { name: 'pbr' });
     const after = g.getAttribute('pbr');

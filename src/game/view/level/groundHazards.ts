@@ -11,11 +11,14 @@ import { createFoundryHazardView } from './foundryHazardView';
 import { recolour } from './harmony/finishes';
 import type { ZonePalette } from './harmony/zonePalettes';
 import { HAZARD_METAL } from './hazardMetal';
+import type { TilesetId } from './tilesets';
 
 /** Hardware flat in the floor. It marks a dangerous lane, so it stays dark on a white floor. */
 const LANES: ReadonlySet<string> = new Set(['vent_grate', 'wire_channel']);
 
 export interface GroundHazards {
+  /** Every model is read. */
+  readonly ready: Promise<void>;
   /** `calm`: reduced motion or *Reduce flashing*, nothing flickers. */
   update(sim: Sim, events: readonly SimEvent[], frame: FrameInfo, calm: boolean): void;
   dispose(): void;
@@ -32,7 +35,7 @@ export function createGroundHazards(
 ): GroundHazards {
   const foundry =
     level.theme === 'foundry' && isFoundryGround('foundry', level.tilesetId)
-      ? createFoundryHazardView(group)
+      ? createFoundryHazardView(group, tilesetId as TilesetId)
       : null;
   const floor = areFloorHazardsEnabledForScene(level.theme, tilesetId)
     ? [createFloorHazardView(group), createBreakableHazardView(group, paleWalls)]
@@ -55,6 +58,7 @@ export function createGroundHazards(
     return frustum.intersectsSphere(sphere);
   };
   return {
+    ready: foundry?.ready ?? Promise.resolve(),
     update(sim, events, frame, calm) {
       foundry?.update(sim, events, frame, calm, visible);
       if (!floor.length) return;

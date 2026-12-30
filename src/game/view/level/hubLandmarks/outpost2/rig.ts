@@ -59,6 +59,7 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
   freezeStaticSubtree(group);
 
   return {
+    ready: diorama.ready,
     group,
     dioramaGroup,
     dioramaPedestalMesh,

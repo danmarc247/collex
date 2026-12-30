@@ -60,31 +60,7 @@ block(iron,0,2534,0,1693,181,855,31)
 ring(red,0,2781,344,309,39,tilt=pi/2)
 for i in range(3):tube(iron,(-291*cos(i*pi/3),2781,344-291*sin(i*pi/3)),(291*cos(i*pi/3),2781,344+291*sin(i*pi/3)),18)
 
-for i,key in ((0,'biome_hub_projection_frame'),(2,'void_door_frame'),(3,'biome_astrolabe_arch')):
-    begin(key)
-    m=[iron,blue,pearl,bronze][i]
-    light=[teal,milk,alarm,ice][i]
-    for s in [-1,1]:
-        x=s*(826-i*39)
-        block(ink,x,134,0,473,267,931,36)
-        block(m,x,1621,0,231,2887,514,31)
-        block(light,x-s*111,1661,219,16,2281,43)
-        for k in range(6):block(tin,x,471+369*k,266,141,11,12)
-    block(m,0,2998,0,1925,236,583,26)
-    if i==0:
-        for j in range(9):block(iron,167*(j-4),2802,0,122,192,474,13)
-        cable(-739,2731,283,1486)
-        block(teal,0,2947,304,917,31,31)
-    elif i==2:
-        for j in range(3):block(grip,0,2761-j*159,-143-j*111,1393-j*137,138,169,17)
-        block(alarm,0,1576,17,12,2616,32)
-        tag(712,1431,271,191)
-    else:
-        for j in range(3):ring(gold,0,1944,j*96,828-j*165,32,.31*j,5.66,26,j*.52)
-        pin(iron,0,2497,0,34,994)
-        pin(ice,0,1952,0,65,191,'z')
-
-for j,key in ((0,'biome_amber_resin_pillar'),(1,'biome_frost_gold_spire'),(3,'prism_tower'),(4,'frost_fracture_cluster')):
+for j,key in ((1,'biome_frost_gold_spire'),(3,'prism_tower'),(4,'frost_fracture_cluster')):
     begin(key)
     m=[ochre,pearl,slate,blue,pearl][j]
     edge=[amber,gold,ice,violet,milk][j]
@@ -95,10 +71,7 @@ for j,key in ((0,'biome_amber_resin_pillar'),(1,'biome_frost_gold_spire'),(3,'pr
         z=143*sin(a)*math.sqrt(i)
         h=3033-i*(189 if j!=4 else 211)
         spike(m if i%3 else tin,x,153,z,219-i*7,h,48 if not i else (133+69*j)*cos(a))
-    if j==0:
-        for i in range(5):ring(bronze,0,524+i*449,0,523,29,tilt=pi/2)
-        cable(-266,2118,467,1534)
-    elif j==1:
+    if j==1:
         for s in [-1,1]:beam_x=s*297;block(gold,beam_x,1641,329,72,2321,69,11,-s*.134)
         ring(gold,0,2341,82,639,24,-.31,4.24)
     elif j==3:
@@ -127,32 +100,19 @@ for s in [-1,1]:
     block(ice,609*s,2716,157,31,299,24)
 ring(grip,0,1679,0,287,59)
 
-begin('sodium_lamp_rack')
-plinth(1324,1052)
-for s in [-1,1]:pin(ink,462*s,1612,-137,58,3062)
-for i in range(4):
-    y=569+i*713
-    block(iron,0,y,-73,1062,617,426,32)
-    for k in range(5):block(amber if (i+k)%7 else grip,0,y+(k-2)*88,148,867,47,42,12)
-    block(ink,0,y+271,218,1019,41,306)
-cable(-549,2544,191,1864,3)
-
-for j,key in enumerate(['outpost_gallery_iris','biome_armillary_ring','astrolabe_dial_stand','web_tension_ring']):
+for j,key in ((0,'outpost_gallery_iris'),(2,'astrolabe_dial_stand'),(3,'web_tension_ring')):
     begin(key)
     plinth(1243,881)
     pin(iron,0,826,-163,113,1393)
     y=1912
     for i in range(3):
-        ring([iron,tin,gold,ink][j],0,y,82*i,1163-i*157,42-i*9,i*.23,6.17-i*.32,32,0 if j!=1 else i*.83)
+        ring([iron,tin,gold,ink][j],0,y,82*i,1163-i*157,42-i*9,i*.23,6.17-i*.32,32,0)
     if j==0:
         for i in range(14):
             a=pi*i/7
             vane(pearl if i%3 else slate,679*cos(a),y+679*sin(a),0,219,997,a-1.11)
         ring(violet,0,y,173,314,34)
         ring(violet,0,y,174,1122,15,.34,4.18)
-    elif j==1:
-        ring(gold,0,y,0,544,34,tilt=pi/2)
-        for i in range(7):pin(ice,262*cos(i),y+262*sin(i),0,43,189,'z')
     elif j==2:
         for i in range(37):
             a=i*.1698

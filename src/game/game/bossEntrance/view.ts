@@ -1,5 +1,4 @@
 /** The close view of a boss: low, near and with a free line of sight. Pure geometry on the level. */
-import type { PerspectiveCamera } from 'three/webgpu';
 import { worldToHex } from '../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../sim/level';
 import { CAMERA, type CameraFocusOverride } from '../../camera';
@@ -57,14 +56,6 @@ export function eyeOf(view: CloseView): { x: number; y: number; z: number } {
     y: Math.sin(view.pitch) * view.distance,
     z: view.z + Math.cos(view.azimuth) * flat,
   };
-}
-
-/** Puts a camera into a view at once. */
-export function standAt(camera: PerspectiveCamera, view: CloseView): void {
-  const { x, y, z } = eyeOf(view);
-  camera.position.set(x, y, z);
-  camera.lookAt(view.x, view.y, view.z);
-  camera.updateMatrixWorld();
 }
 
 /** Share of the picture height that a body of `height` metres takes, about. */

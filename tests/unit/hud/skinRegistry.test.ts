@@ -442,7 +442,6 @@ describe('HUD Slot Registry & Options Tab Extension Registry (S-03, S-04)', () =
     const builtins = hud.listWidgets();
     expect(builtins.map(({ id }) => id)).toEqual([
       'play.currencies',
-      'play.streak',
       'play.place',
       'play.contract',
       'play.clearance',

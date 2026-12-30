@@ -23,27 +23,30 @@ def staff(b, top):
 
 
 @model("lamp_eclipse", "proptool", 5, "sodium",
-       "A black disc covers the lamp. It is attached to nothing and always stands in the way.",
-       ["The black disc hangs before the lamp and is held by nothing"])
+       "A bank of long lamps, and before it a black slab that is attached to nothing and always stands in the way.",
+       ["The black slab hangs before the lamp and is held by nothing"])
 def eclipse(b, plug=None):
     staff(b, 640)
-    c = (0, 880, 0)
-    b.field("rib", lambda p: smin(limb(p, [(0, 560, 0), (0, 620, 0), (-60, 672, 0), (-110, 716, 0)], [13, 24, 17, 8], 14), limb(p, [(0, 600, 0), (62, 664, 0), (112, 720, 0)], [20, 15, 7], 14), 16) + noise(p, .08) * 1.8, (-140, 540, -40), (140, 750, 40), 2, 260)
-    # Horseshoe of the lamp, open at the upper right.
-    # The lamp: two thick jaws of different size around the glow, never a whole ring.
-    grooves = b.cutter(lambda: [b.box("rubber", (c[0] + 200 * cos(a), c[1] + 200 * sin(a), 0), (30, 8, 60), 0, (0, 0, a)) for a in [radians(140 + i * 9) for i in range(26)]])
-    b.ring("shell", c, 176, 104, 62, 128, 330, None, 18, .55, cuts=grooves)
-    b.ring("gloss", c, 182, 84, 44, 12, 66, None, 6, .5)
-    b.ring(b.light, c, 144, 46, 9, 136, 318, None, 16, .8, 0)
-    b.ring("bone", c, 206, 70, 22, 150, 226, None, 8, .6)
-    b.plate("steel", [(-96, 1030), (-40, 1066, 10), (8, 1064), (-30, 1096), (-104, 1070, 10)], -30, 30, edge=6, both=True)
-    # Cooling block on one side, a torn cable on the other.
-    b.box("shell", (204, 838, -14), (60, 150, 84), 8, (0, 0, -.16))
-    for i in range(6):
-        b.box("iron", (238 + i * 2, 782 + i * 22, -14), (44, 9, 92 - i * 6), 1.5, (0, 0, -.16))
-    b.tube("rubber", [(-150, 760, -30), (-206, 800, -44), (-220, 880, -40), (-196, 950, -20)], 9, 5, 6, ribbed=9)
-    with b.moving((16, 880, 30), (1, .4, 0), "drift", .4, 16):
-        b.lathe("void", (44, 908, 62), [(-14, 60), (-11, 150), (-4, 158), (4, 158), (10, 146), (14, 40), (14, 1)], 20, axis="z", bevel=1)
+    b.loft("shell", [(566, 0, 0, 15, 15, 3), (606, 0, -4, 34, 32, 5), (668, 0, -12, 40, 38, 6), (704, 0, -16, 28, 28, 6)], 8, 3, axis="y", bevel=1.4, cuts=b.cutter(lambda: [b.box("rubber", (0, 612 + i * 11, 30), (62, 4, 20), 0) for i in range(5)]))
+    # Two columns at the back carry six louvres of unequal length. The light lies between them.
+    for x, y1, seed in ((-46, 1072, 5), (52, 1010, 9)):
+        b.girder("iron", (x * .5, 676, -26), (x, y1, -34), 30, 34, (1, 0, 0), seed)
+    lean = -.2
+    for i, (x0, x1, h, paint) in enumerate(((-96, 142, 34, "gloss"), (-168, 104, 42, "shell"), (-120, 196, 38, "bone"), (-206, 150, 46, "shell"), (-142, 116, 36, "polish"), (-92, 176, 32, "gloss"))):
+        y = 748 + i * 58
+        b.girder(paint, (x0, y - x0 * lean * .5, 0), (x1, y - x1 * lean * .5, 0), 62 - i * 3, h, (0, 1, 0), 20 + i * 5, taper=(.8, 1, .7, 1, .85, .6)[i])
+        if i < 5:
+            a, c = max(x0, -150) + 12, min(x1, 150) - 12
+            b.beam(b.light, (a, y + 29 - a * lean * .5, -2), (c, y + 29 - c * lean * .5, -2), 24, 9, (0, 1, 0), 0)
+    for z, x in ((-46, -70), (-50, 78)):
+        b.tube("rubber", [(x * .3, 660, z + 14), (x * 1.2, 760, z), (x * 1.4, 880, z - 6), (x, 980, z + 8)], 7, 5, 7, ribbed=8)
+    with b.moving((10, 890, 74), (1, .35, 0), "drift", .4, 18):
+        with b.placed((8, 892, 76), spin((0, 0, 1), -8)):
+            side = b.torn_edge((88, -96), (66, 150), 13, 7, 4)
+            crack = b.groove([(-34, -200), (-8, -70), (-40, 30), (10, 120), (-6, 210)], 17, 5, 7) + b.trench((44, -80, 17), (34, 110, 17), (0, 0, 1), 26, 7)
+            b.shard("gloss", [(-44, -236), (24, -196), (88, -96), *side, (66, 150), (14, 236), (-52, 168), (-80, 40), (-98, 22), (-86, -110)], 34, 9, cuts=crack + b.nicks((-86, -110, 17), (-52, 168, 17), (0, 0, 1), 6, 9, 5))
+            b.works((44, -78, 17), (34, 108, 17), (0, 0, 1), 23, 6, 77, ("gloss", "iron", "rib"), sink=7)
+            b.rows("void", (-128, -100, 40, 150, -13, 13), 4, 12, 5, 6)
 
 
 def horn(b, at, turn, w, h, deep, paint, seed, lit=True):
@@ -153,37 +156,36 @@ def bent(b, plug=None):
        ["Four frames stand inside each other at angles that contradict each other", "None of them is held", "The black pane in the middle shows no other side"])
 def frames(b, plug=None):
     staff(b, 610)
-    b.field("rib", lambda p: smin(limb(p, [(0, 520, 0), (0, 590, 0), (0, 636, 0)], [12, 24, 9], 14), smin(limb(p, [(0, 580, 0), (50, 634, 20), (96, 652, 10)], [18, 12, 4], 14), limb(p, [(0, 580, 0), (-58, 618, -20), (-84, 664, -6)], [18, 13, 4], 14), 10), 14) + noise(p, .09) * 1.6, (-110, 500, -50), (120, 680, 50), 2, 240)
-    c = Vector((0, 880, 0))
+    b.field("rib", lambda p: smin(limb(p, [(0, 520, 0), (0, 590, 0), (0, 636, 0)], [12, 24, 9], 14), smin(limb(p, [(0, 580, 0), (50, 634, 20), (96, 652, 10)], [18, 12, 4], 14), limb(p, [(0, 580, 0), (-58, 618, -20), (-84, 664, -6)], [18, 13, 4], 14), 10), 14) + noise(p, .09) * 1.6, (-110, 500, -50), (120, 680, 50), 2, 220)
+    b.plate("polish", [(20, 548), (44, 574, 8), (46, 618, 8), (24, 634), (16, 600)], -15, 15, edge=5, both=True)
+    c = Vector((0, 884, 0))
 
-    def frame(w, h, t, deep, paint, broken=None):
-        """Frame of four mitred beams around the origin."""
+    def frame(w, h, t, deep, paints, seed, broken=-1, lit=()):
+        """Four girders around the origin that overlap at the corners like a drawing done too quickly."""
         w, h = w / 2, h / 2
-        corners = [(-w, -h), (w, -h), (w, h), (-w, h)]
+        P = [Vector(p) for p in ((-w, -h, 0), (w, -h, 0), (w, h, 0), (-w, h, 0))]
         for i in range(4):
-            p, q = Vector((*corners[i], 0)), Vector((*corners[(i + 1) % 4], 0))
-            d = (q - p).normalized()
-            if broken == i:
-                m = p.lerp(q, .42)
-                b.beam(paint, p - d * t / 2, m, t, deep, (0, 0, 1), 3)
-                b.beam(paint, p.lerp(q, .6) + Vector((9, 14, 8)), q + Vector((9, 14, 8)), t, deep, (0, 0, 1), 3)
+            p, q = P[i], P[(i + 1) % 4]
+            d, out = (q - p).normalized(), ((p + q) / 2).normalized()
+            over = t * (.5 + (.9 if (i + seed) % 3 == 0 else 0))
+            paint = paints[i % len(paints)]
+            if i == broken:
+                b.girder(paint, p - d * t * .5, p.lerp(q, .38), deep, t, out, seed + i)
+                b.box(b.light, tuple(p.lerp(q, .39)), (t * .5, t * .5, deep * .5), 0)
+                b.girder(paint, p.lerp(q, .58) + out * t * .7 + Vector((0, 0, deep * .4)), q + d * over + out * t * .7 + Vector((0, 0, deep * .4)), deep, t * .9, out, seed + i + 9)
                 continue
-            b.beam(paint, p - d * t / 2, q + d * t / 2, t, deep, (0, 0, 1), 3)
-            if b.hi:
-                n = int((q - p).length / 26)
-                for k in range(1, n):
-                    b.screw(p.lerp(q, k / n) + Vector((0, 0, deep / 2)), 3, "z", 1)
-        for i in (0, 2):
-            p, q = Vector((*corners[i], 0)) * .9, Vector((*corners[i + 1], 0)) * .9
-            b.beam(b.light, p.lerp(q, .1), p.lerp(q, .9), 3, 5, (0, 0, 1), 0)
-    with b.moving(c, (0, 1, 0), "turn", .32):
+            b.girder(paint, p - d * t * .5, q + d * over, deep, t, out, seed + i * 5, lit=i in lit)
+    with b.moving(c, (0, 1, 0), "sway", .4, .35):
         with b.placed(c, spin((0, 0, 1), 8)):
-            frame(300, 392, 34, 50, "shell", 2)
-    with b.moving(c, (1, .2, 0), "turn", -.45):
-        with b.placed(c, spin((0, 1, 0), 40) @ spin((0, 0, 1), -19)):
-            frame(214, 280, 25, 38, "bone")
-    with b.moving(c, (.3, 1, .4), "turn", .6):
-        with b.placed(c, spin((1, 0, 0), 32) @ spin((0, 0, 1), 31)):
-            frame(142, 190, 19, 30, "gloss", 1)
+            frame(292, 380, 38, 60, ("shell", "gloss", "shell", "bone"), 11, 2, (0, 3))
+    with b.moving(c, (1, .2, 0), "turn", -.3):
+        with b.placed(c + Vector((14, 8, 0)), spin((0, 1, 0), 38) @ spin((0, 0, 1), -19)):
+            frame(218, 278, 29, 44, ("polish", "shell"), 23, 1)
+    with b.moving(c, (.3, 1, .4), "turn", .45):
+        with b.placed(c + Vector((-10, 12, 0)), spin((1, 0, 0), 32) @ spin((0, 0, 1), 31)):
+            frame(150, 196, 22, 34, ("gloss", "bone"), 37, 3, (1,))
+    with b.moving(c, (1, 0, .3), "turn", -.65):
+        with b.placed(c + Vector((6, -6, 0)), spin((0, 1, 0), -28) @ spin((0, 0, 1), -40)):
+            frame(100, 134, 16, 26, ("steel", "shell"), 51)
     with b.placed(c, spin((0, 0, 1), -8)):
-        b.rows("void", (-38, 38, -62, 62, -9, 9), 6, 7, .8, 19)
+        b.rows("void", (-30, 30, -52, 52, -8, 8), 6, 9, .8, 19)

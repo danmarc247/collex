@@ -65,3 +65,30 @@ test('the shadow pass draws its own faces, the picture never does', async () => 
   call(mesh.onAfterShadow);
   expect(geometry.index).toBe(own);
 });
+
+test('parts that lie across each other keep to themselves, and the hooks of a mesh stay', async () => {
+  await prepareSubpixel();
+  const geometry = side(0.02);
+  const half = (corner: number) => (geometry.getAttribute('position').getX(corner) > 0.2 ? 1 : 0);
+  // Two parts share no face.
+  const { index } = geometry;
+  const apart: number[] = [];
+  for (let i = 0; i < (index?.count ?? 0); i += 3) {
+    const face = [0, 1, 2].map((k) => index?.getX(i + k) as number);
+    if (new Set(face.map(half)).size === 1) apart.push(...face);
+  }
+  geometry.setIndex(apart);
+  const shadow = shadowFaces(geometry, half) as THREE.BufferAttribute;
+  expect(shadow.count).toBeLessThan(apart.length / 4);
+  for (let i = 0; i < shadow.count; i += 3)
+    expect(new Set([0, 1, 2].map((k) => half(shadow.getX(i + k)))).size).toBe(1);
+  const mesh = new THREE.Mesh(geometry);
+  const calls: string[] = [];
+  mesh.onBeforeShadow = () => calls.push('before');
+  mesh.onAfterShadow = () => calls.push('after');
+  castWith(mesh, shadow);
+  (mesh.onBeforeShadow as unknown as () => void)();
+  (mesh.onAfterShadow as unknown as () => void)();
+  expect(calls).toEqual(['before', 'after']);
+  expect(geometry.index?.count).toBe(apart.length);
+});

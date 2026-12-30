@@ -18,7 +18,6 @@ PAINTS = {
     "steel": (0x9AA3AB, "brushed", .3, .95, 0),
     "frame": (0x2B3036, "forged", .46, .8, 0),
     "bone": (0xA9B6C2, "ceramic", .34, .12, 0),
-    "husk": (0xA9B6C2, None, .38, .06, 0),  # smooth and pale: the ceramic tile shows round chips, which look like holes on large shells
     "rib": (0x2B2C31, "sinew", .42, .4, 0),
     "rubber": (0x191B1F, "rubber", .82, .03, 0),
     "glass": (0x0A1426, None, .08, .6, 0),

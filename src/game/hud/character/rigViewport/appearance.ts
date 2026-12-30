@@ -77,7 +77,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   let ownModel: string | null = null;
   const holder = new WeaponHolder(figureMaker());
   const cast = new WornCast(figureMaker());
-  const castSlots = new Set<ItemSlot>();
+  const castSlots = new Map<ItemSlot, string>();
   const standing = standingWearer(couture.rigGroup);
   const wearer: Wearer = {
     root: standing.root,

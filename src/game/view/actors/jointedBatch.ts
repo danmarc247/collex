@@ -11,6 +11,7 @@
  */
 import { uniformTexture } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { castWith, shadowFaces } from '../detail/subpixel';
 import { CrowdLine } from '../ink/crowd';
 import { contoursOn } from '../ink/look';
 import { FarBody } from './farBody';
@@ -46,6 +47,9 @@ export class JointedBatch {
   private dirty = false;
   private shadowCount = 0;
   private readonly casts: boolean;
+  /** The shadow pass has drawn it once, so its shader for that is there. */
+  private hasCast = false;
+  private farHasCast = false;
   private readonly line: CrowdLine | null = null;
   /** The far versions, drawn apart. After the line, which finds its edges on both. */
   private readonly far: FarBody | null;
@@ -116,14 +120,19 @@ export class JointedBatch {
       this.mesh.geometry.instanceCount = Math.max(1, this.far ? this.shaded.full : this.shadowCount);
     };
     this.mesh.onAfterShadow = () => {
+      this.hasCast = true;
       this.mesh.geometry.instanceCount = Math.max(1, this.far ? this.shown.full : this.figures);
     };
+    // The far version has a few hundred faces already.
+    const shadow = this.casts ? shadowFaces(geometry, group) : null;
+    if (shadow) castWith(this.mesh, shadow);
     if (this.far) {
       const { mesh } = this.far;
       mesh.onBeforeShadow = () => {
         mesh.geometry.instanceCount = Math.max(1, this.shadowCount);
       };
       mesh.onAfterShadow = () => {
+        this.farHasCast = true;
         mesh.geometry.instanceCount = Math.max(1, this.figures);
       };
     }
@@ -361,14 +370,15 @@ export class JointedBatch {
     }
     if (this.figures !== this.prevFigures) this.dirty = true;
     this.mesh.visible = this.figures > 0;
-    this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0);
+    // Once in any case, behind the loading screen: the first figure to come near would wait for its shader.
+    this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0 || !this.hasCast);
     // Never 0: the loading warm-up shows the mesh and must find something to compile.
     this.mesh.geometry.instanceCount = Math.max(1, this.figures);
     if (this.far) {
       this.versions(this.shown, this.figures);
       this.versions(this.shaded, this.shadowCount);
       this.far.show(this.shown.full, this.figures, this.shown.far);
-      this.far.mesh.castShadow = this.casts && this.shaded.far;
+      this.far.mesh.castShadow = this.casts && (this.shaded.far || !this.farHasCast);
     }
     this.line?.show(this.figures, all, this.shown);
     if (this.dirty) this.table.needsUpdate = true;

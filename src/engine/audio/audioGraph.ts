@@ -354,14 +354,25 @@ export class AudioGraph {
 
   /** Materializes both reverb IRs, all 5 noise loops, and light crackle sources eagerly. */
   warmAllBuffers(): void {
-    if (this.disposed) return;
-    this.buffersReady = true;
-    this.detachDeferredHooks();
-    this.cancelIdleWarm();
-    this.ensureRoomImpulse();
-    this.ensureHallImpulse();
-    for (const color of NOISE_COLORS) this.getNoiseBuffer(color);
-    this.ensureCrackleSources();
+    for (const step of this.warmSteps()) step();
+  }
+
+  /** The same in steps, for a caller that lets the page breathe in between. */
+  warmSteps(): (() => void)[] {
+    const steps = [
+      () => {
+        this.buffersReady = true;
+        this.detachDeferredHooks();
+        this.cancelIdleWarm();
+        this.ensureRoomImpulse();
+      },
+      () => this.ensureHallImpulse(),
+      ...NOISE_COLORS.map((color) => () => void this.getNoiseBuffer(color)),
+      () => this.ensureCrackleSources(),
+    ];
+    return steps.map((step) => () => {
+      if (!this.disposed) step();
+    });
   }
 
   get nodeCount(): number {

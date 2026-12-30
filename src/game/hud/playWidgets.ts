@@ -3,7 +3,7 @@ import { createBossBarCover } from './bossBarCover';
 import { createBossHud } from './bossHud';
 import { createComboHint } from './comboHint';
 import { createContractChip } from './contractChip';
-import { createCurrencies, createPlace, createStreak } from './currencies';
+import { createCurrencies, createPlace } from './currencies';
 import { setStyle } from './dom';
 import { createInspectorCard } from './inspectorCard';
 import { createLevelUpLine } from './levelUp';
@@ -114,7 +114,6 @@ export function registerPlayWidgets(
   };
 
   add('tl', 10, 'currencies', createCurrencies());
-  add('tl', 20, 'streak', createStreak());
   add('overlay', 15, 'action-combat', createActionAnnouncement());
   add('tc', 10, 'place', createPlace(reveal));
   add('tc', 15, 'contract', createContractChip());

@@ -52,6 +52,7 @@ import {
   Health,
   Inventory,
   IsPlayer,
+  PaintGrid,
   Player,
   Position,
   PrevPosition,
@@ -156,7 +157,7 @@ function spawnEnemy(world: World, kind: EnemyKind, x: number, z: number): Entity
 
 async function withView(fn: (view: ActorsView, sim: Sim, world: World) => Promise<void>): Promise<void> {
   const world = createWorld();
-  world.add(Run);
+  world.add(Run, PaintGrid);
   const sim = fakeSim(world);
   const view = createActorsView(ctx, sim);
   await view.ready;
@@ -535,7 +536,7 @@ test.each(['low', 'minimal', 'mid', 'ultra'] as const)('six live dodge frames on
 
 test('mid tier leaves dodge afterimages that fade', async () => {
   const world = createWorld();
-  world.add(Run);
+  world.add(Run, PaintGrid);
   const sim = fakeSim(world);
   const view = createActorsView({ ...ctx, quality: QUALITY.mid }, sim);
   await view.ready;
@@ -769,7 +770,7 @@ test('no medieval names: weapon class labels and item base names follow the indu
 
 test('mid tier afterimages of the hero are clones of K-04, not the KayKit figure', async () => {
   const world = createWorld();
-  world.add(Run);
+  world.add(Run, PaintGrid);
   const sim = fakeSim(world);
   const view = createActorsView({ ...ctx, quality: QUALITY.mid }, sim);
   await view.ready;

@@ -1,6 +1,6 @@
 """Builds parts of foundry.kit. From the checkout root:
 
-blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- <file>... [--only name,name] [--kit other.kit]
+blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- <file>... [--only name,name] [--drop name,name] [--kit other.kit]
 """
 import importlib
 import sys
@@ -23,7 +23,7 @@ def option(name):
     return value
 
 
-only, kit = option('--only'), option('--kit')
+only, drop, kit = option('--only'), option('--drop'), option('--kit')
 for file in args:
     importlib.import_module(file)
 names = only.split(',') if only else list(bench.MODELS)
@@ -32,4 +32,4 @@ for name in names:
     pack.fit(name, bench.MODELS[name])
     built[name] = pack.entries(bench.MODELS[name])
     print('%-26s %5d triangles' % (name, sum(len(e[2]) // 3 for e in built[name])))
-pack.write(built, kit=Path(kit) if kit else pack.KIT)
+pack.write(built, drop.split(',') if drop else (), kit=Path(kit) if kit else pack.KIT)

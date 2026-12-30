@@ -276,9 +276,9 @@ afterEach(() => {
 });
 
 describe('ui-map-and-waypoint-system: geometry, zoom, waypoint priority, and distance', () => {
-  test('discrete corner radar zoom steps [2.2, 3.4, 5.0] clamp cleanly and update radarRangeMetres', () => {
-    expect(RADAR_ZOOM_STEPS).toEqual([2.2, 3.4, 5.0]);
-    expect(GEOMETRY.radarZoomSteps).toEqual([2.2, 3.4, 5.0]);
+  test('discrete corner radar zoom steps [1.5, 2.4, 3.6] clamp cleanly and update radarRangeMetres', () => {
+    expect(RADAR_ZOOM_STEPS).toEqual([1.5, 2.4, 3.6]);
+    expect(GEOMETRY.radarZoomSteps).toEqual([1.5, 2.4, 3.6]);
     expect(stepRadarZoom(1, -1)).toBe(0);
     expect(stepRadarZoom(0, -1)).toBe(0);
     expect(stepRadarZoom(1, 1)).toBe(2);
@@ -289,8 +289,8 @@ describe('ui-map-and-waypoint-system: geometry, zoom, waypoint priority, and dis
     const closeRange = radarRangeMetres(176, radarScaleForStep(2));
     expect(wideRange).toBeGreaterThan(stdRange);
     expect(stdRange).toBeGreaterThan(closeRange);
-    expect(wideRange).toBeCloseTo(72 / 2.2, 4);
-    expect(closeRange).toBeCloseTo(72 / 5.0, 4);
+    expect(wideRange).toBeCloseTo(72 / 1.5, 4);
+    expect(closeRange).toBeCloseTo(72 / 3.6, 4);
   });
 
   test('formatDistanceMetres formats rounded non-negative distances with " m" suffix', () => {
@@ -538,20 +538,21 @@ describe('ui-map-and-waypoint-system: corner minimap & radar painter', () => {
     const mm = createMinimap();
     const root = mm.el as unknown as FakeElement;
 
-    // Zoom controls step through [2.2, 3.4, 5.0].
+    // Zoom controls step through [1.5, 2.4, 3.6].
     expect(mm.radarZoomIndex()).toBe(1);
-    expect(mm.radarScale()).toBe(3.4);
+    expect(mm.radarScale()).toBe(2.4);
     const zoomIn = root.findByTestId('minimap-radar-zoom-in');
     const zoomOut = root.findByTestId('minimap-radar-zoom-out');
     expect(zoomIn).not.toBeNull();
     expect(zoomOut).not.toBeNull();
     zoomIn?.click();
-    expect(mm.radarScale()).toBe(5.0);
+    expect(mm.radarScale()).toBe(3.6);
     zoomIn?.click(); // clamped at max
-    expect(mm.radarScale()).toBe(5.0);
+    expect(mm.radarScale()).toBe(3.6);
     zoomOut?.click();
     zoomOut?.click();
-    expect(mm.radarScale()).toBe(2.2);
+    expect(mm.radarScale()).toBe(1.5);
+    zoomIn?.click();
 
     const withExit = (x: number) =>
       makeHudState({ me: { x, z: 0, angle: 0 }, dots: [{ x: 2, z: 0, kind: 'exit' }] });

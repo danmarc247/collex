@@ -7,8 +7,9 @@ import { figureScale } from '../../src/game/view/actors/actorState';
 import { HOUND_STYLE } from '../../src/game/view/actors/anim-table';
 import { animateDeath, animateEnemy, type EnemyAnimInput } from '../../src/game/view/actors/animate';
 import { BossMotion, type BossSigns } from '../../src/game/view/actors/bossMotion';
-import type { BossArchetypeId } from '../../src/game/view/actors/bossSpecs';
+import { type BossArchetypeId, bossSpecForTileset } from '../../src/game/view/actors/bossSpecs';
 import { BossWeight } from '../../src/game/view/actors/bossWeight';
+import { SMALLER_BOSSES, smallerOf } from '../../src/game/view/actors/bossWeight/smaller';
 import { CharacterRig } from '../../src/game/view/actors/character';
 import { HOUND_GAIT } from '../../src/game/view/actors/gait';
 import { heroGeometry } from '../../src/game/view/actors/heroFile';
@@ -23,6 +24,7 @@ import { BOSS_ATTACKS, ENEMY_STATS } from '../../src/sim/tuning';
 import type { EnemyAnim } from '../../src/sim/world/traits';
 import { type Hold, heroPuppet } from '../../tests/unit/fixtures/heroPuppet';
 import { FROM, HARD, LIGHT, reactor } from '../../tests/unit/fixtures/reactionPuppet';
+import { flierTakes } from './fliers';
 import { type Bodies, rigid, skinned } from './raster';
 
 interface Shot {
@@ -106,7 +108,7 @@ const enemy =
     blows: Readonly<Record<number, 'light' | 'hard' | 'kill'>> = {},
   ) =>
   async () => {
-    const { p, r } = await reactor(role, { seed: 0.3 });
+    const { p, r } = await reactor(role, { seed: 0.3, kit });
     const show = await parts(kit, p.rig);
     let z = 0;
     let died = -1;
@@ -188,14 +190,16 @@ const hound =
   };
 
 const boss =
-  (name: BossArchetypeId, signs: (i: number) => Partial<BossSigns> & { yaw?: number }, weight = true) =>
+  (name: BossArchetypeId, signs: (i: number) => Partial<BossSigns> & { yaw?: number }, smaller = '') =>
   async () => {
     const { scene, animations } = await file(`bosses/${name}.glb`);
     const box = new THREE.Box3().setFromObject(scene);
     const tall = 1.7 * 1.9;
     scene.scale.setScalar(tall / (box.max.y - box.min.y));
     const motion = new BossMotion(scene, animations, tall * 0.47);
-    if (weight) motion.weight = BossWeight.of(scene, name, scene, () => false);
+    motion.weight = BossWeight.of(scene, name, scene, () => false);
+    const own = smallerOf(undefined, smaller);
+    if (own) motion.weight?.becomes(own);
     const rest = {
       state: 'idle',
       steps: 0,
@@ -252,25 +256,26 @@ const swing = (weapon: WeaponClass): Take => ({
   metres: 3.2,
   make: hero(weapon, (i) => ({ attack: i > 8 && i < 100 })),
 });
-const minor = (role: StanceRole, kit: string): Record<string, Take> => ({
-  [`${role}-walk`]: {
+const minor = (role: StanceRole, kit: string, as: string = role): Record<string, Take> => ({
+  [`${as}-walk`]: {
     steps: 120,
     strip: [40, 84],
     make: enemy(role, kit, [[0, 'chase', ENEMY_STATS[role].speed * 0.55]]),
   },
-  [`${role}-run`]: {
+  [`${as}-run`]: {
     steps: 120,
     strip: [40, 76],
     make: enemy(role, kit, [[0, 'chase', ENEMY_STATS[role].speed]]),
   },
-  [`${role}-idle`]: { steps: 240, make: enemy(role, kit, [[0, 'chase', 0]]) },
-  [`${role}-attack`]: { steps: 100, strip: [18, 84], make: enemy(role, kit, attacks(role)) },
-  [`${role}-hit`]: {
+  [`${as}-idle`]: { steps: 240, make: enemy(role, kit, [[0, 'chase', 0]]) },
+  [`${as}-attack`]: { steps: 100, strip: [18, 84], make: enemy(role, kit, attacks(role)) },
+  [`${as}-attack2`]: { steps: 100, strip: [18, 84], make: enemy(role, kit, attacks(role, 1)) },
+  [`${as}-hit`]: {
     steps: 100,
     strip: [18, 62],
     make: enemy(role, kit, [[0, 'chase', 0]], { 20: 'light', 55: 'hard' }),
   },
-  [`${role}-death`]: {
+  [`${as}-death`]: {
     steps: 110,
     strip: [8, 74],
     metres: 3.6,
@@ -370,6 +375,9 @@ export const TAKES: Readonly<Record<string, Take>> = {
   'hero-run-shotgun': { steps: 120, strip: [48, 92], make: hero('shotgun', () => run) },
   'hero-run-rifle': { steps: 120, strip: [48, 92], make: hero('rifle', () => run) },
   ...minor('standin', 'noir_standin'),
+  ...minor('standin', 'foundry_hand', 'hand'),
+  ...minor('standin', 'gallery_usher', 'usher'),
+  ...flierTakes,
   ...minor('runner', 'noir_runner'),
   ...minor('enforcer', 'noir_enforcer'),
   ...minor('heretic', 'noir_heretic'),
@@ -404,6 +412,17 @@ export const TAKES: Readonly<Record<string, Take>> = {
     ]),
   },
   ...Object.assign({}, ...BOSSES.map(bossTakes)),
+  ...Object.fromEntries(
+    SMALLER_BOSSES.map((id) => [
+      `smaller-${id}`,
+      {
+        steps: 380,
+        strip: [30, 360],
+        metres: 5,
+        make: boss(id === 'amber_manifold' ? BOSSES[1] : bossSpecForTileset(id).id, () => ({}), id),
+      } satisfies Take,
+    ]),
+  ),
   'boss-death': {
     steps: 130,
     strip: [0, 120],

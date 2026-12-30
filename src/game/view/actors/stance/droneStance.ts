@@ -1,16 +1,10 @@
 /** How a drone hangs in the air: tilted, dead still, then put right in one jerk. Pure, for drones.ts. */
 import { ENEMY_STATS } from '../../../../sim/tuning';
 import type { Times } from './attack';
+import type { DroneTilt } from './droneTilt';
+import type { Flier, Hung } from './fliers';
 import { strikeInto, type Twitch, twitch } from './rhythm';
 import { TEMPOS, type Tempo } from './tempo';
-
-export interface DroneTilt {
-  /** Radians: nose down, and tipped to its right. */
-  pitch: number;
-  roll: number;
-  /** Metres off its height. */
-  lift: number;
-}
 
 const TILTS: Twitch = { every: 1.15, takes: 0.07, still: 0.22 };
 const DROPS: Twitch = { every: 1.7, takes: 0.06, still: 0.3 };
@@ -43,6 +37,8 @@ export function droneStance(
   times: Times = ENEMY_STATS.drone,
 ): DroneTilt {
   const { windup, active, recover } = times;
+  // Left by a body with ways of its own.
+  if (out.yaw !== undefined) out.yaw = out.open = out.left = out.ahead = 0;
   // Frozen, it is stuck in one tilt of its own.
   let t = state === 'frozen' ? 0 : time;
   if (tempo.ticks) t = Math.floor(t * tempo.ticks) / tempo.ticks;
@@ -75,6 +71,56 @@ export function droneStance(
   return out;
 }
 
+/** The same for a body of its own build. `goes`: 0 to 1, how fast it is on its way. */
+export function flierStance(
+  out: DroneTilt,
+  flier: Flier,
+  time: number,
+  seed: number,
+  state: string,
+  steps: number,
+  calm: boolean,
+  tempo: Tempo = TEMPOS[0] as Tempo,
+  turn = 0,
+  goes = 0,
+  times: Times = ENEMY_STATS.drone,
+): DroneTilt {
+  const p = _hung;
+  if (calm || state === 'dead') p.pitch = p.roll = p.lift = p.yaw = p.open = 0;
+  else flier.hang(p, state === 'frozen' ? 0 : time, seed, goes);
+  const { coil, blow, after } = flier.attacks[turn % flier.attacks.length] as Flier['attacks'][number];
+  const { windup, active, recover } = times;
+  if (state === 'windup')
+    toward(p, coil, tempo.coil(Math.min(1, steps / windup / Math.min(0.52, 0.35 * tempo.takes))));
+  else if (state === 'strike') {
+    toward(p, coil, 1);
+    toward(p, blow, strikeInto((steps + 1) / Math.max(1, active), 0.6));
+  } else if (state === 'recover') {
+    const x = Math.min(1, steps / recover);
+    const back = tempo.back(Math.max(0, (x - tempo.stays) / (1 - tempo.stays)));
+    toward(p, blow, 1 - back);
+    toward(p, after, strikeInto(x, 0.2) * (1 - back));
+  } else if (state === 'stagger' && !calm) toward(p, flier.hurt, 1 - strikeInto((steps - 8) / 8, 0.5));
+  out.pitch = p.pitch;
+  out.roll = p.roll;
+  out.yaw = p.yaw;
+  out.open = p.open;
+  // The point it hangs from stays; what is below swings.
+  out.left = flier.pivot * Math.sin(p.roll);
+  out.ahead = -flier.pivot * Math.sin(p.pitch);
+  out.lift = p.lift + flier.pivot * (1 - Math.cos(p.roll) * Math.cos(p.pitch));
+  return out;
+}
+
+const _hung: Hung = { pitch: 0, roll: 0, lift: 0, yaw: 0, open: 0 };
+function toward(p: Hung, goal: Hung, k: number): void {
+  p.pitch += (goal.pitch - p.pitch) * k;
+  p.roll += (goal.roll - p.roll) * k;
+  p.lift += (goal.lift - p.lift) * k;
+  p.yaw += (goal.yaw - p.yaw) * k;
+  p.open += (goal.open - p.open) * k;
+}
+
 /** Share of a drone's tilt for a caster that floats: it leans from the floor, so the same angle carries it farther. */
 const CASTER = 0.5;
 
@@ -85,7 +131,14 @@ export function casterStance(
   steps: number,
   tempo?: Tempo,
   turn?: number,
+  flier?: Flier | null,
+  time = 0,
+  seed = 0,
+  calm = true,
+  goes = 0,
 ): DroneTilt {
+  if (flier)
+    return flierStance(out, flier, time, seed, state, steps, calm, tempo, turn, goes, ENEMY_STATS.heretic);
   droneStance(out, 0, 0, state, steps, true, tempo, turn, ENEMY_STATS.heretic);
   out.pitch *= CASTER;
   out.roll *= CASTER;

@@ -377,9 +377,7 @@ describe('Upgrade #4 — High-contrast white-mode header & human/telemetry typog
       /\.hub-nameplate\[data-role="station"\]\s*\{[^}]*font-family\s*:\s*var\(--font-mono\)/,
     );
     expect(convCss).toMatch(/\.story-speaker\s*\{[^}]*font-family\s*:\s*var\(--font-display\)/);
-    expect(telemetryCss).toMatch(
-      /\.hud\s+\.cur-val,\s*\.hud\s+\.streak-num\s*\{[^}]*font-family\s*:\s*var\(--font-mono\)/,
-    );
+    expect(telemetryCss).toMatch(/\.hud\s+\.cur-val\s*\{[^}]*font-family\s*:\s*var\(--font-mono\)/);
   });
 });
 

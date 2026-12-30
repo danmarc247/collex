@@ -30,8 +30,6 @@ export const CAMERA = {
   smoothTime: 0.08,
   /** Zoom distance smoothing time in seconds. */
   zoomSmoothTime: 0.1,
-  /** Duration of zone-entry fly-by in seconds. */
-  flybyDuration: 2.0,
   /** Rotation speed for the rotate keys, radians per second. */
   turnRate: 1.9,
   zoomStep: 1.4,
@@ -41,12 +39,18 @@ export const CAMERA = {
   shakeMetres: 0.38,
 } as const;
 
+/**
+ * How the camera circles in around the player: `arc` is the turn, `pullback` how much further out it starts and `rise`
+ * how much steeper it looks down at first, in radians.
+ */
 export const ARRIVALS = {
-  opening: { seconds: 3, arc: Math.PI * 2, pullback: 12, offset: 0 },
-  previousOpening: { seconds: 6, arc: Math.PI * 4, pullback: 12, offset: 0 },
-  zone: { seconds: CAMERA.flybyDuration, arc: 0.52, pullback: 15.5, offset: 1 },
-  hub: { seconds: 0.65, arc: 0.32, pullback: 4, offset: 0.2 },
+  opening: { seconds: 5, arc: Math.PI * 4, pullback: 12, rise: 0.24 },
+  previousOpening: { seconds: 3, arc: Math.PI * 2, pullback: 12, rise: 0 },
+  zone: { seconds: 2.2, arc: Math.PI / 2, pullback: 9, rise: 0.24 },
+  hub: { seconds: 1.4, arc: Math.PI / 4, pullback: 6, rise: 0.24 },
 } as const;
+/** A frame moves an arrival on by at most this many seconds, so a long first frame does not swallow the turn. */
+const LONGEST_FRAME = 0.25;
 export type Arrival = keyof typeof ARRIVALS;
 
 export type CameraName = 'hero' | 'top' | 'low' | 'play';
@@ -133,9 +137,10 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
   let fixed = false;
   let flybyT = 0;
   let arrivalClock: (() => number) | undefined;
-  let arrivalStart = 0;
+  let arrivalSeen = 0;
   let flyby: (typeof ARRIVALS)[Arrival] = ARRIVALS.zone;
   let flybyBaseAz = CAMERA.azimuth;
+  let flybyBasePitch: number = CAMERA.pitch;
   let lookAtY: number = CAMERA.lookAtY;
   let focusOverride: CameraFocusOverride | null = null;
   let savedGameplayCam: { azimuth: number; pitch: number; goalDistance: number } | null = null;
@@ -169,15 +174,17 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
   const fly = (x: number, z: number) => {
     const u = flybyT / flyby.seconds;
     const ease = u * u * (3 - 2 * u);
-    center.set(x + ease * 4.5 * flyby.offset, 0, z - ease * 3.5 * flyby.offset);
+    center.set(x, 0, z);
     distance = goalDistance + ease * flyby.pullback;
     azimuth = flybyBaseAz - ease * flyby.arc;
+    pitch = Math.min(CAMERA.pitchMax, flybyBasePitch + ease * flyby.rise);
     place(0, 0, false);
   };
   const cancelFlyby = () => {
     if (flybyT <= 0) return;
     flybyT = 0;
     azimuth = flybyBaseAz;
+    pitch = flybyBasePitch;
     distance = goalDistance;
   };
   place(0, 0, true);
@@ -229,8 +236,11 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
       flyby = ARRIVALS[arrival];
       flybyT = flyby.seconds;
       flybyBaseAz = azimuth;
+      flybyBasePitch = pitch;
       fly(x, z);
       flybyT = 0;
+      azimuth = flybyBaseAz;
+      pitch = flybyBasePitch;
     },
     startFlyby(x, z, arrival = 'zone', clock) {
       cancelFlyby();
@@ -242,20 +252,21 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
         return;
       }
       arrivalClock = clock;
-      arrivalStart = clock ? clock() : 0;
+      arrivalSeen = clock ? clock() : 0;
       flyby = ARRIVALS[arrival];
       flybyT = flyby.seconds;
       flybyBaseAz = azimuth;
+      flybyBasePitch = pitch;
       fly(x, z);
     },
     update(focus, aim, dt, time) {
       const safeDt = Math.min(Math.max(0, dt), 0.05);
       if (!engineRig.testMode && flybyT > 0 && !fixed) {
-        // Live arrivals share the overlay's wall clock even when rendering is slower than 10 fps.
-        flybyT = Math.max(
-          0,
-          arrivalClock ? flyby.seconds - (arrivalClock() - arrivalStart) / 1000 : flybyT - safeDt,
-        );
+        // Live arrivals follow the wall clock even when rendering is slower than 10 fps.
+        const now = arrivalClock?.() ?? 0;
+        const passed = arrivalClock ? Math.min(LONGEST_FRAME, (now - arrivalSeen) / 1000) : safeDt;
+        arrivalSeen = now;
+        flybyT = Math.max(0, flybyT - passed);
         fly(focus.x, focus.z);
         return;
       }

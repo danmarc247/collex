@@ -5,9 +5,11 @@ import type { RigViewport } from '../character/rigViewport';
 import { setHidden, setText } from '../dom';
 import type { HudState } from '../state';
 import type { CharacterColumn } from './characterColumn';
-import { loadFiles, preloadKind, releasesFigure } from './rigAhead';
 import { canMountRigCanvas } from './rigFallback';
-import { createRigPreload, idle } from './rigPreload';
+import { createRigPreload } from './rigPreload';
+
+/** Not part of the start page: it reads the pictures of the game. */
+const ahead = () => import('../character/rigViewport/ahead');
 
 export function createRigPreview(
   { rigBox, rigMetaEl, rigFallback, rigFallbackStatus }: CharacterColumn,
@@ -89,24 +91,30 @@ export function createRigPreview(
     if (running) rigViewport.setActive(true);
   }
 
-  const preload = createRigPreload(() => (running || isDisposed() ? 'none' : preloadKind()), {
-    async files() {
-      const s = getState();
-      await Promise.all([import('../character/rigViewport'), s && loadFiles(tierOf(s))]);
+  const preload = createRigPreload(
+    () => (running || isDisposed() ? 'none' : ahead().then((a) => a.preloadKind())),
+    {
+      async files() {
+        const s = getState();
+        await Promise.all([
+          import('../character/rigViewport'),
+          s && ahead().then((a) => a.loadFiles(tierOf(s))),
+        ]);
+      },
+      async figure(rest) {
+        preparing = true;
+        try {
+          const { layOutGear } = await import('../character/rigViewport');
+          layOutGear();
+          await rest();
+          await ensureRigViewport();
+          await rigViewport?.prepare(rest);
+        } finally {
+          preparing = false;
+        }
+      },
     },
-    async figure() {
-      preparing = true;
-      try {
-        const { layOutGear } = await import('../character/rigViewport');
-        layOutGear();
-        await idle();
-        await ensureRigViewport();
-        await rigViewport?.prepare(idle);
-      } finally {
-        preparing = false;
-      }
-    },
-  });
+  );
 
   function release(): void {
     frame?.disconnect();
@@ -119,6 +127,8 @@ export function createRigPreview(
     sync: syncRigPreview,
     /** Gets the figure ready once play has begun. */
     prepare: preload.update,
+    /** The same behind a loading screen. */
+    prepareNow: preload.now,
     setRunning(shouldRun: boolean): void {
       running = shouldRun;
       if (shouldRun) {
@@ -134,7 +144,11 @@ export function createRigPreview(
         rigViewport?.setActive(true);
       } else {
         rigViewport?.setActive(false);
-        if (rigViewport && releasesFigure()) release();
+        const shut = rigViewport;
+        if (shut)
+          void ahead().then((a) => {
+            if (!running && rigViewport === shut && a.releasesFigure()) release();
+          });
       }
     },
     dispose(): void {

@@ -5,6 +5,8 @@
 /** Roughness 0 to 255: polished up to the first number, matt from the second one. */
 const POLISHED = 0.3 * 255;
 const MATT = 0.6 * 255;
+/** Compression of small pictures moves a value by about this much, so polished parts keep this distance. */
+const MARGIN = 12;
 /** Share of the surface that is polished at least, and that lies between the two ends at most. */
 const LEAST = 0.05;
 const BETWEEN = 0.5;
@@ -35,14 +37,14 @@ export function twoEnds(rough, size) {
     }
     return 255;
   };
-  const polished = below(POLISHED);
+  const polished = below(POLISHED - MARGIN);
   if (polished >= LEAST && below(MATT) - polished <= BETWEEN) return rough;
   // Straight lines through: nothing, the smoothest share, the smoother share, and fully rough.
-  const low = polished >= LEAST ? POLISHED : level(SMOOTHEST);
+  const low = polished >= LEAST ? POLISHED - MARGIN : level(SMOOTHEST);
   const high = Math.max(low + 1, level(SMOOTHER));
   const points = [
     [0, 0],
-    [low, POLISHED - 4],
+    [low, POLISHED - MARGIN],
     [high, MATT + 4],
     [255, 255],
   ];

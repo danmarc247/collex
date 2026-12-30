@@ -63,7 +63,7 @@ export const figureReviews = [
     level: 25,
     look: 'astrolabe_abyss',
     check:
-      'You cannot die. The five roles of Sector V stand around you: the torn trooper with bare sinews and a long splinter for an arm, the hound with broken edges along its back, the enforcer with pieces of a ring on its back and a cleaver on its arm, the arbiter with a girder rammed through its chest, the weaver, a torn cage of ribs around a cracked kernel. Judge whether each looks dangerous and never funny, whether the two arbiters can be told apart at once, and whether they look as well made as a boss.',
+      'You cannot die. The five roles of Sector V stand around you: the trooper cut into level slices that were dragged out behind its right shoulder, with a hollow head, the hound split along its back like a hull with one crack of light inside, the enforcer with a fallen vault rib through its shoulders, the arbiter with a steep girder rammed through its chest, the weaver, a torn cage of pale ribs around a cracked kernel. Judge whether each looks dangerous and never funny, whether the two arbiters can be told apart at once, and whether they look as well made as a boss.',
   },
   {
     ...outpost,
@@ -80,7 +80,7 @@ export const figureReviews = [
     id: 'people-outpost-one',
     issue: 'art-direction-overhaul',
     check:
-      'You stand before the supply post of Outpost-04. Pell Hargreave compares two slates: flat sealed helmet with two filters, three thick pressure vessels on the back. Go on to Maren Solis at the bench (a blank split face, a lens on an arm over the head) and Vesper Kroll at the records desk (no eyes, large ear housings, a crossbar with one dead half). Judge whether they look like people who live in worn suits, calm and a little wrong, and whether the job shows without a joke.',
+      'You stand before the supply post of Outpost-04. Pell Hargreave compares two tablets: flat sealed helmet with two filters, three thick pressure vessels on the back. Go on to Maren Solis at the bench (a blank split face, a lens on an arm over the head) and Vesper Kroll at the records desk (no eyes, large ear housings, a crossbar with one dead half). Judge whether they look like people who live in worn suits, calm and a little wrong, and whether the job shows without a joke.',
   },
   {
     ...outpost,

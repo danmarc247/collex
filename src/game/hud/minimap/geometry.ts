@@ -9,8 +9,8 @@
 import { hexToWorld, worldToHex } from '../../../sim/core';
 
 /** Discrete corner-radar zoom scales (px/m): wide, standard, close. */
-export const RADAR_ZOOM_STEPS = [2.2, 3.4, 5.0] as const;
-/** Default corner-radar zoom index (`3.4` px/m). */
+export const RADAR_ZOOM_STEPS = [1.5, 2.4, 3.6] as const;
+/** Default corner-radar zoom index (`2.4` px/m: 30 m around the player). */
 export const RADAR_ZOOM_START = 1;
 /** Euclidean arrival radius (metres) within which a custom player waypoint auto-clears. */
 export const CUSTOM_WAYPOINT_ARRIVE_RADIUS = 3.5;
@@ -32,8 +32,10 @@ export const GEOMETRY = {
   maxPings: 8,
   /** Overlay zoom multipliers of the fit-to-map scale. */
   zoomSteps: [1, 2, 4, 8] as readonly number[],
-  /** Step index the overlay opens at the first time (x4: the revealed area fills the view). */
-  zoomStart: 2,
+  /** Step the overlay opens at in a new Zone (x2: half the Zone across). */
+  zoomStart: 1,
+  /** An outpost is small and known: it opens whole. */
+  zoomStartOutpost: 0,
   /** Share of the overlay the whole map fills at step 1. */
   fitMargin: 0.94,
   /** Pointer travel below this is a click, above it a drag, CSS px. */
@@ -93,6 +95,18 @@ export function stepZoom(index: number, delta: number): number {
   const n = GEOMETRY.zoomSteps.length;
   return Math.max(0, Math.min(n - 1, index + delta));
 }
+
+/** Step the map opens at in a new place. */
+export function openingZoom(outpost: boolean): number {
+  return outpost ? GEOMETRY.zoomStartOutpost : GEOMETRY.zoomStart;
+}
+
+/** The whole map is centred on itself; closer steps follow the player. */
+export function mapCentre(zoom: number, me: { x: number; z: number }, worldW: number, worldH: number) {
+  return GEOMETRY.zoomSteps[zoom] === 1 ? { cx: worldW / 2, cz: worldH / 2 } : { cx: me.x, cz: me.z };
+}
+
+export const zoomText = (zoom: number): string => `ZOOM ${zoom + 1}/${GEOMETRY.zoomSteps.length}`;
 
 /** Pixels per metre that fit a world of `worldW` x `worldH` metres into `size` px. */
 export function fitScale(size: number, worldW: number, worldH: number): number {

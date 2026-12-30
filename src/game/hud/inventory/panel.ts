@@ -19,7 +19,6 @@ import { renderDoll } from './dollCells';
 import { createInspector } from './inspector';
 import { createLazyCharts } from './lazyCharts';
 import { createPinnedItem } from './pinnedItem';
-import { createRehearsal } from './rehearsal';
 import { createRigPreview } from './rigPreview';
 import { createSheetTabs, PRIMARY_TAB_ID } from './sheetTabs';
 import { createSocketDrawer } from './socketDrawer';
@@ -191,7 +190,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     const nextBag = bagSignature(s.items);
     const nextDoll = `${equipmentKey}|${sockets.selectedId()}`;
     if (nextBag === bagKey && nextDoll === dollKey) return;
-    const restore = dialog.isOpen() ? keepFocus(dialog.body) : undefined;
+    const restore = keepFocus(dialog.body);
     if (nextDoll !== dollKey) {
       dollKey = nextDoll;
       renderDoll(doll, s, cellActions);
@@ -209,34 +208,13 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     return restore;
   }
 
-  const rehearsal = createRehearsal(dialog.el);
-  rehearsal.start();
-
-  let filled = false;
-  /** Fills the closed panel as play begins, while the picture is still being prepared, and paints it with its content. */
-  async function fillAhead(s: HudState): Promise<void> {
-    filled = true;
-    equipmentKey = equipmentSig(s.equipped);
-    syncCells(s)?.();
-    // Nothing was seen yet: the slots are drawn again on opening, and none counts as changed.
-    pinned.reset();
-    dollKey = undefined;
-    characterUpdates.update(s, null, equipmentKey);
-    rehearsal.start();
-    await charts.load();
-    if (!disposed && !dialog.isOpen()) rehearsal.start();
-  }
-
   return {
     dialog,
     isOpen: () => dialog.isOpen(),
     setOpen: (o) => {
       if (disposed) return;
       if (o && !dialog.isOpen()) tabs.refresh();
-      if (o) {
-        rehearsal.stop();
-        void charts.load();
-      }
+      if (o) void charts.load();
       dialog.setOpen(o);
       syncSheetActivity();
       if (!o) {
@@ -250,10 +228,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       if (disposed) return;
       state = s;
       rig.prepare(s.flow);
-      if (!dialog.isOpen()) {
-        if (!filled && s.flow === 'playing') void fillAhead(s);
-        return;
-      }
+      if (!dialog.isOpen()) return;
       const stage = s.onboardingStage ?? 3;
       setHidden(sockets.el, stage <= 1);
       setHidden(vizPlace, stage <= 2);
@@ -269,11 +244,11 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       inspector.render();
       tabs.update(s);
     },
+    prepareFigure: rig.prepareNow,
     dispose() {
       if (disposed) return;
       disposed = true;
       unsubscribeRegistry();
-      rehearsal.stop();
       charts.dispose();
       tabs.dispose();
       rig.dispose();

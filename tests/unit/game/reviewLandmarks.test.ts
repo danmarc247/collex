@@ -17,8 +17,15 @@ const FILE = {
   'landmark-cables': 'biome_corroded_pylon',
   'landmark-reels': 'subdeck_numbered_column',
   'landmark-horns': 'biome_sodium_pa_stack',
+  'landmark-lamps': 'sodium_lamp_rack',
+  'landmark-resin': 'biome_amber_resin_pillar',
+  'landmark-bearing': 'biome_armillary_ring',
+  'landmark-door': 'void_door_frame',
+  'landmark-claw': 'biome_astrolabe_arch',
+  'landmark-screen': 'biome_hub_projection_frame',
 } as const;
 
+// Scenario: Look at a centrepiece
 test.each(landmarkReviews)('$id stands beside the new centrepiece, without enemies', (review) => {
   const opts = {
     review,

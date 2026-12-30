@@ -4,20 +4,21 @@ import type { NodeIO } from '@gltf-transform/core';
 import { beforeAll, expect, test } from 'vitest';
 import { modelReader } from '../../../scripts/asset-lint.mjs';
 
-const FILES = globSync('public/assets/{characters,enemies}/**/*.glb').sort();
+const FILES = globSync('public/assets/{characters,enemies,bosses}/**/*.glb').sort();
 
 let io: NodeIO;
 beforeAll(async () => {
   io = await modelReader();
 });
 
-test('there are people, enemies and the hero to check', () => {
+test('there are people, enemies, bosses and the hero to check', () => {
   for (const part of [
     'characters/crew_',
     'characters/op_',
     'characters/far/',
     'characters/hero/',
     'enemies/',
+    'bosses/',
   ])
     expect(FILES.filter((f) => f.includes(part)).length, part).toBeGreaterThan(0);
 });

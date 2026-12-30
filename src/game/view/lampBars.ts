@@ -47,6 +47,7 @@ export const LAMP_BAR = {
   close: 0.24,
   rough: [0.24, 0.4],
   onWhite: 0.3,
+  onBlack: 0.62,
 } as const;
 
 export interface Lamp {
@@ -106,6 +107,8 @@ export const lampBars = (): readonly THREE.Vector4[] => places;
 export interface LampStreak {
   /** To add to the emission: the streak on dark floors. */
   readonly light: V;
+  /** To add on white floors where the paint is black: there a lamp shows as a bright bar. */
+  readonly dark: V;
   /** To multiply with the paint. On white floors a lamp shows as a soft dark bar in it instead. */
   readonly shade: F;
 }
@@ -141,6 +144,7 @@ export function lampStreak(normal: V, rough: F, paint: V): LampStreak {
   }
   const body = mix(float(LAMP_BAR.body), float(LAMP_BAR.close), smoothstep(0.2, 0.65, beside));
   return {
+    dark: sum.mul(polish, LAMP_BAR.gain).min(vec3(LAMP_BAR.onBlack)).mul(whiteFloor) as unknown as V,
     light: sum.mul(polish, LAMP_BAR.gain).min(vec3(LAMP_BAR.most)).mul(whiteFloor.oneMinus()) as unknown as V,
     shade: mix(
       float(1),

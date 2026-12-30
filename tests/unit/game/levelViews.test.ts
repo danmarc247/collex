@@ -28,9 +28,8 @@ describe('level change', () => {
   const say = (name: string) => () => void log.push(name);
 
   const setup = (
-    warm: (stands?: readonly (() => void)[]) => Promise<void> = async () => void log.push('warm'),
+    warm: () => Promise<void> = async () => void log.push('warm'),
     persist: () => Promise<void> = async () => void log.push('save'),
-    more: object = {},
   ) => {
     const scene = new THREE.Scene();
     const onFatal = vi.fn();
@@ -61,17 +60,29 @@ describe('level change', () => {
       hudSync: { reset: say('HUD reset') },
       loadingScreen: {
         show,
-        setProgress: async () => {},
-        finish: say('screen off'),
+        step: async () => {},
+        finish: async () => void log.push('screen off'),
         dispose() {},
       },
       downloads: null,
       persist,
       onFatal,
-      ...more,
     } as unknown as Deps);
     return { levels, onFatal, ctx, play, show };
   };
+
+  test('the place prepared before the title is not built again for a start in it', async () => {
+    const { levels } = setup();
+    await levels.rehearse(() => {});
+    expect(levels.built).toBe(false);
+    await levels.travel('ZONE 0');
+    expect(log.filter((entry) => entry === 'make view')).toHaveLength(1);
+    expect(log).not.toContain('dispose view');
+    await levels.travel('ZONE 0', () => deployPrologueZone0(sim));
+    expect(log.filter((entry) => entry === 'make view')).toHaveLength(2);
+    levels.dispose();
+    expect(log.filter((entry) => entry === 'dispose view')).toHaveLength(2);
+  });
 
   test('skips combat preparation in hubs and starts it once on combat zones while view assets are pending', async () => {
     const { levels } = setup();
@@ -161,11 +172,11 @@ describe('level change', () => {
   test('Zone 0 and hub travel play a single matching transition after warmup', async () => {
     const { levels, play } = setup();
     await levels.travel('Outpost');
-    expect(play).toHaveBeenLastCalledWith({ durationMs: 650 });
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 1400 });
     await levels.travel('Zone 0', () => {
       deployPrologueZone0(sim);
     });
-    expect(play).toHaveBeenLastCalledWith({ durationMs: 3000 });
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 5000 });
     expect(play).toHaveBeenCalledTimes(2);
     expect(log.filter((x) => x === 'fly-by')).toHaveLength(2);
   });
@@ -194,7 +205,7 @@ describe('level change', () => {
       await levels.travel('Zone 0', () => {
         deployPrologueZone0(sim);
       });
-      expect(show).toHaveBeenCalledWith('Zone 0', 'GENERATING SECTOR GEOMETRY', key === 'reduceFlashing');
+      expect(show).toHaveBeenCalledWith('Zone 0', key === 'reduceFlashing');
       expect(sim.level.zoneId).toBe('zone0_prologue');
       expect(log).toContain('screen off');
       expect(play).not.toHaveBeenCalled();
@@ -207,33 +218,6 @@ describe('level change', () => {
     await levels.travel('Outpost');
     expect(log).toContain('fly-by');
     expect(play).not.toHaveBeenCalled();
-  });
-
-  test('places of a later close view are drawn during the warm-up, and the camera comes back', async () => {
-    const camera = new THREE.PerspectiveCamera(40, 16 / 9);
-    camera.position.set(3, 9, 5);
-    camera.lookAt(0, 0, 0);
-    camera.updateMatrixWorld();
-    const before = camera.matrixWorld.toArray();
-    const eyes: number[] = [];
-    const { levels } = setup(
-      async (stands = []) => {
-        for (const stand of stands) {
-          stand();
-          eyes.push(camera.position.y);
-        }
-      },
-      undefined,
-      {
-        rig: { camera, snap: vi.fn(), startFlyby: vi.fn() },
-        closeUps: () => [{ x: 20, y: 1, z: 20, azimuth: 0.4, pitch: 0.1, distance: 5 }],
-      },
-    );
-    await levels.build();
-    expect(eyes).toEqual([5 * Math.sin(0.1)]);
-    for (const [i, value] of camera.matrixWorld.toArray().entries())
-      expect(value).toBeCloseTo(before[i] as number, 9);
-    levels.dispose();
   });
 
   test('the save runs in parallel with view building and completes before the loading screen finishes', async () => {

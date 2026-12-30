@@ -65,3 +65,47 @@ In Corroded Noir a flooded slab SHALL look like cold grey plates that cracked an
 #### Scenario: Flooded slab beside a dry one
 - **WHEN** the floor of Corroded Noir is built with a flooded slab
 - **THEN** the slab reads its plates from the shared wear picture, and flooded slabs of the other Zones keep their closed sheet of water
+
+### Requirement: Centrepieces have one broken idea each
+A rebuilt centrepiece of a Zone SHALL have an outline that no other centrepiece has, and SHALL carry baked colour, wear, relief and light of its own on one material with at most 3,000 triangles. It SHALL use only colours of its Zone. No builder of the model it replaces SHALL remain.
+
+#### Scenario: Baked centrepiece
+- **WHEN** a Zone with a rebuilt centrepiece loads
+- **THEN** the centrepiece is one draw call, its pictures of colour, roughness, metal, relief and light all differ from corner to corner, and it hides no group of enemies
+
+#### Scenario: Look at a centrepiece
+- **WHEN** the owner clicks the review jump of a rebuilt centrepiece
+- **THEN** the hero stands beside it and no enemy is near
+
+### Requirement: Main bosses carry baked detail
+A rebuilt main boss SHALL have one large shape that no other figure has, and SHALL show relief, wear, dirt and shade from maps of its own of at most 1024 pixels. Its skeleton, clips, height, hit volumes and reach SHALL stay as they were. Polished parts SHALL cover at most a quarter of its surface. The low tiers SHALL load no maps, unless its whole paint is in them, and SHALL still show its shade.
+
+#### Scenario: Files of a boss
+- **WHEN** a boss is marked as textured
+- **THEN** both of its maps ship, its corners have a place on them, it has at most 6,000 triangles and at most eight attributes at a corner
+
+#### Scenario: Low tier
+- **WHEN** a Zone loads on the low tier
+- **THEN** the maps of its boss are not fetched, and the boss takes its shade from the colour of its corners
+
+#### Scenario: Maps do not load
+- **WHEN** the maps of a boss fail to load
+- **THEN** the boss still appears, drawn as on the low tier
+
+### Requirement: The boss of the white Sector is a black mirror
+The boss of Sector IV SHALL carry one large black polished sphere, cut into level slices that slipped sideways, around a body with nobody inside. On a white floor the sphere SHALL stay black and mirror a white hall instead of the street, and its pale shells SHALL darken towards their outline. Its whole paint SHALL be in three maps, which the low tiers decode at half their edge length.
+
+#### Scenario: A boss with its paint in maps
+- **WHEN** the file of a painted boss is read
+- **THEN** it is one drawing with a place in the maps for every corner, its maps are square and at most 1024 pixels, and none of its paint is brown
+
+#### Scenario: On a white floor
+- **WHEN** the boss of Sector IV stands on a white floor
+- **THEN** more than half of its body stays darker than a sixth of white, and a hit shows on it
+
+### Requirement: The boss of Sector V was cut out of a pane
+The boss of Sector V SHALL carry one large dark polished pane behind its body, with the empty outline of a head and shoulders cut out of it and torn into level slices that slipped sideways. In play the pane SHALL stand upright although the body walks bent. The mask SHALL be blank and nobody SHALL be inside. At most three parts SHALL be polished. On dark floors its body SHALL stay readable without a lamp near it.
+
+#### Scenario: On a dark floor
+- **WHEN** the boss of Sector V stands in the light of a dark Zone
+- **THEN** its body is not a black hole, and a hit shows on it

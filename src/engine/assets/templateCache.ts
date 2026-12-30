@@ -11,7 +11,7 @@ export function createTemplateCache<K extends string, T>(
   group: string,
   build: (id: K) => Promise<T | null>,
   parts: (template: T) => {
-    geometry: THREE.BufferGeometry;
+    geometry: THREE.BufferGeometry | readonly THREE.BufferGeometry[];
     textures: readonly (THREE.Texture | null)[];
     materials?: readonly THREE.Material[];
   },
@@ -26,13 +26,14 @@ export function createTemplateCache<K extends string, T>(
         const { geometry, textures, materials = [] } = parts(value);
         const maps = new Set(textures.filter((map) => map !== null));
         const uniqueMaterials = new Set(materials);
-        let estimatedBytes = estimateGeometryBytes(geometry);
+        const geometries = Array.isArray(geometry) ? geometry : [geometry];
+        let estimatedBytes = geometries.reduce((sum, g) => sum + estimateGeometryBytes(g), 0);
         for (const map of maps) estimatedBytes += estimateTextureBytes(map);
         return {
           value,
           estimatedBytes,
           dispose() {
-            for (const thing of [geometry, ...maps, ...uniqueMaterials]) thing.dispose();
+            for (const thing of [...geometries, ...maps, ...uniqueMaterials]) thing.dispose();
           },
         };
       })

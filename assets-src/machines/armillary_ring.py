@@ -2,7 +2,7 @@
 
 Detailed master, metres, Z up, front to -Y, 3.1 m high. From the checkout root:
 blender-game-assets compose assets-src/machines/armillary_ring.py <new dir> \
-  --plugins discombobulator,tech_cables,boltfactory --seed 37
+  --plugins discombobulator,boltfactory --seed 37
 Then scripts/blender/machine_bake.py lays the detail onto game().
 """
 import os
@@ -68,9 +68,9 @@ def assemble(run, seed, modules, image):
     from master import Master
     b = Master(run, seed, modules)
     kit, done = b.kit, b.done
-    hull = b.finish("hull:ceramic", 0xdad9de, .1, .4)
+    hull = b.finish("hull:painted", 0xdad9de, .1, .4)
     base = b.finish("base:forged", 0xaaa8b1, .6, .42)
-    metal = b.finish("metal:brushed", 0xc0c2ca, 1, .22)
+    metal = b.finish("metal:forged", 0xc0c2ca, 1, .16)
     second = b.finish("second:oxide", 0x8f8d97, .5, .5)
     accent = b.finish("accent:painted", 0x8c5476, .2, .45)
     ink = b.finish("ink:rubber", 0x2f2b35, .1, .6)
@@ -94,6 +94,7 @@ def assemble(run, seed, modules, image):
         a = OPEN[1] + .5 + i * .52
         b.panels(.42, .26, 6, 4, .003, .014, lambda x, y, z, a=a: MID @ Vector((sin(a + x / R) * (R + .121 + z), y, cos(a + x / R) * (R + .121 + z))), (hull, ink, metal))
     done(turned(arc(kit, R, 2.4, 3.7, [(.02, -.248), (.05, -.248), (.05, -.236), (.02, -.236)], 60), MID), light)
+    done(turned(arc(kit, R, 4.2, 4.9, [(.02, -.248), (.09, -.248), (.09, -.236), (.02, -.236)], 40), MID), accent)
     done(turned(arc(kit, RI, SPLIT + 1.0, SPLIT + 2.5, [(-.06, -.205), (-.035, -.205), (-.035, -.19), (-.06, -.19)], 60), MID @ INNER), light)
     # Broken faces.
     for a, way in ((OPEN[1], -1), (OPEN[0], 1)):
@@ -103,7 +104,7 @@ def assemble(run, seed, modules, image):
             d = MID.to_3x3() @ Vector((cos(a) * way, 0, -sin(a) * way))
             done(kit.spike(p, d, -.03, .05 + .03 * (i % 3), .045, 5), metal if i % 2 else second)
     for k, (at, a) in enumerate(spots()):
-        m = accent if k == 8 else metal
+        m = second if k in (3, 8) else metal
         done(kit.ball(at, BALL, 64, 40), m)
         done(turned(kit.lathe([(-.012, BALL + .002), (.012, BALL + .002)], 64, top=False), facing(at, (sin(a * 3), cos(a * 2), .5))), ink if k % 2 else second)
     for o in cradle(kit):

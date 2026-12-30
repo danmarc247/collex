@@ -4,8 +4,7 @@
 
 .hud .currencies,
 .hud .vitals,
-.hud .stims,
-.hud .streak {
+.hud .stims {
   background: var(--ui-surface-base);
   border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--ui-ink-soft);
@@ -13,8 +12,7 @@
   backdrop-filter: none;
 }
 
-.hud .cur-val,
-.hud .streak-num {
+.hud .cur-val {
   font-family: var(--font-mono);
   font-weight: 500;
   font-variant-numeric: tabular-nums;

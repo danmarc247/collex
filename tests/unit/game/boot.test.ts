@@ -41,7 +41,7 @@ vi.mock('../../../src/game/overlays/introLoader', () => ({
   startIntroLoader: (enabled: boolean) => {
     boot.loader = enabled;
     return {
-      setProgress() {},
+      step() {},
       finish: () => boot.log.push(`loader finish, ready ${(window as { __game?: GameHooks }).__game?.ready}`),
       abort() {},
       dispose() {},
@@ -123,7 +123,7 @@ const text = (node: Node): string => node.textContent + node.children.map(text).
 
 async function open(search: string): Promise<void> {
   vi.stubGlobal('location', { search, reload: vi.fn() });
-  await import('../../../src/game/boot');
+  await import('../../../src/game/boot/index');
   await vi.waitFor(() => expect(hooks()?.ready || hooks()?.error).toBeTruthy());
 }
 
@@ -160,7 +160,7 @@ test('Collapse preview: ?collapse=1 asks for no intro loader', async () => {
 test('Production page: without test=1 a production build publishes no window.__game', async () => {
   vi.stubEnv('DEV', false);
   vi.stubGlobal('location', { search: '' });
-  await import('../../../src/game/boot');
+  await import('../../../src/game/boot/index');
   await vi.waitFor(() => expect(boot.log).toContain('loader finish, ready undefined'));
   expect(hooks()).toBeUndefined();
 });

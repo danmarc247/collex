@@ -14,8 +14,11 @@ test.each(['opening', 'zone', 'hub'] as const)(
     expect(show(rig.arrivalProgress)).toBe(1);
     rig.startFlyby(0, 0, kind, () => ms);
     const sample = (fraction: number) => {
-      ms = 1000 * ARRIVALS[kind].seconds * fraction;
-      rig.update({ x: 0, z: 0 }, null, 1 / 60, ms / 1000);
+      const goal = 1000 * ARRIVALS[kind].seconds * fraction;
+      do {
+        ms = Math.min(goal, ms + 100);
+        rig.update({ x: 0, z: 0 }, null, 1 / 60, ms / 1000);
+      } while (ms < goal);
       return show(rig.arrivalProgress);
     };
     expect(sample(0)).toBe(0);

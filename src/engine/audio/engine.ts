@@ -15,6 +15,7 @@ import { createMixScratch, smoothCharacter } from './layers/mix';
 import { LightVoices } from './lightVoices';
 import { HUB_PLACES } from './placeBeds';
 import { buildPrewarmQueue, sectorFor } from './prewarmQueue';
+import { readySounds } from './ready';
 import type { SampleBank, SampleTake } from './samples/bank';
 import { renderPlaceSound, travelBuffers } from './sectorAcoustics';
 import * as S from './sounds';
@@ -160,6 +161,17 @@ export class AudioEngineCore implements AudioEngine {
     this.mixAccum = 0;
     this.mixPrimed = false;
     this.lights.setScene(lights);
+  }
+  /** Makes and loads every sound of the scene set last. Call behind the loading screen. */
+  ready(): Promise<void> {
+    const make = () => {
+      this.warmBuffers(1);
+      return this.prewarm.length > 0;
+    };
+    const parts = { echo: this.graph.warmSteps(), make, samples: this.deps.samples };
+    return readySounds(parts, () => this.disposed).catch(() => {
+      this.errors++;
+    });
   }
   update(listener: ListenerState, mix: AudioMix, dt: number): void {
     this.tick(listener, mix, Math.min(Math.max(dt, 0), 0.25));

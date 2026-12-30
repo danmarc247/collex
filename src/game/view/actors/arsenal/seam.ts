@@ -26,14 +26,19 @@ export const enemySeam = uniform(new THREE.Color(enemySeamOf('corroded_noir')));
 
 /** The grey in which the plates of a mark are baked, and how far a pale Zone may lift it. */
 const BAKED = new THREE.Color(0x50555b);
-const LIFT = { least: 0.5, most: 4 } as const;
+const LIFT = { least: 0.3, most: 4 } as const;
 
-/** What turns the baked grey of a mark of rank into the main colour of the Zone. */
+/**
+ * What turns the baked grey of a mark of rank into a colour of the Zone that stands off its floor: between the main
+ * colour and the metal in a dark Zone, the ink in a white one.
+ */
 export const markPaint = uniform(new THREE.Color(1, 1, 1));
 
 export function setEnemySeam(zone: TilesetId): void {
   enemySeam.value.setHex(enemySeamOf(zone));
-  const share = (own: number, baked: number) => THREE.MathUtils.clamp(own / baked, LIFT.least, LIFT.most);
-  const base = new THREE.Color(ZONE_PALETTES[zone].base);
-  markPaint.value.setRGB(share(base.r, BAKED.r), share(base.g, BAKED.g), share(base.b, BAKED.b));
+  const share = (wanted: number, baked: number) =>
+    THREE.MathUtils.clamp(wanted / baked, LIFT.least, LIFT.most);
+  const { base: main, metal, ink, pale } = ZONE_PALETTES[zone];
+  const own = pale ? new THREE.Color(ink) : new THREE.Color(main).lerp(new THREE.Color(metal), 0.5);
+  markPaint.value.setRGB(share(own.r, BAKED.r), share(own.g, BAKED.g), share(own.b, BAKED.b));
 }

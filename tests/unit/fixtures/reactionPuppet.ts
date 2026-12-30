@@ -19,10 +19,10 @@ export const FROM = {
 export const LIGHT = { amount: 5, crit: false } as const;
 export const HARD = { amount: 60, crit: true } as const;
 
-export async function reactor(role: StanceRole, how: { calm?: boolean; seed?: number } = {}) {
+export async function reactor(role: StanceRole, how: { calm?: boolean; seed?: number; kit?: string } = {}) {
   const p = await puppet(role, how);
   const seed = how.seed ?? 0.3;
-  const r = new Reactions(p.rig, role, seed, true, () => how.calm ?? false);
+  const r = new Reactions(p.rig, role, seed, true, () => how.calm ?? false, how.kit);
   p.rig.afterUpdate = layered(p.rig, p.stance, r);
   r.follow('chase', true, 100);
   p.play('chase', 60);

@@ -31,6 +31,14 @@ Open for the second delivery: shared furniture, service drops, training targets 
 | Download of the Zones with a new centrepiece | `tests/unit/content/sectorCompleteness.test.ts` |
 | Look | Debug → REVIEW `service-centre-*`, `service-locker`, `service-cart`, `service-rack`; pictures in `review/2026-12-30/stations/centre/{before,after}` |
 
+## Centrepieces of nine places (task 2.4)
+
+| What | Evidence |
+|---|---|
+| One draw, five different pictures, nothing hidden behind it | `tests/browser/landmarks.browser.test.ts` |
+| Every jump stands beside its piece | `tests/unit/game/reviewLandmarks.test.ts` |
+| Look | Debug → REVIEW `landmark-*`; pictures in `review/2026-12-30/renewal/round5` |
+
 ## Weapons in every hand and drops (task 2.2, three deliveries)
 
 | What | Evidence |
@@ -52,6 +60,25 @@ What rare and better pieces add to K-04's outline: `scripts/blender/kit/gear_rar
 | What | Evidence |
 |---|---|
 | Origin, no reconstruction left | `tests/unit/content/modelOrigins.test.ts` |
-| Look | Debug → REVIEW `hanging-slices`, `hanging-shards`; pictures in `review/2026-12-30/arsenal/round4/{before,after}` |
+| Look | Debug → REVIEW `hanging-slices`, `hanging-shards`; pictures in `review/2026-12-30/arsenal/round4/{before,after}`, slices now in `review/2026-12-30/arsenal/round5` |
+
+## Main boss of Sector IV
+
+| What | Evidence |
+|---|---|
+| One drawing, place in the maps, size and colours of the maps, polished and dull parts | `tests/unit/actors/paintedBosses.test.ts` |
+| Skeleton, clips, triangles, feet on the floor | `tests/unit/actors/bossFiles.test.ts` |
+| Width against the hit volume, movement, hits, dark body | `tests/browser/bossLook.browser.test.ts` |
+| The sphere mirrors a white hall, stays mostly black, nothing on dark floors | `tests/browser/hallMirror.browser.test.ts` |
+| Look | Debug → REVIEW `white-boss-fight`, `motion-boss-colossus`, `entrance-coral`; pictures in `review/2026-12-30/bosses/colossus` |
 
 Open: the measured full fight.
+
+## Main boss of Sector V
+
+| What | Evidence |
+|---|---|
+| One drawing, place in the maps, size and colours of the maps, polished and dull parts | `tests/unit/actors/paintedBosses.test.ts` |
+| Skeleton, clips, triangles, feet on the floor | `tests/unit/actors/bossFiles.test.ts` |
+| Width against the hit volume, movement, hits, bright enough on a dark floor | `tests/browser/bossLook.browser.test.ts` |
+| Look | Debug → REVIEW `boss-wraith`, `motion-boss-wraith`, `entrance-parallax`; pictures in `review/2026-12-30/bosses/wraith` |

@@ -1,9 +1,9 @@
 import type { ZoneModule } from '../../content/contracts';
 import { ensureDefaultSectorsRegistered, getZoneModule } from '../../content/registry';
 import type { Item } from '../../items';
-import type { Level } from '../../level';
+import { type Level, PROLOGUE_ZONE_ID } from '../../level';
 import type { Sim } from '../../world/sim';
-import { Enemy, Health, Run } from '../../world/traits';
+import { Clock, Enemy, Health, Run } from '../../world/traits';
 import { inventory, run, type SimInternal } from '../internal';
 import {
   advancePrologue,
@@ -100,7 +100,10 @@ export function deployPrologueZone0(sim: Sim, seed?: number): void {
   const h = pe?.get(Health);
   if (pe && h) pe.set(Health, { hp: h.max, max: h.max });
 
-  enterPrologueCorridor(internal, seed);
+  // Already standing at its start and no step was made: the corridor is as new, and its pictures may be drawn already.
+  const untouched =
+    seed === undefined && sim.level.zoneId === PROLOGUE_ZONE_ID && world.get(Clock)?.tick === 0;
+  if (!untouched) enterPrologueCorridor(internal, seed);
 }
 
 function enterPrologueCorridor(sim: SimInternal, seed?: number): void {

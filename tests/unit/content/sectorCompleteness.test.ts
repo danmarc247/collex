@@ -54,7 +54,7 @@ const NAMED_ENEMIES = [ACT2_ENEMY_ROSTER, ACT3_ENEMY_ROSTER, ACT4_ENEMY_ROSTER, 
 /** The music is the owner's own work and is not in the repository. */
 const OWNER_SUPPLIED = /\.mp3$/;
 
-/** Built by scripts/forge-sector-landmarks.mjs, one for each place after Sector I. */
+/** One landmark of its own for each place after Sector I. */
 const PLACE_LANDMARKS = [
   'outpost_foundry_ladle',
   'outpost_gallery_iris',

@@ -9,7 +9,9 @@ import { drawFogIcon, drawGuidedHalo } from './fogIcon';
 import {
   fitScale,
   GEOMETRY,
+  mapCentre,
   type OverlayView,
+  openingZoom,
   overlaySize,
   panBy,
   pixelToWorld,
@@ -17,6 +19,7 @@ import {
   stepZoom,
   viewToPixel,
   zoomAbout,
+  zoomText,
 } from './geometry';
 import { dotIcon, drawIcon, drawMarkerShape, drawPin, ICON_KINDS, ICON_LABEL, iconColorFor } from './icons';
 import { atlasButton, btn, updateMapButtons } from './mapButton';
@@ -29,6 +32,7 @@ import {
   type MapMarkerProvider,
 } from './registry';
 import { drawRoute, type RoutePoints } from './routeLine';
+import { drawScaleBar } from './scaleBar';
 import { type FogLayer, shownUnderFog } from './staticLayer';
 import { DEFAULT_MAP_TOKENS, type MapTokens } from './tokens';
 
@@ -77,7 +81,7 @@ export function createOverlay(deps: OverlayDeps) {
   const zoomLabel = h('span', {
     class: 'mmo-zoom mono',
     'data-testid': 'minimap-zoom',
-    text: `ZOOM ${GEOMETRY.zoomStart + 1}/${GEOMETRY.zoomSteps.length}`,
+    text: zoomText(GEOMETRY.zoomStart),
   });
   const zoomOut = btn('−', 'Zoom out', () => zoomBy(-1), 'minimap-zoom-out');
   const zoomIn = btn('+', 'Zoom in', () => zoomBy(1), 'minimap-zoom-in');
@@ -286,7 +290,7 @@ export function createOverlay(deps: OverlayDeps) {
   }
 
   function centreOnPlayer(s: HudState): void {
-    view = { ...view, cx: s.me.x, cz: s.me.z };
+    view = { ...view, ...mapCentre(zoom, s.me, mapW, mapH) };
   }
 
   function zoomBy(delta: number, px = size / 2, py = size / 2): void {
@@ -294,7 +298,7 @@ export function createOverlay(deps: OverlayDeps) {
     if (next === zoom) return;
     zoom = next;
     view = zoomAbout(view, ppmFor(zoom), px, py);
-    setText(zoomLabel, `ZOOM ${zoom + 1}/${GEOMETRY.zoomSteps.length}`);
+    setText(zoomLabel, zoomText(zoom));
     redraw(true);
   }
 
@@ -456,21 +460,7 @@ export function createOverlay(deps: OverlayDeps) {
     g.textAlign = 'center';
     g.fillStyle = tokens.north;
     g.fillText('N', size / 2, 6);
-    const barM = view.ppm * 10 > 120 ? 5 : view.ppm * 10 > 40 ? 10 : 25;
-    const barPx = barM * view.ppm;
-    g.strokeStyle = 'rgba(255,255,255,0.7)';
-    g.beginPath();
-    g.moveTo(12, size - 14);
-    g.lineTo(12 + barPx, size - 14);
-    g.moveTo(12.5, size - 18);
-    g.lineTo(12.5, size - 10);
-    g.moveTo(12 + barPx - 0.5, size - 18);
-    g.lineTo(12 + barPx - 0.5, size - 10);
-    g.stroke();
-    g.textAlign = 'left';
-    g.textBaseline = 'bottom';
-    g.fillStyle = 'rgba(255,255,255,0.7)';
-    g.fillText(`${barM} M`, 16 + barPx, size - 9);
+    drawScaleBar(g, view.ppm, size);
     mapRedraws.count++;
     mapRedraws.ms += performance.now() - t0;
   }
@@ -602,9 +592,12 @@ export function createOverlay(deps: OverlayDeps) {
     syncLegend,
     zoomBy,
     placeAt,
-    setMapBounds(worldW: number, worldH: number) {
+    /** A new place: the map opens at its own first step again, an outpost whole. */
+    setMapBounds(worldW: number, worldH: number, outpost = false) {
       mapW = Math.max(1, worldW);
       mapH = Math.max(1, worldH);
+      zoom = openingZoom(outpost);
+      setText(zoomLabel, zoomText(zoom));
       view = { ...view, ppm: ppmFor(zoom) };
     },
     setOpen(next: boolean, inp: OverlayInput | null) {

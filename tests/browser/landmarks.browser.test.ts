@@ -27,14 +27,27 @@ const ZONES = [
   'synaptic_cortex',
 ] as const;
 
-/** Zones whose first landmark carries baked pictures. */
-const BAKED = ['corroded_noir', 'subdeck_media', 'sodium_lightbox'] as const;
+/** Rebuilt landmarks that carry baked pictures. */
+const FIRST = [
+  'corroded_noir',
+  'subdeck_media',
+  'sodium_lightbox',
+  'amber_dew',
+  'white_void',
+  'astrolabe_abyss',
+  'projection_sanctuary',
+] as const;
+const BAKED: readonly (readonly [TilesetId, string])[] = [
+  ...FIRST.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
+  ['sodium_lightbox', SECONDARY_LANDMARKS.sodium_lightbox ?? ''],
+  ['white_void', SECONDARY_LANDMARKS.white_void ?? ''],
+];
 
 const PLACES: readonly (readonly [TilesetId, string])[] = [
   ...HUBS.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
   ...ZONES.map((id) => [id, SECONDARY_LANDMARKS[id] ?? ''] as const),
   ['wet_room_finale', TILESET_LANDMARKS.wet_room_finale.landmarkGlb],
-  ...BAKED.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
+  ...FIRST.map((id) => [id, TILESET_LANDMARKS[id].landmarkGlb] as const),
 ];
 
 /** Floor on which an enemy would be completely behind the landmark, seen by the play camera. */
@@ -75,7 +88,7 @@ function hiddenArea(mesh: THREE.Mesh, azimuth: number): number {
 }
 
 describe('landmarks', () => {
-  test('there are 20', () => expect(new Set(PLACES.map(([, glb]) => glb)).size).toBe(20));
+  test('there are 24', () => expect(new Set(PLACES.map(([, glb]) => glb)).size).toBe(24));
 
   test.each(PLACES)(
     '%s: loads, is one draw call, stays off the start and hides no enemy group',
@@ -124,8 +137,9 @@ function spread(map: THREE.Texture | null): number[] {
   });
 }
 
-test.each(BAKED)('the centrepiece of %s keeps distinct materials in a single draw', async (id) => {
-  const part = await createLandmarkAnchor(levelWith(id, TILESET_LANDMARKS[id].landmarkGlb), TILESETS[id]);
+// Scenario: Baked centrepiece
+test.each(BAKED)('the centrepiece of %s (%s) keeps distinct materials in a single draw', async (id, glb) => {
+  const part = await createLandmarkAnchor(levelWith(id, glb), TILESETS[id]);
   try {
     const mesh = part.mesh;
     if (!mesh) throw new Error('missing landmark');

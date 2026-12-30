@@ -17,6 +17,18 @@ const SPRINGS: Readonly<Record<number, Spring>> = {
   [CLASS.armL]: new Spring(5.4, 0.18),
   [CLASS.armR]: new Spring(5.4, 0.18),
 };
+/**
+ * Panes of glass on wires. Each class answers later than the one before, and hardly swings back: seen together the slices
+ * of the body arrive one after the other.
+ */
+const PANES: Readonly<Record<number, Spring>> = {
+  [CLASS.soft]: new Spring(0.95, 0.42),
+  [CLASS.stiff]: new Spring(1.7, 0.4),
+  [CLASS.armL]: new Spring(2.3, 0.34),
+  [CLASS.armR]: new Spring(2, 0.34),
+};
+const OF_KIT: Readonly<Record<string, typeof SPRINGS>> = { gallery_usher: PANES };
+
 /** Metres and radians that a part may be off its place. */
 const MOST = { shift: 0.3, turn: 0.55 } as const;
 /** A body that is farther than this (m) from where it was has been set there, not moved. */
@@ -41,9 +53,15 @@ export class Lag {
   /** When it looked last. In an array, so that no number is boxed. */
   private readonly time = new Float64Array(1).fill(Number.NaN);
   private quiet = true;
+  private readonly springs: typeof SPRINGS;
 
   /** `bones`: what each class follows, null where the figure has none. World matrices must be current. */
-  constructor(private readonly bones: readonly (THREE.Matrix4 | null)[]) {}
+  constructor(
+    private readonly bones: readonly (THREE.Matrix4 | null)[],
+    kit: string | null = null,
+  ) {
+    this.springs = (kit && OF_KIT[kit]) || SPRINGS;
+  }
 
   /** Looks at the bones again at `time`. */
   follow(time: number, dist2: number, calm: boolean): void {
@@ -116,7 +134,7 @@ export class Lag {
       out.fill(0, c * 8, c * 8 + 8);
       return;
     }
-    const spring = (SPRINGS[c] as Spring).step(dt);
+    const spring = (this.springs[c] as Spring).step(dt);
     _speeds[0] = dx / dt;
     _speeds[1] = dy / dt;
     _speeds[2] = dz / dt;

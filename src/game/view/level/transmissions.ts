@@ -23,7 +23,15 @@ export function wallReel(id: TilesetId) {
   return reels[id] ?? zoneWallReels[id] ?? null;
 }
 
-/** Decode on demand. A blocked codec, hidden tab or calm mode leaves the original mural intact. */
+/** Longest wait of a loading screen for a film. One that is later starts in play. */
+const OPEN_WAIT = 6000;
+/** HTMLMediaElement.HAVE_CURRENT_DATA. */
+const HAS_PICTURE = 2;
+
+/**
+ * A film on a wall. A blocked codec or calm mode leaves the original mural intact. Out of sight it stands still but
+ * stays on the wall: another material would have to be prepared in the middle of play.
+ */
 export function transmission(
   name: string,
   bind: (map: THREE.VideoTexture) => THREE.Material,
@@ -41,7 +49,9 @@ export function transmission(
   let active = false,
     failed = false,
     disposed = false,
+    quiet = false,
     wanted = false;
+  let finishPicture: (() => void) | undefined;
   function fail() {
     failed = true;
     sync();
@@ -51,6 +61,8 @@ export function transmission(
     if (!map) {
       map = new THREE.VideoTexture(video);
       map.colorSpace = THREE.SRGBColorSpace;
+      // Its first picture may be here already, and a film that is stopped sends no other.
+      if (video.readyState >= HAS_PICTURE) map.needsUpdate = true;
       motion = bind(map);
     }
     mesh.material = motion ?? still;
@@ -66,16 +78,50 @@ export function transmission(
         if (active && !(e instanceof DOMException && e.name === 'AbortError')) fail();
       });
     } else {
+      finishPicture?.();
       video.pause();
-      mesh.material = still;
+      if (quiet || failed || disposed) mesh.material = still;
     }
   }
+  /** The next picture of the film is there, or the film is broken. */
+  const picture = () =>
+    new Promise<void>((resolve) => {
+      let frame: number | undefined;
+      const finish = () => {
+        clearTimeout(timer);
+        if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+        video.removeEventListener('timeupdate', finish);
+        finishPicture = undefined;
+        resolve();
+      };
+      finishPicture = finish;
+      const timer = setTimeout(finish, OPEN_WAIT);
+      if (typeof video.requestVideoFrameCallback === 'function')
+        frame = video.requestVideoFrameCallback(finish);
+      else video.addEventListener('timeupdate', finish, { once: true });
+    });
   video.addEventListener('playing', playing);
   video.addEventListener('error', fail);
   document.addEventListener('visibilitychange', sync);
   return {
-    update(visible: boolean, calm: boolean) {
-      wanted = visible && !calm;
+    /** Behind the loading screen: opens the film, puts it on the wall with its first picture and stops it there. */
+    async open(): Promise<void> {
+      wanted = true;
+      sync();
+      if (active) await picture();
+      // The picture can be here before the browser says that the film plays.
+      if (video.readyState >= HAS_PICTURE) playing();
+      if (disposed) return;
+      wanted = false;
+      sync();
+    },
+    /** `hold`: do not start now. Opening a film costs up to 0.1 s of picture; one that runs goes on. */
+    update(visible: boolean, calm: boolean, hold = false) {
+      wanted = visible && !calm && (active || !hold);
+      if (calm !== quiet) {
+        quiet = calm;
+        if (!active) mesh.material = calm ? still : (motion ?? still);
+      }
       sync();
     },
     dispose() {

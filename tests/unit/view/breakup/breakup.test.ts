@@ -34,7 +34,7 @@ function stage(level: Level, reducedMotion = false) {
   const furniture = createFurniture(
     level,
     new THREE.MeshStandardNodeMaterial(),
-    {},
+    [],
     false,
     ZONE_PALETTES.corroded_noir,
   );
@@ -233,4 +233,20 @@ test('what is drawn lies where the pieces lie, darker than the object, and leave
     expect(Math.hypot((at[i] as number) - crate.x, (at[i + 2] as number) - crate.z)).toBeLessThan(6);
   }
   expect(sum()).toBeLessThan(fresh * 0.62);
+});
+
+// Scenario: Ready before the first break
+test('only blocks that changed are sent, and nothing while all pieces lie still', () => {
+  const { level } = hall();
+  const { show, mesh } = stage(level);
+  const at = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+  expect(at.usage).toBe(THREE.StaticDrawUsage);
+  show([breakOf(level, 'crate')]);
+  const sent = at.updateRanges.reduce((n, r) => n + r.count, 0);
+  expect(sent).toBeGreaterThan(0);
+  expect(sent).toBeLessThan(at.array.length / 10);
+  for (let i = 0; i < 400; i++) show();
+  const { version } = at;
+  show();
+  expect(at.version).toBe(version);
 });

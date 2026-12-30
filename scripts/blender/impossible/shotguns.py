@@ -1,4 +1,6 @@
 """Short guns along +x, 1060 long: from -356 to 704, bore at y 66."""
+from math import atan
+
 from fields import *
 from guns import left_hand, stock_hand
 from kit import *
@@ -21,31 +23,67 @@ def shoulder(b, drop=0):
 
 
 @model("shotgun_elsewhere", "shotgun", 5, "sodium",
-       "Both barrels end in the air. A hand's breadth higher they simply go on.",
-       ["The barrels stop and go on in another place"])
+       "The gun was cut through at a slant. A hand's breadth higher it simply goes on.",
+       ["The front of the gun stops and goes on in another place"])
 def elsewhere(b, plug=None):
-    body(b)
+    body(b, 200)
     stock_hand(b)
-    left_hand(b)
+    left_hand(b, 12)
     shoulder(b)
-    for s in (1, -1):
-        z = s * 25
-        b.lathe("steel", (0, 64, z), [(170, 22), (356, 22), (360, 25), (392, 25), (396, 22)], 10, bevel=1)
-        b.lathe(b.light, (0, 64, z), [(394, 20), (398, 20), (398, 15), (386, 12)], 10)
-        b.lathe("void", (0, 64, z), [(390, 15), (397, 15)], 8)
-    b.loft("shell", [(196, 34, 0, 26, 50, 3.6), (300, 34, 0, 27, 50, 4), (372, 40, 0, 16, 44, 3.6)], 8, 3, bevel=1.4, cuts=b.slots(224, 22, 8, 17, (6, 30, 130), 0, .4))
-    with b.moving((560, 172, 0), (0, 1, 0), "drift", .55, 12):
+    low, high = Vector((352, 30, 0)), Vector((424, 128, 0))
+    along = (high - low).normalized()
+    ahead = Vector((along.y, -along.x, 0))
+
+    def cut(way, seed):
+        """The cut through the block: a glowing face, two bores and the machinery between them."""
+        mid = (low + high) / 2
+        b.beam(b.light, low + along * 7 + ahead * way * 1, high - along * 7 + ahead * way * 1, 84, 5, ahead, 0)
+        for z in (24, -24):
+            turn = spin((0, 0, 1), math_deg(-atan(along.x / along.y)))
+            with b.placed(mid + ahead * way * 2 + Vector((0, 0, z)), turn):
+                b.lathe("iron", (0, 0, 0), sorted([(-4 * way, 21), (3 * way, 21), (3.5 * way, 15)]), 8)
+                b.lathe("void", (0, 0, 0), sorted([(-3 * way, 16), (4 * way, 16)]), 8)
+        if b.hi:
+            for s in (1, -1):
+                b.beam("rib", low + along * 8 + ahead * way * 2 + Vector((0, 0, s * 43)), high - along * 8 + ahead * way * 2 + Vector((0, 0, s * 43)), 6, 8, ahead, 1)
+            b.beam("rib", low + along * 8 + ahead * way * 2, high - along * 8 + ahead * way * 2, 7, 9, ahead, 1)
+
+    def flank(x0, x1, y, wide, seed):
         for s in (1, -1):
-            z = s * 25 - 14
-            b.lathe(b.light, (0, 170, z), [(398, 12), (396, 15), (396, 20), (402, 20)], 10)
-            b.lathe("void", (0, 170, z), [(398, 15), (404, 15)], 8)
-            b.lathe("steel", (0, 170, z), [(400, 22), (404, 25), (440, 25), (446, 22), (640, 22), (646, 30), (694, 32), (700, 27), (690, 21), (640, 14)], 10, bevel=1)
-        b.loft("bone", [(446, 178, -14, 34, 54, 3.6), (520, 182, -14, 38, 57, 4), (600, 180, -14, 32, 53, 3.8), (628, 176, -14, 20, 46, 3)], 9, 4, bevel=1.6,
-               cuts=b.slots(478, 196, 6, 20, (8, 60, 160), 0, -.4) + b.cutter(lambda: b.plate("rubber", [(560, 120), (590, 160), (612, 150), (640, 190), (660, 100)], -100, -18, edge=1)))
-        for i in range(5):
-            b.loft("rib", [(456 + i * 34, 138, -14, 14 - i, 40 - i * 4, 2.6), (468 + i * 34, 126, -14, 9 - i, 27 - i * 4, 2.6)], 6, 1, bevel=1)
-        b.tube("rubber", [(470, 160, 44), (440, 128, 48), (412, 138, 40)], 5, 4, 5)
-        b.torn((412, 138, 40), (-1, -.4, 0), 5)
+            b.works((x0, y, s * 50), (x1, y, s * 50), (0, 0, s), wide, 7, seed + s, sink=8)
+
+    def channel(x0, x1, y, wide):
+        return [c for s in (1, -1) for c in b.trench((x0, y, s * 50), (x1, y, s * 50), (0, 0, s), wide + 5, 9)]
+
+    # The near part of the block, up to the cut.
+    b.plate("shell", [(146, 30), tuple(low.xy), tuple(high.xy), (196, 128, 6), (146, 104)], -50, 50, edge=7, both=True, cuts=channel(186, 350, 76, 34) + b.nicks((150, 30, 50), (350, 30, 50), (0, -1, 0), 6, 8, 3))
+    flank(188, 348, 76, 32, 21)
+    b.plate("bone", [(170, 122), (404, 122), (414, 136), (300, 138), (286, 148, 4), (190, 148, 8)], -19, 19, edge=4, both=True)
+    b.plate("rib", [(180, 34), (346, 34), (330, 16), (206, 18, 10)], -30, 30, edge=4, both=True)
+    cut(1, 1)
+    # The same block, further on. It has slipped up and to the side with everything that was in it.
+    with b.moving((560, 176, -16), (0, 1, 0), "drift", .55, 12):
+        with b.placed((84, 126, -18)):
+            end = b.torn_edge((606, 30), (640, 128), 12, 5, 8)
+            b.plate("polish", [tuple(low.xy), (606, 30), *end, (640, 128), tuple(high.xy)], -50, 50, edge=7, both=True, cuts=channel(420, 586, 72, 40) + b.nicks((430, 128, 50), (636, 128, 50), (0, 1, 0), 7, 8, 5) + b.nicks((360, 30, -50), (600, 30, -50), (0, -1, 0), 7, 8, 6))
+            flank(422, 584, 72, 38, 31)
+            b.plate("bone", [(424, 122), (640, 122), (668, 138, 4), (560, 142), (548, 154, 4), (436, 150)], -19, 19, edge=4, both=True)
+            for x, w, h, paint in ((474, 26, 18, "gloss"), (524, 18, 12, "iron"), (566, 34, 22, "gloss")):
+                b.box(paint, (x, 30 - h / 2 + 3, 0), (w, h, 74), 2.5, (0, 0, -.2))
+            for z in (24, -24):
+                b.lathe("steel", (0, 82, z), [(610, 21), (654, 21), (658, 25), (682, 25), (686, 20), (640, 14)], 9, bevel=1)
+                b.lathe("void", (0, 82, z), [(636, 15), (650, 15)], 8)
+            for s in (1, -1):
+                b.box(b.light, (514, 112, s * 50.5), (150, 5, 3), 0)
+            cut(-1, 2)
+            for y, z, l in ((52, 34, 42), (96, -6, 54), (70, -40, 30)):
+                x = low.x + (y - low.y) * along.x / along.y
+                b.tube("rubber", [(x + 12, y, z), (x - l * .5, y - 8, z * 1.1), (x - l, y - 26, z * 1.25)], lambda u: 5.5 - 1.5 * u, 4, 3)
+                b.torn((x - l, y - 26, z * 1.25), (-1, -.6, 0), 4)
+
+
+def math_deg(a):
+    return a * 180 / pi
 
 
 @model("shotgun_gape", "shotgun", 5, "ice",
@@ -136,33 +174,42 @@ def absence(b, plug=None):
 
 @model("shotgun_crown", "shotgun", 6, "violet",
        "Four barrels fold back at hard corners until they aim at one black stone between them.",
-       ["The barrels turn back on themselves and aim at their own middle", "The black stone hangs in front of them", "A ring turns through all of the barrels at once"])
+       ["The barrels turn back on themselves and aim at their own middle", "The black stone hangs between them and is held by nothing", "A broken frame turns through all of the barrels at once"])
 def crown(b, plug=None):
-    body(b, 160)
+    body(b, 170)
     stock_hand(b)
-    left_hand(b, 14)
+    left_hand(b, 12)
     shoulder(b, 4)
-    c = Vector((500, 78, 0))
-    b.field("rib", lambda p: smin(smin(cone(p, (130, 60, 0), (300, 72, 0), 34, 26), egg(p, (356, 76, 0), (48, 44, 44)), 24), cone(p, (170, 40, 0), (330, 44, 0), 16, 8), 12) + noise(p, .07) * 2.4 + np.sin(p[..., 0] * .28) * 1.8,
-            (96, 8, -62), (416, 130, 62), 2.2, 420)
-    # Four folded barrels with hard corners: out, forward, back in. No two are alike.
-    for i, (a, far, long, back) in enumerate(((100, 118, 690, 40), (14, 104, 640, 62), (-74, 132, 668, 34), (188, 96, 600, 70))):
+    c = Vector((520, 78, 0))
+    # Neck: grown, under two hard plates.
+    b.field("rib", lambda p: smin(smin(cone(p, (130, 60, 0), (300, 72, 0), 32, 24), egg(p, (346, 76, 0), (36, 40, 40)), 24), cone(p, (170, 40, 0), (330, 44, 0), 16, 8), 12) + noise(p, .07) * 2.4 + np.sin(p[..., 0] * .28) * 1.8,
+            (96, 8, -62), (404, 130, 62), 2.2, 380)
+    b.plate("shell", [(176, 92), (190, 122, 6), (338, 128, 8), (372, 112), (352, 96), (300, 104)], -30, 30, edge=6, both=True, cuts=b.nicks((180, 124, 28), (350, 126, 28), (0, 1, 0), 6, 8, 3))
+    for s in (1, -1):
+        b.plate("gloss", [(196, 48), (318, 54), (352, 80, 6), (330, 92), (212, 88)], s * 30, s * 44, edge=4, cuts=b.trench((220, 70, s * 44), (318, 74, s * 44), (0, 0, s), 17, 6))
+        b.works((222, 70, s * 44), (316, 74, s * 44), (0, 0, s), 15, 5, 70 + s, sink=5)
+    for i, (a, far, long, back, first) in enumerate(((104, 124, 716, 44, 0), (12, 108, 648, 60, 14), (-76, 142, 690, 40, -8), (192, 98, 606, 72, 6))):
         m = spin((1, 0, 0), a)
         put = lambda x, r, side=0: Vector((x, 78, 0)) + m @ Vector((0, r, side))
-        paint, w = ("shell", "bone", "gloss", "shell")[i], (44, 38, 48, 34)[i]
-        b.beam(paint, put(352, 24), put(404, far + w * .1), w, w * .8, m @ Vector((1, 0, 0)), 3)
-        b.beam(paint, put(388, far), put(long, far), w, w * .8, m @ Vector((0, 1, 0)), 3)
-        b.beam("steel" if i % 2 else paint, put(long - w * .45, far + w * .34), put(long - w * .45, back + 26), w * .96, w * .8, (1, 0, 0), 3)
-        b.beam("steel", put(long - w * .3, back + 14), put(long - w - 26, back + 8), w * .7, w * .6, m @ Vector((0, 1, 0)), 2)
-        b.beam(b.light, put(long - w - 25, back + 8), put(long - w - 30, back + 7), w * .5, w * .42, m @ Vector((0, 1, 0)), 0)
-        for s in (1, -1):
-            b.beam("rib", put(410, far + w * .28, s * w * .5), put(long - w, far + w * .28, s * w * .5), 7, 8, m @ Vector((0, 1, 0)), 0)
-        if b.hi:
-            for k in range(int((long - 450) / 17)):
-                b.beam("iron", put(420 + k * 17, far + w * .3), put(427 + k * 17, far + w * .3), w * 1.1, w * .35, m @ Vector((0, 1, 0)), 1)
-        b.tube("rubber", [put(372, 40, 20), put(420, far - w * .5, 20), put(520, far - w * .62, 10), put(570, far - w * .4, 8)], 5, 4, 5)
-    with b.moving((536, 78, 0), (1, .1, 0), "turn", .5):
-        b.ring("gloss", (536, 78, 0), 116, 34, 20, 20, 300, spin((0, 1, 0), 90), 20, .55)
+        side, out = m @ Vector((0, 0, 1)), m @ Vector((0, 1, 0))
+        paint, w = ("shell", "polish", "gloss", "bone")[i], (48, 40, 54, 36)[i]
+        b.beam("iron", put(346 + first, 22), put(410 + first, far + w * .1), w * .9, w * .8, side, 3)
+        b.girder(paint, put(388 + first, far), put(long, far), w * .86, w, out, 20 + i * 7, lit=i == 2)
+        b.girder("shell" if paint == "polish" else paint, put(long - w * .45, far + w * .42), put(long - w * .45, back + 30), w * .84, w * .96, (1, 0, 0), 50 + i * 7, ends=.24)
+        b.beam("steel", put(long - w * .3, back + 14), put(long - w - 30, back + 6), w * .62, w * .66, out, 2)
+        b.beam(b.light, put(long - w - 29, back + 6), put(long - w - 34, back + 5), w * .44, w * .48, out, 0)
+        b.beam("void", put(long - w - 33, back + 5), put(long - w - 36, back + 5), w * .2, w * .22, out, 0)
+        b.tube("rubber", [put(372, 40, 20), put(420, far - w * .5, 20), put(520, far - w * .62, 10), put(570, far - w * .4, 8)], 5, 4, 5, ribbed=6)
+    # The frame that turns through them all.
+    with b.moving((560, 78, 0), (1, .1, 0), "turn", .5):
+        R = 128
+        P = [Vector((560, 78 + R * cos(tau * k / 5), R * sin(tau * k / 5))) for k in range(5)]
+        for k in range(4):
+            p, q = P[k], P[k + 1]
+            d = (q - p).normalized() * 10
+            b.girder(("gloss", "shell", "polish", "gloss")[k], p - d, q + d if k < 3 else p.lerp(q, .46), 30, 24, (p + q) / 2 - Vector((560, 78, 0)), 90 + k * 3)
     with b.moving(c, (.5, 1, .3), "turn", .7):
         with b.placed(c, spin((1, 1, 0), 24)):
-            b.shard("void", [(-52, -20), (-20, -46), (34, -38), (58, 6), (22, 44), (-30, 38)], 62, 17)
+            b.box(b.light, (0, 0, 0), (58, 44, 34), 0)
+            for k, line in enumerate(([(-54, -20), (-20, -48), (4, -40), (-6, -8), (2, 38), (-32, 40)], [(10, -40), (38, -38), (62, 6), (24, 46), (8, 38), (2, -8)])):
+                b.shard("void", line, 66 - k * 10, 17, z=(-1, 1)[k] * 4)

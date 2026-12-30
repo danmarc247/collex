@@ -22,6 +22,8 @@ export interface HubLandmarksRig {
 }
 
 export interface FoundryHubLandmarksRig {
+  /** The map projector is read. */
+  readonly ready: Promise<void>;
   readonly group: THREE.Group;
   readonly dioramaGroup: THREE.Group;
   readonly dioramaPedestalMesh: THREE.Mesh;

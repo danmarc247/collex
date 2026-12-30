@@ -1,8 +1,7 @@
 import gsap from 'gsap';
 import { Object3D } from 'three/webgpu';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { pulseHitSquash } from '../../src/engine/gsapThree';
-import { animateStreakPulse } from '../../src/engine/gsapUi';
 import { isReducedMotion } from '../../src/engine/reducedMotion';
 
 let host: HTMLElement;
@@ -27,15 +26,6 @@ describe('shared reduced-motion check', () => {
 });
 
 describe('reduced motion applies end states synchronously', () => {
-  test('GSAP streak pulse starts no tween and rests at its end state at once', () => {
-    const el = document.createElement('div');
-    host.append(el);
-    animateStreakPulse(el);
-    expect(gsap.getTweensOf(el)).toHaveLength(0);
-    expect(el.style.filter).toBe('brightness(1)');
-    expect(gsap.getProperty(el, 'scale')).toBe(1);
-  });
-
   test('GSAP hit squash sets the base scale without animating', () => {
     const obj = new Object3D();
     pulseHitSquash(obj, 1.5, true);
@@ -61,19 +51,4 @@ test('test mode leaves the enemy at base scale with no hit tween even without th
     history.replaceState(history.state, '', original);
     gsap.killTweensOf(enemy.scale);
   }
-});
-
-test('first reduced-motion streak does not force the dirty HUD to lay out', () => {
-  const el = document.createElement('div');
-  el.className = 'streak';
-  host.append(el);
-  const styles = vi.spyOn(window, 'getComputedStyle');
-  try {
-    animateStreakPulse(el);
-    expect(styles.mock.calls.filter(([target]) => target === el)).toHaveLength(0);
-  } finally {
-    styles.mockRestore();
-  }
-  expect(el.style.filter).toBe('brightness(1)');
-  expect(gsap.getProperty(el, 'scale')).toBe(1);
 });

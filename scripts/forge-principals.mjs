@@ -3,8 +3,13 @@
  * Builds the six bosses and writes `public/assets/bosses/*.glb`. One command from source to game:
  *
  *   node scripts/forge-principals.mjs                             all six
- *   node scripts/forge-principals.mjs boss_04_ink_colossus        only this one
+ *   node scripts/forge-principals.mjs boss_06_pale_sovereign      only this one
  *   node scripts/forge-principals.mjs --packed                    packs what the last Blender run left
+ *
+ * A boss with maps needs its bake between the two: first run without `--packed`, then
+ * `blender -b -P scripts/blender/figure_bake.py -- <id>`, then `--packed`. Its corners also carry TEXCOORD_0 and
+ * _SKIN (./figure-skin.mjs), COLOR_0 holds the shade as its fourth number for the low tiers, which load no maps, and
+ * the maps go to `public/assets/bosses/maps/`. The others keep their shade in the colour.
  *
  * The bodies are modelled by scripts/blender/principals.py (Blender 5.3; `BLENDER` names another program). It
  * also leaves an editable copy in `~/.cache/collex/foundry/principals.blend`. Only the skeleton and the clips
@@ -24,6 +29,7 @@ import { meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { packMaps, readSkin, skinnedPiece } from './figure-skin.mjs';
 import { groundClips } from './ground-principals.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,6 +48,8 @@ const known = fs
   .readdirSync(path.join(ROOT, FOLDER))
   .filter((f) => f.endsWith('.glb'))
   .map((f) => f.slice(0, -4))
+  // These come from ./forge-boss.mjs.
+  .filter((id) => !fs.existsSync(path.join(ROOT, FOLDER, `maps/${id}_color.webp`)))
   .sort();
 for (const id of wanted) if (!known.includes(id)) throw new Error(`${id} is none of ${known.join(', ')}`);
 const ids = wanted.length ? wanted : known;
@@ -57,6 +65,13 @@ if (!args.includes('--packed')) {
     process.exit(1);
   }
   for (const line of run.stdout.split('\n')) if (line.startsWith('boss_')) console.log(line);
+  const baked = ids.filter((id) => fs.existsSync(path.join(CACHE, `skin-${id}.json`)));
+  if (baked.length) {
+    console.log(
+      `Now bake: figure_bake.py -- ${baked.join(' ')}\nThen: forge-principals.mjs --packed ${ids.join(' ')}`,
+    );
+    process.exit(0);
+  }
 }
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
@@ -80,17 +95,34 @@ function pieceGeometry(piece, bone) {
   geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
   geo.setAttribute('finish', new THREE.BufferAttribute(finish, 3));
   geo.setIndex(piece.tri);
-  const sharp = mergeVertices(toCreasedNormals(geo, CREASE), 1e-5);
+  return bound(mergeVertices(toCreasedNormals(geo, CREASE), 1e-5), bone);
+}
+
+/** Hangs a whole piece on one bone. */
+function bound(sharp, bone) {
   const joints = new Uint8Array(sharp.getAttribute('position').count * 4);
   for (let i = 0; i < joints.length; i += 4) joints[i] = bone;
   sharp.setAttribute('joints', new THREE.BufferAttribute(joints, 4));
   return sharp;
 }
 
+/** The maps of a boss and its pieces in the units of the bake, or null for a boss without. */
+function readBake(id, pieces) {
+  const raw = fs.readFileSync(path.join(CACHE, `figure-${id}.json`));
+  const skin = readSkin(CACHE, id, raw);
+  if (!skin) return null;
+  const { parts, scale } = JSON.parse(raw);
+  const size = new THREE.Matrix4().makeScale(scale, scale, scale);
+  const at = new Map(pieces.map((p, i) => [p, i]));
+  return (p, bone) => bound(skinnedPiece(parts.pieces[at.get(p)], skin.pieces[at.get(p)], size, true), bone);
+}
+
 for (const id of ids) {
   const file = `${FOLDER}/${id}.glb`;
   const source = execFileSync('git', ['show', `${SOURCE}:${file}`], { cwd: ROOT, maxBuffer: 1 << 28 });
   const { pieces } = JSON.parse(fs.readFileSync(path.join(CACHE, `principal-${id}.json`), 'utf8'));
+  const baked = readBake(id, pieces);
+  if (baked) await packMaps(CACHE, path.join(ROOT, FOLDER), id);
   const doc = await io.readBinary(source);
   const root = doc.getRoot();
   const skin = root.listSkins()[0];
@@ -106,7 +138,7 @@ for (const id of ids) {
       own.map((p) => {
         const bone = bones.indexOf(p.joint);
         if (bone < 0) throw new Error(`${id}: no bone ${p.joint}`);
-        return pieceGeometry(p, bone);
+        return baked && !lamp ? baked(p, bone) : pieceGeometry(p, bone);
       }),
     );
     const count = geo.getAttribute('position').count;
@@ -133,8 +165,15 @@ for (const id of ids) {
     if (lamp) material.setBaseColorFactor([...own[0].color, 1]).setEmissiveFactor(own[0].color);
     else
       primitive
-        .setAttribute('COLOR_0', put('VEC3', share(geo.getAttribute('color'), Uint16Array, 65535), true))
+        .setAttribute(
+          'COLOR_0',
+          put(baked ? 'VEC4' : 'VEC3', share(geo.getAttribute('color'), Uint16Array, 65535), true),
+        )
         .setAttribute('_FINISH', put('VEC3', share(geo.getAttribute('finish'), Uint8Array, 255), true));
+    if (baked && !lamp)
+      primitive
+        .setAttribute('TEXCOORD_0', put('VEC2', share(geo.getAttribute('uv'), Uint16Array, 65535), true))
+        .setAttribute('_SKIN', put('VEC3', Float32Array.from(geo.getAttribute('skin').array)));
     const mesh = doc.createMesh(name).addPrimitive(primitive);
     root.listScenes()[0].addChild(doc.createNode(name).setMesh(mesh).setSkin(skin));
   }

@@ -48,8 +48,8 @@ import { LIGHT, LIGHT_WALL, LIGHT_WALLS, type LightWallEntry } from './lightWall
 export interface LightWallsPart {
   readonly walls: readonly LightWall[];
   readonly meshes: readonly THREE.Mesh[];
-  /** `calm`: reduced motion or reduced flashing. */
-  update(time: number, calm: boolean, frustum?: THREE.Frustum): void;
+  /** `calm`: reduced motion or reduced flashing. `hold`: start no film now. */
+  update(time: number, calm: boolean, frustum?: THREE.Frustum, hold?: boolean): void;
   dispose(): void;
 }
 
@@ -57,6 +57,8 @@ export interface LightWallOptions {
   /** False on the minimal tier: the walls stand still and cast no light on the floor. */
   readonly lively: boolean;
   readonly playback?: boolean;
+  /** Calm mode: the film stays shut. */
+  readonly calm?: boolean;
 }
 
 /** Four corners per panel: `aAt` metres across and up, `aHalf` half its width and its top, `aPick` its number. */
@@ -221,15 +223,16 @@ function createSpill(
   level: Level,
   mask: THREE.DataTexture,
 ) {
-  const { reach, extra, strength } = LIGHT.spill;
+  const { reach, extra, strength, lead } = LIGHT.spill;
   const batch = new QuadBatch(walls.length, [
     { name: 'aFrom', size: 4 },
     { name: 'aSize', size: 2 },
     { name: 'aLevel', size: 1, dynamic: true },
   ]);
   walls.forEach((w, i) => {
-    batch.set('aFrom', i, w.x + w.nx * w.toFloor, w.z + w.nz * w.toFloor, w.nx, w.nz);
-    batch.set('aSize', i, w.width + extra, reach);
+    const start = w.toFloor - lead;
+    batch.set('aFrom', i, w.x + w.nx * start, w.z + w.nz * start, w.nx, w.nz);
+    batch.set('aSize', i, w.width + extra, reach + lead);
     batch.set('aLevel', i, 1);
   });
   const corner = cornerAttr();
@@ -243,12 +246,15 @@ function createSpill(
     0.027,
     from.y.sub(from.z.mul(across)).add(from.w.mul(into)),
   );
-  const at = varying(vec2(across, corner.y));
+  // Metres along the wall and into the room. The light rises before 0: a hard start is a bright bar on dark floor.
+  const at = varying(vec2(across, into.sub(lead)));
+  const rise = smoothstep(-lead, 0, at.y);
   const ends = smoothstep(0, 1.5, varying(size.x).mul(0.5).sub(at.x.abs()));
   const tint = new THREE.Color(entry.tint);
   m.colorNode = vec3(tint.r, tint.g, tint.b)
     .mul(strength)
-    .mul(float(1).sub(at.y).max(0).pow(2))
+    .mul(float(1).sub(at.y.max(0).div(reach)).max(0).pow(2))
+    .mul(rise)
     .mul(ends)
     .mul(varying(attribute('aLevel', 'float')))
     .mul(sampleFloorMask(mask, level, positionWorld.xz).r);
@@ -331,7 +337,7 @@ export async function createLightWalls(
   tileset: TilesetSpec,
   u: LevelUniforms,
   mask: THREE.DataTexture,
-  { lively, playback }: LightWallOptions,
+  { lively, playback, calm }: LightWallOptions,
 ): Promise<LightWallsPart | null> {
   const entry = LIGHT_WALLS[tileset.id];
   const walls = resolveLightWalls(level, tileset.id);
@@ -390,16 +396,18 @@ export async function createLightWalls(
         )
       : null;
   const spill = lit && lively ? createSpill(walls, entry, level, mask) : null;
+  if (!calm) await projection?.open();
   const height = (walls[0] as LightWall).top - rim;
   const prevLevels = new Float64Array(walls.length).fill(1);
 
   return {
     walls,
     meshes: [panels, ...(spill ? [spill.mesh] : []), ...(floor ? [floor] : [])],
-    update(time, calm, frustum) {
+    update(time, calm, frustum, hold) {
       projection?.update(
         !frustum || frustum.intersectsObject(panels) || (!!floor && frustum.intersectsObject(floor)),
         calm,
+        hold,
       );
       if (floor) floor.visible = panels.material !== material;
       if (!lit || !lively) return;

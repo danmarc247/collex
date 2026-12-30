@@ -1,9 +1,13 @@
 /** openspec: art-direction-overhaul. What the files of the six boss bodies hold. */
+import { existsSync } from 'node:fs';
 import type { Document, Node, NodeIO } from '@gltf-transform/core';
+import sharp from 'sharp';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { modelReader } from '../../../scripts/asset-lint.mjs';
 import { BOSS_MODELS } from '../../../src/game/view/actors/bossSpecs';
+import { LAYERS } from '../../../src/game/view/actors/skin/library';
+import { bossSkinFiles } from '../../../src/game/view/actors/skin/maps';
 
 const CLIPS = ['Attack', 'Death_A', 'Hit_A', 'Idle', 'Run', 'Walk'];
 /** Sector II is the only place whose material may be brown, rust or amber (owner, 30 December 2026). */
@@ -81,10 +85,14 @@ test('there are six of them', () => expect(BODIES).toHaveLength(6));
 
 describe.each(BODIES)('%s', (id) => {
   const read = () => io.read(`public/assets/bosses/${id}.glb`);
+  /** Its paint and its lamps are in maps: one drawing, checked in ./paintedBosses.test.ts. */
+  const painted = Object.values(BOSS_MODELS).find((spec) => spec.id === id)?.painted === true;
 
   test('one shell, one lamp, the shared skeleton and at most 6,000 triangles', async () => {
     const root = (await read()).getRoot();
-    expect(root.listMaterials().map((m) => m.getName())).toEqual(['Shell', 'Luminous inlay']);
+    expect(root.listMaterials().map((m) => m.getName())).toEqual(
+      painted ? ['Shell'] : ['Shell', 'Luminous inlay'],
+    );
     expect(root.listTextures()).toHaveLength(0);
     expect(root.listSkins()[0]?.listJoints()).toHaveLength(15);
     expect(
@@ -101,11 +109,39 @@ describe.each(BODIES)('%s', (id) => {
     expect(triangles).toBeLessThanOrEqual(6000);
   });
 
+  const textured = Object.values(BOSS_MODELS).find((spec) => spec.id === id)?.textured === true;
+
+  test.skipIf(painted)('its maps and its corners agree with its entry', async () => {
+    const files = bossSkinFiles(id).map((file) => `public/${file}`);
+    for (const file of files) expect(existsSync(file), file).toBe(textured);
+    const shell = (await read())
+      .getRoot()
+      .listMeshes()
+      .find((m) => m.getName() === 'Shell')
+      ?.listPrimitives()[0];
+    const about = shell?.getAttribute('_SKIN');
+    expect(Boolean(about && shell?.getAttribute('TEXCOORD_0'))).toBe(textured);
+    if (!about) return;
+    for (const file of files) {
+      const { width, height } = await sharp(file).metadata();
+      expect(width, file).toBe(height);
+      expect(width, file).toBeLessThanOrEqual(1024);
+    }
+    // The low tiers load no maps and take the shade from the colour.
+    expect(shell?.getAttribute('COLOR_0')?.getElementSize()).toBe(4);
+    for (let i = 0; i < about.getCount(); i++) {
+      const [layer = -1, x = 0, y = 0] = about.getElement(i, []);
+      expect(Number.isInteger(layer) && layer >= 0 && layer < LAYERS.length).toBe(true);
+      // The direction of nothing is no number and turns the surface black.
+      expect(Math.hypot(x, y)).toBeGreaterThan(0);
+    }
+  });
+
   test.each(['Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'])('stands on the floor in %s', async (clip) => {
     for (const sole of soles(await read(), clip)) expect(sole).toBeGreaterThan(-0.004);
   });
 
-  test.skipIf(id === RUSTED)('its material is black, grey or cold slate', async () => {
+  test.skipIf(id === RUSTED || painted)('its material is black, grey or cold slate', async () => {
     const shell = (await read())
       .getRoot()
       .listMeshes()

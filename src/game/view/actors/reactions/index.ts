@@ -9,6 +9,7 @@ import type { SkinnedEnemy } from '../anim-table';
 import type { CharacterRig } from '../character';
 import { blow, HEAVY, type HitSign, readBlow } from './blow';
 import { type Build, buildOf } from './builds';
+import { ownFall } from './deaths/bodies';
 import { Dying } from './deaths/dying';
 import { type Fall, pickFall, THROW } from './deaths/pick';
 import { CUT, ENTRANCE, type Entrance, enter, FALLS, heightOf, SPAWNS, WAKES } from './entrance';
@@ -61,9 +62,11 @@ export class Reactions {
     /** On two legs with the lean skeleton: such a body falls by tracks, another by its own clip. */
     private readonly upright: boolean,
     private readonly calm: () => boolean,
+    /** The body it wears: some fall and flinch in their own way. */
+    private readonly kit: string | null = null,
   ) {
     this.overlay = new Overlay(rig.bones, upright);
-    this.build = buildOf(role, upright);
+    this.build = buildOf(role, upright, kit);
     this.recoil = new Recoil(this.build, seed);
   }
 
@@ -129,7 +132,7 @@ export class Reactions {
     }
     const most = THROW[this.role] * (0.55 + 0.45 * b.weight);
     const free = length && most > 0 ? room(x, z, way.x, way.z, most + BODY) - BODY : 0;
-    this.fall = pickFall(this.role, b, free, this.seed, calm);
+    this.fall = ownFall(this.kit) ? 'cut' : pickFall(this.role, b, free, this.seed, calm);
     this.recoil.rest();
     if (this.fall === 'thrown' || this.fall === 'pitched') {
       way.far = Math.min(most, free);
@@ -137,7 +140,7 @@ export class Reactions {
     } else if (this.fall === 'cut') way.far = Math.min(SPUN, Math.max(0, free + BODY - 0.5));
     const side = Math.abs(b.left) > 0.2 ? (b.left < 0 ? 1 : -1) : this.seed < 0.5 ? 1 : -1;
     this.dying ??= new Dying(this.rig.mesh.skeleton);
-    this.dying.begin(this.fall, side, this.seed, calm, this.role);
+    this.dying.begin(this.fall, side, this.seed, calm, this.role, this.kit);
   }
 
   /** Once a frame while it is a corpse. A body whose death nobody saw folds. Returns true when it lies still. */
@@ -151,7 +154,7 @@ export class Reactions {
     if (!this.dying) {
       this.fall = 'fold';
       this.dying = new Dying(this.rig.mesh.skeleton);
-      this.dying.begin('fold', this.seed < 0.5 ? 1 : -1, this.seed, this.calm());
+      this.dying.begin('fold', this.seed < 0.5 ? 1 : -1, this.seed, this.calm(), this.role, this.kit);
     }
     if (this.dying.landed(before, elapsed)) this.recoil.jolt(1, 0, 0.4);
     return elapsed > this.dying.over && before > this.dying.over;

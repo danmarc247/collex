@@ -12,37 +12,52 @@ def handle(b, top=112):
 
 
 @model("baton_collars", "baton", 5, "teal",
-       "A row of heavy collars, each in its place, and no shaft that they could sit on.",
+       "Four heavy open collars with long blades, each in its place, and no shaft that they could sit on.",
        ["The collars of the club hang in a row around an empty line"])
 def collars(b, plug=None):
     handle(b)
-    b.loft("rib", [(108, 0, 0, 17, 17, 2.6), (134, 0, 0, 24, 24, 2.6), (150, 0, 0, 12, 12, 2.4)], 7, 2, axis="y", bevel=1)
-    b.tube(b.light, [(0, 150, 0), (0, 160, 0)], 5, 5, 1)
-    for i in range(8):
-        if i == 5:
-            continue
-        y, r, h = 184 + i * 58, (34, 50, 37, 62, 44, 0, 72, 50)[i], (36, 26, 40, 24, 46, 0, 36, 30)[i]
-        lean = (-.05, .13, -.04, .06, .2, 0, -.16, .1)[i]
-        paint = ("shell", "gloss", "iron", "bone", "shell", "", "gloss", "shell")[i]
+    b.loft("rib", [(108, 0, 0, 17, 17, 2.6), (134, 0, 0, 24, 24, 2.6), (150, 0, 0, 13, 13, 2.4)], 7, 2, axis="y", bevel=1)
+    b.tube(b.light, [(0, 148, 0), (0, 162, 0)], 6, 5, 1)
 
+    def collar(r, h, paint, blade, seed, lit):
+        """Open ring around the empty line: a dark core between two plates. blade: how far its spike stands out."""
+        rnd = random.Random(seed)
+        n = 9
+        at = [radians(200 + 312 * i / n) for i in range(n + 1)]
+
+        def shape(k, spike):
+            out = []
+            for i, a in enumerate(at):
+                q = r * k * (1 + rnd.uniform(-.07, .1))
+                if spike and i == 4:
+                    out += [(q * cos(a - .16), q * sin(a - .16)), ((r + blade) * cos(a - .34), (r + blade) * sin(a - .34)), (q * 1.12 * cos(a + .1), q * 1.12 * sin(a + .1))]
+                elif spike and i == 7:
+                    out += [((r + blade * .42) * cos(a - .2), (r + blade * .42) * sin(a - .2)), (q * cos(a + .08), q * sin(a + .08))]
+                else:
+                    out.append((q * cos(a), q * sin(a)))
+            return out + [(r * .5 * cos(a), r * .5 * sin(a)) for a in at[::-3]]
+        with b.placed((0, 0, 0), spin((1, 0, 0), 90)):
+            b.plate("rib", shape(.84, False), -h * .3, h * .3, edge=1, both=True)
+            for z in (1, -1):
+                rnd = random.Random(seed)
+                cuts = b.nicks((-r, r * .4, z * h * .5), (r, r * .6, z * h * .5), (0, 0, z), 6, 6, seed + z)
+                cuts += [c for i in (1, 3, 6) for c in b.trench((r * .68 * cos(at[i]), r * .68 * sin(at[i]), z * h * .5), (r * .68 * cos(at[i + 1]), r * .68 * sin(at[i + 1]), z * h * .5), (0, 0, z), r * .16, 4)]
+                b.plate(paint if z > 0 else ("shell" if paint != "shell" else "gloss"), shape(1, z > 0), *sorted((z * h * .2, z * h * .5)), edge=2.4, both=True, cuts=cuts)
+                b.screws([(r * .76 * cos(at[i]), r * .76 * sin(at[i])) for i in (2, 5)], h * .5, 3.4) if z > 0 else None
+            if lit:
+                b.ring(b.light, (0, 0, 0), r * .5, h * .5, 3, 214, 330 if r < 50 else 500, None, 12, 1, 0)
+
+    # Four, no more: large, and with air between them that is seen at the distance of play.
+    row = ((206, 82, 64, 40, "shell", 9), (330, 102, 68, 88, "bone", -12), (468, 124, 78, 118, "gloss", 10), (604, 104, 70, 96, "polish", -9))
+    for i, (y, r, h, blade, paint, lean) in enumerate(row):
         def one():
-            with b.placed(((0, 4, -3, 6, -4, 0, 10, -6)[i], y, 0), spin((0, 0, 1), lean * 57) @ spin((0, 1, 0), i * 25)):
-                bite = b.torn_edge((r, -r * .5), (r * .5, r), 9, 4, i)
-                bite = [(min(p, r), min(q, r)) for p, q in bite]
-                with b.placed((0, 0, 0), spin((1, 0, 0), 90)):
-                    notch = b.cutter(lambda: [b.box("rubber", (-r * .8 + k * r * .4, -r, 0), (4, 14, h * 1.4), 0) for k in range(5)])
-                    b.shard(paint, [(-r, -r * .56), (-r * .56, -r), (r * .56, -r), (r, -r * .6), *bite, (r * .4, r), (-r * .5, r), (-r, r * .5)], h, h * .2, cuts=notch)
-                b.loft("rib", [(-h * .62, 0, 0, r * .3, r * .3, 3), (-h * .4, 0, 0, r * .55, r * .5, 3), (h * .4, 0, 0, r * .55, r * .5, 3), (h * .62, 0, 0, r * .3, r * .3, 3)], 6, 3, axis="y")
-                b.box("steel", (-r, 0, 0), (12, h * .6, r * .7), 2)
-                if i in (3, 6):
-                    b.box(b.light, (r * .1, 0, r * 1.0), (r * .8, h * .2, 3), 0)
-        if i == 4:
+            with b.placed(((0, 6, -5, 8)[i], y, (0, -4, 5, -3)[i]), spin((0, 0, 1), lean) @ spin((1, 0, 0), (6, -8, 9, -7)[i]) @ spin((0, 1, 0), i * 40)):
+                collar(r, h, paint, blade, 30 + i, True)
+        if i == 2:
             with b.moving((0, y, 0), (.1, 1, 0), "turn", .7):
                 one()
         else:
             one()
-    # What is left of the sixth: one splinter.
-    b.plate("bone", [(30, 466), (62, 456, 5), (72, 492), (56, 512), (40, 500)], -13, 13, edge=4, both=True)
 
 
 @model("baton_shadow", "baton", 5, "violet",
@@ -141,3 +156,40 @@ def cage(b, plug=None):
     with b.moving(c, (1, 0, 0), "drift", .6, 12):
         b.rows("shell", (92, 152, 592, 676, -28, 28), 6, 24, 4, 14, lit=(2,))
         b.rows("bone", (-160, -112, 410, 460, -20, 20), 4, 18, 4, 15)
+
+
+@model("baton_helix", "baton", 6, "ice",
+       "Two square bars climb around a middle that is missing and pass through each other at every corner. Three splinters wait ahead.",
+       ["Two bars pass through one another at each corner", "They wind around an axis that does not exist and are held by nothing", "The splinters hang in the air before the end"])
+def helix(b, plug=None):
+    handle(b)
+    b.loft("shell", [(108, 0, 0, 18, 18, 4), (126, 0, 0, 32, 28, 5), (156, 4, 0, 36, 32, 6), (172, 8, 0, 28, 26, 6)], 8, 3, axis="y", bevel=1.4, cuts=b.nicks((36, 120, 20), (36, 170, 20), (1, 0, 0), 5, 7, 2))
+    b.box(b.light, (8, 173, 0), (38, 4, 34), 0)
+
+    def climb(way, first, paints, seed, gone):
+        """One bar: straight pieces, a quarter turn each, wider with every one."""
+        def corner(i):
+            r = 42 + i * 5.5
+            a = radians(first + way * 90 * i)
+            return Vector((r * cos(a), 196 + i * 51, r * sin(a)))
+        for i in range(8):
+            p, q = corner(i), corner(i + 1)
+            d, out = (q - p).normalized(), ((p + q) / 2 * Vector((1, 0, 1))).normalized()
+            w = 31 + i * 2
+            if i == gone:
+                b.beam(paints[i % 4], p - d * w * .3, p.lerp(q, .3), w, w, out, 3)
+                b.box(b.light, tuple(p.lerp(q, .31)), (w * .5, w * .5, w * .5), 0)
+                b.beam(paints[i % 4], p.lerp(q, .6) + out * 14, q + d * w * .3 + out * 14, w, w, out, 3)
+                continue
+            b.girder(paints[i % 4], p - d * w * .42, q + d * w * .42, w, w, out, seed + i * 3, lit=i % 2 == 0)
+    with b.moving((0, 400, 0), (0, 1, 0), "turn", .5):
+        climb(1, 20, ("shell", "polish", "gloss", "shell"), 100, 5)
+    with b.moving((0, 400, 0), (0, 1, 0), "turn", -.35):
+        climb(-1, 200, ("gloss", "bone", "shell", "iron"), 200, 3)
+    # What waits ahead: three splinters of different length, never the same distance from each other.
+    with b.moving((0, 620, 0), (1, 0, 0), "drift", .6, 9):
+        for x, z, y0, y1, lean, paint in ((-34, 8, 596, 690, 9, "polish"), (6, -20, 566, 664, -3, "gloss"), (40, 16, 604, 646, -14, "bone")):
+            with b.placed((x, 0, z), spin((0, 0, 1), 0)):
+                k = lean * .8
+                b.shard(paint, [(-13, y0 + 12), (4, y0), (15, y0 + 26), (11 - k, y1 - 24), (-k * 1.4, y1), (-12 - k, y1 - 34)], 22, 5)
+        b.beam(b.light, (6, 580, -8), (4, 640, -8), 5, 5, (1, 0, 0), 0)

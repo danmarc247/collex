@@ -191,7 +191,7 @@ describe('classic fog of war', () => {
     const enemy = at(28, 30);
     const dots: HudState['dots'] = [{ x: enemy.x, z: enemy.z, kind: 'enemy' }];
     const me = at(26, 30);
-    const dx = (enemy.x - me.x) * 3.4;
+    const dx = (enemy.x - me.x) * 2.4;
     // Facing west so the heading hairline does not cover the enemy icon.
     drawn(state({ me: { ...me, angle: Math.PI }, dots }));
     expect(mm.fogState(28, 30)).toBe(2);
@@ -200,7 +200,7 @@ describe('classic fog of war', () => {
     const me2 = at(32, 30);
     drawn(state({ me: { ...me2, angle: Math.PI }, dots }));
     expect(mm.fogState(28, 30)).toBe(1);
-    expect(crimson(radarPixel((enemy.x - me2.x) * 3.4, 0))).toBe(false);
+    expect(crimson(radarPixel((enemy.x - me2.x) * 2.4, 0))).toBe(false);
     drawn(state({ me: { ...me, angle: Math.PI }, dots }));
     expect(mm.fogState(28, 30)).toBe(2);
     expect(crimson(radarPixel(dx, 0))).toBe(true);
@@ -280,7 +280,7 @@ describe('overlay and waypoint', () => {
     const vInit = mm.overlay.view();
     // Place click on revealed hex (11, 6) (~5.37 m east, beyond the 3.5 m auto-clear radius).
     const target = at(11, 6);
-    const origin = at(6, 6);
+    const origin = { x: vInit.cx, z: vInit.cz };
     const scale = r.width / vInit.size;
     const cx = r.left + r.width / 2 + (target.x - origin.x) * vInit.ppm * scale;
     const cy = r.top + r.height / 2 + (target.z - origin.z) * vInit.ppm * scale;

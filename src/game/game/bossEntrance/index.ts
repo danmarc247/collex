@@ -28,8 +28,6 @@ const JOLT = 0.035;
 /** Seconds until the boss has left its place in the fight. */
 const POSE_IN = 0.45;
 const NEAR = 9;
-/** Places on the way in that are drawn once beforehand, 1 is the close view. */
-const PLACES = [0.45, 0.75, 1] as const;
 
 export interface EntranceSettings {
   readonly reducedMotion: boolean;
@@ -209,20 +207,6 @@ export function createBossEntrances(deps: {
         audio?.entrance?.(now.entrance.sound);
       }
       draw(now);
-    },
-    /** Places on the way to the first boss of this level, for a drawing behind the loading screen. */
-    closeUps(hero: Point): CloseView[] {
-      if (!deps.wanted) return [];
-      for (const row of observeWorld(sim).enemies) {
-        const entrance =
-          row.boss &&
-          row.enemy.kind === 'understudy' &&
-          entranceOf(row.live?.archetypeId, sim.level.tilesetId);
-        if (!entrance) continue;
-        const { close } = approach(row, entrance, hero);
-        return PLACES.map((t) => mixView(rig.view, close, t));
-      }
-      return [];
     },
     get running() {
       return now !== null;

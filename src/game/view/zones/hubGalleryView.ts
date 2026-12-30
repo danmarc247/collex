@@ -1,4 +1,3 @@
-import { brushedAlloy } from '../actors/alloy';
 import { castModel } from '../actors/foundry';
 import { screenPlate } from '../atmosphere';
 /**
@@ -43,6 +42,7 @@ import {
   type HubGalleryPortalAnchorId,
   type HubGalleryState,
 } from '../../../sim/systems';
+import { type DeviceName, mountDevices, waitingDevice } from '../level/devices/deviceModels';
 import { HUB_STATION_ASSETS } from '../level/stations/stationModels';
 
 const MAX_HUB_EMISSIVE = 2.4;
@@ -80,6 +80,8 @@ interface PortalRig {
 }
 
 export interface HubGalleryView {
+  /** Pillars, beams, plinths and console are read. */
+  readonly ready: Promise<void>;
   readonly group: THREE.Group;
   readonly landmarkGroup: THREE.Group;
   readonly portalCount: number;
@@ -202,27 +204,6 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   const uTime = uniform(0);
   const bag = createDisposalBag();
 
-  // Shared PBR Node Materials for hub architecture
-  const sanctuaryStoneMat = bag.material(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x1b1929,
-      roughness: 0.48,
-      metalness: 0.55,
-    }),
-  );
-  sanctuaryStoneMat.name = 'hub_gallery_stone_mat';
-
-  const plinthMetalMat = bag.material(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x262138,
-      roughness: 0.28,
-      metalness: 0.82,
-    }),
-  );
-  brushedAlloy(plinthMetalMat);
-  brushedAlloy(sanctuaryStoneMat);
-  plinthMetalMat.name = 'hub_gallery_plinth_mat';
-
   const archEmissiveMat = bag.material(
     new THREE.MeshStandardNodeMaterial({
       color: 0x2a1a46,
@@ -260,18 +241,20 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   const spawnX = HUB_GALLERY_ZONE_PARAMS.spawnCell[0];
   const world = (col: number, row: number) => hexToWorld(col, row);
 
-  // Temporary primitive templates merged into 3 static batches (stone, metal, arch trim)
-  const archPillarGeo = castModel('d0_archPillar');
-  const archLintelGeo = castModel('d0_archLintel');
-  const archTrimGeo = castModel('d0_archTrim');
-  const plinthBaseGeo = castModel('d0_plinthBase');
-  const consoleBaseGeo = castModel('d0_consoleBase');
-  const portalPillarGeo = castModel('d0_portalPillar');
-  const portalHeaderGeo = castModel('d0_portalHeader');
-
-  const stoneParts: THREE.BufferGeometry[] = [];
-  const metalParts: THREE.BufferGeometry[] = [];
-  const trimParts: THREE.BufferGeometry[] = [];
+  // Pillars, beams and plinths come from one file and fill two batches once it is read.
+  const waiting = waitingDevice(bag);
+  const batch = (name: string) => {
+    const mesh = new THREE.Mesh(waiting.geometry, waiting.material);
+    mesh.name = name;
+    mesh.visible = false;
+    landmarkGroup.add(mesh);
+    return mesh;
+  };
+  const stoneMesh = batch('hub_gallery_static_stone');
+  const metalMesh = batch('hub_gallery_static_metal');
+  type Placed = readonly [name: DeviceName, x: number, y: number, z: number];
+  const stone: Placed[] = [];
+  const metal: Placed[] = [];
 
   const plinthCoords: readonly (readonly [number, number])[] = [
     [spawnX - 6, 12],
@@ -283,68 +266,44 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
 
   const activeTerminals = HUB_GALLERY_TERMINALS.filter((def) => !HUB_STATION_ASSETS[def.stationKind]);
 
-  try {
-    // 1. Optic Sanctuary Arches along the central gallery promenade
-    const archZOffsets = [9, 15, 21];
-    for (let i = 0; i < archZOffsets.length; i++) {
-      const z = archZOffsets[i] ?? 15;
-      const at = world(spawnX, z);
-      stoneParts.push(
-        bakeTranslatedPart(archPillarGeo, at.x - 3.1, 2.2, at.z),
-        bakeTranslatedPart(archPillarGeo, at.x + 3.1, 2.2, at.z),
-        bakeTranslatedPart(archLintelGeo, at.x, 4.45, at.z),
-      );
-      trimParts.push(bakeTranslatedPart(archTrimGeo, at.x, 4.18, at.z));
-    }
+  // 1. Optic Sanctuary arches along the central gallery promenade
+  const trimGeo = castModel('d0_archTrim');
+  const trimParts: THREE.BufferGeometry[] = [];
+  for (const row of [9, 15, 21]) {
+    const at = world(spawnX, row);
+    stone.push(
+      ['archPillar', at.x - 3.1, 0, at.z],
+      ['archPillar', at.x + 3.1, 0, at.z],
+      ['archBeam', at.x, 4.194, at.z],
+    );
+    trimParts.push(bakeTranslatedPart(trimGeo, at.x, 4.18, at.z));
+  }
+  const staticTrimMesh = new THREE.Mesh(
+    bag.geometry(mergeStaticBatch(trimParts, 'hub_gallery_static_trim_geo')),
+    archEmissiveMat,
+  );
+  staticTrimMesh.name = 'hub_gallery_static_trim';
+  landmarkGroup.add(staticTrimMesh);
+  for (const g of [trimGeo, ...trimParts]) g.dispose();
 
-    // 2. Gallery Display Plinth bases flanking the sanctuary
-    for (let i = 0; i < plinthCoords.length; i++) {
-      const coords = plinthCoords[i];
-      if (!coords) continue;
-      const at = world(coords[0], coords[1]);
-      plinthPositions.push({ x: at.x, z: at.z });
-      metalParts.push(bakeTranslatedPart(plinthBaseGeo, at.x, 0.275, at.z));
-    }
+  // 2. Display plinths flanking the sanctuary
+  for (const [col, row] of plinthCoords) {
+    const at = world(col, row);
+    plinthPositions.push({ x: at.x, z: at.z });
+    metal.push(['plinth', at.x, 0, at.z]);
+  }
 
-    // 3. Static console base(s) merged into metal batch
-    for (const def of activeTerminals) {
-      const at = world(def.cell[0], def.cell[1]);
-      metalParts.push(bakeTranslatedPart(consoleBaseGeo, at.x, 0.575, at.z));
-    }
+  // 3. The console at the gate
+  for (const def of activeTerminals) {
+    const at = world(def.cell[0], def.cell[1]);
+    metal.push(['console', at.x, 0, at.z]);
+  }
 
-    // 4. Static portal pillars & headers merged into stone/metal batches
-    for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {
-      const at = world(anchor.hubCell[0], anchor.hubCell[1]);
-      stoneParts.push(
-        bakeTranslatedPart(portalPillarGeo, at.x - 1.35, 1.7, at.z),
-        bakeTranslatedPart(portalPillarGeo, at.x + 1.35, 1.7, at.z),
-      );
-      metalParts.push(bakeTranslatedPart(portalHeaderGeo, at.x, 3.5, at.z));
-    }
-
-    const staticStoneGeo = bag.geometry(mergeStaticBatch(stoneParts, 'hub_gallery_static_stone_geo'));
-    const staticMetalGeo = bag.geometry(mergeStaticBatch(metalParts, 'hub_gallery_static_metal_geo'));
-    const staticTrimGeo = bag.geometry(mergeStaticBatch(trimParts, 'hub_gallery_static_trim_geo'));
-
-    const staticStoneMesh = new THREE.Mesh(staticStoneGeo, sanctuaryStoneMat);
-    staticStoneMesh.name = 'hub_gallery_static_stone';
-    const staticMetalMesh = new THREE.Mesh(staticMetalGeo, plinthMetalMat);
-    staticMetalMesh.name = 'hub_gallery_static_metal';
-    const staticTrimMesh = new THREE.Mesh(staticTrimGeo, archEmissiveMat);
-    staticTrimMesh.name = 'hub_gallery_static_trim';
-
-    landmarkGroup.add(staticStoneMesh, staticMetalMesh, staticTrimMesh);
-  } finally {
-    for (const g of stoneParts) g.dispose();
-    for (const g of metalParts) g.dispose();
-    for (const g of trimParts) g.dispose();
-    archPillarGeo.dispose();
-    archLintelGeo.dispose();
-    archTrimGeo.dispose();
-    plinthBaseGeo.dispose();
-    consoleBaseGeo.dispose();
-    portalPillarGeo.dispose();
-    portalHeaderGeo.dispose();
+  // 4. Zone portals
+  for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {
+    const at = world(anchor.hubCell[0], anchor.hubCell[1]);
+    stone.push(['portalPillar', at.x - 1.35, 0, at.z], ['portalPillar', at.x + 1.35, 0, at.z]);
+    metal.push(['portalHead', at.x, 3.303, at.z]);
   }
 
   // Animated plinth crystals collapsed into 1 InstancedMesh
@@ -439,6 +398,25 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   let lastCrystalTime = Number.NaN;
   let disposed = false;
 
+  const ready = mountDevices(
+    'gallery',
+    'hub_gallery',
+    () => disposed,
+    (devices) => {
+      const material = bag.material(devices.material);
+      for (const [mesh, placed] of [
+        [stoneMesh, stone],
+        [metalMesh, metal],
+      ] as const) {
+        const parts = placed.map(([name, x, y, z]) => devices.model(name).translate(x, y, z));
+        mesh.geometry = bag.geometry(mergeStaticBatch(parts, `${mesh.name}_geo`));
+        for (const part of parts) part.dispose();
+        mesh.material = material;
+        mesh.visible = true;
+      }
+    },
+  );
+
   const update = (state: HubGalleryState, timeSec: number): void => {
     if (disposed) return;
     const safeTime = Number.isFinite(timeSec) ? timeSec : 0;
@@ -476,6 +454,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   update(initialState, 0);
 
   return {
+    ready,
     group,
     landmarkGroup,
     portalCount: portalRigs.length,

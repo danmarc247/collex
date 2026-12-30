@@ -2,7 +2,7 @@
  * The body in the attacks of a boss: a long coil over the rear foot, a blow that starts in the pelvis and lands with the
  * front foot, a dead stop, and a slow way back. Steps and hits are those of the simulation; nothing here moves them.
  */
-import { AT, PART, type Pose, poseOf, SIZE } from './pose';
+import { AT, PART, type Pose, type PoseSpec, poseOf, SIZE } from './pose';
 
 /** Places of left and right foot from the middle, in leg lengths: to its left, ahead. */
 export type Homes = readonly [number, number, number, number];
@@ -11,6 +11,8 @@ export interface Blow {
   readonly blow: Pose;
   readonly stands: Homes;
   readonly lands: Homes;
+  /** Steps by which its upper body arrives later. */
+  readonly whip?: number;
 }
 
 /** In the order of `BOSS_ATTACKS`; the attacks of its Sector use the first. */
@@ -119,6 +121,22 @@ export const BLOWS: readonly [Blow, Blow, Blow] = [
   },
 ];
 
+/** The three attacks as one boss strikes them. Feet, order and length stay. */
+export const accented = (a: {
+  coil: PoseSpec;
+  blow: PoseSpec;
+  whip: number;
+}): readonly [Blow, Blow, Blow] => {
+  const [coil, blow] = [poseOf(a.coil), poseOf(a.blow)];
+  const own = (b: Blow): Blow => ({
+    ...b,
+    coil: b.coil.map((v, i) => v + (coil[i] as number)),
+    blow: b.blow.map((v, i) => v + (blow[i] as number)),
+    whip: a.whip,
+  });
+  return [own(BLOWS[0]), own(BLOWS[1]), own(BLOWS[2])];
+};
+
 /** Steps before the hit at which each part lets go, and after it at which it arrives: pelvis, spine, chest, arms. */
 const LEAVES = [7, 4, 2, 0] as const;
 const ARRIVES = [2, 3, 4, 6] as const;
@@ -143,15 +161,18 @@ export function coiling(out: Pose, began: Pose, b: Blow, share: number, left: nu
 
 /** Drives `from` into the blow, `steps` after the hit (before it: negative). It gathers speed until it stops dead. */
 export function driving(out: Pose, from: Pose, b: Blow, steps: number): void {
+  const whip = b.whip ?? 0;
   for (let i = 0; i < SIZE; i++) {
     const part = PART[i] as 0 | 1 | 2 | 3;
-    const [leaves, arrives] = [LEAVES[part], ARRIVES[part]];
+    const leaves = LEAVES[part];
+    // Never before the pelvis has arrived.
+    const arrives = part < 2 ? ARRIVES[part] : Math.max(ARRIVES[0], ARRIVES[part] + whip);
     const k = clamp01((steps + leaves) / (leaves + arrives)) ** 2;
     const at = from[i] as number;
     out[i] = at + ((b.blow[i] as number) - at) * k;
   }
   // The stop runs back up through the body.
-  const since = steps - ARRIVES[2];
+  const since = steps - Math.max(ARRIVES[0], ARRIVES[2] + whip);
   if (since <= 0) return;
   const rings = Math.exp(-since / 5) * Math.sin(since * 0.9);
   out[AT.sink] = (out[AT.sink] as number) + 0.035 * rings;

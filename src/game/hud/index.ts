@@ -452,6 +452,7 @@ export function createHud(
       }
     },
     ...input,
+    prepareFigure: inventory.prepareFigure,
     worldMapOpen: () => overlay.isOpen('worldMap'),
     registerWidget(widget) {
       const off = slotRegistry.register(widget);

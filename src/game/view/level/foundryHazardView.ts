@@ -13,6 +13,7 @@
 import { float, instancedBufferAttribute, length, positionGeometry, step, vec2 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { createDisposalBag } from '../../../engine/disposalBag';
 import {
   createAmberDewOverlayMaterial,
   createFerrofluidWaveMaterial,
@@ -22,9 +23,10 @@ import {
 import type { Act2FoundryHazardState } from '../../../sim/systems';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
-import { castModel } from '../actors/foundry';
 import { volume } from '../atmosphere';
 import type { FrameInfo } from '../types';
+import { mountDevices, waitingDevice } from './devices/deviceModels';
+import type { TilesetId } from './tilesets';
 
 const MAX_POOLS = 16;
 const MAX_VENTS = 12;
@@ -34,6 +36,8 @@ const TELEGRAPH_RING_COLOR = new THREE.Color(0xffb347);
 const TELEGRAPH_FILL_COLOR = new THREE.Color(0xff5a1f);
 
 export interface FoundryHazardViewPart {
+  /** The shelter posts are read. */
+  readonly ready: Promise<void>;
   readonly group: THREE.Group;
   update(
     sim: Sim,
@@ -61,7 +65,11 @@ function flushAttr(attr: THREE.InstancedBufferAttribute, count: number): void {
   attr.needsUpdate = true;
 }
 
-export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardViewPart {
+/** `place` colours the shelter posts. */
+export function createFoundryHazardView(
+  parent: THREE.Object3D,
+  place: TilesetId = 'hub_foundry',
+): FoundryHazardViewPart {
   const group = new THREE.Group();
   group.name = 'foundry_hazards_view';
   parent.add(group);
@@ -75,7 +83,8 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
 
   const ventBlastGeo = volume('vent').scale(1, 2.2, 1);
 
-  const pylonGeo = castModel('d3_pylon');
+  const posts = createDisposalBag();
+  const waiting = waitingDevice(posts);
   const holoGeo = volume('pylon').scale(1, 0.78, 1);
   const shieldRingGeo = volume('pylonRim');
   shieldRingGeo.rotateX(-Math.PI / 2);
@@ -127,13 +136,6 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   });
   ventEruptMat.name = 'foundry_vent_erupt_mat';
 
-  const pylonMat = new THREE.MeshStandardNodeMaterial({
-    color: 0x1d232b,
-    roughness: 0.45,
-    metalness: 0.72,
-  });
-  pylonMat.name = 'foundry_landmark_pylon_mat';
-
   const landmarkHolo = createTerminalHologramMaterial({
     accentHex: 0x18e0d0,
     secondaryHex: 0xffb347,
@@ -179,7 +181,14 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   const teleDiscs = makeBatch('foundry_vent_telegraphs', ventDiscGeo, ventTelegraphMat, MAX_VENTS * 2, 3);
   const eruptDiscs = makeBatch('foundry_vent_erupts', ventDiscGeo, ventEruptDiscMat, MAX_VENTS * 2, 3);
   const eruptBlasts = makeBatch('foundry_vent_blasts', ventBlastGeo, ventEruptMat, MAX_VENTS, 4);
-  const pylons = makeBatch('foundry_landmark_pylons', pylonGeo, pylonMat, MAX_LANDMARKS, 0, true);
+  const pylons = makeBatch(
+    'foundry_landmark_pylons',
+    waiting.geometry,
+    waiting.material,
+    MAX_LANDMARKS,
+    0,
+    true,
+  );
   const holos = makeBatch('foundry_landmark_holos', holoGeo, landmarkHolo.material, MAX_LANDMARKS, 4);
   const shields = makeBatch('foundry_landmark_shields', shieldRingGeo, shieldRingMat, MAX_LANDMARKS, 3);
   const batches = [
@@ -215,9 +224,19 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   const eruptInnerArr = eruptInnerAttr.array as Float32Array;
 
   let disposed = false;
+  const ready = mountDevices(
+    'foundry',
+    place,
+    () => disposed,
+    (devices) => {
+      pylons.geometry = posts.geometry(devices.model('post'));
+      pylons.material = posts.material(devices.material);
+    },
+  );
 
   return {
     group,
+    ready,
     update(sim: Sim, _events: readonly SimEvent[], frame: FrameInfo, calm = false, visible) {
       if (disposed) return;
       const hazards = (sim as Sim & { act2Hazards?: Act2FoundryHazardState }).act2Hazards;
@@ -345,7 +364,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
         const r = Math.max(0.5, lm.shieldRadius);
         if (visible && !visible(lm.x, lm.z, r + 1)) continue;
         quat.identity();
-        mtx.compose(pos.set(lm.x, 1.05, lm.z), quat, scl.set(1, 1, 1));
+        mtx.compose(pos.set(lm.x, 0, lm.z), quat, scl.set(1, 1, 1));
         pylons.setMatrixAt(nLm, mtx);
         mtx.compose(pos.set(lm.x, 0.04, lm.z), quat, scl.set(r, 1, r));
         shields.setMatrixAt(nLm, mtx);
@@ -369,7 +388,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       poolGeo.dispose();
       ventDiscGeo.dispose();
       ventBlastGeo.dispose();
-      pylonGeo.dispose();
+      posts.dispose();
       holoGeo.dispose();
       shieldRingGeo.dispose();
       sodiumMat.dispose();
@@ -378,7 +397,6 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
       ventTelegraphMat.dispose();
       ventEruptDiscMat.dispose();
       ventEruptMat.dispose();
-      pylonMat.dispose();
       landmarkHolo.dispose();
       shieldRingMat.dispose();
     },

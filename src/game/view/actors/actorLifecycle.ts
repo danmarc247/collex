@@ -18,6 +18,7 @@ import {
   loadBossModel,
 } from './bossModels';
 import { createBossWarmup } from './bossWarmup';
+import { smallerOf } from './bossWeight/smaller';
 import { castFor } from './cast';
 import { CharacterRig, type RigPool } from './character';
 import { attachSciFiChassis } from './enemyMesh';
@@ -44,6 +45,8 @@ interface ActorResources {
   ornaments: OrnamentLibrary;
   weapons: WeaponLibrary;
   kits: EnemyKits;
+  /** The low tiers draw bosses without maps. */
+  compact: boolean;
   currentSim(): Sim;
   /** Whether reduced motion is on. */
   calm(): boolean;
@@ -58,6 +61,7 @@ export function createActorLifecycle({
   ornaments,
   weapons,
   kits,
+  compact,
   currentSim,
   calm,
 }: ActorResources) {
@@ -84,6 +88,9 @@ export function createActorLifecycle({
     const rigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
     a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow, calm);
     a.height = drawnBossHeight(template.spec, a.elite);
+    const sim = currentSim();
+    const own = smallerOf(sim.sector2EntityMeta?.[a.ent]?.archetypeId, resolveTileset(sim.level).id);
+    if (own) a.bossVisual.motion.weight?.becomes(own);
   }
 
   function detachBossVisual(a: Actor): void {
@@ -99,7 +106,7 @@ export function createActorLifecycle({
     }
     if (!pendingBossLoads.has(spec.id)) {
       pendingBossLoads.add(spec.id);
-      void loadBossModel(spec).then((tpl) => {
+      void loadBossModel(spec, !compact).then((tpl) => {
         pendingBossLoads.delete(spec.id);
         if (disposed) return;
         resolvedBossTemplates.set(spec.id, tpl);
@@ -114,10 +121,14 @@ export function createActorLifecycle({
     return null;
   }
 
-  const warmup = createBossWarmup(group, (spec, tpl) => {
-    if (!disposed) resolvedBossTemplates.set(spec.id, tpl);
-    return !disposed;
-  });
+  const warmup = createBossWarmup(
+    group,
+    (spec, tpl) => {
+      if (!disposed) resolvedBossTemplates.set(spec.id, tpl);
+      return !disposed;
+    },
+    !compact,
+  );
 
   const zoneLook = () => lookOf(resolveTileset(currentSim().level).id);
 
@@ -199,11 +210,11 @@ export function createActorLifecycle({
     const sciFiChassis =
       kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', zoneLook()) : null);
     const upright = isStanceRole(kind) && isLean(kitId) && !kit?.flies;
-    const stance = upright ? new Stance(rig, kind, seed, kit?.heavy, calm, tempoOf(kitId)) : null;
+    const stance = upright ? new Stance(rig, kind, seed, kit?.heavy, calm, tempoOf(kitId), kitId) : null;
     // Order of what moves the bones, each on top of the last: 1. the clip (mixer), 2. the stance (stance/), 3. reactions
     // to hits, deaths and entrances (reactions/). Layers over the stance belong between its `update` and `seal`; they find
     // the stance of this frame alone. Hanging parts (secondary/) move no bones, they swing in the vertex shader.
-    const { reactions, floating } = reactionsFor(rig, kind, seed, upright, kit?.flies ?? false, calm);
+    const { reactions, floating } = reactionsFor(rig, kind, seed, upright, kit?.flies ?? false, calm, kitId);
     rig.afterUpdate = layered(rig, stance, reactions);
     return {
       ent,

@@ -55,6 +55,8 @@ export interface GameOptions {
   worldUiNarrative?: boolean;
   /** Optional zone-tension listener; replaces the owner's loops while set (default: none). */
   musicDriver?: MusicLoopDriver | null;
+  /** What is being prepared before the title, for the loading circle. */
+  onLoading?(step: 'files' | 'models' | 'build' | 'shaders', part?: number): void;
   /** The frame loop or a level change failed and the game cannot go on. */
   onFatal(reason: unknown): void;
   /** Stops the loop and pending test frames when boot reports a fatal error. */

@@ -330,7 +330,7 @@ describe('deferred AudioGraph synthesis and cached hubSoundscape buffers', () =>
 });
 
 describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', () => {
-  test('runs persist in parallel with build(), awaits it before finish(), and skips setProgress(92)', async () => {
+  test('runs persist in parallel with build(), awaits it before finish(), and names each step once', async () => {
     vi.stubGlobal('reportError', vi.fn());
     vi.stubGlobal('window', { location: { search: '' } });
     const sim = createSim({ seed: 7, scene: 'hub' });
@@ -342,7 +342,7 @@ describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', 
         resolve();
       };
     });
-    const progressCalls: number[] = [];
+    const steps: string[] = [];
 
     const levels = createLevelViews({
       sim,
@@ -374,8 +374,8 @@ describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', 
         show: async () => {
           log.push('show');
         },
-        setProgress: async (pct: number) => {
-          progressCalls.push(pct);
+        step: async (id: string) => {
+          steps.push(id);
         },
         finish: () => {
           log.push('finish');
@@ -404,7 +404,7 @@ describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', 
       await done;
 
       expect(log.indexOf('persist-done')).toBeLessThan(log.indexOf('finish'));
-      expect(progressCalls).toEqual([52]);
+      expect(steps).toEqual(['build', 'shaders', 'settle']);
     } finally {
       levels.dispose();
       destroySim(sim);
@@ -449,7 +449,7 @@ describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', 
           await showGate;
           log.push('show-end');
         },
-        setProgress: async () => {},
+        step: async () => {},
         finish: () => {
           log.push('finish');
         },
@@ -519,7 +519,7 @@ describe('levelViews parallel persist, no re-entrancy, and lean combat warmup', 
       tension: { levelChanged() {} },
       terminal: { remove() {}, place() {} },
       hudSync: { reset() {} },
-      loadingScreen: { show: async () => {}, setProgress: async () => {}, finish() {}, dispose() {} },
+      loadingScreen: { show: async () => {}, step: async () => {}, finish() {}, dispose() {} },
       downloads: null,
       persist: async () => {},
       onFatal: vi.fn(),

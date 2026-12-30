@@ -15,10 +15,12 @@ export interface FigureSkin {
 
 let loader: THREE.TextureLoader | null = null;
 
-export const skinFiles = (id: string): readonly string[] => [
-  `assets/enemies/maps/${id}_normal.webp`,
-  `assets/enemies/maps/${id}_mask.webp`,
+const mapsIn = (folder: string, id: string): readonly string[] => [
+  `assets/${folder}/maps/${id}_normal.webp`,
+  `assets/${folder}/maps/${id}_mask.webp`,
 ];
+export const skinFiles = (id: string) => mapsIn('enemies', id);
+export const bossSkinFiles = (id: string) => mapsIn('bosses', id);
 
 async function map(file: string): Promise<THREE.Texture> {
   loader ??= new THREE.TextureLoader();
@@ -29,9 +31,9 @@ async function map(file: string): Promise<THREE.Texture> {
   return t;
 }
 
-export async function loadSkin(id: string): Promise<FigureSkin> {
+export async function loadSkin(id: string, files = skinFiles(id)): Promise<FigureSkin> {
   const [normal, mask, library] = await Promise.all([
-    ...(skinFiles(id).map(map) as [Promise<THREE.Texture>, Promise<THREE.Texture>]),
+    ...(files.map(map) as [Promise<THREE.Texture>, Promise<THREE.Texture>]),
     loadLibrary(),
   ]);
   return {

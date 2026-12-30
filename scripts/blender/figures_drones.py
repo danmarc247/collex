@@ -228,9 +228,10 @@ def weaver(key):
     with core(): cable(winding,[(-50,600,-110),(0,330,-120),(24,60,-120),(-10,-200,-120),(-60,-430,-110)],46,6)
     for i,(y,x,w,m) in enumerate(slabs):
         with core(): hull(m,[(y-52,w*.8,70,x,-116),(y-34,w,92,x,-116),(y+30,w*.96,88,x+6,-118),(y+50,w*.72,62,x+8,-118)],8,.6,'Vertebra')
-        with core() if i%2 else fine(): blade(steel if i%3==0 else blueslate,[(x,y+30,-180),(x+16,y+20,-270-(i*37%4)*22),(x+20,y-46,-330-(i*37%4)*30)],[86,64,4],26,(0,1,0),'Spinous plate')
+        if i%2:
+            with core(): blade(blueslate,[(x,y+30,-180),(x+16,y+20,-270-(i*37%4)*22),(x+20,y-46,-330-(i*37%4)*30)],[86,64,4],26,(0,1,0),'Spinous plate')
     # The ribs: broad flat blades, nearly parallel, bent forward at the end like a hand that is about to close.
-    ribs=((450,590,30,110,160,bone),(205,880,40,170,190,shine(skull)),(-45,740,-10,200,180,bone),(-285,400,-40,90,150,iron))
+    ribs=((450,590,30,110,170,ceramic),(205,880,40,170,200,shine(skull)),(-45,740,-10,200,190,ceramic),(-285,400,-40,90,160,bone))
     tips=[]
     for j,(y,reach,drop,fore,w,m) in enumerate(ribs):
         arc=[(-10,y,-120),(-reach*.45,y+24,-130),(-reach*.8,y+20+drop*.3,-120+fore*.35),(-reach,y+drop,-120+fore)]
@@ -249,7 +250,7 @@ def weaver(key):
             with fine():
                 for t in (.25,.5,.75): 
                     q=Vector(arc[1]).lerp(Vector(arc[2]),t)
-                    blade(iron,[q+Vector((0,-w*.36,30)),q+Vector((0,w*.36,30))],[16,16],14,(1,0,0),'Rung')
+                    blade(bone,[q+Vector((0,-w*.36,30)),q+Vector((0,w*.36,30))],[16,16],14,(1,0,0),'Rung')
     on_node('body',(0,1330,0),stiff=True)
     # Bare cords between the blades: two still taut, one torn.
     with core():
@@ -271,7 +272,7 @@ def weaver(key):
     for a,b,w in (((-250,140,20),(-10,300,-40),(0,20,30)),((-260,0,20),(0,-120,-40),(0,-20,30)),((-400,150,40),tips[1][1],(0,20,30)),((-410,30,40),tips[2][1],(0,-20,30))):
         with core(): tendon(sinew,a,b,9,w)
     # On the other side the ribs broke off, each at another length.
-    for y,l,m in ((410,250,bone),(190,390,blueslate),(-60,170,iron)):
+    for y,l,m in ((410,250,blueslate),(190,390,blueslate),(-60,170,blueslate)):
         with core():
             blade(m,[(20,y,-120),(l*.55,y+26,-134),(l,y+14,-90)],[92,120,84],50,(0,1,.12),'Rib stump')
             blade(steel,[(l-30,y+34,-96),(l+66,y+50,-70),(l+120,y+36,-40)],[46,34,3],18,(0,1,0),'Raw end')
@@ -297,8 +298,9 @@ def arbiter(key):
     global frame
     figure(key,True)
     body['joints'].clear()
-    # The girder goes in below the left collar and comes out of the right shoulder blade.
-    skew=Matrix.Translation((0,1400,0))@Matrix.Translation((90,190,-40))@Matrix.Rotation(-.10,4,'Y')@Matrix.Rotation(-.58,4,'Z')
+    # The girder goes in below the left collar and comes out of the right shoulder blade. The play camera looks down at 50
+    # degrees: anything flatter than that looks level from some side.
+    skew=Matrix.Translation((0,1400,0))@Matrix.Translation((90,190,-40))@Matrix.Rotation(-.10,4,'Y')@Matrix.Rotation(-.98,4,'Z')
     on_node('line1',skew@Vector((-600,-120,0)),0,dict(type='swing',axis=[1,0,0],speed=1.3,amplitude=.13))
     frayed(winding,steel,[(0,40,0),(20,-160,16),(-10,-330,20),(14,-470,-10)],18)
     on_node('body',(0,1400,0),0,dict(type='slide',axis=[0,1,0],speed=1.1,amplitude=.035),stiff=True)
@@ -359,7 +361,7 @@ def arbiter(key):
     loom(winding,steel,[(30,120,-110),(70,60,-190),(90,-90,-190),(60,-200,-110)],3,15,(18,0,8))
     # The far end comes apart. The pieces keep the line of the girder.
     for name,x,out,m,speed in (('drift1',-1000,[(-110,-60),(-20,-124),(120,-70),(70,60),(-30,40),(-70,110)],blueslate,.9),('drift2',-1130,[(-90,-10),(10,-64),(60,-10),(20,50)],steel,1.25)):
-        on_node(name,skew@Vector((x,-50 if name=='drift1' else 60,30)),.3,dict(type='slide',axis=[-.8,.6,0],speed=speed,amplitude=.035),stiff=True)
+        on_node(name,skew@Vector((x,-50 if name=='drift1' else 60,30)),.3,dict(type='slide',axis=[-.557,.8305,0],speed=speed,amplitude=.035),stiff=True)
         with core(): shard(m,[(a,b,40) for a,b in out],(0,0,1),44,20,'Loose piece')
     on_node('line2',skew@Vector((400,-110,0)),0,dict(type='swing',axis=[1,0,0],speed=1.6,amplitude=.13))
     frayed(iron,steel,[(0,40,0),(-14,-110,16),(10,-250,10)],15)

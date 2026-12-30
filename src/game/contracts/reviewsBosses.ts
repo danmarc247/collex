@@ -30,7 +30,7 @@ export const bossReviews = [
     level: 25,
     look: 'astrolabe_abyss',
     check:
-      'You cannot die. The Masked Wraith stands before you with an enforcer and an arbiter of its Sector: a torn coat with five arms, pieces of four masks around an empty hood, one amber ember. Walk around it and let it strike. Judge whether the three extra arms follow the body without cutting through it, and whether the outline is clear from above.',
+      'You cannot die. The Masked Wraith stands before you with an enforcer and an arbiter of its Sector: behind it stands a black polished pane with the outline of a head and shoulders cut out of it, torn into level slices; its blank mask slides away in three pieces. Walk around it and let it strike. Judge whether the empty outline is clear from above, whether the pane follows the body, and whether the long blade reads as the arm that strikes.',
   },
   {
     ...outpost,

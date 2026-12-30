@@ -3,7 +3,9 @@ import { volume } from '../../../atmosphere';
 /** Sector 01 tactical hologram in the rotunda: pedestal, hologram, zone nodes and boss core. */
 
 import * as THREE from 'three/webgpu';
+import { ZONE_PALETTES } from '../../harmony/zonePalettes';
 import type { BuildKit } from '../buildKit';
+import { createKitMetal } from '../kitMetal';
 import { clampWingsCleared } from '../numbers';
 import {
   HUB_CONDUIT_COLORS,
@@ -35,14 +37,12 @@ export function buildDiorama(
   );
 
   const pedestalGeo = trackGeo(castModel('d4_pedestal'));
-  const pedestalMat = trackMat(
-    new THREE.MeshStandardNodeMaterial({
-      color: 0x14181f,
-      roughness: 0.64,
-      metalness: 0.48,
-    }),
-  );
-  pedestalMat.name = 'hub_diorama_pedestal_mat';
+  const pedestalMat = trackMat(createKitMetal('hub_diorama_pedestal_mat'));
+  // What glows on it has the light of this outpost.
+  const paint = pedestalGeo.getAttribute('color');
+  const glow = pedestalGeo.getAttribute('glow');
+  const lamp = new THREE.Color(ZONE_PALETTES.projection_sanctuary.light);
+  for (let i = 0; i < paint.count; i++) if (glow.getX(i) > 0) paint.setXYZ(i, lamp.r, lamp.g, lamp.b);
   const dioramaPedestalMesh = new THREE.Mesh(pedestalGeo, pedestalMat);
   dioramaPedestalMesh.name = 'hub_diorama_pedestal';
   dioramaPedestalMesh.position.set(0, 0.31, 0);

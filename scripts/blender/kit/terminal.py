@@ -57,9 +57,10 @@ with at(0, 1720, 80, rx=-.34):
         ([(230, -574), (270, -652), (850, -652), (764, -574)], 66, 'shell')):
         a = sum(quad[i][0] * quad[(i + 1) % len(quad)][1] - quad[(i + 1) % len(quad)][0] * quad[i][1] for i in range(len(quad)))
         plate(f, quad if a > 0 else quad[::-1], d, 10, .75, most=420)
+    # The hood ends above the glass, also for the eye at the focus of the terminal.
     rows = []
     for x, k in ((-880, .72), (-800, 1), (-120, 1.02), (-100, .92), (640, .94), (820, .78), (896, .5)):
-        rows.append([(x, 574 + v * 120 * k, w) for v, w in ((0, -120), (0, 80 + 90 * k), (.3, 96 + 90 * k), (.95, 40 * k), (1, -120))])
+        rows.append([(x, 604 + v * 90 * k, w) for v, w in ((0, -120), (0, 80 + 90 * k), (.3, 96 + 90 * k), (.95, 40 * k), (1, -120))])
     beam('shell', rows[::-1], wear=.85, chips=(1, 2, 3))
     for i in range(7):
         x = -560 + 170 * i

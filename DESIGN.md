@@ -227,7 +227,7 @@ Typography pairs **high-fashion editorial gravitas** for the title with **clinic
 ## Layout
 
 - **Corner-Anchored Non-Obstructive HUD (`src/game/hud/`):**
-  - **Top-Left:** Currencies (Scrip, Alloy, Cipher Keys) + kinetic Kill-Streak counter.
+  - **Top-Left:** Currencies (Scrip, Alloy, Cipher Keys). The kill counter stands below them: a sharp Bodoni Moda numeral on a black field with a torn right edge. Rows of light drag out of it and slide back while the time runs out. It grows at 10, 25, 50 and 100; a few bands jump only when the count changes.
   - **Top-Center:** Editorial Zone Name & Depth banner with tracking-collapse reveal.
   - **Top-Right:** Circular 60-tick Tactical Radar Mini-Map + live hex coordinates + optional `stats-gl` telemetry.
   - **Bottom-Left:** Integrity, Stamina, Rating/Entropy meters, and Stim cartridge counter.

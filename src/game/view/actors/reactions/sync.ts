@@ -60,8 +60,13 @@ export class ReactionSync {
     if (!a.floating || !a.tilt) return;
     const { root } = a.rig;
     a.floating.max = max;
-    a.tilt.lift = 0;
-    a.floating.add(a.tilt, dt, root.rotation.y);
-    root.position.set(a.x + a.floating.x, a.tilt.lift, a.z + a.floating.z);
+    const { left, ahead = 0 } = a.tilt;
+    // Only a body with ways of its own rises and falls by them (stance/fliers.ts).
+    if (left === undefined) a.tilt.lift = 0;
+    const yaw = root.rotation.y;
+    a.floating.add(a.tilt, dt, yaw);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const x = a.x + a.floating.x + (left ?? 0) * c + ahead * s;
+    root.position.set(x, a.tilt.lift, a.z + a.floating.z + ahead * c - (left ?? 0) * s);
   }
 }

@@ -36,8 +36,8 @@ export const LIGHT = {
   fall: 0.35,
   mullion: 0.3,
   ink: { slab: 0x0a0a0c, frame: 0xf4f4f6, width: 0.05, inset: 0.4 },
-  /** Light on the floor: strength at the wall, reach into the room, extra width. */
-  spill: { strength: 0.18, reach: 6, extra: 2 },
+  /** Light on the floor: strength at the wall, reach into the room, extra width, soft start towards the wall. */
+  spill: { strength: 0.18, reach: 6, extra: 2, lead: 1.6 },
 } as const;
 
 export type LightWallKind = 'scan' | 'plain' | 'fall' | 'triptych' | 'ink' | 'none';

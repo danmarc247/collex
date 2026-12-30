@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
+import { WOUND } from '../../../src/engine/woundEdge';
 import { FEEDBACK } from '../../../src/game/contracts/feedback';
 import { createScreenFeedback } from '../../../src/game/game/screenFeedback';
 import { createSim, destroySim } from '../../../src/sim/create';
@@ -21,12 +22,13 @@ describe('screen feedback', () => {
     expect(addShake.mock.calls).toEqual([[0.6]]);
   });
 
-  test('a hit on the hero shakes, flashes red and freezes the game for a moment', () => {
+  test('a hit on the hero shakes, reddens the rim and freezes the game for a moment', () => {
     const { feedback, addShake } = setup();
     feedback.handle([hit({ player: true })]);
     expect(addShake).toHaveBeenCalledWith(0.35);
-    expect(feedback.flash.color).toBe(0xd1123f);
-    expect(feedback.flash.level).toBeCloseTo(0.25);
+    expect(feedback.wound.frame.color).toBe(0xd1123f);
+    expect(feedback.wound.frame.level).toBe(1);
+    expect(feedback.flash.starts).toBe(0);
     expect(feedback.holds(0.02)).toBe(true);
     expect(feedback.holds(0.02)).toBe(true);
     expect(feedback.holds(0.02)).toBe(false);
@@ -60,12 +62,12 @@ describe('screen feedback', () => {
     expect(feedback.flash.starts).toBe(1);
   });
 
-  test('reduced motion: no shake and no freeze, the flash stays', () => {
+  test('reduced motion: no shake and no freeze, the red rim stays', () => {
     const { feedback, addShake } = setup(true);
     feedback.handle([hit({ player: true }), { type: 'explosion', x: 0, z: 0, radius: 3 }]);
     expect(addShake).not.toHaveBeenCalled();
     expect(feedback.holds(0.01)).toBe(false);
-    expect(feedback.flash.level).toBeGreaterThan(0);
+    expect(feedback.wound.frame.level).toBeGreaterThan(0);
   });
 });
 
@@ -189,7 +191,22 @@ test('one frame takes maxima before adding the impulse to existing camera shake'
     { type: 'explosion', x: 0, z: 0 } as SimEvent,
   ]);
   expect(shake).toBeCloseTo(0.9);
-  expect(feedback.flash.level).toBe(0.25);
-  expect(feedback.flash.color).toBe(0xd1123f);
+  expect(feedback.wound.frame.level).toBe(1);
+  expect(feedback.wound.frame.color).toBe(0xd1123f);
   expect(Array.from({ length: 4 }, () => feedback.holds(1 / 60))).toEqual([true, true, true, false]);
+});
+
+// Scenario: Heavy hit. The pixels themselves are measured in tests/browser/woundEdge.browser.test.ts.
+test('a heavy hit never colours the middle of the picture', () => {
+  const { feedback } = setup();
+  for (let frame = 0; frame < 180; frame++) {
+    feedback.handle([hit({ player: true, amount: 999, crit: true })]);
+    feedback.flash.update(1 / 60, false);
+    feedback.wound.update(1 / 60, false);
+    expect(feedback.flash.level).toBe(0);
+  }
+  expect(feedback.wound.starts).toBe(3);
+  // The longest torn row and tooth end outside the middle, on a wide and on a nearly square screen.
+  for (const aspect of [21 / 9, 16 / 9, 4 / 3]) expect((WOUND.row + WOUND.rim) / aspect).toBeLessThan(0.28);
+  expect(WOUND.tooth + WOUND.rim / 2).toBeLessThan(0.1);
 });

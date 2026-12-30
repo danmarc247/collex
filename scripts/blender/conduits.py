@@ -8,9 +8,9 @@ def finish(offset):
         if abs(o.location.x-2*(len(models)-1))<1.6:
             o.location.x-=2*offset
 
-for key in ['vending0','table1']:
+for key in ['vending0']:
     offset=resume(key)
-    x,y,z={'vending0':(264,1371,453),'table1':(-139,998,40)}[key]
+    x,y,z={'vending0':(264,1371,453)}[key]
     for j in range(4):
         hose([ink,grip,bronze,grip][j],[(x-90+j*23,y,z),(x-84+j*14,y-134,z+67),(x-61+j*6,y-317-j*21,z+103),(x+18,y-337-27*j,z+107),(x+89+17*j,y-244,z+77),(x+102+16*j,y-23,z-13)],9-j*.9,6)
     block(ink,x,y,z,241,78,94,5)

@@ -121,20 +121,19 @@ describe('Requirement: Camera frame and defaults', () => {
 // ---- Requirement: Fly-by on entering a sector ----------------------------------------------------
 
 describe('Requirement: Fly-by on entering a sector', () => {
-  test('Fly-by length: back on the play view after 2.0 s at the zoom goal, starting 15.5 m further out', () => {
+  test('Fly-by length: a quarter turn from further out and steeper to the play view in 2.2 s', () => {
     const rig = createCameraRig(1);
     rig.startFlyby(10, 10);
     rig.update({ x: 10, z: 10 }, null, STEP, 0);
-    // First frame of the fly-by: about 15.5 m further out, focus 4.5 m east and 3.5 m north (-z),
-    // azimuth lowered by 0.52 rad.
-    expect(distanceOf(rig)).toBeGreaterThan(30.5);
-    expect(distanceOf(rig)).toBeLessThanOrEqual(31);
+    // First frame: 9 m further out, looking down more steeply, and always around the player.
+    expect(rig.view.distance).toBeCloseTo(24.5, 1);
+    expect(rig.view.pitch).toBeGreaterThan(CAMERA.pitch + 0.2);
     const start = lookPoint(rig);
-    expect(Math.abs(start.x - 14.5)).toBeLessThan(0.05);
-    expect(Math.abs(start.z - 6.5)).toBeLessThan(0.05);
-    expect(Math.abs(rig.azimuth - (CAMERA.azimuth - 0.52))).toBeLessThan(0.01);
-    // 2.0 s of fixed steps in total (the first step above plus 119 more).
-    settle(rig, { x: 10, z: 10 }, 119, STEP);
+    expect(Math.abs(start.x - 10)).toBeLessThan(0.05);
+    expect(Math.abs(start.z - 10)).toBeLessThan(0.05);
+    expect(Math.abs(rig.azimuth - (CAMERA.azimuth - Math.PI / 2))).toBeLessThan(0.01);
+    settle(rig, { x: 10, z: 10 }, 132, STEP);
+    expect(rig.view.pitch).toBeCloseTo(CAMERA.pitch, 6);
     expect(distanceOf(rig)).toBeCloseTo(15.5, 3);
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 3);
     const end = lookPoint(rig);
@@ -142,25 +141,24 @@ describe('Requirement: Fly-by on entering a sector', () => {
     expect(Math.abs(end.z - 10)).toBeLessThan(1e-3);
   });
 
-  test('Zone 0 completes one smooth turn in three seconds and hubs settle in 650 ms', () => {
+  test('Zone 0 completes two smooth turns in five seconds and Outposts an eighth of a turn', () => {
     const rig = createCameraRig(1);
     const focus = { x: 10, z: 10 };
     rig.startFlyby(10, 10, 'opening');
     let previous = rig.azimuth;
     let swept = 0;
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 300; i++) {
       rig.update(focus, null, STEP, i * STEP);
       const delta = rig.azimuth - previous;
-      expect(Math.abs(delta)).toBeLessThan(0.06);
+      expect(Math.abs(delta)).toBeLessThan(0.07);
       swept += delta;
       previous = rig.azimuth;
     }
-    expect(swept).toBeCloseTo(Math.PI * 2, 5);
+    expect(swept).toBeCloseTo(Math.PI * 4, 5);
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
     rig.startFlyby(10, 10, 'hub');
-    settle(rig, focus, 10, STEP);
-    expect(rig.azimuth).toBeLessThan(CAMERA.azimuth);
-    settle(rig, focus, 30, STEP);
+    expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth - Math.PI / 4, 5);
+    settle(rig, focus, 85, STEP);
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 5);
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
   });
@@ -171,15 +169,30 @@ describe('Requirement: Fly-by on entering a sector', () => {
     const clock = () => ms;
     const focus = { x: 4, z: 6 };
     rig.startFlyby(4, 6, 'opening', clock);
-    ms = 1000;
-    rig.update(focus, null, 0.05, 0);
+    for (let i = 0; i < 5; i++) {
+      ms += 200;
+      rig.update(focus, null, 0.05, 0);
+    }
     expect(rig.azimuth).toBeLessThan(CAMERA.azimuth - Math.PI);
     rig.snap(4, 6);
     rig.startFlyby(4, 6, 'hub', clock);
-    ms += 650;
-    rig.update(focus, null, 0.05, 0);
+    for (let i = 0; i < 7; i++) {
+      ms += 201;
+      rig.update(focus, null, 0.05, 0);
+    }
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 6);
+    expect(rig.view.pitch).toBeCloseTo(CAMERA.pitch, 6);
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 6);
+  });
+
+  test('a stall of several seconds after loading does not swallow the turn', () => {
+    const rig = createCameraRig(1);
+    let ms = 0;
+    rig.startFlyby(4, 6, 'zone', () => ms);
+    ms = 6000;
+    rig.update({ x: 4, z: 6 }, null, 0.05, 0);
+    expect(rig.arrivalProgress).toBeLessThan(0.15);
+    expect(rig.azimuth).toBeLessThan(CAMERA.azimuth - 1);
   });
 
   test('A snap cancels a fly-by, so the play view is at once and no sweep plays', () => {

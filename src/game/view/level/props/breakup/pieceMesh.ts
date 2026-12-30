@@ -16,11 +16,6 @@ const BLOCK = 72;
 const PER_PLACE = 2.8;
 /** How dark a piece is once it lies, the seconds until then, and the steps on the way. */
 const DULL = { to: 0.56, over: 0.9, steps: 9 } as const;
-/**
- * Pictures in which everything is sent once, behind the loading screen. A browser makes room for uploads when it
- * first needs it, and that took 200 ms at the first break.
- */
-const REHEARSALS = 3;
 const SINKS = 0.03;
 /** Below this share of its colour a piece counts as burnt. */
 const BURNT = 0.5;
@@ -43,10 +38,6 @@ class Dirty {
   }
   add(block: number): void {
     this.marks[block] = 1;
-    this.any = true;
-  }
-  all(): void {
-    this.marks.fill(1);
     this.any = true;
   }
   flush(): void {
@@ -84,7 +75,6 @@ export class PieceMesh {
   private readonly groups: Record<'still' | 'look' | 'moves', Dirty>;
   private readonly used: Uint8Array;
   private readonly places: Place[];
-  private rehearsed = 0;
   private readonly at = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
   private readonly more = new THREE.Quaternion();
@@ -96,7 +86,7 @@ export class PieceMesh {
     const made = {} as Record<Name, THREE.BufferAttribute>;
     for (const name of Object.keys(SIZES) as Name[]) {
       const a = new THREE.BufferAttribute(new Float32Array(blocks * BLOCK * SIZES[name]), SIZES[name]);
-      a.setUsage(THREE.DynamicDrawUsage);
+      // Not marked as dynamic: the renderer would send every byte again in every picture.
       geometry.setAttribute(name, a);
       made[name] = a;
     }
@@ -246,10 +236,6 @@ export class PieceMesh {
         if (u) last = b;
       });
       this.mesh.geometry.setDrawRange(0, (last + 1) * BLOCK);
-    }
-    if (this.rehearsed < REHEARSALS) {
-      this.rehearsed++;
-      for (const group of Object.values(this.groups)) group.all();
     }
     this.groups.still.flush();
     this.groups.look.flush();

@@ -2,7 +2,17 @@
 
 import { type createInput, standKeys } from '../../engine/input';
 import { pickTier } from '../../engine/quality';
+import { deployPrologueZone0 } from '../../sim/systems';
+import type { LevelViews } from './levelViews';
+import type { PlaceDownloads } from './placeDownloads';
 import type { Game, GameOptions } from './types';
+
+interface FirstPlaceParts {
+  sim: Parameters<PlaceDownloads['prepare']>[0];
+  session: { hasProgress(): boolean };
+  levels: LevelViews;
+  downloads: PlaceDownloads | null;
+}
 
 export function startQuality(opts: GameOptions) {
   const nav = navigator as Navigator & { deviceMemory?: number };
@@ -27,6 +37,21 @@ export async function loadStartPanels({ testMode, recovery, hudRoot, fatalSignal
     standHint: (input: ReturnType<typeof createInput>, playing: () => boolean) =>
       hint?.installStandKeyHint(hudRoot, { playing, standKeys: () => standKeys(input.getBindings()) }),
   };
+}
+
+/** Before the title: load the places the player can enter first, and draw the first one once, unseen. */
+export async function readyFirstPlace(
+  opts: GameOptions,
+  { sim, session, levels, downloads }: FirstPlaceParts,
+): Promise<void> {
+  const hasProgress = session.hasProgress();
+  const loading = opts.onLoading ?? (() => {});
+  await downloads?.prepare(sim, hasProgress, loading);
+  opts.fatalSignal?.throwIfAborted();
+  // Where a new character starts. The start itself finds the corridor as new and leaves it standing.
+  if (!hasProgress) deployPrologueZone0(sim);
+  await levels.rehearse(loading);
+  downloads?.shown(sim, { onTitle: true, hasProgress });
 }
 
 /** The caller cannot dispose a game until its first build resolves. Release it here if startup fails. */

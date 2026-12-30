@@ -19,6 +19,7 @@ import { createHud, createHudStore } from '../hud';
 import { createHudSync } from '../hudSync';
 import { createLootPresentation } from '../lootPresentation';
 import type { ViewContext } from '../view/types';
+import { arrivalWork } from './arrivalWork';
 import * as audioMix from './audioMix';
 import { bossEntrances } from './bossEntrance/wiring';
 import { takeStartRequest } from './characterSession';
@@ -44,7 +45,7 @@ import { createSaving } from './saving';
 import { createScreenFeedback } from './screenFeedback';
 import { createSimSteps } from './simSteps';
 import { createSlowGame } from './slowGame';
-import { loadStartPanels, startQuality, startSession } from './startHelpers';
+import { loadStartPanels, readyFirstPlace, startQuality, startSession } from './startHelpers';
 import { createStartState } from './startState';
 import { createStoryFrame } from './storyFrame';
 import { createTitleView } from './titleView';
@@ -227,6 +228,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offInspector = bindInspectorToggle(renderer, !testMode);
   const offMemory = bindGpuMemory(renderer);
   const collapse = createCollapseController(audioMix.collapseSound(audio, () => settings.current));
+  const collapsing = () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined;
   if (opts.collapsePreview) {
     flow.send({ type: 'START' });
     collapse.start();
@@ -234,7 +236,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   /* ---------- per-frame state ---------- */
   const hero = createHeroPosition(sim);
-  const { focus } = hero;
   const playerInput = createPlayerInput({
     reviewWalk: opts.review?.id === 'walk',
     aids: () => settings.current,
@@ -254,7 +255,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     scales: () => settings.current,
     reducedMotion: () => settings.current.reducedMotion,
   });
-  const screenFlash = feedback.flash;
   let disposed = false;
   const autoplay = autoplayMod.createAutoplay({ sim, flow, releaseControls: playerInput.release });
   const tension = createZoneTension({
@@ -263,13 +263,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     scene,
     controls: pipeline.controls,
     rig,
-    screenFlash,
+    screenFlash: feedback.flash,
     particles: quarksFx,
     musicDriver: opts.musicDriver ?? null,
     settings: () => settings.current,
-    collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
+    collapsing,
   });
-  const offPreview = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, quarksFx);
+  const offPreview = bindVfxPreview(ctx, orbitalTransition, tension, hero.focus, feedback, quarksFx);
   const setVolumes = () => audioMix.applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
   audio?.setTier?.(quality.tier);
@@ -280,7 +280,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     storyMood: storyMood.current,
     entrance: () => entrance.running,
   });
-  await (await import('./openView')).openView(rig, focus, opts.review);
+  await (await import('./openView')).openView(rig, hero.focus, opts.review);
+  if (!testMode) modules.views = [...modules.views, arrivalWork({ audio, figure: hud.prepareFigure })];
 
   const levels = createLevelViews({
     sim,
@@ -297,7 +298,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     loadingScreen: zonePreload,
     overlay: orbitalTransition,
     previousOpening: opts.review?.id === 'arrival-before',
-    ...{ persist, downloads: placeDownloads, closeUps: () => entrance.closeUps(hero.at(1)) },
+    downloads: placeDownloads,
+    persist,
     onFatal: (reason) => opts.onFatal(reason),
   });
 
@@ -326,7 +328,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });
 
-  const collapsing = () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined;
   const entrance = bossEntrances(opts, {
     ...{ sim, rig, input, audio },
     settings: () => settings.current,
@@ -485,7 +486,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     // The title screen needs no level; one is built when the player leaves the title, or right below.
     if (opts.review && 'zone' in opts.review) await levels.travel('ZONE 0');
     else if (testMode || flow.state !== 'title') await levels.build();
-    else if (!request) placeDownloads?.shown(sim, { onTitle: true, hasProgress: session.hasProgress() });
+    else if (!request) await readyFirstPlace(opts, { sim, session, levels, downloads: placeDownloads });
     opts.fatalSignal?.throwIfAborted();
     present(1, STEP);
     if (!testMode) {

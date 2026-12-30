@@ -62,7 +62,8 @@ export const openingReviews = [
     id: 'arrival-before',
     issue: '#13',
     zone: 'zone0_prologue',
-    check: 'Compare the previous two turns in six seconds.',
+    check:
+      'Compare the previous opening: one turn in three seconds. The new one makes two turns in five seconds.',
   },
   {
     ...outpost,

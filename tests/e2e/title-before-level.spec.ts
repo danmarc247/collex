@@ -16,7 +16,7 @@ async function levelFiles(page: Page): Promise<{ path: string; kind: string; sta
   );
 }
 
-test('the title appears without a level, and the start builds it behind the loading screen', async ({
+test('everything of the first place is loaded before the title, and the start fetches no picture', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -52,7 +52,9 @@ test('the title appears without a level, and the start builds it behind the load
   expect(title, 'GAME.md: boot and title').toBeLessThan(TITLE_DOWNLOAD_BUDGET_BYTES);
   const beforeTitle = await page.evaluate(() => performance.getEntriesByName('roster-visible')[0]?.startTime);
   expect(beforeTitle).toBeGreaterThan(0);
-  await expect.poll(async () => (await levelFiles(page)).length, { timeout: 60_000 }).toBeGreaterThan(0);
+  const images = async () => (await levelFiles(page)).filter((f) => f.kind === 'img');
+  const ready = (await images()).filter((image) => image.start < (beforeTitle ?? 0));
+  expect(ready.length, 'the first place is unpacked before the title').toBeGreaterThan(0);
 
   await start.click();
   await page.getByTestId('roster-create-confirm').click();
@@ -61,15 +63,14 @@ test('the title appears without a level, and the start builds it behind the load
   await expect(cover).toBeHidden({ timeout: 120_000 });
   const playable = await measure('first-playable');
   expect(playable - title, 'GAME.md: one outpost').toBeLessThan(ZONE_DOWNLOAD_BUDGET_BYTES);
-  const images = (await levelFiles(page)).filter((f) => f.kind === 'img');
-  expect(images.filter((image) => image.start < (beforeTitle ?? Infinity))).toEqual([]);
-  expect(images.length).toBeGreaterThan(0);
+  const atStart = await images();
 
   // Nothing of this level arrives after it is shown: advance 1.5 s of rendered game frames
   // (at least 30 frames under software rendering) to catch any late level texture loads.
   await playFor(page, 1.5);
   await measure('settled');
-  expect((await levelFiles(page)).filter((f) => f.kind === 'img')).toHaveLength(images.length);
+  expect(await images()).toHaveLength(atStart.length);
+  expect(atStart.map((i) => i.path).filter((path) => !ready.some((i) => i.path === path))).toEqual([]);
 });
 
 test('a saved character arrives in the outpost with the arrival effect, after the loading screen', async ({
@@ -115,5 +116,5 @@ test('a saved character arrives in the outpost with the arrival effect, after th
   );
   expect(arrival.visible).toBe(true);
   expect(arrival.initial).toBeNull();
-  expect(['fading', 'hidden']).toContain(arrival.atArrival);
+  expect(['opening', 'hidden']).toContain(arrival.atArrival);
 });

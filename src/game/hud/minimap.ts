@@ -316,7 +316,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
         prevRawFeed = null;
         prevPacksSeenSize = -1;
         const b = hexWorldBounds(s.map.w, s.map.h);
-        overlay.setMapBounds(b.worldW, b.worldH);
+        overlay.setMapBounds(b.worldW, b.worldH, s.scene === 'hub');
         trail.clear();
         waypoint = null;
         lastPulseBucket = -1;

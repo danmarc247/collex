@@ -6,6 +6,8 @@ export interface FilePrefetcher {
   readonly enabled: boolean;
   /** Replaces what is still waiting. Files already fetched are left out. */
   want(paths: readonly string[]): void;
+  /** Downloads all of them now, also while paused, and reports the share that has arrived. Never rejects. */
+  fetchNow(paths: readonly string[], report: (share: number) => void): Promise<void>;
   /** While paused no new download starts: the files of the current place go first. */
   setPaused(paused: boolean): void;
   dispose(): void;
@@ -39,13 +41,13 @@ export function createFilePrefetcher(opts: FilePrefetchOptions): FilePrefetcher 
   let paused = false;
   let disposed = false;
 
-  const start = async (path: string): Promise<void> => {
+  const start = async (path: string, priority: RequestPriority = 'low'): Promise<void> => {
     active++;
     done.add(path);
     const ac = new AbortController();
     inFlight.add(ac);
     try {
-      const response = await fetchFile(`${opts.base}${path}`, { priority: 'low', signal: ac.signal });
+      const response = await fetchFile(`${opts.base}${path}`, { priority, signal: ac.signal });
       // The body has to be read, or the browser may not keep the file.
       await response.arrayBuffer();
       if (!response.ok || ac.signal.aborted) done.delete(path);
@@ -66,8 +68,24 @@ export function createFilePrefetcher(opts: FilePrefetchOptions): FilePrefetcher 
     }
   };
 
+  const FRONT_CONCURRENCY = 8;
+
   return {
     enabled,
+    async fetchNow(paths, report) {
+      const list = [...new Set(paths)].filter((path) => !done.has(path));
+      let next = 0;
+      let arrived = 0;
+      const lane = async (): Promise<void> => {
+        while (!disposed && next < list.length) {
+          const path = list[next++];
+          if (path === undefined) return;
+          await start(path, 'auto');
+          report(++arrived / list.length);
+        }
+      };
+      await Promise.all(Array.from({ length: FRONT_CONCURRENCY }, lane));
+    },
     want(paths) {
       if (!enabled || disposed) return;
       waiting = [...new Set(paths)].filter((path) => !done.has(path));

@@ -31,5 +31,13 @@ const BUILDS: Readonly<Record<Exclude<SkinnedEnemy, 'understudy'>, Build>> = {
 /** Hounds go on four legs: their back is level, so the same turn throws the shoulders aside. */
 const HOUND: Build = { bend: 16, twist: 26, head: 34, arm: 14, jolt: 0.012, step: 0, sink: 0 };
 
-export const buildOf = (kind: SkinnedEnemy, upright: boolean): Build =>
-  upright ? BUILDS[kind === 'understudy' ? 'enforcer' : kind] : HOUND;
+/** Bodies that take a blow by their own build, not by their role. */
+const OF_KIT: Readonly<Record<string, Build>> = {
+  // The weld turns, the plates do not bend, and the jaw swings out.
+  foundry_hand: { bend: 20, twist: 48, head: 30, arm: 66, jolt: 0.04, step: 0.22, sink: 0.12 },
+  // Glass: it does not bend, it rings and is shoved aside in one piece.
+  gallery_usher: { bend: 24, twist: 12, head: 14, arm: 34, jolt: 0.06, step: 0.34, sink: 0 },
+};
+
+export const buildOf = (kind: SkinnedEnemy, upright: boolean, kit: string | null = null): Build =>
+  upright ? (kit && OF_KIT[kit]) || BUILDS[kind === 'understudy' ? 'enforcer' : kind] : HOUND;

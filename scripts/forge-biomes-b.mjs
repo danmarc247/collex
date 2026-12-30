@@ -2,15 +2,13 @@
 /**
  * Deterministic Sector IV-V & Outpost Hub Landmark GLB Forge for Collex.
  *
- * Generates 6 validated, Meshopt-compressed architectural landmark GLBs
+ * Generates 4 validated, Meshopt-compressed architectural landmark GLBs
  * (<= 3,000 tris each, ground-centered pivot) using Three.js GLTFExporter
  * and gltf-transform optimize + validate:
  *  - biome_vellum_totem.glb         (ref-28: pure-white drafting monolith + black/crimson/cyan compass rings)
  *  - biome_frost_gold_spire.glb     (ref-40: pale frosted stone monolith cracked open with molten-gold seams)
  *  - biome_tensile_web_pylon.glb    (ref-14/23: charcoal brutalist pylon + taut white tensile wireframe struts)
- *  - biome_astrolabe_arch.glb       (ref-25/63: obsidian polygonal arch + concentric hairline white rings)
  *  - biome_synaptic_node_pylon.glb  (ref-27: glossy dark folded organic spire + warm gold node beacons)
- *  - biome_hub_projection_frame.glb (ref-16: tall thin-mullioned Outpost-04 projection wall frame)
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -545,92 +543,7 @@ function buildTensileWebPylon() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. biome_astrolabe_arch (ref-25/63: iron-clad brutalist arch + solid survey rings)
-// ---------------------------------------------------------------------------
-function buildAstrolabeArch() {
-  const f = new PartForge('biome_astrolabe_arch');
-  // Twin weathered concrete & rusted iron pier footings
-  for (const s of [-1, 1]) {
-    f.chamferBox('pier_footings', 'weatheredConcrete', 0.96, 0.24, 1.1, 0.03, { p: [s * 1.62, 0.12, 0] });
-    f.box('pier_rust_shoes', 'rust', 0.72, 0.16, 0.78, { p: [s * 1.62, 0.26, 0] });
-  }
-  // Polygonal brutalist dark-iron/concrete arch frame
-  f.extrude(
-    'obsidian_arch',
-    'darkIron',
-    [
-      [-1.96, 0.22],
-      [-1.32, 0.22],
-      [-1.5, 2.25],
-      [-0.78, 3.52],
-      [0, 3.88],
-      [0.78, 3.52],
-      [1.5, 2.25],
-      [1.32, 0.22],
-      [1.96, 0.22],
-      [2.1, 2.48],
-      [1.12, 4.05],
-      [0, 4.44],
-      [-1.12, 4.05],
-      [-2.1, 2.48],
-    ],
-    0.58,
-    0.025,
-    [],
-    1,
-  );
-  // Chamfered oxidized steel keystone crown & pier ribs
-  f.chamferBox('keystone', 'oxidizedSteel', 0.62, 0.44, 0.68, 0.03, { p: [0, 4.18, 0] });
-
-  // Solid machined steel & chalk-white survey rings (no neon tube overload)
-  const cy = 2.15;
-  const ringSpecs = [
-    { r: 1.54, tube: 0.022, mat: 'oxidizedSteel', z: 0.14, rot: [0, 0, 0] },
-    { r: 1.24, tube: 0.016, mat: 'chalkWhite', z: -0.1, rot: [0.06, 0.08, 0] },
-    { r: 0.92, tube: 0.018, mat: 'darkIron', z: 0.04, rot: [-0.08, 0.12, 0] },
-    { r: 0.56, tube: 0.012, mat: 'chalkWhite', z: 0, rot: [0.15, -0.18, 0] },
-  ];
-  for (const rs of ringSpecs) {
-    f.torus('astrolabe_rings', rs.mat, rs.r, rs.tube, 5, 30, Math.PI * 2, {
-      p: [0, cy, rs.z],
-      r: rs.rot,
-    });
-  }
-
-  // Thin recessed teal/cyan telemetry arc segments (ref-63)
-  f.torus('telemetry_arcs', 'emCyan', 1.38, 0.011, 5, 24, Math.PI * 0.62, {
-    p: [0, cy, 0.18],
-    r: [0, 0, 0.35],
-  });
-  f.torus('telemetry_arcs', 'emCyan', 1.38, 0.011, 5, 24, Math.PI * 0.62, {
-    p: [0, cy, 0.18],
-    r: [0, 0, Math.PI + 0.35],
-  });
-
-  // Radial oxidized steel triangulation struts & sparse pinpoint calibration nodes
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI * 2) / 12;
-    const pOuter = [Math.cos(a) * 1.54, cy + Math.sin(a) * 1.54, 0.14];
-    const pInner = [Math.cos(a) * 0.92, cy + Math.sin(a) * 0.92, 0.04];
-    f.strut('triangulation_rays', 'oxidizedSteel', pOuter, pInner, 0.008, 4);
-    if (i % 3 === 0) {
-      const aNext = ((i + 1) * Math.PI * 2) / 12;
-      f.strut(
-        'triangulation_rays',
-        'chalkWhite',
-        pOuter,
-        [Math.cos(aNext) * 0.92, cy + Math.sin(aNext) * 0.92, 0.04],
-        0.007,
-        4,
-      );
-      f.sphere('constellation_nodes', i % 6 === 0 ? 'emCyan' : 'emIce', 0.024, 6, 5, { p: pInner });
-    }
-  }
-  return f;
-}
-
-// ---------------------------------------------------------------------------
-// 5. biome_synaptic_node_pylon (ref-27: dark basalt folded spire + warm gold micro-sparks)
+// 4. biome_synaptic_node_pylon (ref-27: dark basalt folded spire + warm gold micro-sparks)
 // ---------------------------------------------------------------------------
 function buildSynapticNodePylon() {
   const f = new PartForge('biome_synaptic_node_pylon');
@@ -715,83 +628,13 @@ function buildSynapticNodePylon() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. biome_hub_projection_frame (ref-16: heavy dark-steel Outpost-04 projection rig, zero neon ribbons)
-// ---------------------------------------------------------------------------
-function buildHubProjectionFrame() {
-  const f = new PartForge('biome_hub_projection_frame');
-  // Weathered concrete floor pad + dark-iron sill & top gantry
-  f.chamferBox('concrete_pad', 'weatheredConcrete', 4.46, 0.08, 0.66, 0.015, { p: [0, 0.04, 0] });
-  f.chamferBox('base_sill', 'darkIron', 4.36, 0.14, 0.52, 0.015, { p: [0, 0.13, 0] });
-  f.chamferBox('top_gantry', 'voidBlack', 4.36, 0.22, 0.52, 0.015, { p: [0, 4.3, 0] });
-
-  // Overhead Outpost-04 caged projector emitter pods mounted along the gantry
-  for (const px of [-1.5, -0.5, 0.5, 1.5]) {
-    f.cyl('projector_pods', 'oxidizedSteel', 0.065, 0.08, 0.24, 8, { p: [px, 4.18, 0.24], r: [0.45, 0, 0] });
-    f.sphere('projector_lenses', 'emCyan', 0.032, 6, 5, { p: [px, 4.12, 0.3] });
-  }
-
-  // Tall thin-mullioned 5-bay pitch-black steel grid frame + rear power conduit risers
-  for (let c = 0; c <= 5; c++) {
-    const mx = -2.1 + c * 0.84;
-    f.box('thin_mullions', 'voidBlack', 0.075, 4.14, 0.36, { p: [mx, 2.18, 0] });
-    if (c === 1 || c === 4) {
-      f.cyl('rear_conduits', 'rust', 0.035, 0.035, 4.0, 6, { p: [mx, 2.18, -0.22] });
-    }
-  }
-  for (let r = 0; r <= 3; r++) {
-    f.box('thin_mullions', 'voidBlack', 4.26, 0.065, 0.36, { p: [0, 0.19 + r * 1.32, 0] });
-  }
-
-  // Rear heavy transformer cabinet & armored feeder snake
-  f.chamferBox('transformer_box', 'darkIron', 0.96, 0.88, 0.36, 0.02, { p: [-1.45, 0.62, -0.34] });
-  f.box('transformer_vent', 'oxidizedSteel', 0.72, 0.32, 0.04, { p: [-1.45, 0.68, -0.53] });
-
-  // Recessed matte dark projection wall backing + horizontal steel louver ribs
-  f.box('projection_backing', 'obsidian', 4.14, 3.96, 0.08, { p: [0, 2.18, -0.04] });
-
-  // Restrained vertical telemetry scanline slits inside the 5 bays (no waving neon ribbons or blobs)
-  for (let b = 0; b < 5; b++) {
-    const bx = -1.68 + b * 0.84;
-    f.box('waterfall_streams', b % 2 === 0 ? 'emCyan' : 'emIce', 0.028, 3.64, 0.03, {
-      p: [bx - 0.16, 2.18, 0.02],
-    });
-    f.box('bay_louvers', 'darkIron', 0.74, 0.03, 0.08, { p: [bx, 1.51, 0.03] });
-    f.box('bay_louvers', 'darkIron', 0.74, 0.03, 0.08, { p: [bx, 2.83, 0.03] });
-  }
-  // Structural diagonal steel cross-bracing across the back of the frame
-  for (const [a, b] of [
-    [
-      [-2.08, 0.25, -0.14],
-      [-0.42, 1.5, -0.14],
-    ],
-    [
-      [2.08, 0.25, -0.14],
-      [0.42, 1.5, -0.14],
-    ],
-    [
-      [-2.08, 2.85, -0.14],
-      [0.42, 4.1, -0.14],
-    ],
-    [
-      [2.08, 2.85, -0.14],
-      [-0.42, 4.1, -0.14],
-    ],
-  ]) {
-    f.strut('rear_crossbrace', 'oxidizedSteel', a, b, 0.022, 4);
-  }
-  return f;
-}
-
-// ---------------------------------------------------------------------------
 // Catalog & Export Pipeline (Three.js GLTFExporter + gltf-transform optimize/validate)
 // ---------------------------------------------------------------------------
 const CATALOG = [
   { id: 'biome_vellum_totem', build: buildVellumTotem },
   { id: 'biome_frost_gold_spire', build: buildFrostGoldSpire },
   { id: 'biome_tensile_web_pylon', build: buildTensileWebPylon },
-  { id: 'biome_astrolabe_arch', build: buildAstrolabeArch },
   { id: 'biome_synaptic_node_pylon', build: buildSynapticNodePylon },
-  { id: 'biome_hub_projection_frame', build: buildHubProjectionFrame },
 ];
 
 function createMaterialCache() {

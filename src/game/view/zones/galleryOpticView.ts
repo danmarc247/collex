@@ -34,6 +34,7 @@ import {
 import { brushedAlloy } from '../actors/alloy';
 import { castModel } from '../actors/foundry';
 import { screenPlate, volume } from '../atmosphere';
+import { mountDevices, waitingDevice } from '../level/devices/deviceModels';
 import { createBloomGlassMaterial, createCrystalRefractionMaterial } from './crystalMaterial';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
@@ -112,9 +113,13 @@ export interface GalleryOpticViewOptions {
   readonly beamHeightY?: number;
   readonly gatePosition?: readonly [number, number];
   readonly bloomLayout?: BloomGalleryLayout;
+  /** The Zone whose gate posts or pedestals are read; without it they stay away. */
+  readonly devices?: 'triptych_monolith' | 'polarized_prism';
 }
 
 export interface GalleryOpticView {
+  /** The gate posts or pedestals are read. */
+  readonly ready: Promise<void>;
   readonly group: THREE.Group;
   readonly triptychGroup: THREE.Group;
   readonly prismGroup: THREE.Group;
@@ -283,9 +288,14 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const crystalMaterial = bag.material(createCrystalRefractionMaterial(uTime));
   const bloomGlass = bag.material(createBloomGlassMaterial(uTime));
   const crystalGeo = bag.geometry(castModel('d1_crystal'));
-  const pedGeo = bag.geometry(castModel('d1_ped'));
-  const pedMat = stdMat('polarized_prism_pedestal_mat', 0x181a2c, 0.35, 0.78);
-  const pedestalsMesh = pool(prismGroup, 'polarized_prism_pedestals', pedGeo, pedMat, maxPrisms);
+  const waiting = waitingDevice(bag);
+  const pedestalsMesh = pool(
+    prismGroup,
+    'polarized_prism_pedestals',
+    waiting.geometry,
+    waiting.material,
+    maxPrisms,
+  );
   const crystalsMesh = pool(prismGroup, 'polarized_prism_crystals', crystalGeo, crystalMaterial, maxPrisms);
   const emGeo = bag.geometry(castModel('d1_em'));
   const emMat = stdMat('polarized_prism_emitter_mat', 0x222036, 0.32, 0.85);
@@ -305,7 +315,6 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const mPulseArr = new Float32Array(mCount).fill(0.25);
   const mAlignedAttr = bag.track(new THREE.InstancedBufferAttribute(mAlignedArr, 1));
   const mPulseAttr = bag.track(new THREE.InstancedBufferAttribute(mPulseArr, 1));
-  brushedAlloy(pedMat);
   brushedAlloy(emMat);
   brushedAlloy(mStoneMat);
   const mCoreMat = bag.material(createMonolithCoreMaterial(uTime, mAlignedAttr, mPulseAttr));
@@ -313,17 +322,20 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   mCoresMesh.userData.alignedAttr = mAlignedAttr;
   mCoresMesh.userData.pulseAttr = mPulseAttr;
 
-  const gatePylonGeo = bag.geometry(castModel('d1_gatePylon'));
   const gateBarrierGeo = bag.geometry(screenPlate(7.2, 3.8));
   const uGateOpenProgress = uniform(0);
   const gateBarrierMat = bag.material(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
 
   const gateRoot = makeGroup('triptych_light_wall_gate_root', true);
   gateRoot.position.set(gatePos[0], 0, gatePos[1]);
-  const gatePylonsMesh = bag.instanced(new THREE.InstancedMesh(gatePylonGeo, mStoneMat, 2));
+  const gatePylonsMesh = bag.instanced(new THREE.InstancedMesh(waiting.geometry, waiting.material, 2));
   gatePylonsMesh.name = 'triptych_gate_pylons';
-  gatePylonsMesh.setMatrixAt(0, tmpMatrix.makeTranslation(-3.95, 2.1, 0));
-  gatePylonsMesh.setMatrixAt(1, tmpMatrix.makeTranslation(3.95, 2.1, 0));
+  // The pillar of the arches, a little lower and wider. The second one is turned, so that no two sides look alike.
+  tmpScale.set(1.07, 0.955, 1.07);
+  for (const [i, x] of [-3.95, 3.95].entries()) {
+    tmpQuat.setFromAxisAngle(tmpUp, i * Math.PI);
+    gatePylonsMesh.setMatrixAt(i, tmpMatrix.compose(tmpPos.set(x, 0, 0), tmpQuat, tmpScale));
+  }
   gatePylonsMesh.instanceMatrix.needsUpdate = true;
 
   const lightWallGateMesh = new THREE.Mesh(gateBarrierGeo, gateBarrierMat);
@@ -405,10 +417,28 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   let prevMonoN = -1;
   let activeBeamCount = 0;
   let disposed = false;
+  const zone = options.devices;
+  const ready = zone
+    ? mountDevices(
+        'gallery',
+        zone,
+        () => disposed,
+        (devices) => {
+          const material = bag.material(devices.material);
+          const [mesh, name] =
+            zone === 'triptych_monolith'
+              ? ([gatePylonsMesh, 'archPillar'] as const)
+              : ([pedestalsMesh, 'pedestal'] as const);
+          mesh.geometry = bag.geometry(devices.model(name));
+          mesh.material = material;
+        },
+      )
+    : Promise.resolve();
 
   const dynamicPools = [laserBeamMesh, pedestalsMesh, crystalsMesh, emittersMesh, mBodiesMesh, mCoresMesh];
 
   return {
+    ready,
     group,
     triptychGroup,
     prismGroup,
@@ -501,7 +531,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
         if (!setRow(prevPrism, i * 4, i >= prevPrismN, p.position.x, p.position.z, p.normalAngleRad, r))
           continue;
         prismDirty = true;
-        pedestalsMesh.setMatrixAt(i, tmpMatrix.makeTranslation(p.position.x, 0.225, p.position.z));
+        pedestalsMesh.setMatrixAt(i, tmpMatrix.makeTranslation(p.position.x, 0, p.position.z));
         tmpPos.set(p.position.x, beamHeightY, p.position.z);
         tmpQuat.setFromAxisAngle(tmpUp, -p.normalAngleRad);
         tmpScale.set(r * 0.85, r * 1.45, r * 0.85);

@@ -24,6 +24,8 @@ export interface Hud {
   capturesInput(): boolean;
   /** True while a panel, map or the settings lie over the running game. A talk is not a panel. */
   panelOpen(): boolean;
+  /** Gets the figure of the character screen ready. Call behind a loading screen. */
+  prepareFigure(): Promise<void>;
   worldMapOpen(): boolean;
   menuAction(action: Parameters<typeof menuInput>[1]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;

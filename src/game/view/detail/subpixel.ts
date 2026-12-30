@@ -96,20 +96,56 @@ export function subpixel<T extends THREE.BufferGeometry>(geometry: T, metres: nu
   return geometry;
 }
 
-/** The faces of `geometry` for the shadow pass alone, where only the outline counts. */
-export function shadowFaces(geometry: THREE.BufferGeometry): THREE.BufferAttribute | null {
-  const faces = fewer(geometry, SUBPIXEL.shadow, true);
+/**
+ * The faces of `geometry` for the shadow pass alone, where only the outline counts. Of a figure of many `parts` (the
+ * number of each corner's part) every part is taken by itself: they move, and lie across each other in the geometry.
+ */
+export function shadowFaces(
+  geometry: THREE.BufferGeometry,
+  parts?: (corner: number) => number,
+): THREE.BufferAttribute | null {
+  const faces = parts ? byPart(geometry, parts) : fewer(geometry, SUBPIXEL.shadow, true);
   return faces && new THREE.BufferAttribute(faces, 1);
 }
 
-/** Draws `mesh` with `faces` in the shadow pass and with its own everywhere else. */
+function byPart(geometry: THREE.BufferGeometry, parts: (corner: number) => number): Uint32Array | null {
+  const { index } = geometry;
+  const at = geometry.getAttribute('position');
+  if (!simplifier || !index) return null;
+  const groups = new Map<number, number[]>();
+  for (let i = 0; i < index.count; i++) {
+    const corner = index.getX(i);
+    const part = parts(corner);
+    const group = groups.get(part);
+    if (group) group.push(corner);
+    else groups.set(part, [corner]);
+  }
+  const all: number[] = [];
+  for (const group of groups.values()) {
+    const corners = [...new Set(group)];
+    const place = new Map(corners.map((corner, i) => [corner, i]));
+    const part = new THREE.BufferGeometry();
+    const position = corners.flatMap((corner) => [at.getX(corner), at.getY(corner), at.getZ(corner)]);
+    part.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    part.setIndex(group.map((corner) => place.get(corner) as number));
+    const faces = fewer(part, SUBPIXEL.shadow, true);
+    if (faces) for (const i of faces) all.push(corners[i] as number);
+    else for (const corner of group) all.push(corner);
+  }
+  return all.length < index.count ? Uint32Array.from(all) : null;
+}
+
+/** Draws `mesh` with `faces` in the shadow pass and with its own everywhere else. What it did there before stays. */
 export function castWith(mesh: THREE.Mesh, faces: THREE.BufferAttribute): void {
   const { geometry } = mesh;
   const own = geometry.index;
-  mesh.onBeforeShadow = () => {
+  const { onBeforeShadow, onAfterShadow } = mesh;
+  mesh.onBeforeShadow = (...args) => {
+    onBeforeShadow.apply(mesh, args);
     geometry.index = faces;
   };
-  mesh.onAfterShadow = () => {
+  mesh.onAfterShadow = (...args) => {
+    onAfterShadow.apply(mesh, args);
     geometry.index = own;
   };
 }

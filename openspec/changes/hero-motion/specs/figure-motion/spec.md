@@ -39,6 +39,13 @@ The sound of a footstep of K-04 SHALL be heard when a drawn foot comes down, wit
 - **WHEN** K-04 walks or runs
 - **THEN** every landing of a foot gives one sound, left and right in turn, and standing still gives none
 
+### Requirement: Splashes under the feet one sees
+On a wet floor a splash SHALL rise where a drawn foot of the player comes down, in the picture in which it lands. The steps that the rules count SHALL NOT splash.
+
+#### Scenario: A splash under the drawn foot
+- **WHEN** a drawn foot comes down on a wet spot, and the next one on a dry spot
+- **THEN** one splash rises at the first foot and none at the second
+
 ### Requirement: No input delay
 An attack and a dash SHALL change the pose in the first frame of their state.
 
@@ -148,3 +155,41 @@ The feet of the six main bosses SHALL stay in their place in the world while the
 #### Scenario: Each boss by its own movement
 - **WHEN** two different main bosses stand side by side
 - **THEN** they move in clearly different ways: one hauls its heavy arm, one undulates, one ratchets, one topples and catches itself, one hangs under its own head, one grows and tips its head
+
+#### Scenario: Main bosses strike differently
+- **WHEN** the six main bosses play the same slam
+- **THEN** wind-up and blow differ clearly between any two of them, while feet, lengths and hits stay the same
+
+### Requirement: Smaller bosses have a habit each
+The eleven bosses that share a body with a main boss SHALL stand, walk and strike with planted feet, and each SHALL have one habit that neither its body as a main boss nor another smaller boss has. The habit SHALL follow the Zone, or the name of the boss where a Zone has two, and SHALL NOT depend on the mesh.
+
+#### Scenario: Smaller bosses stand on their feet
+- **WHEN** a smaller boss waits, walks and plays its three attacks
+- **THEN** no foot moves while it carries
+
+#### Scenario: One habit each
+- **WHEN** a smaller boss waits beside its main boss and beside any other smaller boss
+- **THEN** it moves in a clearly different way, and with *Reduced motion* on it rests
+
+### Requirement: New bodies move by their build
+The trooper of Sector II, the glass usher, the bent fork, the prism caster, the synaptic weaver and the astrolabe arbiter SHALL each have an own way to wait, to travel, to wind up, to take a hit and to die. Lengths and hits of their attacks SHALL stay those of their kind.
+
+#### Scenario: A movement for each build
+- **WHEN** two of these bodies wait, are hit or die
+- **THEN** no two of them do it alike, and none does it like the usual body of its kind
+
+#### Scenario: Feet of the new bodies hold
+- **WHEN** trooper or usher walks, stands and strikes
+- **THEN** a foot on the floor slides no more than that of the usual soldier, and no sole goes under the floor
+
+#### Scenario: New bodies strike on the step of the damage
+- **WHEN** one of these bodies attacks
+- **THEN** it is drawn back at the end of the warning, through the blow within the active steps, and runs on past it before it comes back
+
+#### Scenario: Wrecks lie on the floor
+- **WHEN** one of the four that fly dies, whatever side the blow came from
+- **THEN** its wreck touches the floor and lies still after 32 steps
+
+#### Scenario: Calm bodies
+- **WHEN** *Reduced motion* is on
+- **THEN** they hang still while they wait, and the wind-up stays readable

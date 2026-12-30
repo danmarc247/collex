@@ -6,7 +6,7 @@ import { QUALITY } from '../../src/engine/quality';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import { EnemyKits } from '../../src/game/view/actors/kits';
-import { FINALE_KITS, SECTOR_KITS } from '../../src/game/view/actors/kits/table';
+import { FINALE_KITS, SECTOR_KITS, TEXTURED_KITS } from '../../src/game/view/actors/kits/table';
 import { SECTORS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
@@ -234,32 +234,57 @@ test('in Sector II the simulation names the enemy: a large Proxy Frame is a brut
   });
 });
 
+/** The files a tier needs for one body. The low tiers draw one plain body; from mid on both bodies are drawn, the near one in maps. */
+const bodyFiles = (id: string, compact: boolean): string[] => {
+  if (compact) return [`crowd/${id}.glb`];
+  const maps = TEXTURED_KITS.has(id) ? [`maps/${id}_mask.webp`, `maps/${id}_normal.webp`] : [];
+  return [`crowd/${id}.glb`, `parts/${id}.glb`, ...maps];
+};
+const LIBRARY = 'maps/library.webp';
+
 for (const [tier, dir] of [
   ['low', 'crowd'],
   ['mid', 'parts'],
 ] as const) {
   test(`${tier} a kit loads with its zone only, and leaves with it`, async () => {
     const seen: string[] = [];
+    const note = (url: string) => {
+      const [, file] = url.split('/enemies/');
+      if (file) seen.push(file);
+    };
     const real = window.fetch;
     const spy = vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
-      seen.push(String(input instanceof Request ? input.url : input));
+      note(String(input instanceof Request ? input.url : input));
       return real(input, init);
+    });
+    // The maps of a body are pictures, which do not come through fetch.
+    const loadMap = THREE.TextureLoader.prototype.loadAsync;
+    const maps = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(function (
+      this: THREE.TextureLoader,
+      url,
+      ...more
+    ) {
+      note(url);
+      return loadMap.call(this, url, ...more);
     });
     try {
       await stage(
         'projection_sanctuary',
         async (s) => {
-          const kits = () => seen.filter((u) => u.includes('/enemies/'));
-          expect(kits()).toEqual([]);
+          // The material library belongs to all bodies: once per page, so an earlier test may have loaded it.
+          const kits = () => seen.filter((f) => f !== LIBRARY).sort();
+          const filesOf = (sector: 1 | 4) =>
+            Object.values(SECTOR_KITS[sector]).flatMap((id) => bodyFiles(id, tier === 'low'));
+          expect(seen).toEqual([]);
           await s.enter('corroded_noir');
-          expect(kits()).toHaveLength(5);
+          expect(kits()).toEqual(filesOf(1).sort());
           expect(s.body('noir_runner')).toBeTruthy();
           await s.enter('hub_foundry');
           expect(s.body('noir_runner')).toBeUndefined();
-          expect(kits()).toHaveLength(5);
+          expect(kits()).toEqual(filesOf(1).sort());
           await s.enter('white_void');
-          expect(kits()).toHaveLength(10);
-          expect(kits().every((u) => u.includes(`/enemies/${dir}/`))).toBe(true);
+          expect(kits()).toEqual([...filesOf(1), ...filesOf(4)].sort());
+          expect(seen.filter((f) => f === LIBRARY).length).toBeLessThanOrEqual(tier === 'low' ? 0 : 1);
           expect(s.body('vellum_phantom')).toBeTruthy();
           await s.enter('hub_bleach');
           expect(s.body('vellum_phantom')).toBeUndefined();
@@ -268,6 +293,7 @@ for (const [tier, dir] of [
       );
     } finally {
       spy.mockRestore();
+      maps.mockRestore();
     }
   });
 
@@ -421,12 +447,18 @@ test('a struck enemy lights up on its armour for a moment, and not with reduced 
 test('wall silhouettes change from the fallback drone to the loaded flying kit and clear on sleep', async () => {
   // An outpost has no kits, so a drone there is the plain one.
   await stage('hub_foundry', async (s) => {
-    const drone = s.spawn('drone', 0, 2);
+    // The wall behind the player stays up. In front of the player it drops to an edge (lowWalls.ts) and hides nothing.
+    const drone = s.spawn('drone', 0, -2);
     const count = () => {
       s.view.update(s.sim, [], frame());
       return (s.view.group.getObjectByName('enemies_behind_wall') as THREE.InstancedMesh | undefined)?.count;
     };
     expect(count()).toBe(1);
+    drone.set(Position, { x: 0, z: 2 });
+    drone.set(PrevPosition, { x: 0, z: 2 });
+    expect(count(), 'behind a lowered wall').toBe(0);
+    drone.set(Position, { x: 0, z: -2 });
+    drone.set(PrevPosition, { x: 0, z: -2 });
     await s.enter('synaptic_cortex');
     const body = s.body('synaptic_weaver') as JointedBatch;
     expect(body.keys.length).toBeGreaterThan(1);

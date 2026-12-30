@@ -19,18 +19,6 @@ def field_lod(v):
     block(face,0,771,-184,438,261,64)
     block(grip,0,762,-149,368,23+v*39,11)
     refit('chair',v,True)
-    item('table')
-    legs(635,333,730)
-    block(face,0,748,0,1400,62,790)
-    block(ink,-392,486,58,469,473,608)
-
-    if v:
-        block(iron,0,939,-212,61,332,58)
-        display(1124,689,374,-212)
-    else:
-        block(ochre,-277,928,-20,618,299,470)
-        for x in [166,315,464]:block(bronze,x,868,98,96,166,96)
-    refit('table',v,True)
     item('vending')
     block(grip,0,965,0,932,1922,784)
     block(bone if v else face,0,998,394,891,1786,69)

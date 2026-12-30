@@ -28,12 +28,24 @@
 | Hips lead a turn | `bossWeight.test.ts`: "the pelvis turns before the chest, and the head looks ahead", all six | Passed |
 | Never quite still | `bossWeight.test.ts`: "never stands still, unless motion is reduced", all six | Passed |
 | Each boss by its own movement | `bossWeight.test.ts`: "no two main bosses move alike while they stand" | Passed |
+| A splash under the drawn foot | `tests/unit/game/wetStep.test.ts`, two tests | Passed |
+| Main bosses strike differently | `tests/unit/actors/smallerBosses.test.ts`: "the same slam looks different on each main boss …" | Passed |
+| Smaller bosses stand on their feet | `smallerBosses.test.ts`: "a carrying foot stays in place …", all eleven | Passed |
+| One habit each | `smallerBosses.test.ts`: "has a habit that its body does not have …", all eleven; "no two smaller bosses move alike" | Passed |
+| A movement for each build | `tests/unit/actors/castMotion.test.ts`: "stands otherwise than the usual soldier", "no two of them hang, give way or fall alike" | Passed |
+| Feet of the new bodies hold | `castMotion.test.ts`: "a foot on the floor goes back exactly as fast …" | Passed |
+| New bodies strike on the step of the damage | `castMotion.test.ts`: "the arm goes from the coil …", "is drawn back before the hit …" | Passed |
+| Wrecks lie on the floor | `tests/unit/actors/reactions/castWrecks.test.ts`, on the four real files | Passed |
+| Calm bodies | `castMotion.test.ts`: "reduced motion: still while it waits …" | Passed |
 | Struck on white / on dark, Never like skin | `tests/browser/hitsOnWhite.browser.test.ts` | Passed |
 
 Cost: the pose layer of K-04 takes about 0.03 to 0.04 ms a frame on the processor (0.04 to 0.05 ms before, 0.07 to 0.09 ms with it, measured in Node). The crowd gets no new work. The weight of a boss adds about 0.005 to 0.01 ms a frame for the one boss of a Zone. No new file to load; `anim_hound.glb` grows by 161 bytes gzipped.
+The new bodies cost no more than the usual ones (Node, per figure and step): trooper and usher 8 to 10 µs against 7 to 9 µs with the usual stance, which is within the noise; the four that fly 0.1 to 0.2 µs against 0.5 to 0.9 µs. A smaller boss costs as much as a main boss.
 
 Generated motion (Collex-dx15): nine clips, the best of each move put on the standin raw and cleaned. No clear winner, so nothing ships. Film: `review/2026-12-30/animation/generated-motion-compare.mp4`.
 
 Films (graphics card, play view, true speed, before = before this change): `review/2026-12-30/animation/hammer-chain-before-after.mp4`, `review/2026-12-30/animation/standin-duel-before-after.mp4`. `review/2026-12-30/animation/boss-fight-before-after.mp4`, `review/2026-12-30/animation/baton-and-guns-before-after.mp4`. Jumps: `motion-hero`, `motion-duel`, `motion-fight`, `motion-boss`, `motion-baton`, `motion-shotgun`, `motion-rifle`.
 
-Open: the footsteps by ear, frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.
+Round 4, same conditions, in `review/2026-12-30/animation/`: `trooper-before-after.mp4`, `usher-before-after.mp4`, `weaver-before-after.mp4`, `leviathan-before-after.mp4`, `colossus-before-after.mp4` (its "after" side already wears the new white body, which is still being made). Not filmed after the change: fork, prism, arbiter, Dreadnought, Wraith, Pale Sovereign, and none of the smaller bosses; those were judged on still strips. Jumps: `motion-boss-*`, `motion-body-*`.
+
+Open: the footsteps and splashes in play, the footsteps by ear, frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.

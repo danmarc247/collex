@@ -52,6 +52,7 @@ import { SupportMarks } from './supportMarks';
 import { Telegraphs } from './telegraphs';
 import { FightTraces } from './traces/fightTraces';
 import { Trails } from './trails';
+import { wetStep } from './wetStep';
 import { WorldTextLayer } from './worldText';
 
 export {
@@ -213,6 +214,10 @@ export class Fx {
     this.sector2Telegraphs.resize(width, height);
     this.phaseShiftRings.resize(width, height);
   }
+  /** A foot of the drawn hero came down. */
+  footDown(sim: Sim, x: number, z: number): void {
+    wetStep(this.particles, sim, x, z, this.countMul);
+  }
   syncLiveBossState(sim: Sim, time: number): void {
     if (this.disposed) return;
     this.time = time;
@@ -326,9 +331,6 @@ export class Fx {
           P.burst('dust', e.x, 0.15, e.z, e.angle + Math.PI, -1, m);
           P.burst('splash', e.x, 0.05, e.z, e.angle + Math.PI, -1, m);
           this.trails.shock('dodge', e.x, e.z, 1, time);
-          break;
-        case 'step':
-          if (e.wet) P.burst('splash', e.x, 0.04, e.z, 0, -1, m * 0.5);
           break;
         case 'foam':
           P.burst('foam', e.x, 0.3, e.z, 0, -1, m);

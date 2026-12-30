@@ -44,7 +44,7 @@ const overlaps = (a: DOMRect, b: DOMRect) =>
 const REGIONS = [
   '.dbg-trigger',
   '.currencies',
-  '.streak',
+  '.ac-plate',
   '.place',
   '.sector-clearance-hud',
   '.boss-hud',
@@ -188,7 +188,7 @@ describe('HUD regions', () => {
     playing({
       ailments: burning,
       passives: passives(8, 3),
-      streak: 23,
+      actionStamp: { kind: 'blackout', count: 23, remaining: 0.6 },
       barks,
       prompt: { station: 'merchant', text: 'Use CALIBRATION BENCH' } as unknown as HudState['prompt'],
       sectorClearance: clearance({
@@ -210,7 +210,11 @@ describe('HUD regions', () => {
   test.each(VIEWPORTS)('the boss panel sits below the place name at %ix%i', async (w, h) => {
     await page.viewport(w, h);
     await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
-    playing({ boss, sectorClearance: clearance({ bossState: 'boss_active' }) });
+    playing({
+      boss,
+      sectorClearance: clearance({ bossState: 'boss_active' }),
+      actionStamp: { kind: 'blackout', count: 124, remaining: 0.6 },
+    });
     expect(shown(one('.boss-hud'))).toBe(true);
     expect(box('.boss-hud').top).toBeGreaterThanOrEqual(box('.place').bottom);
     expect(regionProblems()).toEqual([]);
@@ -375,7 +379,11 @@ test('summoning a boss replaces the clearance gauge with HP and stagger', () => 
   playing({ sectorClearance: clearance() });
   expect(shown(one('.sector-clearance-hud'))).toBe(true);
   expect(shown(one('.boss-hud'))).toBe(false);
-  playing({ boss, sectorClearance: clearance({ bossState: 'boss_active' }) });
+  playing({
+    boss,
+    sectorClearance: clearance({ bossState: 'boss_active' }),
+    actionStamp: { kind: 'blackout', count: 124, remaining: 0.6 },
+  });
   expect(shown(one('.sector-clearance-hud'))).toBe(false);
   expect(shown(one('.boss-hud'))).toBe(true);
   expect(one('[data-testid=boss-hud-hp-value]').textContent).toBe('1430 / 2400');
@@ -441,7 +449,7 @@ test.each([
       settings: { ...initialHudState().settings, reducedMotion: true, hudScale: textScale, textScale },
       currencies: { scrip: 999999, tape: 888888, redactions: 777777 },
       stims: 99,
-      streak: 99,
+      actionStamp: { kind: 'blackout', count: 9999, remaining: 1 },
       place: 'CORRODED NOIR',
       sectorClearance: clearance(),
       equipped: {

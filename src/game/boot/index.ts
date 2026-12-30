@@ -102,7 +102,7 @@ async function boot(): Promise<void> {
   const paintWarmed = warmHudPaint(document.body, fatal.signal);
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const hudRoot = document.getElementById('hud') as HTMLElement;
-  loader.setProgress(24, 'INITIALIZING WEBGPU PIPELINE');
+  loader.step('card');
   // Downloads run beside renderer start-up and are awaited where they are needed.
   // The title screen needs no level: the game fetches those files after it is shown.
   if (review || testMode || collapsePreview || hasStartRequest()) {
@@ -169,12 +169,12 @@ async function boot(): Promise<void> {
   const calibratedTier = (await firstVisitCalibrationP)
     ? runGpuAutoCalibration(renderer, backend)
     : undefined;
-  loader.setProgress(52, 'LOADING HEX LATTICE & AUDIO ENGINE');
+  loader.step('modules');
   const [[loadedSettings, rawSave, , loadedSlot], modules] = await Promise.all([saved, pendingModules]);
   if (review?.id === 'sound-comparison' && modules.audio) {
     (await import('../overlays/soundComparison')).showSoundComparison(modules.audio);
   }
-  loader.setProgress(84, 'CALIBRATING 16 REGIONAL TILESETS');
+  loader.step('game');
   fatal.signal.throwIfAborted();
   const settings = calibratedTier ? { ...loadedSettings, quality: calibratedTier } : loadedSettings;
   if (calibratedTier) void storeSettings(settings).catch(() => {});
@@ -201,6 +201,7 @@ async function boot(): Promise<void> {
     testTitle,
     worldUiNarrative,
     onFatal: fail,
+    onLoading: (step, part) => loader.step(step, part),
     showFps: import.meta.env.DEV && !testMode,
   });
   handOverAudio();

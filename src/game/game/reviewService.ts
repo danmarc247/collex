@@ -8,6 +8,7 @@ import { CAMERA } from '../camera';
 import type { Review } from '../contracts/reviews';
 import { HUB_WEAPON_RACK_POSITION } from '../view/level/hubWeaponRack/layout.data';
 import { resolveLandmarkPlacement } from '../view/level/stations/landmarkAnchor';
+import { type Device, placesOfDevice } from './reviewDevices';
 
 type LightKind = LevelLight['kind'];
 
@@ -22,6 +23,7 @@ interface Target {
   /** The large piece in the middle of the Zone. */
   readonly centre?: true;
   readonly prop?: PropKind;
+  readonly device?: Device;
   readonly away: number;
   /** Where the camera stands, in radians, when the play view would look at the back of it. */
   readonly from?: number;
@@ -46,6 +48,16 @@ const TARGETS: readonly (readonly [prefix: string, target: Target])[] = [
   ['service-centre', { centre: true, away: 2.9 }],
   ['service-locker', { prop: 'locker', away: 1.9 }],
   ['service-cart', { prop: 'cart', away: 1.8 }],
+  ['service-device-post', { device: 'post', away: 1.4 }],
+  ['service-device-portal', { device: 'portal', away: 2.9 }],
+  ['service-device-arch', { device: 'arch', away: 1.6 }],
+  ['service-device-gate', { device: 'gate', away: 2.6 }],
+  ['service-device-plinth', { device: 'plinth', away: 2.3 }],
+  ['service-device-prism', { device: 'prism', away: 1.9 }],
+  ['service-device-console', { station: 'gate', away: 1.8 }],
+  ['service-device-map-two', { device: 'mapTwo', away: 2.1 }],
+  ['service-device-map', { device: 'map', away: 2.1 }],
+  ['device-bench', { prop: 'table', away: 1.6 }],
   ['service-lamp', { light: 'flood', away: 1.5 }],
 ];
 /** Metres of open floor towards the camera: what a wall 3.2 m high hides at its angle. */
@@ -69,6 +81,7 @@ function placesOf(sim: Sim, target: Target): readonly Spot[] {
     const at = resolveLandmarkPlacement(sim.level);
     return at ? [at] : [];
   }
+  if (target.device) return placesOfDevice(sim, target.device);
   if (target.prop) return sim.level.props.filter((p) => p.kind === target.prop);
   if (target.station) return sim.level.stations.filter((s) => s.kind === target.station);
   return sim.level.lights.filter((l) => l.kind === target.light);

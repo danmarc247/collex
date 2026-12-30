@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { type KitPart, moved } from '../../kits/motion';
 import { strikeInto } from '../../stance/rhythm';
+import type { Fall } from '../feel';
 
 export interface Crash {
   /** Way of the last blow in the body's own frame, 0 when nobody saw it. */
@@ -62,12 +63,16 @@ export class Wreck {
   private readonly limbOf: (Limb | null)[];
   /** The body without its limbs. */
   private readonly trunk = new THREE.Box3();
+  /** Its outermost corners from the middle, for a build that lies on them. */
+  private readonly corners: THREE.Vector3[] = [];
 
   constructor(
     private readonly parts: readonly KitPart[],
     geometryOf: (part: KitPart) => THREE.BufferGeometry,
     private readonly middle: number,
     private readonly lowest: number,
+    /** The way its build goes down, null for the usual one. */
+    private readonly way: Fall | null = null,
   ) {
     this.limbOf = parts.map((part, i) => {
       const g = geometryOf(part);
@@ -75,6 +80,7 @@ export class Wreck {
       const box = g.boundingBox as THREE.Box3;
       if (part.lamp || !part.motion || part.motion.type === 'slide') {
         this.trunk.union(_box.copy(box).applyMatrix4(part.local));
+        if (way && !part.lamp) this.corners.push(...outermost(g, part.local, middle));
         return null;
       }
       const limb = limbFrom(i, part, box);
@@ -100,6 +106,7 @@ export class Wreck {
       const k = share(steps, 0, WRECK.crash);
       return out.makeTranslation(0, -this.lowest * k * k, 0);
     }
+    if (this.way) return this.goesOver(steps, how, this.way, out);
     let pitch = 0;
     let roll = 0;
     let sag = 0;
@@ -132,6 +139,29 @@ export class Wreck {
     return out.multiply(_m.makeTranslation(0, -this.middle, 0));
   }
 
+  /** A build of its own: it drops, meets the floor, and goes over. */
+  private goesOver(steps: number, how: Crash, way: Fall, out: THREE.Matrix4): THREE.Matrix4 {
+    const blown = Math.hypot(how.left, how.ahead) > 0.1;
+    const side = how.seed * Math.PI * 2;
+    const left = way.to?.[0] ?? (blown ? how.left : Math.sin(side));
+    const ahead = way.to?.[1] ?? (blown ? how.ahead : Math.cos(side));
+    const [from, to] = way.topples;
+    const over = share(steps, from, to - from);
+    const last = Math.max(way.lands, to);
+    const rocks = hop(share(steps, last, WRECK.over - last)) * 0.07;
+    const lies = way.over * over * over - rocks;
+    const spun = 1 - (1 - share(steps, 0, last)) ** 2;
+    _q.setFromEuler(_e.set(ahead * lies, 0, -left * lies));
+    // About itself first, then over: a post turns while it falls.
+    _q.multiply(_end.setFromAxisAngle(UP, (how.seed < 0.5 ? 1 : -1) * way.spin * spun));
+    const down = share(steps, 0, way.lands) ** 2;
+    const bounce = hop(share(steps, way.lands, 4)) * 0.05;
+    const y = this.middle + (this.rests(_q) - this.middle) * down + bounce;
+    const slide = SLIDES * spun * (blown ? 1 : 0);
+    out.compose(_p.set(how.left * slide, y, how.ahead * slide), _q, _s.setScalar(1));
+    return out.multiply(_m.makeTranslation(0, -this.middle, 0));
+  }
+
   /** Height of the middle at which the turned body touches the floor. */
   private floor(q: THREE.Quaternion): number {
     const { min, max } = this.trunk;
@@ -141,6 +171,13 @@ export class Wreck {
       low = Math.min(low, _p.applyQuaternion(q).y);
     }
     return -low * BOX;
+  }
+
+  /** The same for a build that lies on its real corners. */
+  private rests(q: THREE.Quaternion): number {
+    let low = 0;
+    for (const c of this.corners) low = Math.min(low, _p.copy(c).applyQuaternion(q).y);
+    return -low;
   }
 
   /** Places of all parts on the body, for a body at `at`. `t`: the clock of their own movement. */
@@ -171,6 +208,28 @@ export class Wreck {
     _p.y += (rest - _p.y) * k * k + 0.05 * hop(share(since, FLY.steps, 4));
     return from.compose(_p, _q.slerp(_end, k), _s);
   }
+}
+
+/** The corners that lie farthest out, one for each of 26 ways. */
+function outermost(g: THREE.BufferGeometry, local: THREE.Matrix4, middle: number): THREE.Vector3[] {
+  const at = g.getAttribute('position');
+  const best = new Map<number, { far: number; v: THREE.Vector3 }>();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    v.fromBufferAttribute(at, i).applyMatrix4(local);
+    v.y -= middle;
+    for (let k = 0; k < 27; k++) {
+      const [x, y, z] = [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1, Math.floor(k / 9) - 1];
+      const far = (v.x * x + v.y * y + v.z * z) / (Math.hypot(x, y, z) || 1);
+      const was = best.get(k);
+      if (!was) best.set(k, { far, v: v.clone() });
+      else if (far > was.far) {
+        was.far = far;
+        was.v.copy(v);
+      }
+    }
+  }
+  return [...best.values()].map((b) => b.v);
 }
 
 function limbKey(l: Limb, how: Crash): number {

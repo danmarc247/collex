@@ -16,9 +16,12 @@ import {
 import { activeAssetScope, residencyTracker } from '../../../engine/assets/residency';
 import { addContour } from '../ink/contour';
 import { twoFinishes } from '../ink/finishes';
+import { type BossMaps, loadBossMaps } from './bossMaps';
 import { shadeBoss } from './bossShading';
 import type { BossArchetypeId, BossModelSpec } from './bossSpecs';
 import { PIECE } from './pieceSurface';
+import { bossSkinFiles, type FigureSkin, loadSkin } from './skin/maps';
+import { SKIN } from './skin/surface';
 
 export * from './bossSpecs';
 
@@ -40,8 +43,9 @@ interface BossCacheEntry {
 }
 
 let gltfLoader: GLTFLoader | null = null;
-const bossCache = new Map<BossArchetypeId, BossCacheEntry>();
-const bossKey = (id: BossArchetypeId) => `character:boss:${id}`;
+/** By `bossKey`. */
+const bossCache = new Map<string, BossCacheEntry>();
+const bossKey = (id: BossArchetypeId, detail: boolean) => `character:boss:${id}${detail ? '' : ':plain'}`;
 
 residencyTracker.registerAbandoner((active) => {
   for (const entry of bossCache.values()) {
@@ -62,7 +66,12 @@ function runtimeUrlFor(glbPath: string): string {
   return `${normalizedBase}${glbPath.replace(/^public\/?/, '').replace(/^\//, '')}`;
 }
 
-function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshStandardNodeMaterial {
+function toNodeMaterial(
+  mat: THREE.Material,
+  spec: BossModelSpec,
+  skin: FigureSkin | null,
+  coat: BossMaps | null,
+): THREE.MeshStandardNodeMaterial {
   const m = mat as THREE.MeshStandardMaterial;
   const nodeMat = new THREE.MeshStandardNodeMaterial({
     color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
@@ -77,7 +86,7 @@ function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshSta
     side: m.side ?? THREE.FrontSide,
   });
 
-  shadeBoss(nodeMat, spec, m.vertexColors);
+  shadeBoss(nodeMat, spec, m.vertexColors, skin, coat);
   nodeMat.name = `boss-webgpu-${mat.name || 'mat'}`;
   return nodeMat;
 }
@@ -118,6 +127,11 @@ function readFinish(geometry: THREE.BufferGeometry): void {
   if (!finish) return;
   geometry.setAttribute(PIECE.finish, finish);
   geometry.deleteAttribute('_finish');
+  const skin = geometry.getAttribute('_skin');
+  if (skin) {
+    geometry.setAttribute(SKIN, skin);
+    geometry.deleteAttribute('_skin');
+  }
   twoFinishes(geometry, { name: PIECE.finish });
 }
 
@@ -125,6 +139,8 @@ function normalizeBossScene(
   scene: THREE.Group,
   clips: readonly THREE.AnimationClip[],
   spec: BossModelSpec,
+  skin: FigureSkin | null,
+  coat: BossMaps | null,
 ): { template: BossModelTemplate; estimatedBytes: number } {
   const root = new THREE.Group();
   root.name = spec.id;
@@ -146,7 +162,7 @@ function normalizeBossScene(
       mesh.material = mesh.material.map((orig) => {
         let converted = ownedMats.get(orig);
         if (!converted) {
-          converted = toNodeMaterial(orig, spec);
+          converted = toNodeMaterial(orig, spec, skin, coat);
           ownedMats.set(orig, converted);
         }
         return converted;
@@ -154,7 +170,7 @@ function normalizeBossScene(
     } else if (mesh.material) {
       let converted = ownedMats.get(mesh.material);
       if (!converted) {
-        converted = toNodeMaterial(mesh.material, spec);
+        converted = toNodeMaterial(mesh.material, spec, skin, coat);
         ownedMats.set(mesh.material, converted);
       }
       mesh.material = converted;
@@ -200,6 +216,8 @@ function normalizeBossScene(
   root.add(model);
   root.updateMatrixWorld(true);
 
+  if (skin) for (const own of [skin.normal, skin.mask]) keptTextures.add(own);
+  if (coat) for (const own of [coat.color, coat.orm, coat.normal]) keptTextures.add(own);
   const estimatedBytes = estimateBossBytes(ownedGeos, keptTextures);
   let disposed = false;
 
@@ -223,11 +241,14 @@ function normalizeBossScene(
   };
 }
 
-/** Loads and caches a boss GLB template by spec under `residencyTracker`, converting materials to WebGPU node materials. */
-export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | null> {
+/**
+ * Loads and caches a boss GLB template by spec under `residencyTracker`, converting materials to WebGPU node materials.
+ * `detail`: with its maps, if it has any. The low tiers do without.
+ */
+export function loadBossModel(spec: BossModelSpec, detail = true): Promise<BossModelTemplate | null> {
   const scope: AssetScope = activeAssetScope() ?? 'core';
-  const key = bossKey(spec.id);
-  const existing = bossCache.get(spec.id);
+  const key = bossKey(spec.id, detail);
+  const existing = bossCache.get(key);
   if (existing) {
     if (existing.scope !== 'core') existing.scope = scope;
     if (residencyTracker.touch(key)) residencyTracker.setScope(key, existing.scope);
@@ -235,12 +256,24 @@ export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | 
   }
 
   const forget = () => {
-    if (bossCache.get(spec.id) === entry) bossCache.delete(spec.id);
+    if (bossCache.get(key) === entry) bossCache.delete(key);
   };
-  const promise = getLoader()
-    .loadAsync(runtimeUrlFor(spec.glbPath))
-    .then((gltf) => {
-      const { template, estimatedBytes } = normalizeBossScene(gltf.scene, gltf.animations, spec);
+  const maps =
+    spec.textured && detail
+      ? loadSkin(spec.id, bossSkinFiles(spec.id)).catch((error) => {
+          console.warn(`The maps of ${spec.id} did not load, it is drawn without`, error);
+          return null;
+        })
+      : Promise.resolve(null);
+  const paint = spec.painted
+    ? loadBossMaps(spec.id, detail ? undefined : 512).catch((error) => {
+        console.warn(`The maps of ${spec.id} did not load, it is drawn without`, error);
+        return null;
+      })
+    : Promise.resolve(null);
+  const promise = Promise.all([getLoader().loadAsync(runtimeUrlFor(spec.glbPath)), maps, paint])
+    .then(([gltf, skin, coat]) => {
+      const { template, estimatedBytes } = normalizeBossScene(gltf.scene, gltf.animations, spec, skin, coat);
       if (entry.scope === undefined) {
         forget();
         template.dispose();
@@ -263,7 +296,7 @@ export function loadBossModel(spec: BossModelSpec): Promise<BossModelTemplate | 
       return null;
     });
   const entry: BossCacheEntry = { scope, promise };
-  bossCache.set(spec.id, entry);
+  bossCache.set(key, entry);
   return promise;
 }
 
@@ -292,9 +325,9 @@ export function cloneBossModel(template: BossModelTemplate): THREE.Group {
 export function disposeBossModelCache(): void {
   const entries = [...bossCache.entries()];
   bossCache.clear();
-  for (const [id, entry] of entries) {
+  for (const [key, entry] of entries) {
     entry.scope = undefined;
-    residencyTracker.remove(bossKey(id));
+    residencyTracker.remove(key);
     void entry.promise.then((tpl) => tpl?.dispose());
   }
 }

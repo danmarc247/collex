@@ -130,6 +130,7 @@ describe.each(specs.map((s) => [s.id, s] as const))('%s', (_id, spec) => {
     expect(Math.abs(half * BOSS_SIZE.floor - floorRadius), 'guard of a floor').toBeLessThan(0.4);
   });
 
+  // Scenario: On a dark floor
   test('its body is not a black hole in the light of a dark zone, and a hit shows on it', async () => {
     const s = await stage(spec);
     s.scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 0.6));

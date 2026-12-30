@@ -12,11 +12,20 @@ import { resolveTileset } from '../../shared/tilesets';
 import { warmCombatOnce } from '../../sim/combatWarmup';
 import { listSectorModules } from '../../sim/content/registry';
 import type { Sim } from '../../sim/world/sim';
-import { nextPlaces } from '../nextPlaces';
+import { nextPlaces, sectorPlaces } from '../nextPlaces';
 import { disposeLevelGenWorker, pregenerateLevel } from './levelGenAsync';
 import type { GameModules } from './modules';
 
 export interface PlaceDownloads {
+  /**
+   * Before the title, behind the loading circle: downloads and unpacks what the first places need. Later nothing of
+   * it has to be fetched. A slow line gives up after a while, and the rest is loaded where it is needed.
+   */
+  prepare(
+    sim: Sim,
+    hasProgress: boolean,
+    report: (step: 'files' | 'models', share: number) => void,
+  ): Promise<void>;
   /** The title or a finished level is shown: fetch what probably comes next. */
   shown(sim: Sim, now: { onTitle: boolean; hasProgress: boolean }): void;
   /** A place is loading: its own files go first. */
@@ -33,6 +42,9 @@ const OUTPOST04_STATIONS = [
   'grit_station_salvage_press',
 ] as const;
 const OUTPOST04_OPERATORS = ['op_quartermaster', 'op_optics_tech', 'op_telemetry_archivist'] as const;
+
+/** Longest wait for the first downloads before the title opens anyway. */
+const PREPARE_LIMIT_MS = 45_000;
 
 type PreloadRenderer = Awaited<ReturnType<typeof createEngine>>['renderer'];
 let boundRenderer: PreloadRenderer | null = null;
@@ -67,6 +79,7 @@ export function createPlaceDownloads(
   const files = createFilePrefetcher({ concurrency: DEFAULT_PREFETCH_CONCURRENCY, ...opts });
   let generation = 0;
   let disposed = false;
+  let prepared = false;
   let idleHandle: IdleHandle | null = null;
 
   const cancelIdle = (): void => {
@@ -192,6 +205,32 @@ export function createPlaceDownloads(
   };
 
   return {
+    async prepare(sim, hasProgress, report) {
+      if (disposed || !placeFiles || !files.enabled) return;
+      const request = ++generation;
+      const place = resolveTileset(sim.level).id;
+      const places = nextPlaces({ place, onTitle: true, hasProgress, clearedZones: new Set() });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<'late'>((resolve) => {
+        timer = setTimeout(() => resolve('late'), PREPARE_LIMIT_MS);
+      });
+      const load = async (): Promise<'done'> => {
+        const lists = await Promise.allSettled(places.map((id) => placeFiles(id, tier, 'level')));
+        const wanted = lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : []));
+        report('files', 0);
+        await files.fetchNow(wanted, (share) => report('files', share));
+        const slices = buildTitleWarmupSlices(request, hasProgress, place, sim.level.seed);
+        report('models', 0);
+        for (const [i, slice] of slices.entries()) {
+          if (disposed || request !== generation) break;
+          await slice().catch(() => {});
+          report('models', (i + 1) / slices.length);
+        }
+        return 'done';
+      };
+      prepared = (await Promise.race([load(), late])) === 'done';
+      clearTimeout(timer);
+    },
     shown(sim, now) {
       if (disposed || !placeFiles || !files.enabled) return;
       const currentPlace = resolveTileset(sim.level).id;
@@ -200,18 +239,20 @@ export function createPlaceDownloads(
         place: currentPlace,
         clearedZones: new Set(listSectorModules().flatMap((m) => m.getHudSummary(sim).clearedZones)),
       });
+      // The first places are here already: the title is the time to fetch the rest of the Sector.
+      if (now.onTitle && prepared) places.push(...sectorPlaces(currentPlace));
       const request = ++generation;
       cancelIdle();
       files.setPaused(true);
       void Promise.allSettled(
-        places.map((place) => placeFiles(place, tier, now.onTitle ? 'title' : 'level')),
+        places.map((place) => placeFiles(place, tier, now.onTitle && !prepared ? 'title' : 'level')),
       ).then((results) => {
         if (request !== generation || disposed) return;
         // A missing speculative chunk must not prevent travel or other prefetches.
         files.want(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])));
         files.setPaused(false);
         // On Title in a live browser, pre-decode Zone 0 & Outpost-04 assets across non-blocking idle slices.
-        if (now.onTitle && typeof document !== 'undefined') {
+        if (now.onTitle && !prepared && typeof document !== 'undefined') {
           runIdleQueue(
             request,
             buildTitleWarmupSlices(request, now.hasProgress, currentPlace, sim.level.seed),

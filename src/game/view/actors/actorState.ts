@@ -17,7 +17,7 @@ import type { Floating } from './reactions/floating';
 import type { Role } from './roles';
 import type { Lag } from './secondary/lag';
 import type { Stance } from './stance';
-import type { DroneTilt } from './stance/droneStance';
+import type { DroneTilt } from './stance/droneTilt';
 import { PLAYER_HEIGHT } from './tuning';
 
 export type ActorType = 'player' | 'enemy' | 'cast';

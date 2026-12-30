@@ -46,13 +46,18 @@ import { castModel } from './foundry';
 import type { EnemyKits, FlyingKitOutline } from './kits';
 import { type FlyingMarks, markSlip } from './ornaments';
 import { DroneHits } from './reactions/droneHits';
-import { type DroneTilt, droneStance, Turns } from './stance/droneStance';
+import { droneStance, flierStance, Turns } from './stance/droneStance';
+import type { DroneTilt } from './stance/droneTilt';
+import { flierOf } from './stance/fliers';
 import { strikeInto } from './stance/rhythm';
 import { tempoOf } from './stance/tempo';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
 
+/** How it leans into its way, against the usual, and metres a second at which a body of its own build is on its way. */
+const LEANS = [1, 1] as const;
+const GOES = 3;
 const DRONE = {
   hover: 1.65,
   /** Bank angle per m/s of speed, radians. */
@@ -96,7 +101,18 @@ export class Drones {
   private readonly tilt: DroneTilt = { pitch: 0, roll: 0, lift: 0 };
   private readonly turns = new Turns();
   readonly hits = new DroneHits();
-  private readonly at = { x: 0, z: 0, lift: 0, scale: 1, hidden: 0, ailments: 0, glow: 1, dead: 0, dist2: 0 };
+  private readonly at = {
+    x: 0,
+    z: 0,
+    lift: 0,
+    scale: 1,
+    hidden: 0,
+    ailments: 0,
+    glow: 1,
+    dead: 0,
+    dist2: 0,
+    open: 0,
+  };
   private currentSnapshot: ReturnType<typeof observeWorld> | null = null;
   private hasDressedDrones = false;
   private readonly isDroneAlive = (ent: number): boolean => {
@@ -291,17 +307,25 @@ export class Drones {
       const roll = Math.max(-DRONE.maxBank, Math.min(DRONE.maxBank, -side * DRONE.bank));
       const state = row.enemy.state;
       const steps = row.enemy.stateSteps ?? 0;
-      const tempo = tempoOf(this.kits?.kitOf(sim, ent, 'drone'));
+      const kit = this.kits?.kitOf(sim, ent, 'drone') ?? null;
+      const tempo = tempoOf(kit);
       const turn = this.turns.turn(ent, state);
-      const hang = droneStance(this.tilt, time, seed, state, steps + alpha, still, tempo, turn);
+      const flier = flierOf(kit);
+      const goes = flier ? Math.min(1, Math.hypot(vx, vz) / GOES) : 0;
+      const hang = flier
+        ? flierStance(this.tilt, flier, time, seed, state, steps + alpha, still, tempo, turn, goes)
+        : droneStance(this.tilt, time, seed, state, steps + alpha, still, tempo, turn);
       const elite = (row.enemy.elite ? 1.12 : 1) * row.size;
       const frozen = state === 'frozen';
-      this.hits.live(ent, hang, yaw, elite, row.health?.max ?? 0, !!row.enemy.awake, dist2, frozen);
+      this.hits.live(ent, hang, yaw, elite, row.health?.max ?? 0, !!row.enemy.awake, dist2, frozen, kit);
       const y = DRONE.hover + hang.lift;
-      this.e.set(pitch + hang.pitch, yaw, roll + hang.roll);
+      const [ahead, aside] = flier?.leans ?? LEANS;
+      this.e.set(pitch * ahead + hang.pitch, yaw + (hang.yaw ?? 0), roll * aside + hang.roll);
       this.q.setFromEuler(this.e);
-      this.at.x = x + this.hits.x;
-      this.at.z = z + this.hits.z;
+      const [left, on] = [hang.left ?? 0, hang.ahead ?? 0];
+      this.at.x = x + this.hits.x + left * Math.cos(yaw) + on * Math.sin(yaw);
+      this.at.z = z + this.hits.z + on * Math.cos(yaw) - left * Math.sin(yaw);
+      this.at.open = hang.open ?? 0;
       this.at.lift = hang.lift;
       this.at.dist2 = dist2;
       this.at.scale = elite;

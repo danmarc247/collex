@@ -12,9 +12,9 @@ import random
 exec(Path(__file__).with_name('figures.py').read_text())
 
 # Values of the Zone palettes of Sector III (zonePalettes.ts) or shades of one. Roughness .135 without metal takes the lamps.
-black=paint('Black pane','423c50',.135,0)
-dusk=paint('Violet pane','3c3850',.135,0)
-smoked=paint('Smoked pane','2d2a38',.48,0)
+black=paint('Black pane','2c2836',.135,0)
+dusk=paint('Violet pane','322e44',.135,0)
+smoked=paint('Smoked pane','25212d',.48,0)
 blank=paint('Blank pane','17151d',.62,0)
 edge=paint('Broken edge','cfcbdc',.4,0)
 wire=paint('Pane wire','222227',.6,.2)
@@ -146,6 +146,6 @@ def usher(key):
             with core(): part('Foot',black,(0,0,0),[(x*w,y,z) for z,w,h in ((172,26,44),(-48,38,116)) for x,y in ((-1,-135),(1,-135),(.7,-135+h),(-.7,-135+h))],skin(4,2))
             continue
         for z,h,w,m in ((158,48,34,black),(58,94,46,dusk),(-42,124,38,black)): pane(m,[(-w,-135),(w,-135),(w*.92,-135+h*.7),(w*.3,-135+h),(-w*.8,-135+h*.9)],z,30)
-        bone((0,-108,-42),(0,-112,158),10)
+        with core(): part('Sole',wire,(0,0,0),[(x,y,z) for z,w in ((166,22),(-56,30)) for x,y in ((-w,-135),(w,-135),(w,-113),(-w,-113))],skin(4,2))
 
 if __name__=='__main__': publish(dict(gallery_usher=usher))

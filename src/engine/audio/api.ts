@@ -85,6 +85,8 @@ export interface AudioEngine {
    * `place` is the tileset id of the level (`white_void`); a hub without one is found by its depth.
    */
   setScene(theme: Theme, depth: number, lights: readonly LevelLight[], place?: string): void;
+  /** Makes and loads every sound of the scene set last, behind the loading screen. */
+  ready?(): Promise<void>;
   /** Once per rendered frame. */
   update(listener: ListenerState, mix: AudioMix, dt: number): void;
   /** Optional hook to drive the Outpost-04 spatial hub soundscape directly. */

@@ -1,10 +1,7 @@
 /** openspec: art-direction-overhaul, minor-figure-look "Menacing stance". */
 import { expect, test } from 'vitest';
-import {
-  casterStance,
-  type DroneTilt,
-  droneStance,
-} from '../../../../src/game/view/actors/stance/droneStance';
+import { casterStance, droneStance } from '../../../../src/game/view/actors/stance/droneStance';
+import type { DroneTilt } from '../../../../src/game/view/actors/stance/droneTilt';
 import { ENEMY_STATS } from '../../../../src/sim/tuning';
 
 const at = (time: number, state = 'chase', steps = 0, calm = false, seed = 0.4): DroneTilt =>

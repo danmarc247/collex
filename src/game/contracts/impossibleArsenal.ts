@@ -25,6 +25,15 @@ export const READY: ReadonlySet<string> = new Set([
   'baton_cage',
   'shotgun_gape',
   'rifle_slab',
+  'halberd_countersigned',
+  'halberd_orrery',
+  'baton_collars',
+  'shotgun_elsewhere',
+  'baton_helix',
+  'shotgun_crown',
+  'rifle_parallax',
+  'lamp_eclipse',
+  'lamp_frames',
 ]);
 
 /** The model of an item, or null if it looks like its class. Depends on nothing that changes in the item's life. */

@@ -34,10 +34,13 @@
 .boss-name-word > span {
   position: absolute;
   inset: 0;
+  /* Painted once and then only moved: painting eight cut names in every frame of the hit cost single frames. */
+  will-change: transform;
 }
 .boss-name-word > .boss-name-size {
   position: static;
   opacity: 0;
+  will-change: auto;
 }
 .boss-name-word > .boss-name-ghost {
   color: var(--name-accent);

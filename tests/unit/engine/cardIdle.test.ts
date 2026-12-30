@@ -29,7 +29,7 @@ test('has nothing to wait for on WebGL 2 or without a device', async () => {
 
 test('the warm-up asks for all shaders at once, then draws, then waits for the card', () => {
   const look = readFileSync('src/engine/look.ts', 'utf8');
-  const warm = look.slice(look.indexOf('async warm('), look.indexOf('render: () =>'));
+  const warm = look.slice(look.indexOf('async warm()'), look.indexOf('render: () =>'));
   const order = ['.compileAsync(', 'p.render()', 'await cardIdle(renderer)', 'shaders.keep()'].map((step) =>
     warm.indexOf(step),
   );

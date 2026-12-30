@@ -211,7 +211,7 @@ describe('propsSmashView', () => {
         uniforms,
       );
       const level = makePropLevel(270);
-      const props = createFurniture(level, kitMat, {}, false, ZONE_PALETTES.corroded_noir);
+      const props = createFurniture(level, kitMat, [], false, ZONE_PALETTES.corroded_noir);
       for (const m of props.meshes) scene.add(m);
       const pieces = props.pieces as THREE.Mesh;
       scene.add(pieces);

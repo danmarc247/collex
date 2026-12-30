@@ -115,3 +115,19 @@ class Works:
                 s = size * rnd.uniform(.4, 1.3)
                 self.box("rubber", p, (s * rnd.uniform(1, 2.6), s, s), 0, [rnd.uniform(0, pi) for _ in range(3)])
         return self.cutter(go)
+
+    def girder(self, paint, a, b, wide, high, up, seed=1, edge=3, taper=1.0, sink=6, ends=.14, lit=False):
+        """Straight bar with machinery sunk into its two broad faces and bites out of its edges.
+        high: along `up`; wide: across it, from one worked face to the other. lit: a line of light along one worked face."""
+        p, q = Vector(a), Vector(b)
+        d = (q - p).normalized()
+        u = (Vector(up) - d * d.dot(Vector(up))).normalized()
+        v, cuts = d.cross(u), []
+        for s in (1, -1):
+            cuts += self.trench(p.lerp(q, ends) + v * s * wide / 2, p.lerp(q, 1 - ends) + v * s * wide / 2, v * s, high * .5 * taper, sink)
+            cuts += self.nicks(p + (v * s * wide + u * high) / 2, q + (v * s * wide + u * high) / 2, u, 5, min(8, high * .2), seed + s)
+        self.beam(paint, p, q, wide, high, u, edge, taper, cuts)
+        for s in (1, -1):
+            self.works(p.lerp(q, ends + .01) + v * s * wide / 2, p.lerp(q, .99 - ends) + v * s * wide / 2, v * s, high * .43 * taper, sink, seed + 2 + s, sink=sink)
+        if lit:
+            self.beam(self.light, p.lerp(q, ends) - u * high * .5, p.lerp(q, 1 - ends) - u * high * .5, wide * .3, 5, u, 0)

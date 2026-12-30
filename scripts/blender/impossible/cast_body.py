@@ -63,14 +63,15 @@ def around(at, axes, start, end):
     return go
 
 
-def slab(b, paint, off, box, cuts, faces, thick=15, inside="rib", lines=None, of=wearer):
+def slab(b, paint, off, box, cuts, faces, thick=15, inside="rib", lines=None, of=wearer, rim=(), wide=9.0):
     """A piece of the cast. off: how far its middle is from the body. cuts: distances, above 0 is gone. lines: axis, first,
-    last and distance of the engraved height lines. The cut faces show a core of light; the inside is ribbed."""
+    last and distance of the engraved height lines. The cut faces show a core of light; the inside is ribbed.
+    rim: the cuts whose light also covers the outer edge, `wide` across, so that the outline reads on a dark floor."""
     lo, hi = box
 
     dead = np.random.default_rng(int(faces + off)).random(256) < .26
 
-    def whole(low, high, grow=0.0, ribs=0.0, torn=False):
+    def whole(low, high, grow=0.0, ribs=0.0, torn=False, edge=False):
         def fn(p):
             d = of(p) - off
             top = high - d * 0
@@ -89,6 +90,8 @@ def slab(b, paint, off, box, cuts, faces, thick=15, inside="rib", lines=None, of
             if torn:  # stretches of the light are dead
                 at = np.floor((p[..., 0] * .8 + p[..., 1] + p[..., 2] * .6) / 88).astype(int) % 256
                 s = np.where(dead[at], 9.0, s)
+            if edge:
+                s = np.maximum(s, -np.maximum.reduce([c(p) for c in rim]) - wide)
             return s
         return fn
     h = thick / 2
@@ -97,7 +100,11 @@ def slab(b, paint, off, box, cuts, faces, thick=15, inside="rib", lines=None, of
     lo, hi = tight(whole(-h, h, 1), lo, hi)
     b.field(paint, whole(-.5, h), lo, hi, step=2.0)
     b.field(inside, whole(-h + 3, -2.5, -.6, 3.0), lo, hi, step=2.4)
-    b.field(b.light, whole(-h + 3.2, h - 3.6, .9, torn=True), lo, hi, step=1.7)
+    for low, high, edge in ((-h + 3.2, h - 3.6, False), (h - 4, h + .7, True))[: 2 if rim else 1]:
+        try:
+            b.field(b.light, whole(low, high, .9, torn=True, edge=edge), lo, hi, step=1.7)
+        except ValueError:  # a small piece whose whole light is dead: it stays on
+            b.field(b.light, whole(low, high, .9, edge=edge), lo, hi, step=1.7)
 
 
 def tight(fn, lo, hi, step=9.0):
@@ -128,14 +135,14 @@ def cast_of_the_larger(b, plug=None):
     # Trunk: one smooth back with its shoulders. It is split, and in one place the picture has lost its line.
     with b.slot("chest"), b.on("chest"):
         with b.moving((180, 1300, -170), (.7, 0, -1), "drift", breath, 8, 0):
-            slab(b, "cast", 0, whole, [front, hem, gap(1, 16), past(1, 1508, 1, lean=0)], 900, of=larger, lines=(1, 1120, 1210, 15))
+            slab(b, "cast", 0, whole, [front, hem, gap(1, 16), past(1, 1508, 1, lean=0)], 900, of=larger, rim=(front, hem), lines=(1, 1120, 1210, 15))
         with b.moving((-180, 1400, -170), (-.7, .2, -1), "drift", breath, 8, 0):
-            slab(b, "cast", 0, whole, [front, gap(-1, 16), past(1, 1508, 1), past(1, 1318, -1)], 640, of=larger)
+            slab(b, "cast", 0, whole, [front, gap(-1, 16), past(1, 1508, 1), past(1, 1318, -1)], 640, of=larger, rim=(front,))
         with b.moving((-240, 1265, -170), (-1, 0, -.3), "drift", breath * 1.6, 14, 1.2):
             with b.placed((-62, 0, -14)):
-                slab(b, "polish", 0, whole, [front, gap(-1, 16), past(1, 1304, 1), past(1, 1222, -1)], 300, of=larger)
+                slab(b, "polish", 0, whole, [front, gap(-1, 16), past(1, 1304, 1), past(1, 1222, -1)], 300, of=larger, rim=(front, past(1, 1304, 1)))
         with b.moving((-180, 1150, -170), (-.7, -.2, -1), "drift", breath, 8, 0):
-            slab(b, "cast", 0, whole, [front, hem, gap(-1, 16), past(1, 1208, 1)], 240, of=larger, lines=(1, 1120, 1190, 15))
+            slab(b, "cast", 0, whole, [front, hem, gap(-1, 16), past(1, 1208, 1)], 240, of=larger, rim=(hem,), lines=(1, 1120, 1190, 15))
     # Head: the other one's neck and the back of the head up to where the picture ends. The visor looks out in front of it.
     with b.slot("head"), b.on("head"):
         with b.moving((0, 1620, -200), (0, .3, -1), "drift", breath, 7, .5):
@@ -143,8 +150,8 @@ def cast_of_the_larger(b, plug=None):
     for name, s in SIDES:
         with b.slot("gloves"), b.on("lowerarm" + name):
             with b.moving((s * 580, 1500, 0), (0, 1, 0), "drift", breath, 6, .4):
-                slab(b, "polish" if s > 0 else "cast", 66, flip(s, ((430, 1340, -160), (730, 1580, 160))),
-                     [lambda p: 470 - p[..., 0] * s + (p[..., 1] - 1480) * .7, past(0, (640 if s > 0 else 600) * s, s, 13, 34, 2, 9, .5 * s), around((-6, 1415), (2, 1), 24, 160)], 400, lines=(0, 490, 560, 14) if s > 0 else (0, -560, -490, 14))
+                cuts = [lambda p: 470 - p[..., 0] * s + (p[..., 1] - 1480) * .7, past(0, (640 if s > 0 else 600) * s, s, 13, 34, 2, 9, .5 * s), around((-6, 1415), (2, 1), 24, 160)]
+                slab(b, "polish" if s > 0 else "cast", 66, flip(s, ((430, 1340, -160), (730, 1580, 160))), cuts, 400, rim=cuts, wide=7, lines=(0, 490, 560, 14) if s > 0 else (0, -560, -490, 14))
         with b.slot("boots"), b.on("lowerleg" + name):
             with b.moving((s * 110, 290, 100), (s * .8, 0, 1), "drift", breath, 6, .6):
                 slab(b, "cast" if s > 0 else "polish", 44, flip(s, ((-20, 90, -170), (260, 500, 190))),

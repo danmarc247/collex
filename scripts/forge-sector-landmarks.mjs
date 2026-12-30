@@ -439,61 +439,6 @@ const DESIGNS = {
       b.ball(GLOW2, 0.07, 0, 3.13, 0).rod(GLOW, [0, 0.3, 0], [0, 3.0, 0], 0.018);
     },
   },
-  /** Twelve lamps and one spectrum line. The lamps check the line, not the room. */
-  sodium_lamp_rack: {
-    cells: cells(DARK, '#8C6A34', '#F4E2C0', '#EA982E', { [STONE]: '#4A4740' }),
-    mural(r) {
-      const paint = [rect(0, 0, 1024, 768, '#1B1A17')];
-      for (const _ of range(150)) {
-        const x = r() * 1024;
-        paint.push(line(x, 90, x, 520, '#6E6A60', 1 + r() * 4, 0.15 + r() * 0.5));
-      }
-      paint.push(
-        rect(0, 520, 1024, 6, '#8E8C86'),
-        ...range(52).map((i) => rect(i * 20, 526, 3, i % 5 ? 16 : 38, '#8E8C86')),
-      );
-      for (const row of range(3))
-        for (const col of range(16))
-          paint.push(
-            disc(34 + col * 64, 610 + row * 56, 20, '#3C3930'),
-            ring(34 + col * 64, 610 + row * 56, 20, '#7A756A', 2),
-          );
-      const light = [rect(584, 60, 12, 460, '#EA982E'), rect(606, 60, 18, 460, '#FFC46A')];
-      for (const [c, w] of [
-        [2, 0],
-        [7, 1],
-        [11, 2],
-        [14, 1],
-      ])
-        light.push(disc(34 + c * 64, 610 + w * 56, 14, '#F4E2C0'));
-      return [paint, light];
-    },
-    build(b) {
-      plinth(b, 2.2, 1.0).mural(1.9, 1.2, 0, 0.9, 0.05);
-      b.box(FRAME, 0.1, 3.0, 0.14, -1.03, 1.65, 0).box(FRAME, 0.1, 3.0, 0.14, 1.03, 1.65, 0);
-      for (const row of range(3)) {
-        const y = 1.78 + row * 0.48;
-        b.box(STEEL, 2.0, 0.06, 0.08, 0, y, -0.06);
-        for (const col of range(4)) {
-          const x = -0.72 + col * 0.48;
-          const dead = (row * 4 + col) % 5 === 3;
-          b.cyl(FRAME, 0.21, 0.13, 0.2, x, y, 0.06, [Math.PI / 2, 0, 0], 14);
-          b.cyl(
-            dead ? SOOT : (row + col) % 3 === 0 ? GLOW2 : GLOW,
-            0.17,
-            0.17,
-            0.02,
-            x,
-            y,
-            0.17,
-            [Math.PI / 2, 0, 0],
-            14,
-          );
-        }
-      }
-      b.box(PAINT, 2.2, 0.1, 0.24, 0, 3.12, 0);
-    },
-  },
   /** Two poles and the fluid that will not fall between them. */
   ferrofluid_poles: {
     cells: cells(DARK, '#7A361C', '#E0601C', '#9AA2AA', { [STONE]: '#3A271C', [SOOT]: '#060608' }),
@@ -752,44 +697,6 @@ const DESIGNS = {
         .cyl(PAINT, 0.1, 0.14, 0.3, -1.15, 2.2, 0.55, [0, 0, -1.05], 10)
         .rod(FRAME, [-1.15, 0, 0.55], [-1.15, 2.12, 0.55], 0.04);
       b.ball(GLOW, 0.08, 0, 3.1, 0);
-    },
-  },
-  /** A door with no wall. The picture shows what is behind it, which is more of the same. */
-  void_door_frame: {
-    cells: cells(PALE, '#7A3862', '#C45A9C', '#8E8638'),
-    mural() {
-      const paint = [rect(0, 0, 1024, 768, '#F2F2F5'), rect(0, 500, 1024, 268, '#DCDCE2')];
-      for (const i of range(25)) paint.push(line(512, 500, -1000 + i * 126, 768, '#A6A6B2', 2));
-      for (const i of range(9))
-        paint.push(line(0, 500 + (i * i * 268) / 72, 1024, 500 + (i * i * 268) / 72, '#A6A6B2', 2));
-      for (const i of range(6)) {
-        const s = 0.68 ** i;
-        paint.push(
-          `<rect x="${f(512 - 170 * s)}" y="${f(500 - 430 * s)}" width="${f(340 * s)}" height="${f(430 * s + 90 * s)}" fill="none" stroke="#585260" stroke-width="${f(12 * s)}"/>`,
-        );
-      }
-      paint.push(unit(512, 522, 74, '#1A1B20'));
-      return [paint, [rect(505, 446, 14, 4, '#C45A9C'), line(0, 500, 1024, 500, '#8E8638', 4)]];
-    },
-    build(b) {
-      b.box(STONE, 2.0, 0.12, 1.4, 0, 0.06, 0)
-        .box(STONE, 1.6, 0.12, 1.0, 0, 0.18, -0.05)
-        .box(STONE, 1.3, 0.12, 0.7, 0, 0.3, -0.1);
-      b.mural(1.05, 2.2, 0, 1.52, -0.18, { u0: 0.24, u1: 0.76, back: STONE });
-      for (const s of [-1, 1])
-        b.box(FRAME, 0.14, 2.5, 0.2, s * 0.66, 1.61, -0.14).box(GLOW, 0.03, 2.3, 0.03, s * 0.57, 1.55, -0.03);
-      b.box(FRAME, 1.46, 0.16, 0.24, 0, 2.94, -0.14).box(PAINT, 0.5, 0.16, 0.06, 0, 3.12, -0.1);
-      b.ball(TRIM, 0.05, 0.42, 1.4, -0.08).box(GLOW2, 1.2, 0.02, 0.03, 0, 0.37, 0.2);
-      b.box(SOOT, 0.32, 0.03, 0.18, -0.72, 0.135, 0.5, [0, 0.3, 0]).box(
-        SOOT,
-        0.32,
-        0.03,
-        0.18,
-        -0.6,
-        0.135,
-        0.32,
-        [0, 0.22, 0],
-      );
     },
   },
   /** The unit, taken apart on paper. Every part is numbered except one. */

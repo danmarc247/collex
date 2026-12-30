@@ -125,6 +125,6 @@ for (const [row, name] of layers.entries()) {
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 await sharp({ create: { width: SIZE * 2, height: SIZE * layers.length, channels: 3, background: '#808080' } })
   .composite(rows)
-  .webp({ quality: 84, smartSubsample: true, effort: 5 })
+  .webp({ quality: 74, smartSubsample: true, effort: 6 })
   .toFile(out);
 console.log(`${out}: ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);

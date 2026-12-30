@@ -1,245 +1,328 @@
-"""Sector V: what is left when an orbit breaks. Run blender -b -t 2 -P
-scripts/blender/figures_sector5.py, then node scripts/forge-figures.mjs splinter_standin meridian_enforcer
-void_fracture_hound. One body only: add -- void_fracture_hound to the first command.
+"""Sector V: what is left when a signal breaks. Three bodies that walk, in the baked finish of the sculpted family.
+Run blender -b -t 6 -P scripts/blender/figures_sector5.py, then figure_bake.py the same way, then
+node scripts/forge-figures.mjs --skin splinter_standin void_fracture_hound meridian_enforcer. One body only: add -- splinter_standin
+to both Blender commands. Its machines that fly are in figures_drones.py.
 
-Black rubber and blue steel, torn open. The theme is one shape, a piece of a broken ring with raw ends, and
-bare white sinews that hold the rest together. Edges of bright steel hold the outline on dark, warm floors.
+trooper   a body cut into level slices; the slices slid out behind its right shoulder and stopped there
+hound     split along the back like a hull: two thick walls, and between them nothing but cords and one crack of light
+enforcer  a piece of a fallen vault went through its shoulders and stayed there, taller than the body that carries it
+
+Each has a smooth pale shell where the face should be, and white cords that still hold what came apart. Nobody is inside.
 """
 from pathlib import Path
 exec(Path(__file__).with_name('figures.py').read_text())
 exec(Path(__file__).with_name('figures_limbs.py').read_text())
 exec(Path(__file__).with_name('figures_blades.py').read_text())
 
-# Every paint is a value of src/game/view/level/harmony/zonePalettes.ts (base, second, metal, ink) or a shade of
-# one. One accent hue per body, on lamps only. The game shows a lamp at twice its paint, so lamps are darker here.
-midnight=paint('Midnight cloth','2d3441',.93,0)
-soot=paint('Rubber','2c2f34',.8,.02)
-slate=paint('Blue slate plate','40506a',.5,.42)
-iron=paint('Dull iron','4c5055',.46,.72)
-steel=paint('Raw steel','9fb0c6',.3,.82)
+# Every paint is a value of the two Zone palettes of Sector V (zonePalettes.ts) or a shade of one. The names on the left are
+# those that figures_warden.py builds with.
+ink=paint('Ink rubber','2c2f34',.8,.02)
+inkcloth=paint('Midnight cloth','2d3441',.93,0)
+porcelain=paint('Blue slate plate','4d596d',.5,.3)
+chalk=paint('Ash steel','7f8a98',.5,.1)
+skullcap=chalk
+graphite=paint('Dull iron','4c5055',.46,.72)
+gunnickel=graphite
+nickel=paint('Raw steel','9fb0c6',.3,.82)
 ceramic=paint('Bare ceramic','aeb6bf',.6,.02)
 sinew=paint('Tensile sinew','a6a8b0',.34,.02)
 amber=paint('Amber lamp','9d7844',.3,0,1)
 cerulean=paint('Cerulean lamp','3f9097',.3,0,1)
+# Polished parts have a twin for the crowd version, which has no map that breaks the streak of a lamp.
+def gloss(name,colour,rough=.14,metal=0): return paint(name,colour,rough,metal),paint(name+' far',colour,.32,metal*.7)
+def shine(pair): return pair[1 if crowd else 0]
+skull=gloss('Polished ceramic','aeb6bf')
+deep=gloss('Polished slate','525f74')
 
-def orbit(m,edge,r,a0,a1,wide,at=(0,0,0),axis='z',t=26,n=7):
-    """A piece torn out of a ring: a blade that follows a circle, thick in the middle, raw and pointed at both ends."""
-    def spot(a,q):
-        u,v=q*sin(a),q*cos(a)
-        return tuple(Vector(at)+Vector({'z':(u,v,0),'y':(u,0,v),'x':(0,u,v)}[axis]))
-    n=5 if crowd else n
-    a=[a0+(a1-a0)*j/(n-1) for j in range(n)]
-    w=[wide*(.16 if j in (0,n-1) else .8+.2*(j%2)) for j in range(n)]
-    v=[]
-    for q,b in zip(a,w):
-        lift=Vector({'z':(0,0,t/2),'y':(0,t/2,0),'x':(t/2,0,0)}[axis])
-        inner,outer,mid=Vector(spot(q,r-b/2)),Vector(spot(q,r+b/2)),Vector(spot(q,r))
-        v+=[tuple(inner),tuple(mid-lift),tuple(outer),tuple(mid+lift)]
-    with core(): part('Orbit',m,(0,0,0),v,skin(4,n))
-    # Raw spots where the ring was bolted: a dark socket and a bright splinter, towards the middle.
-    for j in range(1,n-1,2):
-        out,into=Vector(spot(a[j],r-w[j]*.3)),Vector(spot(a[j]+.05,r-w[j]*.5-46))
-        blade(edge,[tuple(out),tuple(into)],[34,3],16,{'z':(sin(a[j]+1.57),cos(a[j]+1.57),0),'y':(1,0,0),'x':(0,1,0)}[axis],'Splinter')
+exec(Path(__file__).with_name('figures_warden.py').read_text())
 
-def sinews(rows,r=9):
-    """Raw cords that hold a torn body together. rows: (from, to, bow)."""
+def cords(rows,r=8):
+    """White cords pulled tight between two parts. rows: (from, to, bow)."""
     for a,b,bow in rows: tendon(sinew,a,b,r,bow,4)
 
-def trunk(plate,waist=56,chest=126):
-    on('hips')
-    loft(soot,[(960,56,56,0,0),(1020,102,82,0,0),(1096,100,74,0,-4),(1190,waist,48,0,-10)],9,2)
-    for s in (-1,1): shard(plate,[(s*46,1130,84),(s*116,1146,36),(s*144,1040,26),(s*90,910,62),(s*56,1010,98)],(s*.5,0,.85),16,18,'Hip plate')
-    on('spine')
-    with core(): loft(soot,[(1180,waist*.62,36,0,-20),(1300,waist*.52,32,0,-20),(1440,waist*.85,42,0,-16)],7)
-    for i in range(4): lathe(steel if i%2 else slate,(0,1196+i*60,-16),(0,1,0),[(0,waist*.6),(10,waist*.84),(30,waist*.84),(40,waist*.6)],8,'Vertebra')
-    sinews([((s*60,1170,30),(s*78,1450,40),(s*(18 if s>0 else 8),0,14)) for s in (-1,1)]+[((14,1176,52),(-30,1446,66),(26,0,18)),((-34,1180,44),(26,1440,60),(-20,0,10))],10)
-    on('chest')
-    loft(soot,[(1400,64,48,0,-10),(1500,chest*.8,72,0,-14),(1640,chest,82,0,-22),(1740,chest*.72,60,0,-28)],9,name='Core')
+def layer(m,y,t,front,slide,tail,name='Slice'):
+    """One level slice of a chest. front: (half width, how far it reaches forward and back). `slide` moves it. tail: (length,
+    width, direction, start) of the strip that was dragged out of it behind the right shoulder; a direction of 0 is straight back.
+    Returns the two outer corners of the strip."""
+    w,f,b=front
+    x,z=slide
+    with core(): shard(m,[(x+p,y,z+q) for p,q in ((w*.35,f),(w*.92,f*.55),(w,-b*.25),(w*.6,-b),(-w*.5,-b),(-w,-b*.3),(-w,f*.3),(-w*.55,f*.9))],(0,1,0),t,5,name)
+    if not tail: return None
+    long,wide,way,start=tail
+    d,c=Vector((-sin(way),0,-cos(way))),Vector((-cos(way),0,sin(way)))
+    root=Vector((x+start,y-t*.12,z-b*.45))
+    at=lambda u,v:root+d*(long*u)+c*(wide*v)
+    with core(): shard(m,[at(0,-.5),at(.62,-.5),at(.66,-.18),at(1,-.24),at(.95,.5),at(.4,.5),at(.36,.62),at(0,.6)],(0,1,0),t*.76,4,name)
+    return at(.95,.5)-Vector((0,t*.4,0)),at(1,-.24)-Vector((0,t*.4,0)),at(.4,.5)-Vector((0,t*.4,0))
 
-def forearm(r=34):
-    pin(steel,0,0,0,r*.9,r*2.2,'x',8,'Elbow')
-    with core(): loft(soot,[(-6,r*.92,r,0,0),(-110,r*1.08,r*1.26,0,0),(-250,r*.74,r*.9,0,0),(-330,r*.66,r,0,0)],8,name='Forearm')
+def blank_head(cut,slip,lit,tip=.1,hollow=False):
+    """A smooth shell without a face, cut level. The upper part slid aside; the gap is all it sees with. `hollow`: it slid so far
+    that one looks down into the head, and there is nothing."""
+    global frame
+    on('head')
+    carry(44,58,(.94,1.0,.98),tip)
+    with core(): hull(ink,[(1770,42,62,0,44),(1850,62,92,0,28),(cut-60,72,104,0,18),*([] if hollow else [(2010,72,100,0,0)])],10,.95,'Skull')
+    pale=shine(skull)
+    with core(): hull(pale,[(1752,22,28,0,112),(1782,48,62,0,82),(1836,72,102,0,48),(1900,90,124,0,28),(cut-14,97,131,0,18),(cut-12,82,114,0,18),*([(cut-70,70,100,0,18)] if hollow else [])],14,.94,'Lower shell')
+    level=frame
+    frame=level@Matrix.Translation(Vector(slip))
+    with core(): hull(pale,[(cut+14,72,100,0,16),(cut+18,97,133,0,16),(max(1984,cut+34),94,129,0,8),(2026,80,111,0,-6),(2054,50,74,0,-18),(2064,20,32,0,-26)],14,.94,'Upper shell')
+    # The left temple broke away; under it the shell is thick and layered.
+    with core(): shard(graphite,[(98,cut+30,30),(94,cut+30,-50),(82,2030,-60),(66,2062,-16),(84,2020,34)],(1,.2,0),14,5,'Break')
+    with fine(): shard(chalk,[(104,cut+44,8),(100,cut+44,-34),(90,2016,-40),(82,2034,-10)],(1,.2,0),8,4,'Under layer')
+    frame=level
+    if lit: slot(lit,(-60,cut-2,132),(-14,cut,150),17,40)
+
+def neck_plates(rows,m1,m2):
+    """Plates that overlap around the neck like tiles. rows: (y, half width, half depth, z)."""
+    for i,(y,w,d,z) in enumerate(rows):
+        with core() if i%2==0 else fine(): shell(m1 if i%2 else m2,[(y,w,d,0,z,-2.5,2.0),(y+46,w*.9,d*.9,0,z+8,-2.3,1.8)],0,0,8,14,name='Neck plate')
 
 def standin(key):
-    """Torn open from the collar to the ribs. Sinews hold the halves, one arm has grown into a splinter."""
+    """The slices of its chest did not fall. They hang where the picture stopped."""
     figure(key)
-    trunk(slate)
-    cage(steel,[(1436,1470,104,84,-10),(1490,1532,122,94,-14),(1546,1592,134,100,-18)],12,.5,2.7,skip=((2,-1),))
-    # The wound: black inside, cords across it, plates bent away from its edges.
-    shard(slate,[(44,1470,104),(30,1600,116),(70,1740,76),(150,1756,24),(168,1640,38),(120,1520,80)],(.5,.05,.86),22,26,'Torn half')
-    shard(midnight,[(-40,1490,102),(-26,1610,114),(-52,1724,80),(-130,1742,28),(-150,1640,40),(-104,1530,82)],(-.5,.05,.86),22,18,'Torn half')
-    sinews([((60,1500,104),(-52,1530,100),(0,-16,20)),((44,1570,120),(-40,1580,116),(0,12,16)),((52,1640,110),(-44,1622,108),(0,-14,18)),((70,1700,88),(-50,1690,86),(0,10,16))],8)
-    backbone(slate,steel,[(1480,-104,90),(1570,-118,130),(1660,-124,160),(1740,-116,120)],29)
-    # Heavy side: a piece of a ring driven through the shoulder.
-    pauldron(slate,1,318,1776,92,142,120,70)
-    pauldron(midnight,1,246,1826,64,108,110,60)
-    orbit(steel,slate,330,-.35,1.25,92,(60,1660,-96),'z',34)
-    orbit(slate,steel,470,.15,.85,70,(40,1600,-150),'z',28)
-    pauldron(slate,-1,262,1762,76,112,120,26)
-    gorget(slate,midnight,1870,146,1730,56)
-    on('head')
-    skull=[(1744,12,146,40),(1794,50,172,-20),(1874,74,170,-72),(1966,66,136,-98),(2034,40,78,-96),(2064,16,20,-84)]
-    with core(): wedge(soot,skull,'Skull')
-    mask(ceramic,skull,[(1758,.16),(1800,.96),(1892,1.05),(1916,.5),(1870,.2)])
-    mask(slate,skull,[(1906,.24),(1936,.62),(1910,1.05),(1996,.98),(2040,.3)],16)
-    mask(slate,skull,[(1762,-.14),(1810,-.98),(1930,-1.05),(1900,-.4),(1840,-.12)],12)
-    mask(ceramic,skull,[(1920,-.2),(1946,-1.04),(2012,-.9),(2044,-.16)],9)
-    slit(amber,skull,1898,3,84,13,-.2)
-    for x,h,l in ((44,1950,200),(-46,1900,120),(4,1990,150)): blade(slate,[(x,h,-60),(x*1.4,h+6,-120),(x*1.8,h-16,-130-l)],[62,50,3],22,(0,1,0),'Nape thorn')
-    for side in (1,-1):
-        upper_arm(side,soot,steel,43,2)
-        torn(slate if side>0 else midnight,[(-210,46,52,0,-2),(-90,57,63,0,0),(10,59,65,0,0)],-.3,2.9,(10,54,0,34),4,14,name='Arm plate')
-        on('lowerarm',side)
-        forearm()
-        if side<0:
-            with core():
-                blade(ceramic,[(30,120,-90),(44,-30,-50),(36,-320,0),(0,-700,40)],[6,84,92,3],40,(0,.1,1),'Splinter')
-                blade(steel,[(20,-60,40),(16,-300,52),(-20,-560,86)],[40,46,3],24,(0,.1,1),'Splinter')
-            sinews([((34,-20,30),(30,-260,34),(16,0,20)),((-20,-40,34),(6,-300,26),(-14,0,10))],8)
-        else:
-            torn(slate,[(-250,42,48,0,0),(-120,52,58,0,0),(-20,46,52,0,0)],-.2,2.9,(0,46,10,34),4,14,name='Cuff')
-            talons(steel,soot,-316,240,3,34,28)
-    for side in (1,-1):
-        raptor_leg(side,soot,slate if side>0 else midnight,steel,steel if side>0 else slate,72,43)
-        claw_foot(side,slate,steel)
     on('hips')
-    ribbons(midnight,[(1130,104,78,0),(950,140,116,-6),(760,168,150,-18)],(-2.6,-2.0,1.9,2.6,3.14),(78,60,66,80,88),(1.1,.7,.8,1.2,1.4))
+    with core(): loft(ink,[(946,40,48,0,-4),(1004,88,72,0,-4),(1086,88,70,0,-8),(1190,52,46,0,-14)],9)
+    with core(): shell(porcelain,[(928,44,92,0,2,-.10,.10),(1010,98,98,0,2,-.42,.42),(1084,118,92,0,-2,-1.0,1.0),(1122,112,84,0,-4,-1.2,1.2)],0,0,8,17,name='Pelvis')
+    with fine():
+        for s in (-1,1): lathe(graphite,(s*98,1050,-12),(s,0,0),[(0,42),(20,40),(13,18)],8,'Hip bearing')
+    ribbons(inkcloth,[(1096,104,80,-4),(930,136,110,-16),(720,160,136,-36)],(2.5,3.2,3.9),(84,96,80),(.9,1.25,1.05))
+    on('spine')
+    with core(): loft(ink,[(1160,48,42,0,-18),(1290,38,36,0,-22),(1440,58,46,0,-18)],8)
+    for i in range(4):
+        with core() if i%2==0 else fine(): lathe(nickel if i==2 else graphite,(0,1184+i*62,-20),(0,1,0),[(0,38),(8,58),(28,58),(38,38)],8,'Vertebra')
+    with core(): cords([((54,1150,24),(66,1470,30),(-22,0,10)),((-50,1150,30),(-74,1470,20),(20,0,14))],8)
+    with fine(): cords([((20,1150,52),(-24,1460,66),(18,0,12)),((-20,1150,50),(34,1460,60),(-10,0,10))],7)
+    on('chest')
+    with core(): loft(ink,[(1410,50,40,0,-14),(1520,78,56,0,-16),(1680,92,60,0,-22),(1770,66,50,0,-28)],9,name='Core')
+    # Seven slices with dark between them. A strip was dragged out of five, lowest ones furthest, so that every one is seen from above.
+    slices=((1446,34,(92,84,80),(22,-4),None,graphite),
+        (1500,34,(114,102,94),(-16,8),(860,150,.86,-30),porcelain),
+        (1556,34,(130,112,102),(28,-10),(480,124,.86,-70),chalk),
+        (1614,36,(142,118,106),(-24,4),(690,158,.86,10),porcelain),
+        (1674,36,(150,116,108),(24,-6),(330,130,.86,-60),graphite),
+        (1732,36,(138,98,102),(-22,0),(430,138,.86,-6),chalk),
+        (1786,30,(104,72,86),(14,-8),None,graphite))
+    rims=[layer(m,y,t,f,q,l) for y,t,f,q,l,m in slices]
+    # Raw ends of the longest ones.
+    for k in (1,3):
+        a,b,_=rims[k]
+        d=(a-_).normalized()
+        with core(): blade(nickel,[a.lerp(b,.5)-d*50,a.lerp(b,.6)+d*50,a.lerp(b,.9)+d*130],[54,40,3],18,d.cross(Vector((0,1,0))),'Raw end')
+        with fine(): blade(graphite,[a-d*30,a+d*74],[30,3],12,d.cross(Vector((0,1,0))),'Raw end')
+    # The one light: the torn edge of one strip.
+    a,b,c=rims[3]
+    ember(amber,[c+Vector((0,14,0)),a+Vector((0,14,0)),b+Vector((0,14,0))],((.02,.30),(.40,.46),(.56,.97)),18)
+    # Cords from strip to strip, straight like strings.
+    with core(): cords([(rims[3][1],rims[1][1],(0,0,0)),(rims[5][1],rims[3][1]-(a-c)*.45,(0,0,0))],7)
+    with fine():
+        for y in (1462,1576,1692): rod(nickel,(50,y,70),(50,y+40,76),7,7,5)
+    with core(): loft(ink,[(1720,58,56,0,-30),(1790,48,54,0,-8),(1836,46,56,0,12)],8,name='Neck')
+    neck_plates(((1802,84,86,-14),(1840,72,78,4)),porcelain,graphite)
+    loom(ink,graphite,[(40,1900,-60),(66,1850,-140),(40,1740,-120)],2,13,(16,-8,6))
+    blank_head(1946,(-52,4,-48),None,.10,True)
+    slot(amber,(16,1908,152),(58,1916,134),13,20)
+    for side in (1,-1):
+        upper_arm(side,ink,graphite,38,0)
+        shoulder(porcelain if side>0 else graphite,.8,9)
+        with core(): shell(chalk if side<0 else porcelain,[(-280,44,52,2,-6,-.4,1.9),(-216,52,58,2,-2,-.7,2.2),(-150,48,54,2,0,-.5,2.0)],0,0,6,13,name='Upper shell')
+        on('lowerarm',side)
+        pin(graphite,0,0,0,32,82,'x',8,'Elbow')
+        with core(): loft(ink,[(20,32,34,0,0),(-120,36,40,0,0),(-300,26,30,0,0),(-370,24,30,0,0)],8,name='Forearm')
+        if side<0:
+            # One long pane of raw steel; the arm is only what holds it.
+            with core():
+                blade(ceramic,[(28,150,-70),(40,-40,-44),(34,-330,0),(4,-680,46),(-20,-860,70)],[8,84,112,80,3],34,(0,.12,1),'Long blade')
+                blade(porcelain,[(46,40,-60),(54,-160,-30),(46,-380,10)],[30,74,12],44,(0,.12,1),'Clamp')
+            with fine():
+                for y in (-60,-220): lathe(nickel,(62,y,-34+y*-.08),(1,0,0),[(0,16),(12,16),(12,8)],6,'Bolt')
+            cords([((-16,-20,30),(10,-330,34),(-14,0,14))],7)
+        else:
+            gauntlet(porcelain,.84)
+            talons(graphite,ink,-360,270,3,28,26)
+    for side in (1,-1):
+        hock_leg(side,porcelain if side>0 else graphite,porcelain if side<0 else chalk,graphite,nickel,58,36)
+        claw_foot(side,ink,graphite,27,184)
+
+def beam(m,points,w,h,up,name='Rib'):
+    """A thick beam along a line with blunt corners: eight sides, `h` along `up`. w and h: one number per point."""
+    p=list(map(Vector,points)); up=Vector(up); v=[]
+    for k,q in enumerate(p):
+        along=(p[min(k+1,len(p)-1)]-p[max(0,k-1)]).normalized()
+        s=(up-along*up.dot(along)).normalized(); o=along.cross(s)
+        a,b=w[k]/2,h[k]/2
+        v+=[tuple(q+o*x+s*y) for x,y in (((-a,b),(a,b),(a,-b),(-a,-b)) if crowd else ((-a,b*.6),(-a*.6,b),(a*.6,b),(a,b*.6),(a,-b*.6),(a*.6,-b),(-a*.6,-b),(-a,-b*.6)))]
+    part(name,m,(0,0,0),v,skin(4 if crowd else 8,len(p)))
+
+def vault(at,r,lean,yaw):
+    """A place on the fallen rib: angle from straight up, over the left shoulder, to straight down; `off` away from its middle line."""
+    turn=Matrix.Rotation(yaw,3,'Y')@Matrix.Rotation(lean,3,'X')
+    return lambda a,off=0,z=0:Vector(at)+turn@Vector(((r+off)*sin(a),(r+off)*cos(a),z))
 
 def enforcer(key):
-    """It pulled the ring down and wears the pieces: two behind the back, one as a cleaver along the arm."""
+    """It was standing under the vault when the vault came down. The rib is one long curve, twice as broad as the chest."""
     figure(key)
     on('hips')
-    loft(soot,[(950,86,84,0,0),(1020,142,116,0,0),(1110,148,116,0,0),(1210,108,86,0,0)],10,2)
-    for s in (-1,1): torn(slate if s>0 else midnight,[(920,186,132,0,-4),(1030,190,134,0,-4),(1130,168,126,0,-4)],*sorted((s*.35,s*2.3)),(80,10,100,30,56),5,18,name='Tasset')
-    blade(slate,[(0,1150,130),(0,1010,162),(0,800,126)],[120,140,6],30,(1,0,0),'Groin plate')
-    on('spine')
-    loft(soot,[(1190,96,78,0,-4),(1300,88,72,0,-6),(1440,130,98,0,-4)],10,2)
-    for i in range(3): torn(slate if i!=1 else steel,[(1206+i*76,114+i*13,96+i*8,0,0),(1258+i*76,122+i*13,104+i*8,0,0)],-.3,1.4,(0,18,2,24),4,16,name='Belly plate')
-    # The right flank is open.
-    sinews([((-60,1180,70),(-104,1450,80),(-34,0,20)),((-90,1190,40),(-70,1440,96),(-16,0,34)),((-30,1186,84),(-120,1430,60),(-30,0,26))],14)
-    for s in (-1,1): piston(slate,steel,(s*120,1160,-30),(s*170,1470,-40),18)
+    with core(): loft(ink,[(946,58,62,0,0),(1016,112,94,0,-2),(1110,112,92,0,-4),(1214,76,64,0,-10)],10)
+    with core(): shell(porcelain,[(908,60,118,0,2,-.14,.14),(1004,132,124,0,2,-.5,.5),(1088,152,116,0,0,-1.0,1.0),(1134,144,106,0,-2,-1.2,1.2)],0,0,8,21,name='Pelvis')
+    torn(graphite,[(930,176,132,0,-6),(1046,174,130,0,-6),(1128,154,118,0,-6)],.95,2.6,(80,14,110,30,64),6,18,name='Tasset')
+    ribbons(inkcloth,[(1110,114,92,-4),(930,156,124,-14),(690,180,154,-34)],(2.8,3.5,4.1),(110,116,90),(1,1.2,.8))
+    with core(): loft(ink,[(1180,66,56,0,-12),(1300,56,50,0,-16),(1440,94,72,0,-14)],9)
+    for i,m in enumerate((graphite,porcelain,graphite)):
+        with core() if i!=1 else fine(): shell(m,[(1160+i*76,72+i*8,78+i*6,0,-6,-1.2,.5),(1204+i*76,86+i*8,86+i*6,0,-8,-1.5,.8),(1250+i*76,88+i*10,84+i*7,0,-8,-1.4,.6)],0,0,5,15,name='Belly plate')
+    piston(graphite,nickel,(100,1150,-10),(140,1470,-20),17)
+    with core(): cords([((-60,1150,44),(-120,1470,40),(14,0,20)),((70,1160,40),(110,1450,56),(-10,0,24))],10)
     on('chest')
-    loft(soot,[(1400,144,108,0,-6),(1520,194,132,0,-10),(1660,206,132,0,-18),(1760,150,104,0,-26)],11,2)
-    shard(slate,[(20,1424,148),(30,1580,170),(24,1740,120),(156,1776,64),(230,1680,46),(206,1500,84),(110,1410,126)],(.42,.06,.9),36,34,'Breastplate')
-    shard(midnight,[(-14,1520,158),(-24,1740,120),(-150,1770,66),(-226,1680,48),(-196,1560,90),(-96,1500,140)],(-.42,.06,.9),34,26,'Breastplate')
-    cage(steel,[(1420,1450,176,140,-4),(1466,1500,190,148,-6)],17,.2,1.5,(-1,))
-    # Two pieces of the ring, bolted on crooked: one high on the left, one low on the right.
-    block(slate,0,1590,-172,290,330,80,16,0,'Pack')
-    orbit(steel,slate,500,-.1,1.35,128,(20,1560,-262),'z',46,8)
-    orbit(slate,steel,560,-1.5,-.62,104,(10,1600,-236),'z',40)
-    for a,l,m in ((.55,460,slate),(1.05,470,slate),(-1.05,520,steel)):
-        with core(): rod(m,(60*sin(a),1580+60*cos(a),-210),(l*sin(a),1580+l*cos(a),-256),18,12,6)
-    backbone(slate,steel,[(1480,-190,90),(1600,-206,130),(1720,-196,150)],40)
-    pauldron(slate,1,414,1706,112,186,130,56)
-    pauldron(steel,1,384,1772,92,160,130,40)
-    pauldron(slate,1,330,1838,84,146,110,80)
-    pauldron(midnight,-1,350,1720,96,160,130,24)
-    pauldron(slate,-1,296,1800,76,132,120,40)
-    gorget(slate,midnight,1960,214,1740,60,100)
-    with core(): shard(slate,[(-104,1740,150),(100,1740,150),(122,1826,150),(26,1862,186),(-30,1840,184),(-116,1802,150)],(0,.1,1),30,16,'Throat plate')
-    on('head')
-    helm=[(1744,36,146,-40),(1804,80,176,-80),(1880,90,180,-106),(1956,76,146,-114),(2010,40,70,-104)]
-    with core(): wedge(soot,helm,'Helm')
-    mask(slate,helm,[(1776,.1),(1800,.95),(1836,.5),(1872,.62),(1900,1.07),(1984,1),(1992,.12)],14,20,0)
-    mask(steel,helm,[(1892,-.12),(1884,-1.07),(1976,-1),(1986,-.14)],14,20,0)
-    mask(slate,helm,[(1780,-.12),(1806,-.98),(1840,-.44),(1860,-.12)],14,20,0)
-    for y,x,h in ((1926,-2,40),(1884,5,20),(1858,-4,12)): slit(amber,helm,y,x,h,13,0,14)
+    with core(): loft(ink,[(1400,100,78,0,-12),(1520,148,102,0,-16),(1660,172,108,0,-24),(1770,122,88,0,-30)],11,name='Core')
+    cage(graphite,[(1440,1484,132,108,-14),(1508,1562,154,120,-16)],16,.14,2.5)
+    with core():
+        shell(porcelain,[(1590,176,130,0,-16,.10,1.3),(1700,190,128,0,-22,.06,1.35),(1784,136,100,0,-28,.22,1.0)],0,0,7,24,name='Breast')
+        shell(chalk,[(1636,190,136,0,-16,-1.35,-.10),(1716,184,126,0,-22,-1.3,-.06),(1784,136,100,0,-28,-1.0,-.22)],0,0,7,24,name='Breast')
+        shell(graphite,[(1450,146,112,0,-18,2.3,4.0),(1600,180,130,0,-26,2.1,4.2),(1750,150,102,0,-32,2.2,4.1)],0,0,8,20,name='Back')
+    # The rib. It rises behind the left hip, stands out past the shoulder and ends broken over the head.
+    at=vault((40,1610,-250),610,.16,-.20)
+    line=[at(a) for a in (2.72,2.3,1.85,1.4,.95,.5,.06,-.30)]
+    with core(): beam(porcelain,line,[96,150,176,190,190,180,164,120],[120,190,226,240,236,214,186,130],(0,0,1),'Vault rib')
+    # Outer lining: long plates, one of them gone. The inner side is one polished strip.
+    def lining(m,a0,a1,off,wide,t,n=4,name='Lining'):
+        k=[a0+(a1-a0)*j/(n-1) for j in range(n)]
+        v=[tuple(at(a,off+d,z)) for a in k for d,z in ((0,-wide/2),(t,-wide/2*.8),(t,wide/2*.8),(0,wide/2))]
+        with core(): part(name,m,(0,0,0),v,skin(4,n))
+    lining(graphite,2.5,1.72,92,210,30)
+    lining(chalk,1.62,.92,96,226,36)
+    lining(graphite,.36,-.12,86,186,28,3)
+    lining(shine(deep),2.2,.62,-112,120,24,5)
+    with fine():
+        for a in (2.36,1.9,1.5,1.1,.74,.22): rod(nickel,at(a,60,-116),at(a,60,116),15,15,6)
+        for a in (.84,.70,.58): beam(graphite,[at(a,96,-88),at(a,96,88)],[16,16],[22,22],(0,1,0),'Rung')
+    # Broken ends: splinters that follow the curve.
+    with core():
+        blade(nickel,[at(-.24,40),at(-.46,54),at(-.70,20)],[120,84,3],40,(0,0,1),'Raw end')
+        blade(porcelain,[at(-.22,-40,30),at(-.40,-56,44),at(-.52,-90,50)],[90,60,3],34,(0,0,1),'Raw end')
+        blade(nickel,[at(2.66,30,-10),at(2.86,46,-20),at(3.02,20,-20)],[90,64,3],32,(0,0,1),'Raw end')
+    ember(amber,[at(a,72,100) for a in (.92,.7,.5,.3,.1,-.1,-.26)],((.0,.30),(.38,.44),(.52,.97)),22)
+    # Where it went through, the shoulder flowed around it.
+    with core(): pour(shine(deep),[[(150,1760,-80,66),(260,1790,-160,66),(390,1800,-230,72),(500,1790,-250,60)],[(70,1720,-140,60),(160,1560,-210,48),(280,1380,-270,46),(410,1240,-280,40)],[(-20,1770,-110,46),(-90,1730,-120,30)]],230,'Fused')
+    with core(): cords([((-120,1730,-110),at(-.12,-70),(0,0,0)),((-150,1640,-110),at(.12,-90,-30),(0,0,0))],10)
+    with fine(): cords([((-60,1770,-120),at(.3,-100),(0,0,0)),((-130,1540,-120),at(2.5,-96),(0,0,0))],9)
+    with core(): loft(ink,[(1700,92,80,0,-28),(1770,72,74,0,-2),(1826,58,66,0,28)],9,name='Neck')
+    neck_plates(((1790,128,118,-16),(1836,104,104,6)),graphite,porcelain)
+    # The head is bent forward under the weight.
+    blank_head(1916,(20,0,8),amber,.26)
     for side in (1,-1):
-        upper_arm(side,soot,steel,64,2)
-        for i in range(2): torn(slate if (i+side)%2 else midnight,[(-170-i*70,74,82,0,-3),(-60-i*70,86,94,0,0)],-.4,3.2,(8,44,0,34,12),5,16,name='Arm plate')
+        upper_arm(side,ink,graphite,52,0)
+        shoulder(porcelain if side>0 else chalk,1.12,10)
+        with core(): shell(graphite if side>0 else porcelain,[(-296,56,64,2,-6,-.5,2.0),(-222,68,76,2,-4,-.8,2.3),(-150,62,72,2,0,-.6,2.1)],0,0,6,16,name='Upper shell')
         on('lowerarm',side)
-        pin(steel,0,0,0,54,124,'x',9,'Elbow')
-        with core(): loft(soot,[(0,54,58,0,0),(-120,64,70,0,0),(-260,54,60,0,0),(-330,46,58,0,0)],9,name='Forearm')
-        torn(slate,[(-300,74,82,0,0),(-150,92,102,0,0),(-20,82,92,0,0)],-.4,3.3,(0,44,8,54,10),6,18,name='Gauntlet')
-        if side>0:
-            # The cleaver: the rest of the ring, its edge towards the front.
+        pin(graphite,0,0,0,46,112,'x',9,'Elbow')
+        with core(): loft(ink,[(20,44,48,0,0),(-120,52,58,0,0),(-300,40,46,0,0),(-360,38,46,0,0)],9,name='Forearm')
+        if side<0:
+            # A broken-off length of the same rib grew onto this arm: a crusher, no blade.
             with core():
-                blade(steel,[(104,150,-190),(112,40,-60),(112,-180,50),(108,-440,60),(96,-700,-40)],[10,130,176,160,4],44,(0,.25,1),'Cleaver')
-                blade(slate,[(112,60,-110),(118,-200,-24),(110,-460,-10)],[40,70,10],66,(0,.25,1),'Cleaver back')
-            for y in (-60,-240): pin(iron,88,y,10,26,70,'x',7,'Bolt')
-            talons(steel,soot,-316,170,3,44,40)
-        else: talons(steel,soot,-316,290,3,52,50)
+                beam(porcelain,[(70,110,-130),(84,-60,-70),(76,-300,-10),(40,-560,10)],[90,128,150,140],[130,190,220,190],(0,0,1),'Rib piece')
+                blade(nickel,[(30,-520,-50),(10,-680,-60),(0,-790,-40)],[90,64,3],36,(0,0,1),'Raw end')
+                blade(nickel,[(56,-520,50),(50,-640,70),(30,-720,90)],[84,56,3],34,(0,0,1),'Raw end')
+            with core(): shard(chalk,[(152,30,-150),(160,40,20),(158,-260,90),(156,-420,60),(154,-330,-60),(156,-300,-110)],(1,0,0),20,10,'Lining')
+            with core(): pour(shine(deep),[[(10,-40,20,60),(30,-160,20,66),(24,-300,20,56),(10,-380,10,36)]],90,'Fused')
+        else:
+            gauntlet(porcelain,1.2)
+            with fine(): piston(graphite,nickel,(-24,-30,-44),(-16,-330,-30),12)
+            talons(graphite,ink,-350,280,3,40,38)
     for side in (1,-1):
-        heavy_leg(side,soot,soot,slate if side<0 else midnight,steel,steel if side>0 else slate,98,64)
+        on('upperleg',side)
+        with core(): loft(ink,[(56,76,88,-10,0),(-40,90,104,0,0),(-200,74,84,3,4),(-390,54,62,6,10),(-456,54,60,7,12)],9,name='Thigh')
+        thigh_shell(porcelain if side<0 else graphite,1.12)
+        on('lowerleg',side)
+        with core(): loft(ink,[(44,50,54,0,2),(-30,56,62,0,0),(-150,60,72,0,-22),(-320,44,50,1,-28),(-462,44,50,3,-24)],9,name='Shin')
+        lathe(graphite,(-66,0,0),(1,0,0),[(0,54),(132,54)],9,'Knee joint')
+        shin_shell(porcelain if side>0 else graphite,chalk,1.34)
         on('foot',side)
-        boot(soot,slate,66,176,-92,70)
-        for x in (-38,0,38): blade(steel,[(x,-70,110),(x*1.1,-84,176),(x*1.2,-132,214)],[34,32,8],40,(1,0,0),'Toe')
-
-def along(m,rows,n=10,box=1,name='Skull'):
-    """A body that points forward: rows of (z, half width, half height, height), for the head of a hound."""
-    n=seg(n,5)
-    v=[(w*math.copysign(abs(sin(2*pi*(j+.5)/n))**box,sin(2*pi*(j+.5)/n)),y+h*math.copysign(abs(cos(2*pi*(j+.5)/n))**box,cos(2*pi*(j+.5)/n)),z) for z,w,h,y in rows for j in range(n)]
-    part(name,m,(0,0,0),v,skin(n,len(rows)))
-
-def slab(m,at,size,turn,cut=.3,name='Slab'):
-    """A broken block: six corners, no two edges parallel. `turn`: about x and z."""
-    w,h,d=(q/2 for q in size)
-    face=[(-w,-h*(1-cut)),(-w*.3,-h),(w,-h*.7),(w*(1-cut),h*.8),(w*.1,h),(-w*.8,h*.6)]
-    spin=Matrix.Rotation(turn[0],3,'X')@Matrix.Rotation(turn[1],3,'Z')
-    v=[tuple(Vector(at)+spin@Vector((x*k,y*k,z))) for z,k in ((-d,.72),(-d*.3,1),(d*.6,.94),(d,.66)) for x,y in face]
-    part(name,m,(0,0,0),v,skin(6,4))
+        with core(): loft(ink,[(-135,68,126,2,36),(-92,62,118,2,30),(-50,52,80,1,4),(66,46,54,0,0)],8,box=.8,name='Boot')
+        for x in (-40,0,40):
+            with core(): blade(graphite,[(x,-66,96),(x*1.08,-82,162),(x*1.16,-130,200)],[36,34,10],40,(1,0,0),'Toe')
 
 def hound(key):
-    """A hound that broke and still runs: slabs around one crack, a rib cage without skin, broken edges on its back.
-    It keeps the short skeleton and its clips. In this pose up is forward: the back lies at -z, the belly at +z."""
+    """Split along the spine, and still running. In this standing pose up is forward: the back lies at -z, the belly at +z."""
     figure(key,short=('rig_medium','anim_hound'))
     on('hips')
-    loft(soot,[(330,58,54,0,-20),(430,108,106,0,-24),(560,130,122,0,-20),(640,112,104,0,-14)],9,name='Haunch')
-    slab(slate,(-66,500,-118),(170,250,90),(.1,.16))
-    slab(steel,(84,470,-122),(120,230,70),(.14,-.2),.5)
-    for i,(y,z,r) in enumerate(((350,-136,34),(280,-216,30),(200,-284,25),(124,-340,20),(60,-384,15))): blade(steel if i%2 else slate,[(0,y+44,z+34),(0,y,z),(0,y-34,z-86+i*8)],[r*1.5,r*2.6,3],r*1.5,(0,.7,-.7),'Tail')
-    with core():
-        cable(soot,[(0,410,-110),(0,280,-216),(0,130,-336),(0,60,-384)],17)
-        blade(steel,[(0,120,-344),(0,70,-380),(0,8,-424)],[26,54,3],22,(0,.7,-.7),'Sting')
-    on('chest')
-    with core(): loft(soot,[(560,96,92,0,-16),(720,122,112,0,-8),(930,140,134,0,4),(1110,146,136,0,-6),(1230,108,106,0,-4)],10,name='Core')
-    # The slabs of the back stand apart, each pushed its own way.
-    for m,at,size,turn in ((slate,(-104,700,-120),(160,230,90),(.2,.2)),(midnight,(92,730,-130),(150,210,90),(-.2,-.3)),(steel,(-96,926,-140),(170,240,90),(-.24,-.12)),(slate,(110,960,-136),(180,260,100),(.26,.16)),(slate,(-120,1150,-126),(190,240,100),(.3,.24)),(midnight,(96,1186,-140),(150,190,90),(-.2,-.24))): slab(m,at,size,turn)
-    for m,at,size,turn in ((steel,(-178,840,20),(70,300,190),(.1,.1)),(slate,(184,860,24),(70,270,200),(-.12,-.08)),(midnight,(-180,1110,20),(56,220,170),(-.1,-.1)),(midnight,(184,1120,10),(54,210,160),(.14,.12))): slab(m,at,size,turn,.5)
-    # Broken edges stand up from the back, leaning towards the tail.
-    for x,y,l,w,m in ((-70,1180,300,96,slate),(76,1080,390,110,steel),(-84,960,330,104,slate),(70,840,280,90,slate),(-54,740,220,80,steel)):
-        with core(): blade(m,[(x,y,-160),(x*1.25,y-l*.2,-190-l*.42),(x*1.5,y-l*.66,-200-l*.8)],[w,w*.8,3],30,(0,1,0),'Dorsal shard')
-    cage(steel,[(900,930,152,146,0),(990,1020,158,150,0),(1080,1110,154,144,0)],14,.12,1.6)
-    # The one light: a crack along the spine, seen from above between the slabs.
-    for a,b in (((-8,640,-150),(18,800,-190)),((18,800,-190),(-14,960,-196)),((-14,960,-196),(12,1110,-200)),((12,1110,-200),(-6,1240,-166))): rod(cerulean,a,b,15,15,4)
-    for i in range(4): loft(steel if i%2 else iron,[(690+i*120,132+i*4,124+i*4,0,4),(712+i*120,136+i*4,128+i*4,0,4)],10,name='Hoop')
-    cable(sinew,[(90,1220,90),(130,1040,140),(70,860,146),(110,680,110)],11)
-    on('head')
-    with core(): pin(soot,0,1270,-10,76,140,'y',9)
-    along(slate,[(-90,80,70,1412),(20,112,98,1420),(140,96,74,1408),(270,60,42,1384),(360,36,26,1366)],9,.75)
-    along(soot,[(0,80,32,1300),(140,66,26,1288),(270,46,20,1282),(336,28,14,1290)],8,.8,'Jaw')
-    # A skull of two plates that slid past each other, the crack between them runs down the muzzle.
-    shard(slate,[(-10,1484,-90),(-86,1470,-70),(-98,1440,120),(-52,1414,330),(-6,1424,350),(-14,1476,130)],(-.4,.9,.1),24,20,'Skull plate')
-    shard(steel,[(16,1500,-110),(92,1478,-60),(100,1446,90),(60,1430,250),(10,1450,270),(18,1494,110)],(.4,.9,.1),24,22,'Skull plate')
+    with core(): loft(ink,[(330,46,44,0,-26),(430,84,82,0,-28),(560,86,88,0,-24),(640,70,70,0,-20)],8,name='Pelvis')
     for s in (-1,1):
-        slab(slate if s>0 else midnight,(s*104,1380,40),(40,130,200),(.06,s*.1),.5,'Cheek')
-        with core(): blade(slate if s<0 else steel,[(s*66,1500,20),(s*100,1540,-110),(s*(120 if s<0 else 150),1530,-300 if s>0 else -210)],[64,52,3],22,(0,1,0),'Swept horn')
-        with fine():
-            for j in range(4): blade(ceramic,[(s*(58-j*7),1350-j*4,170+j*52),(s*(48-j*7),1262+j*6,188+j*54)],[30,3],15,(0,0,1),'Fang')
-        rod(cerulean,(s*80,1442,126),(s*108,1452,76),9,9,4)
+        with core(): shell(porcelain if s>0 else chalk,[(396,98,104,0,-30,*sorted((s*.9,s*2.7))),(500,120,118,0,-30,*sorted((s*.8,s*2.8))),(612,102,106,0,-26,*sorted((s*1.0,s*2.7)))],0,0,6,17,name='Hip shell')
+    # No tail of joints: two torn ends of the same crack, side by side.
+    with core():
+        blade(nickel,[(30,400,-110),(56,280,-220),(70,150,-300),(64,50,-344)],[60,70,40,3],20,(1,0,0),'Torn end')
+        blade(porcelain,[(-34,400,-110),(-64,290,-210),(-84,180,-270)],[56,56,3],20,(1,0,0),'Torn end')
+    on('chest')
+    with core(): loft(ink,[(540,56,54,0,-20),(700,66,62,0,-14),(900,88,82,0,-8),(1100,104,98,0,-6),(1240,78,80,0,-6)],8,name='Core')
+    cage(graphite,[(650,690,108,104,-10),(748,790,124,116,-10),(846,892,140,126,-10),(946,992,152,132,-10)],15,.3,2.2)
+    # The two halves of its back stand straight up like the walls of a split hull, sheared off square and not at the same places.
+    def half(m,side,rows,t):
+        """rows: (y, x at the foot, z at the foot, x at the rim, z at the rim)."""
+        rows=rows[::2] if crowd and len(rows)>6 else rows
+        v=[tuple(Vector(q)) for y,a,b,c,d in rows for q in ((side*a,y,b),(side*c,y,d),(side*(c+t*.8),y,d+6),(side*(c+t*1.5),y,(b+d)/2),(side*(a+t*1.2),y,b+50))]
+        part('Half of the back',m,(0,0,0),v,skin(5,len(rows)))
+    with core():
+        half(porcelain,1,[(250,60,-120,74,-250),(420,62,-84,84,-270),(425,62,-84,88,-330),(700,64,-66,96,-346),(960,66,-60,104,-352),(965,66,-60,100,-300),(1180,64,-60,96,-306),(1300,60,-70,84,-290)],46)
+        half(chalk,-1,[(520,60,-74,86,-250),(660,62,-66,94,-262),(664,62,-66,82,-170),(860,64,-60,86,-176),(864,64,-60,100,-316),(1120,66,-60,104,-330),(1240,62,-66,92,-324)],46)
+    # A bare edge along each rim, as far as it is whole; where the walls were sheared off, the layers stand out.
+    with core():
+        blade(ceramic,[(112,440,-338),(120,700,-354),(126,950,-360)],[26,34,26],22,(1,0,0),'Bare edge')
+        blade(ceramic,[(-122,880,-324),(-126,1120,-338),(-114,1230,-332)],[24,32,20],22,(1,0,0),'Bare edge')
+        blade(nickel,[(96,290,-170),(104,200,-194),(100,130,-206)],[90,64,3],20,(0,0,1),'Torn end')
+        blade(porcelain,[(84,280,-230),(90,190,-262)],[50,3],18,(0,0,1),'Torn end')
+        blade(nickel,[(-104,560,-200),(-112,440,-236),(-108,370,-250)],[84,56,3],20,(0,0,1),'Torn end')
+    with fine():
+        for q in (690,740,790): blade(graphite,[(-94,q,-150),(-100,q+8,-236)],[18,8],12,(0,1,0),'Bared strut')
+    # Outside, shell over shell towards the belly.
+    with core():
+        shell(chalk,[(960,170,146,0,-14,.8,2.0),(1080,180,150,0,-12,.7,2.1),(1210,134,118,0,-10,.8,1.9)],0,0,6,18,name='Shoulder shell')
+        shell(porcelain,[(1000,172,146,0,-14,-2.0,-.7),(1110,176,146,0,-12,-2.1,-.6),(1216,130,114,0,-10,-1.9,-.8)],0,0,6,18,name='Shoulder shell')
+    # The light lies at the bottom of the crack, and cords cross it.
+    ember(cerulean,[(6,560,-80),(-10,700,-92),(12,840,-104),(-8,980,-112),(10,1110,-110),(0,1230,-92)],((.02,.30),(.36,.42),(.48,.80),(.87,.98)),30)
+    with core(): cords([((88,610,-300),(-86,580,-230),(0,0,14)),((98,1050,-280),(-100,1010,-300),(0,0,14)),((92,1200,-270),(-96,1170,-300),(0,14,10))],9)
+    with fine(): cords([((90,760,-300),(-84,720,-150),(0,0,8)),((92,820,-310),(-86,850,-160),(0,0,8)),((84,480,-250),(-70,540,-150),(0,0,8))],7)
+    with core(): loft(ink,[(1200,68,68,0,-6),(1300,56,62,0,6),(1390,50,58,0,12)],8,name='Neck')
+    for i,(q,r) in enumerate(((1232,104),(1284,90),(1332,78))):
+        with core() if i!=1 else fine(): shell(porcelain if i%2 else graphite,[(q,r,r*1.02,0,0,1.0,5.2),(q+42,r*.86,r*.9,0,4,1.1,5.1)],0,0,8,13,name='Neck plate')
+    # A long shell without a face. It split too, and the halves stand a finger apart.
+    on('head')
+    with core(): hull(ink,[(1352,44,90,0,30),(1404,64,140,0,44),(1462,62,136,0,34),(1506,36,92,0,8)],10,.95,'Skull')
+    pale=shine(skull)
+    with core():
+        hull(pale,[(1398,30,170,50,72,0,0),(1430,46,206,52,66),(1476,46,196,50,46),(1518,34,140,42,18),(1540,12,70,34,-6)],11,.95,'Left shell')
+        hull(porcelain,[(1398,28,150,-52,46),(1430,44,176,-54,42),(1476,44,164,-52,28),(1514,32,118,-44,6),(1534,12,60,-36,-14)],10,.95,'Right shell')
+        blade(chalk,[(-54,1440,190),(-40,1430,262),(-22,1418,316)],[60,38,3],24,(0,1,0),'Raw end')
+        # The jaw is one bare bar.
+        blade(graphite,[(66,1370,-10),(50,1326,120),(16,1312,236)],[56,46,10],34,(0,1,.2),'Jaw')
+        blade(graphite,[(-66,1370,-10),(-50,1326,110),(-16,1316,190)],[56,42,8],34,(0,1,.2),'Jaw')
+    with core(): blade(porcelain,[(70,1500,0),(104,1530,-120),(120,1520,-250)],[70,56,3],22,(0,1,0),'Swept plate')
+    with fine(): blade(graphite,[(-74,1494,0),(-104,1510,-90),(-112,1500,-170)],[60,44,3],20,(0,1,0),'Swept plate')
+    ember(cerulean,[(-2,1536,-30),(0,1524,70),(0,1478,170)],((.1,.52),(.64,.9)),15)
     for side in (1,-1):
         on('upperarm',side)
-        lathe(iron,(-56,0,0),(1,0,0),[(0,44),(12,62),(88,62),(100,44)],10,'Shoulder joint')
-        loft(soot,[(30,62,70,0,0),(-90,58,66,0,0),(-250,42,48,0,0)],8,name='Upper leg')
-        slab(slate,(66,-50,0),(44,270,170),(.05,.1),.5)
-        blade(steel,[(70,-60,-60),(84,40,-120),(78,190,-150)],[70,54,3],20,(1,0,0),'Shoulder thorn')
+        pin(graphite,0,0,0,52,122,'x',8,'Shoulder joint')
+        with core(): loft(ink,[(30,54,56,0,0),(-120,48,52,4,0),(-250,36,40,0,4)],7,name='Upper leg')
+        with core(): shell(porcelain if side<0 else graphite,[(-206,48,60,0,0,.6,2.4),(-90,76,88,0,0,-.1,3.0),(70,80,92,0,0,.2,2.9)],0,0,6,17,name='Shoulder plate')
+        with fine(): piston(graphite,nickel,(-36,-10,52),(-28,-232,42),13)
         on('lowerarm',side)
-        pin(steel,0,0,0,40,104,'z',9,'Elbow')
-        loft(soot,[(10,42,46,0,0),(-110,38,42,2,0),(-300,28,32,6,0),(-392,32,38,10,0)],8,name='Fore leg')
-        blade(slate if side<0 else steel,[(30,60,-70),(56,-110,-16),(40,-330,20)],[34,120,16],30,(0,.1,1),'Fore plate')
-        blade(slate,[(-20,-60,-50),(-10,-150,-110),(0,-170,-210)],[60,46,3],18,(0,1,0),'Elbow spur')
-        block(slate,34,-418,0,120,60,106,16,0,'Paw')
-        for z in (-36,0,36): rod(steel,(70,-420,z),(138,-444,z*1.25),16,4,5)
+        with core(): pin(graphite,0,0,0,38,100,'z',7,'Elbow')
+        with core(): loft(ink,[(14,38,42,0,0),(-160,33,37,6,0),(-396,26,28,8,0)],7,name='Fore leg')
+        with core(): shell(porcelain if side>0 else chalk,[(-340,38,46,6,0,-.4,2.4),(-190,50,58,6,0,-.9,2.8),(-20,50,58,2,0,-.6,2.6)],0,0,6,15,name='Fore shell')
+        with core(): blade(nickel,[(36,-10,-30),(80,90,-80),(80,220,-150)],[56,44,3],18,(0,.4,1),'Elbow spur')
+        with core(): block(ink,34,-418,0,112,56,100,14,0,'Paw')
+        for z in (-34,0,34):
+            with core(): blade(graphite,[(70,-414,z),(130,-408,z*1.3),(186,-448,z*1.5)],[32,30,3],24,(0,0,1),'Claw')
         on('upperleg',side)
-        loft(soot,[(60,62,82,-6,-6),(-40,76,100,0,0),(-150,56,74,0,6),(-236,40,52,0,8)],9,name='Haunch')
-        slab(slate if side<0 else midnight,(72,-30,0),(44,270,180),(.08,-.08),.5)
+        with core(): loft(ink,[(60,68,72,-6,0),(-60,64,70,0,6),(-236,38,42,0,10)],8,name='Haunch')
+        with core(): shell(porcelain if side>0 else graphite,[(-200,48,58,0,8,-.2,2.3),(-70,78,88,0,4,-.5,2.7),(60,74,82,-4,0,0,2.4),(104,40,46,-8,0,.4,2.0)],0,0,7,18,name='Haunch shell')
+        with fine(): piston(graphite,nickel,(30,20,-86),(16,-236,-58),15)
         on('lowerleg',side)
-        pin(steel,0,0,0,37,100,'x',9,'Knee')
-        loft(soot,[(6,38,44,0,0),(-90,35,42,0,-10),(-190,30,35,0,-18),(-244,36,40,0,-6)],8,name='Hind leg')
-        slab(steel if side<0 else slate,(0,-110,48),(90,180,44),(-.06,.08))
+        pin(graphite,0,0,0,35,94,'x',7,'Knee')
+        with core(): loft(ink,[(6,38,40,0,0),(-120,32,34,0,-14),(-244,30,32,0,-6)],7,name='Hind leg')
+        with core() if side>0 else fine(): shell(porcelain,[(-220,40,44,0,-6,-1.2,1.2),(-120,48,52,0,-12,-1.4,1.4),(-30,46,50,0,0,-1.0,1.0)],0,0,6,14,name='Shin shell')
         # What touches the floor stays in the crowd version, or its stride slides.
-        with core():
-            block(slate,0,-262,22,106,60,136,16,0,'Hind paw')
-            for x in (-34,0,34): rod(steel,(x,-262,76),(x*1.2,-286,140),16,4,5)
+        with core(): block(ink,0,-262,22,102,60,140,14,0,'Hind paw')
+        for x in (-34,0,34):
+            with core(): blade(graphite,[(x,-262,80),(x*1.2,-258,134),(x*1.3,-289,180)],[30,28,3],22,(1,0,0),'Claw')
 
-publish(dict(splinter_standin=standin,meridian_enforcer=enforcer,void_fracture_hound=hound))
+publish(dict(splinter_standin=standin,void_fracture_hound=hound,meridian_enforcer=enforcer))

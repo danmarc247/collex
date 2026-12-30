@@ -265,9 +265,10 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
     showBoss = (act, steps) => boss.motion.follow(bossSigns(act, steps, model.speed));
   }
   const role = body.type === 'kit' || body.type === 'chassis' ? body.kind : null;
+  const bodyId = body.type === 'kit' ? body.id : null;
   const stance =
     lean && isStanceRole(role) && !kit?.flies
-      ? new Stance(rig, role, 0, kit?.heavy, undefined, tempoOf(body.type === 'kit' ? body.id : null))
+      ? new Stance(rig, role, 0, kit?.heavy, undefined, tempoOf(bodyId), bodyId)
       : null;
   if (stance) {
     stance.unit = scale;

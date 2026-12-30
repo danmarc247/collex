@@ -220,6 +220,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     ornaments,
     weapons,
     kits,
+    compact,
     currentSim: () => sim,
     calm: () => Boolean(ctx.reducedMotion),
   });
@@ -230,7 +231,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       sim.level.spawns.some((sp) => sp.kind === 'understudy') || hasUnderstudyEntity(sim);
     const [templates, initialBossTemplate] = await Promise.all([
       Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id, 'core'))),
-      shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
+      shouldPreloadBoss ? loadBossModel(initialBossSpec, !compact) : Promise.resolve(null),
       loadHero('play'),
     ]);
     if (disposed) return;

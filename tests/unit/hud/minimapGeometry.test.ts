@@ -32,7 +32,7 @@ describe('minimap geometry', () => {
   });
 
   test('Fade: 50.6 m on a 21.2 m radar gives opacity 0.6', () => {
-    expect(radarRangeMetres(176)).toBeCloseTo(21.18, 1);
+    expect(radarRangeMetres(176)).toBeCloseTo(30, 1);
     expect(pingAlpha(50.6, 21.2)).toBeCloseTo(0.6, 2);
     expect(pingAlpha(21.3, 21.2)).toBeCloseTo(1, 1);
     expect(pingAlpha(80, 21.2)).toBeCloseTo(0.2, 6);
@@ -71,6 +71,9 @@ describe('minimap geometry', () => {
     for (let i = 0; i < 5; i++) z = stepZoom(z, -1);
     expect(z).toBe(0);
     expect(GEOMETRY.zoomSteps).toEqual([1, 2, 4, 8]);
+    // An outpost opens whole, a Zone at half its width.
+    expect(GEOMETRY.zoomSteps[GEOMETRY.zoomStartOutpost]).toBe(1);
+    expect(GEOMETRY.zoomSteps[GEOMETRY.zoomStart]).toBe(2);
   });
 
   test('Wheel zoom keeps the point under the cursor', () => {

@@ -151,33 +151,48 @@ def arch(b, plug=None):
 
 
 @model("rifle_parallax", "rifle", 6, "sodium",
-       "Seen from the side it has three barrels, seen from above two. Both drawings are the same gun.",
-       ["Three barrels leave the gun and two arrive", "A second gun, drawn from above, lies across the first", "The black disc is cut by the barrels and stays whole"])
+       "Three barrels reach the muzzle, and only two of them ever left the gun. Black panes stand across them and are not cut.",
+       ["Three barrels arrive and two leave", "The middle barrel begins in the gap between the others", "Two black panes turn through the barrels and stay whole"])
 def parallax(b, plug=None):
     stock_hand(b)
     skeleton_stock(b, 4)
-    left_hand(b, 8, 252, 20)
-    b.loft("shell", [(-104, 72, 0, 20, 20, 3), (-60, 70, 0, 40, 36, 3.8), (70, 66, 0, 52, 40, 4.4), (180, 66, 0, 58, 38, 4.4), (268, 66, 0, 64, 34, 4.4)], 10, 4, bevel=1.5, cuts=[c for s in (44, -44) for c in b.groove([(-60, 50), (10, 66), (60, 66), (90, 110), (240, 118)], s)])
-    # Three roots. The middle one belongs to the upper barrel at its root and to the lower one at its end.
-    for y0, y1, paint in ((116, 176, "shell"), (18, -46, "gloss")):
-        b.beam(paint, (232, y0, 0), (1040, y1, 0), 42, 42, (0, 1, 0), 4, .82)
-        b.beam("steel", (270, y0 - copysign(26, y0 - 60), 0), (900, y1 - copysign(24, y1 - 60), 0), 16, 8, (0, 1, 0), 1, .7)
-    b.beam("bone", (240, 78, 0), (700, 142, 0), 34, 34, (0, 1, 0), 3, .55)
-    b.beam("bone", (240, 54, 0), (700, -8, 0), 34, 34, (0, 1, 0), 3, .55)
-    for x, y in ((1040, 176), (1040, -46)):
-        b.box(b.light, (x + 3, y, 0), (5, 14, 18), 0)
-    if b.hi:
-        for i in range(17):
-            b.box("iron", (330 + i * 38, 119 + (i * 38 + 60) * .074, 0), (13, 46, 48), 3, (0, 0, .074))
-            b.box("iron", (330 + i * 38, 15 - (i * 38 + 60) * .079, 0), (13, 46, 48), 3, (0, 0, -.079))
-    # The same gun from above, laid across: a flat plan with its own two arms.
-    with b.moving((420, 66, 0), (1, 0, 0), "sway", .45, .16):
-        with b.placed((0, 66, 0), spin((1, 0, 0), 90)):
-            b.shard("void", [(-250, -30), (-250, 30), (-120, 40), (120, 118), (190, 118, 12), (260, 76), (760, 132), (764, 104), (280, 30), (280, -30), (764, -104), (760, -132), (260, -76), (190, -118, 12), (120, -118), (-120, -40)], 13, 5)
-            for s in (1, -1):
-                b.wire([(270, s * 53, 8), (760, s * 118, 8)], 2.4, steps=1)
-    with b.moving((566, 66, 0), (1, 0, 0), "turn", .6):
-        b.lathe("gloss", (566, 66, 0), [(-9, 40), (-9, 124), (-3, 136), (5, 136), (9, 124), (9, 40)], 18, bevel=1,
-                cuts=b.cutter(lambda: [b.box("rubber", (566, 66 + 104 * cos(a), 104 * sin(a)), (60, 26, 7), 0, (a, 0, 0)) for a in [tau * i / 24 for i in range(17)]]))
-        b.ring(b.light, (566, 66, 0), 137, 5, 4, 20, 150, spin((0, 1, 0), 90), 16, 1, 0)
-        b.plate("bone", [(557, 180), (575, 180), (575, 226, 6), (557, 206, 4)], -26, 26, edge=5, both=True)
+    left_hand(b, 2, 252, 20)
+    seams = [c for s in (44, -44) for c in b.groove([(-60, 50), (10, 66), (60, 66), (90, 110), (240, 118)], s)]
+    b.loft("shell", [(-104, 72, 0, 20, 20, 3), (-60, 70, 0, 40, 36, 3.8), (70, 68, 0, 54, 42, 4.6), (180, 70, 0, 56, 42, 5)], 10, 4, bevel=1.5, cuts=seams)
+    # The yoke the two barrels come out of: two jaws and nothing between them.
+    for y, s, paint in ((112, 1, "shell"), (28, -1, "gloss")):
+        cuts = [c for z in (1, -1) for c in b.trench((178, y, z * 44), (318, y, z * 44), (0, 0, z), 34, 8)] + b.nicks((150, y + s * 30, 44), (350, y + s * 30, 44), (0, s, 0), 6, 8, 5)
+        b.plate(paint, [(136, 70), (148, y + s * 26), (176, y + s * 34), (330, y + s * 34), (356, y + s * 20), (356, y - s * 18), (326, y - s * 26), (196, y - s * 24)], -44, 44, edge=6, both=True, cuts=cuts)
+        for z in (1, -1):
+            b.works((180, y, z * 44), (316, y, z * 44), (0, 0, z), 32, 7, 30 + s + z * 3, sink=7)
+    b.box("rib", (188, 70, 0), (30, 50, 60), 2)
+    b.box(b.light, (205, 70, 0), (5, 30, 40), 0)
+    top, low = lambda x: 118 + (x - 340) * .075, lambda x: 22 - (x - 340) * .075
+    for f, paint, seed in ((top, "polish", 40), (low, "shell", 60)):
+        s = 1 if f is top else -1
+        for k, (x0, x1) in enumerate(((330, 566), (580, 800), (812, 1030))):
+            w = (46, 42, 38)[k]
+            b.girder((paint, "gloss" if f is top else "bone", paint)[k], (x0, f(x0), 0), (x1, f(x1), 0), w, w, (0, 1, 0), seed + k * 3)
+        b.beam("steel", (560, f(560), 0), (820, f(820), 0), 26, 26, (0, 1, 0), 1)
+        b.box("iron", (1038, f(1038), 0), (30, 52, 52), 5)
+        b.box(b.light, (1054, f(1038), 0), (3, 26, 26), 0)
+        b.box("void", (1055, f(1038), 0), (4, 14, 14), 0)
+        if b.hi:
+            for x in range(840, 1010, 15):
+                b.box("iron", (x, f(x) + s * 20, 0), (7, 9, 32), 1, (0, 0, s * .075))
+    # The middle one: rows that come out of nothing and close into a barrel.
+    with b.moving((800, 70, 0), (1, 0, 0), "drift", .6, 15):
+        for k, (x, l, dy, dz, h) in enumerate(((470, 16, 15, -9, 22), (512, 22, -11, 7, 28), (556, 30, 8, 9, 33), (606, 38, -5, -7, 38), (662, 48, 3, 3, 42))):
+            b.box(b.light if k == 1 else ("bone", "", "shell", "bone", "polish")[k], (x, 70 + dy, dz), (l, h, h), 3)
+        b.girder("bone", (698, 70, 0), (1012, 70, 0), 44, 44, (0, 1, 0), 81, lit=True)
+        b.box("iron", (1026, 70, 0), (36, 58, 58), 5)
+        b.box(b.light, (1045, 70, 0), (3, 30, 30), 0)
+        b.box("void", (1046, 70, 0), (4, 16, 16), 0)
+    # Panes that stand along the barrels like fins, long and swept back, so that from above they never cross the gun.
+    for x, L, R, t, paint, rate, seed in ((470, 168, 104, 13, "void", .55, 3), (856, 120, 82, 11, "gloss", -.4, 8)):
+        with b.moving((x, 70, 0), (1, 0, 0), "turn", rate):
+            with b.placed((x, 70, 0), spin((1, 0, 0), 24 + seed * 5)):
+                tail = b.torn_edge((-L, -R * .3), (-L * .82, R * .74), 11, 6, seed)
+                b.shard(paint, [(-L * .7, -R * .62), (L * .5, -R * .8), (L, -R * .34), (L * .92, R * .1), (L * .3, R * .86), (-L * .3, R), (-L * .82, R * .74), *tail[::-1], (-L, -R * .3)], t, 3)
+                b.beam(b.light, (-L * .28, R * .99, 0), (L * .28, R * .87, 0), t * 1.4, 5, (0, 1, 0), 0)
+                b.beam(b.light, (-L * .62, -R * .64, 0), (L * .44, -R * .8, 0), t * 1.4, 4, (0, 1, 0), 0)

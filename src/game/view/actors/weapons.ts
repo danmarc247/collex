@@ -17,6 +17,7 @@
 import * as THREE from 'three/webgpu';
 import type { WeaponClass } from '../../../sim/items';
 import type { EnemyKind } from '../../../sim/level';
+import { castWith, shadowFaces } from '../detail/subpixel';
 import { withContour } from '../ink/edges';
 import { twoFinishes } from '../ink/finishes';
 import { contoursOn } from '../ink/look';
@@ -66,6 +67,8 @@ function mountInSlot<T extends THREE.Object3D>(obj: T, key: string, slot: THREE.
 /** Cache of built weapon geometries by key; disposed with the view. */
 export class WeaponLibrary {
   private geos = new Map<string, THREE.BufferGeometry>();
+  /** What casts the shadow of a weapon that is drawn by itself. */
+  private shadows = new WeakMap<THREE.BufferGeometry, THREE.BufferAttribute>();
   constructor(
     /** For what enemies carry. */
     private enemy: THREE.Material,
@@ -80,6 +83,8 @@ export class WeaponLibrary {
       (ENEMY_WEAPONS as Record<string, (() => THREE.BufferGeometry) | undefined>)[key.replace(/^enemy:/, '')];
     if (!make) return null;
     g = make();
+    const shadow = key.startsWith('enemy:') ? null : shadowFaces(g);
+    if (shadow) this.shadows.set(g, shadow);
     const lamp = g.getAttribute('glow');
     const skip = (i: number) => lamp.getX(i) > 0;
     twoFinishes(g, { name: 'pbr', skip });
@@ -92,7 +97,10 @@ export class WeaponLibrary {
   attach(key: string, slot: THREE.Object3D, mul = 1): THREE.Mesh | null {
     const g = this.geometry(key);
     if (!g) return null;
-    return mountInSlot(new THREE.Mesh(g, key.startsWith('enemy:') ? this.enemy : this.own), key, slot, mul);
+    const mesh = new THREE.Mesh(g, key.startsWith('enemy:') ? this.enemy : this.own);
+    const shadow = this.shadows.get(g);
+    if (shadow) castWith(mesh, shadow);
+    return mountInSlot(mesh, key, slot, mul);
   }
 
   /** Like `attach`, but an empty node: the weapon itself is drawn instanced (FigureBatches). */

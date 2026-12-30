@@ -3,6 +3,7 @@
 import { DroneLag } from '../secondary/figures';
 import type { HitSign } from './blow';
 import type { Crash } from './deaths/wreck';
+import { feelOf } from './feel';
 import { Floating, type Hang } from './floating';
 import { Arrivals } from './wiring';
 
@@ -59,6 +60,7 @@ export class DroneHits {
     awake: boolean,
     dist2: number,
     frozen: boolean,
+    kit: string | null = null,
   ): void {
     let drone = this.drones.get(ent);
     if (!drone) {
@@ -71,6 +73,7 @@ export class DroneHits {
         scale,
         from: -1,
       };
+      drone.floating.feel = feelOf(kit);
       this.drones.set(ent, drone);
       if (this.arrivals.spawned(this.frameNo, awake, dist2)) drone.floating.spawned();
     }

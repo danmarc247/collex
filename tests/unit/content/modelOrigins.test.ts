@@ -3,7 +3,17 @@ import { describe, expect, test } from 'vitest';
 import { arsenalOrigins, fileOrigins, kitOrigins, type ModelOrigin } from '../../../assets-src/modelOrigins';
 import { arsenalKeys } from '../../../src/game/view/actors/arsenal/arsenal';
 
-const FOLDERS = ['arsenal', 'props', 'landmarks', 'field', 'towers', 'characters', 'enemies', 'bosses'];
+const FOLDERS = [
+  'arsenal',
+  'props',
+  'landmarks',
+  'field',
+  'towers',
+  'characters',
+  'enemies',
+  'bosses',
+  'devices',
+];
 
 const files = FOLDERS.flatMap((folder) =>
   readdirSync(`public/assets/${folder}`, { recursive: true, withFileTypes: true })

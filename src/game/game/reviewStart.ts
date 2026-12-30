@@ -61,6 +61,7 @@ import {
 import { spotBeforeTerminal } from './reviewScreens';
 import { spotBesideService } from './reviewService';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
+import { prepareStreakReview } from './reviewStreak';
 import { prepareTacticalReview } from './reviewTactical';
 import { spotAmongTowers } from './reviewTowers';
 import { prepareTraceReview } from './reviewTraces';
@@ -272,6 +273,7 @@ export function prepareReview(sim: Sim, review: Review) {
   prepareRelicReview(sim, review);
   prepareComboReview(sim, review.id);
   prepareTacticalReview(sim, review.id);
+  prepareStreakReview(sim, review.id);
   prepareFigureReview(sim, review.id);
   prepareBossReview(sim, review.id);
   prepareEntranceReview(sim, review.id);

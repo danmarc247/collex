@@ -4,7 +4,6 @@ export const hud = {
   standKeyHint: (key: string) =>
     `Firefox opens its own menu on Shift + right click. Hold ${key} instead of Shift to stand still.`,
   stims: 'STIMS',
-  streak: 'STREAK',
   scrip: CURRENCY_NAMES.scrip.toUpperCase(),
   tape: CURRENCY_NAMES.tape.toUpperCase(),
   redactions: CURRENCY_NAMES.redactions.toUpperCase(),

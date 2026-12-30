@@ -33,6 +33,7 @@ import {
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
+import { castWith, shadowFaces } from '../detail/subpixel';
 import { addContour } from '../ink/contour';
 import { inked } from '../ink/hatch';
 import { lampStreak } from '../lampBars';
@@ -276,6 +277,8 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.flash = 0;
+  const shadow = shadowFaces(geometry);
+  if (shadow) castWith(mesh, shadow);
   hero.root.add(mesh);
   // Positions are in the figure root's bind space; the root is at identity right now.
   hero.root.updateMatrixWorld(true);

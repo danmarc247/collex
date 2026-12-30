@@ -65,7 +65,7 @@ The minimal and ultra presets use scales of 0.75 and 1.00 respectively.
 - Simulation: all work for one step under 4 ms.
 - Hitches: no frame over 33 ms during normal play.
 - First playable frame: under 5 s on a 50 Mbit connection with an empty cache.
-- Download: boot and first view (the title) under 5 MB, each zone or outpost under 10 MB.
+- Download: each zone or outpost under 10 MB. Boot, title and the first two places together under 25 MB: they are loaded before the title (owner, 30 December 2026).
 - Real-GPU test machine used on 24 December 2026: Ryzen 9 9950X3D, GeForce RTX 5090, Windows 11 Pro, Brave (Chromium 159).
 
 ### Feel (skill `game-feel`)

@@ -207,7 +207,7 @@ export interface HudVitalsView {
   readonly character?: Pick<HudCharacterSnapshot, 'level'>;
 }
 
-/** Read-only HUD view-model slice for currencies, stims, sector place/depth banner, and kill streak. */
+/** Read-only HUD view-model slice for currencies, stims, sector place/depth banner and the length of the kill chain. */
 export interface HudCurrenciesView {
   readonly currencies: Readonly<Currencies>;
   readonly stims: number;

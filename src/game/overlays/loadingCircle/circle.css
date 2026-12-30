@@ -1,0 +1,75 @@
+@import "../../hud/fonts.css";
+
+/* Both loading screens: the circle in the middle, quiet texts around it. */
+.intro-loader,
+.zone-preload-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  color: var(--ui-ink, #f5f5f7);
+  pointer-events: auto;
+  user-select: none;
+}
+.intro-loader {
+  z-index: 9999;
+}
+.zone-preload-overlay {
+  z-index: 9500;
+}
+.zone-preload-overlay[hidden] {
+  display: none;
+}
+.loading-circle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.loading-words {
+  position: absolute;
+  inset: 0;
+  transition: opacity 180ms ease-out;
+}
+/* The game shows through the opening circle. */
+.is-opening {
+  background: transparent;
+  pointer-events: none;
+}
+.is-opening .loading-words {
+  opacity: 0;
+}
+.loading-words .logo,
+.zone-preload-destination {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: "Bodoni Moda", "Didot", Georgia, serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+}
+.loading-words .logo {
+  top: 6vh;
+  font-size: clamp(1.8rem, 5.5vh, 4rem);
+  line-height: 1.05;
+}
+.zone-preload-destination {
+  top: 7vh;
+  font-size: clamp(1.1rem, 3.4vh, 2.4rem);
+  line-height: 1.2;
+}
+.intro-loader-stage,
+.zone-preload-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  text-align: center;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  color: var(--ui-ink-soft, #b4b4bc);
+}

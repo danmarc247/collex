@@ -7,16 +7,16 @@ Help players orient themselves with the corner radar and the tactical map overla
 ## Requirements
 
 ### Requirement: Radar and overlay modes
-The circular corner radar SHALL centre on the player and rotate with the camera. Its `[+]` and `[-]` controls SHALL step through 2.2, 3.4 and 5 pixels per metre and redraw the radar at once. The tactical overlay SHALL stay north-up.
+The circular corner radar SHALL centre on the player and rotate with the camera. Its `[+]` and `[-]` controls SHALL step through 1.5, 2.4 and 3.6 pixels per metre and redraw the radar at once. The tactical overlay SHALL stay north-up.
 
 #### Scenario: Radar
 - **WHEN** the HUD starts
-- **THEN** the radar uses 3.4 pixels per metre with a ring inset of 16 CSS pixels
+- **THEN** the radar uses 2.4 pixels per metre with a ring inset of 16 CSS pixels
 
 #### Scenario: Radar zoom
 
 - **WHEN** the player activates `[+]` or `[-]` on the corner radar
-- **THEN** the scale moves one step within 2.2, 3.4 and 5 pixels per metre, stops at either end, and the visible range changes with it
+- **THEN** the scale moves one step within 1.5, 2.4 and 3.6 pixels per metre, stops at either end, and the visible range changes with it
 
 ### Requirement: Toggling the overlay
 
@@ -179,7 +179,11 @@ For each awake pack whose centre is in view now or was seen in view while awake 
 - **THEN** neither gets a ping; the near one is drawn as enemy icons
 
 ### Requirement: Full-map overlay
-M SHALL toggle a centred north-up overlay of min(60 % of window width, window height - 120 px), clamped to 200..720 px, moving no other HUD element. It SHALL have 4 zoom steps (1, 2, 4, 8 times the fit-to-map scale; step 3 first, then the last used) set by wheel, +, - and buttons; drag to pan; arrows pan one eighth of the view while it has focus; Home recentres; a legend of non-hostile icons; Escape closes it.
+M SHALL toggle a centred north-up overlay of min(60 % of window width, window height - 120 px), clamped to 200..720 px, moving no other HUD element. It SHALL have 4 zoom steps (1, 2, 4, 8 times the fit-to-map scale; a new Zone opens at step 2 around the player, an outpost whole at step 1; then the last used in that place) set by wheel, +, - and buttons; drag to pan; arrows pan one eighth of the view while it has focus; Home recentres; a legend of non-hostile icons; Escape closes it.
+
+#### Scenario: First view of a place
+- **WHEN** the player enters an outpost and opens the map, whatever step the last Zone was left at
+- **THEN** the whole outpost is in view, centred, at step 1; in a Zone the map opens at step 2 around the player
 
 #### Scenario: Zoom steps
 - **WHEN** the overlay is at step 1 and + is pressed 5 times

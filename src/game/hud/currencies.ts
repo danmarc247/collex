@@ -1,9 +1,9 @@
-/** Currency readout, stim counter, place name banner and kill streak counter. */
+/** Currency readout, stim counter, and place name banner. */
 
-import { animatePlaceBanner, animateStreakPulse, cancelStreakPulse } from '../../engine/gsapUi';
+import { animatePlaceBanner } from '../../engine/gsapUi';
 import { TILESET_META } from '../../shared/tilesets';
 import type { HudCurrenciesView } from '../contracts';
-import { h, setAttr, setHidden, setText, toggleClass } from './dom';
+import { h, setAttr, setHidden, setText } from './dom';
 import type { CurrencyKey } from './icons';
 import { currencyIcon } from './icons';
 import type { Part } from './part';
@@ -160,33 +160,6 @@ export function createPlace(reveal = SILENT_REVEAL): CurrenciesPart {
         animatePlaceBanner(el);
         reveal.say(title, name);
       }
-    },
-  };
-}
-
-/** Kill streak counter, visible from 3. */
-export function createStreak(): CurrenciesPart {
-  const num = h('span', { class: 'streak-num', text: '0' });
-  const el = h(
-    'div',
-    { class: 'streak', 'data-hud-region': 'streak', hidden: true },
-    h('span', { class: 'streak-label', text: STR.hud.streak }),
-    num,
-  );
-  let prev = 0;
-  let initialized = false;
-  return {
-    el,
-    dispose: () => cancelStreakPulse(el),
-    update(s: HudCurrenciesView) {
-      if (initialized && s.streak === prev) return;
-      const grew = s.streak > prev && s.streak >= 3;
-      prev = s.streak;
-      initialized = true;
-      setHidden(el, s.streak < 3);
-      setText(num, `x${s.streak}`);
-      toggleClass(el, 'streak-hot', s.streak >= 10);
-      if (grew) animateStreakPulse(el);
     },
   };
 }

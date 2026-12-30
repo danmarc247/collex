@@ -23,18 +23,6 @@ def refit(kind,v,low=False):
         if low:
             for k in range(3):mark(rubber,0,y+1,-66+k*98,309,83)
         mark(ochre,0,y+2,170,143,25)
-    elif kind=='table':
-        # Recessed drafting mat, numbered registration edge and side-mounted invoice reader.
-        mark(rubber,0,781,0,1331,722)
-        mark(zinc,0,783,335,1320,21)
-        mark(coat,554,784,-187,170,249)
-        for k in range(3):mark(ink,509+k*44,785,-182,18,169,16)
-        if not low:
-            for k in range(14):block(zinc,-572+k*42,786,314,7,5,39 if k%4==0 else 17)
-            block(iron,541,797,137,231,32,214,6)
-            block(ceramic,541,818,174,183,12,108)
-            for k in range(4):block(ink,534,826,146+k*17,122-k*13,3,7)
-            pin(zinc,541,826,71,22,187,'x')
     elif kind=='vending':
         for s in [-1,1]:
             rail(coat,s*418,986,356,68,1811,85)

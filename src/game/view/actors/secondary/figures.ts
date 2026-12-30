@@ -6,13 +6,13 @@ import { Lag } from './lag';
 /** A figure in a kit: strips follow its hips, spines its chest, claws its forearms. */
 export function lagOf(
   rig: Pick<CharacterRig, 'bones'>,
-  kit: { readonly body?: THREE.Object3D | null } | null | undefined,
+  kit: { readonly body?: THREE.Object3D | null; readonly kit?: string } | null | undefined,
 ): Lag | null {
   if (!kit) return null;
   if (kit.body) return new Lag([kit.body.matrixWorld, kit.body.matrixWorld, null, null]);
   const bone = (name: string) =>
     rig.bones.find((b) => b.name.replaceAll('.', '') === name)?.matrixWorld ?? null;
-  return new Lag([bone('hips'), bone('chest'), bone('lowerarml'), bone('lowerarmr')]);
+  return new Lag([bone('hips'), bone('chest'), bone('lowerarml'), bone('lowerarmr')], kit.kit);
 }
 
 /** The lag of a drone, which has no nodes of its own. */

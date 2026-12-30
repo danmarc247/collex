@@ -1,55 +1,4 @@
 """Architectural details, built at the pivots of the existing floor plans."""
-# The Gallery. Repeated narrow incisions run from the arch into the lintel.
-def jamb(name,w,h,d,n):
-    begin(name)
-    block(bone,0,0,-d*.13,w,h,d*.74,19)
-    for s in [-1,1]:
-        block(bone,s*w*.363,0,d*.32,w*.273,h-47,d*.34,14)
-        block(iron,s*w*.184,-61,d*.25,w*.039,h-283,d*.41)
-        for t in [-1,1]:
-            block(iron,0,t*(h*.5-73),0,w*1.03,116,d,8)
-    block(grip,0,-213,d*.26,w*.187,h-779,d*.24,9)
-    for j in range(n):block(tin,0,h*.32-j*93,d*.4,w*.35,23,d*.18,0,.17)
-jamb('d0_archPillar',650,4400,650,13)
-jamb('d0_portalPillar',450,3400,550,6)
-jamb('d1_gatePylon',700,4200,700,17)
-begin('d0_archLintel')
-block(bone,0,89,-39,6800,319,633,21)
-for s in [-1,1]:
-    block(iron,1741*s,-114,21,3273,172,644,16)
-    ribs(ink,2840*s-314,114,311,31,271,53,9,83)
-    block(bone,s*1611,63,306,2113,152,61,23)
-pin(iron,0,0,231,256,186,'z',24)
-pin(ink,0,0,321,183,71,'z',24)
-pin(tin,0,0,354,72,41,'z',16)
-begin('d0_archTrim')
-for s in [-1,1]:
-    block(violet,1582*s,11,0,3019,86,736,13)
-    for j in range(3):block(violet,(174+j*81)*s,-39,0,31,56,781)
-begin('d0_portalHeader')
-block(ink,0,67,0,3196,283,592,31)
-for s in [-1,1]:
-    block(iron,886*s,-119,0,1431,157,441,17)
-    ribs(tin,1089*s-219,32,279,28,226,79,8,66,.31)
-block(iron,0,-19,296,611,134,31,6)
-begin('d0_consoleBase')
-tailor('Lectern',iron,[(-575,571,366,0,0),(-471,573,367,0,0),(-383,407,281,0,-29),(297,344,239,0,-82),(438,596,347,0,0),(575,596,351,0,0)],8)
-ribs(ink,-219,-16,144,31,639,94,11,44)
-block(iron,0,529,0,1181,102,713,16)
-for s in [-1,1]:hose(iron,[(s*453,449,199),(s*403,367,229),(s*366,-218,199),(s*413,-414,179)],26)
-begin('d0_consoleBeacon')
-turned('Lens',violet,0,0,0,[(-59,119),(-41,142),(-23,111),(17,111),(48,99),(58,81)],'y',14)
-def dais(name,w,h,n):
-    begin(name)
-    turned('Amphitheatre',iron,0,0,0,[(-h,w),(-h*.72,w),(-h*.51,w*.81),(.31*h,w*.78),(.48*h,w*.86),(.76*h,w*.86),(h,w*.79)],'y',n)
-    for i in range(n):
-        a=i*2*pi/n
-        pin(bronze,w*.776*sin(a),-.08*h,w*.776*cos(a),w*.041,h*1.088,'y',6)
-    hoop(tin,w*.769,h*.92,23,n=n)
-dais('d0_plinthBase',1351,275,14)
-dais('d1_ped',776,225,7)
-dais('d4_pedestal',1071,310,16)
-dais('d5_pedestal',1056,320,9)
 def quartz(name,r,n,tilt):
     begin(name)
     tailor('Truncated lens',lens,[(-r,r*.04,r*.04,0,0),(-r*.36,r*.58,r*.49,0,0),(.07*r,r*.87,r*.77,0,0),(.37*r,r*.71,r*.58,tilt*r*.37,0),(.91*r,r*.17,r*.11,tilt*r,0),(r,r*.031,r*.021,tilt*r,0)],n)
@@ -83,7 +32,7 @@ for j in range(9):
     a=j*pi/9
     hose(bone,[(496*cos(t),496*sin(t),0) for t in [a+.009,a+.18,a+.34]],76,7)
 hose(tin,[(434*cos(j*pi/19),434*sin(j*pi/19),71) for j in range(20)],13,5)
-for key,w,h in [('d1_em',412,674),('d3_pylon',277,1046)]:
+for key,w,h in [('d1_em',412,674)]:
     begin(key)
     turned('Emitter',iron,0,0,0,[(-h,w),(-h*.83,w),(-h*.59,w*.71),(h*.43,w*.52),(h*.67,w*.81),(h*.91,w*.81),(h,w*.69)],'y',8)
     for j in range(6):

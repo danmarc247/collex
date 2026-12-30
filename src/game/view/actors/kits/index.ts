@@ -22,9 +22,11 @@ import { createFinishes, type SciFiChassis } from '../enemyMesh';
 import type { FigureBatches, FigurePart } from '../figureBatches';
 import type { Finish } from '../finish';
 import { type Crash, WRECK, Wreck } from '../reactions/deaths/wreck';
+import { feelOf } from '../reactions/feel';
 import type { DroneLag } from '../secondary/figures';
 import { swayOf } from '../secondary/weights';
 import { wearPlain } from '../skin/plain';
+import { type Flier, flierOf } from '../stance/fliers';
 import { heavySide } from './heavySide';
 import { type Kit, load, plain, readKit } from './load';
 import { applyLook, liftColors, lookOf } from './look';
@@ -71,6 +73,8 @@ export interface KitBody extends SciFiChassis {
   readonly heavy: 1 | -1;
   /** Floating anchor under `rig.lean` when `flies === true`, else `null`. */
   readonly body: THREE.Object3D | null;
+  /** How far the loose parts of an enemy that flies stand open (stance/fliers.ts). */
+  open: number;
   /** Moves the parts of an enemy that flies. Returns true only when `body`'s transform changed. */
   animate(time: number, state: KitState): boolean;
   /** An enemy that flies is dead since `steps`: from now on `animate` shows its wreck. */
@@ -203,7 +207,9 @@ export class EnemyKits {
     let death: Readonly<Crash> | null = null;
     let steps = 0;
     let shown = -1;
+    const flier = flierOf(id);
     return {
+      open: 0,
       kit: id,
       style: kit.style,
       flies: kit.flies,
@@ -214,7 +220,7 @@ export class EnemyKits {
         if (!body) return false;
         const t = clock.advance(time, state);
         if (!death || !wreck || state !== 'dead') {
-          for (const m of moving) moved(m.part, t, m.local);
+          for (const m of moving) moved(m.part, t, m.local, limbOf(flier, m.part, this.open));
           return false;
         }
         const now = Math.min(steps, WRECK.over);
@@ -251,6 +257,8 @@ export class EnemyKits {
       readonly ailments: number;
       /** Brightness of its lamps, 1 at rest. */
       readonly glow?: number;
+      /** How far its loose parts stand open (stance/fliers.ts). */
+      readonly open?: number;
       /** Steps since its death. */
       readonly dead?: number;
       readonly dist2?: number;
@@ -285,10 +293,11 @@ export class EnemyKits {
       wreck.pose(steps, crash, t, wreck.body(steps, crash, _m), locals);
     } else _m.makeTranslation(0, -kit.middle, 0);
     world.multiply(_m);
+    const flier = flierOf(kit.id);
     for (let i = 0; i < parts.length; i++) {
       const from = kit.parts[i] as KitPart;
       const part = parts[i] as FigurePart;
-      if (!crash) moved(from, t, part.local as THREE.Matrix4);
+      if (!crash) moved(from, t, part.local as THREE.Matrix4, limbOf(flier, from, at.open ?? 0));
       if (kit.pieced && from.lamp) part.color?.setScalar(at.glow ?? 1);
     }
     this.batches.pushFigure(
@@ -348,7 +357,7 @@ export class EnemyKits {
     let wreck = this.wrecks.get(kit);
     if (!wreck) {
       const geometryOf = (p: KitPart) => kit.geometries[Number(p.key.split(':')[2])] as THREE.BufferGeometry;
-      wreck = new Wreck(kit.parts, geometryOf, kit.middle, kit.lowest);
+      wreck = new Wreck(kit.parts, geometryOf, kit.middle, kit.lowest, feelOf(kit.id)?.fall);
       this.wrecks.set(kit, wreck);
     }
     return wreck;
@@ -396,3 +405,5 @@ export class EnemyKits {
 }
 
 const _scale = new THREE.Vector3();
+const limbOf = (flier: Flier | null, { motion }: KitPart, open: number): number =>
+  flier && motion ? flier.limb(motion.axis.y, motion.speed, open) : 0;

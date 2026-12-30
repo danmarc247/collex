@@ -9,11 +9,13 @@ import { sampleFiles } from '../../../engine/audio/samples/manifest';
 import type { TierName } from '../../../engine/quality';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { arsenalFiles } from '../actors/arsenal/maps';
+import { bossMapFiles } from '../actors/bossMaps';
 import { bossSpecForTileset } from '../actors/bossModels';
 import { crewFiles } from '../actors/hubNpcView/crewMaps';
 import { kitsOfZone, TEXTURED_KITS } from '../actors/kits/table';
 import { LIBRARY_FILE } from '../actors/skin/library';
-import { skinFiles } from '../actors/skin/maps';
+import { bossSkinFiles, skinFiles } from '../actors/skin/maps';
+import { deviceFile } from './devices/deviceModels';
 import { exhibitFile } from './exhibitFiles';
 import { GRAIN_FILE } from './harmony/objectGrain';
 import { WEAR_FILE } from './harmony/objectWear';
@@ -64,6 +66,8 @@ export async function placeFiles(
     files.push(surfacePath(color), surfacePath(normal), surfacePath(orm));
     if (emissive) files.push(surfacePath(emissive));
   }
+  const devices = deviceFile(id);
+  if (devices) files.push(devices);
   const { mural, plate } = LIGHT_WALLS[id];
   if (mural) files.push(mural);
   if (plate) files.push(plate);
@@ -96,6 +100,11 @@ export async function placeFiles(
     }
     // Only Outpost-04 has people who walk about.
     if (id === 'projection_sanctuary') files.push(...crewFiles(TIER[tier].detail));
-  } else files.push(bossSpecForTileset(id).glbPath);
+  } else {
+    const boss = bossSpecForTileset(id);
+    files.push(boss.glbPath);
+    if (boss.textured && TIER[tier].detail) files.push(LIBRARY_FILE, ...bossSkinFiles(boss.id));
+    if (boss.painted) files.push(...bossMapFiles(boss.id));
+  }
   return [...new Set(files.map(sitePath))];
 }

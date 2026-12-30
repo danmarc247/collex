@@ -46,27 +46,6 @@ for v in [0,1]:
         for i in range(4):block(face,0,614+78*i,-184,438,70,55,9)
     block(ochre,166,852,-148,21,66,7)
     refit('chair',v)
-    begin('table'+str(v))
-    for x,z in corners(620,314):
-        block(iron,x,370,z,51,720,55,5)
-        block(grip,x,33,z,65,58,68)
-    block(iron,0,689,0,1365,80,745,9)
-    block(face,0,748,0,1400,62,790,11)
-    block(tin,0,727,399,1392,19,11)
-    for i in range(3):
-        block(ink,-392,377+104*i,58,469,99,608,8)
-        block(tin,-392,387+104*i,377,197,17,29)
-    if v:
-        pin(iron,64,959,-222,29,386)
-        screen(64,1124,-212,689,374,signal)
-        console(74,817,108,572)
-        block(paper,-489,795,39,233,28,291)
-    else:
-        module(-277,779,-20,618,299,470,ochre)
-        for x in [166,315,464]:
-            pin(bronze,x,868,98,54,166)
-            pin(tin,x,959,98,55,22)
-    refit('table',v)
     begin('vending'+str(v))
     block(grip,0,965,0,932,1922,784,32)
     block(bone if v else face,0,998,394,891,1786,69,21)

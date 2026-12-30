@@ -102,3 +102,15 @@ test('a stall starts the wait for smooth frames again, and a slow device does no
   await smoothFrames(100, 5000, slow.next);
   expect(slow.at()).toBe(5200);
 });
+
+// Scenario: Behind the loading screen
+test('behind a loading screen it is prepared at once, and play finds nothing left to do', async () => {
+  const load = loads();
+  const preload = createRigPreload(() => 'figure', load);
+  await preload.now();
+  expect(load.figure).toHaveBeenCalledOnce();
+  preload.update('playing');
+  await preload.now();
+  await vi.advanceTimersByTimeAsync(CALM_MS * 10);
+  expect(load.figure).toHaveBeenCalledOnce();
+});

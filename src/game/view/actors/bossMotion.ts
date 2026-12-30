@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import { BOSS_ATTACKS, ENEMY } from '../../../sim/tuning';
 import type { EnemyAnim } from '../../../sim/world/traits';
 import type { PosePart } from '../../contracts';
+import type { Smaller } from './bossWeight/smaller';
 
 export const BOSS_CLIPS = ['Idle', 'Walk', 'Run', 'Attack', 'Hit_A', 'Death_A'] as const;
 /** Joints that carry the body. */
@@ -154,6 +155,8 @@ export interface WeightLayer {
   /** Metres per second at which the floor runs back under a figure that walks on the spot: in a pane that shows it. */
   floorRuns: number;
   follow(signs: Readonly<BossSigns>): void;
+  /** Gives it the ways of a smaller boss in the same body. */
+  becomes(own: Smaller): void;
   restore(): void;
   update(dt: number, gait: { readonly phase: number; readonly duty: number } | null, lent: number): void;
 }

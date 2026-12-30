@@ -26,33 +26,47 @@ def pole(b, top):
 
 
 @model("halberd_countersigned", "halberd", 5, "pale",
-       "The hammer was split down the middle and the halves were pulled apart. Nothing holds the far one.",
+       "The hammer cracked from top to bottom and the halves were pulled apart. Nothing holds the far one.",
        ["The far half of the head hangs beside the pole without any joint"])
 def countersigned(b, plug=None):
     pole(b, 930)
-    b.loft("shell", [(860, 0, 0, 15, 15, 3), (900, 8, 0, 24, 22, 3.4), (948, 16, 0, 27, 25, 3.6), (986, 14, 0, 13, 17, 3.4)], 8, 3, axis="y", bevel=1.4)
+    b.loft("shell", [(846, 0, 0, 15, 15, 3), (886, 6, 0, 25, 23, 4), (940, 14, 0, 34, 32, 5), (968, 16, 0, 26, 26, 5)], 8, 3, axis="y", bevel=1.4)
+    crack = [(24, 1306), (38, 1240), (-8, 1212), (12, 1150), (-30, 1122), (-10, 1056), (28, 1032), (2, 972), (18, 918)]
+    t = 46
 
-    def half(side):
-        # One half: a tall slab with a slanted, bitten inner face and a heavy striking face outside.
-        inner = b.torn_edge((26, 1300), (30, 920), 11, 7, 5)
-        slots = b.cutter(lambda: [b.box("rubber", (118, 1010 + i * 30, 0), (60, 9, 300), 0, (0, 0, .5)) for i in range(7)])
-        line = b.groove([(52, 960), (60, 1080), (108, 1190), (100, 1290)], 58, 3, 4) + b.groove([(52, 960), (60, 1080), (108, 1190), (100, 1290)], -58, 3, 4)
-        b.plate("shell", [(26, 1300), *inner, (30, 920), (92, 944, 14), (158, 1002, 18), (168, 1090), (164, 1216, 30), (112, 1312, 10)], -58, 58, edge=15, both=True, cuts=slots + line)
-        b.plate("bone", [(134, 1000, 8), (184, 1026, 10), (190, 1200, 14), (158, 1238, 8), (146, 1120, 30)], -72, 72, edge=11, both=True,
-                cuts=b.cutter(lambda: [b.box("rubber", (188, 1046 + i * 24, 0), (12, 7, 160), 0) for i in range(7)]))
-        for k in range(5):
-            y = 972 + k * 62
-            b.beam("rib", (44, y, 0), (150, y + 26, 0), 128 - k * 7, 13, (0, 1, 0), 2, .8)
-        for s in (1, -1):
-            b.tube("rib", [(60, 950, s * 46), (90, 1040, s * 70), (84, 1150, s * 72), (70, 1270, s * 48)], lambda t: 10 - 6 * abs(t - .5), 5, 6, ribbed=8)
-        b.box(b.light, (30, 1108, 0), (5, 230, 20), 1)
-        b.screws([(66, 976), (66, 1284), (120, 1286)], 58, 5)
+    def half(s, line, cheek, paint, seed):
+        """One half between the crack and `line`. s: the side it lies on. cheek: outline of the armour on its flanks."""
+        run = crack if s > 0 else crack[::-1]
+        gutter = [c for z in (t, -t) for a, d in zip(crack, crack[1:]) for c in b.trench((a[0] + s * 24, a[1], z), (d[0] + s * 24, d[1], z), (0, 0, z), 9, 5)]
+        b.plate("shell", [*run, *line], -t, t, edge=6, both=True, cuts=gutter)
+        # The broken face: light between two dark lips, and tendons that were torn in the middle.
+        for a, d in zip(crack, crack[1:]):
+            b.beam(b.light, (a[0] - s * 1.5, a[1], 0), (d[0] - s * 1.5, d[1], 0), 34, 8, (1, 0, 0), 0)
+            if b.hi:
+                for z in (27, -27):
+                    b.beam("rib", (a[0] - s, a[1], z), (d[0] - s, d[1], z), 12, 9, (1, 0, 0), 1)
+        for k, (y, z, long) in enumerate(((1186, 24, 30), (1090, -20, 40), (1000, 16, 26))):
+            x = (4, -20, 14)[k]
+            b.tube("rib", [(x + s * 14, y, z), (x - s * long * .5, y + 7 * s, z * 1.3), (x - s * long, y - 5, z * .8)], lambda u: 6.5 - 5 * u, 4, 3)
+        for z in (1, -1):
+            cuts = b.nicks((cheek[0][0], cheek[0][1], z * 64), (cheek[-1][0], cheek[-1][1], z * 64), (0, 0, z), 8, 9, seed + z)
+            b.plate(paint, cheek, z * (t - 4), z * (t + 19), edge=6, cuts=cuts)
+            b.screws([(cheek[1][0] * .92, cheek[1][1] - 24 if cheek[1][1] > 1100 else cheek[1][1] + 24)], t + 19, 6)
 
-    half(1)
-    b.beam("iron", (0, 930, 0), (70, 984, 0), 46, 30, (0, 1, 0), 3)
+    # Near half: a blunt face of stacked blocks.
+    half(1, [(92, 930, 10), (150, 984), (156, 1238), (96, 1310, 10)], [(62, 1286), (124, 1270), (140, 1226), (140, 1090), (112, 1070), (112, 1010), (56, 962), (66, 1030), (48, 1060), (58, 1140), (36, 1170), (70, 1220)], "bone", 11)
+    for k, (y0, y1, x, w) in enumerate(((974, 1034, 196, 104), (1042, 1132, 222, 128), (1140, 1180, 204, 116), (1188, 1252, 228, 122))):
+        b.box(("shell", "gloss", "iron", "shell")[k], ((140 + x) / 2, (y0 + y1) / 2, 0), (x - 140, y1 - y0, w), 6)
+        b.works((x, y0 + 8, 0), (x, y1 - 8, 0), (1, 0, 0), w * .6, 5, 40 + k)
+    for z in (1, -1):
+        b.works((94, 1000, z * 46), (150, 1000, z * 46), (0, 0, z), 34, 6, 60 + z)
+    # Far half: the claw of the same hammer, drawn out into three hard tines.
     with b.moving((-94, 1120, 0), (0, 1, 0), "sway", .55, .16):
-        with b.placed((-26, 26, 0), Matrix(((-1, 0, 0), (0, 1, 0), (0, 0, -1)))):
-            half(-1)
+        with b.placed((84, 44, 0), spin((0, 0, 1), 7)):
+            half(-1, [(-70, 1312), (-150, 1346), (-128, 1268), (-214, 1262), (-150, 1196), (-248, 1128), (-146, 1106), (-138, 1010), (-60, 936)],
+                 [(-34, 1280), (-86, 1290), (-104, 1236), (-134, 1218), (-112, 1180), (-150, 1130), (-112, 1096), (-110, 1022), (-48, 968), (-40, 1040), (-66, 1070), (-44, 1130), (-60, 1180), (-24, 1220)], "polish", 21)
+            for z in (1, -1):
+                b.tube("rubber", [(-60, 962, z * 50), (-112, 1000, z * 74), (-128, 1080, z * 76), (-92, 1130, z * 66)], 6, 5, 6, ribbed=7)
 
 
 @model("halberd_undertow", "halberd", 5, "ice",
@@ -159,28 +173,53 @@ def bmesh_new():
 
 
 @model("halberd_orrery", "halberd", 6, "violet",
-       "Three rings share one place and pass through each other. The pole goes on above them without having gone through.",
-       ["Three solid rings turn through one another", "A black slab stands inside the rings without support", "The pole stops below the rings and goes on above them"])
+       "Three hard frames share one place and pass through each other. The pole goes on above them without having gone through.",
+       ["Three solid frames turn through one another", "A black slab stands inside the frames without support", "The pole stops below the frames and goes on above them"])
 def orrery(b, plug=None):
-    pole(b, 838)
-    c = (0, 1086, 0)
-    b.field("rib", lambda p: smin(limb(p, [(0, 720, 0), (0, 800, 0), (52, 862, 8), (96, 906, 0)], [13, 23, 13, 4], 16), limb(p, [(0, 790, 0), (-40, 850, -10), (-78, 880, 0)], [22, 13, 4], 16), 14) + noise(p, .09) * 1.6,
-            (-110, 690, -44), (124, 930, 44), 2, 320)
-    b.loft("shell", [(770, 0, 0, 17, 17, 3), (806, 0, 0, 29, 27, 3), (838, 0, 0, 22, 21, 3)], 8, 2, axis="y", bevel=1.2)
+    pole(b, 820)
+    c = Vector((0, 1086, 0))
+
+    def stump(y, x, way, seed):
+        """Where the pole was cut: a thick sleeve with a glowing face."""
+        with b.placed((x, y, 0), spin((0, 0, 1), -16)):
+            cuts = [k for z in (1, -1) for k in b.trench((0, -way * 74, z * 29), (0, -way * 16, z * 29), (0, 0, z), 22, 6)]
+            b.loft("shell", sorted([(-way * 92, 0, 0, 15, 15, 3), (-way * 78, 0, 0, 28, 27, 5), (-way * 10, 0, 0, 32, 29, 6), (0, 0, 0, 27, 25, 6)]), 8, 3, axis="y", bevel=1.2, cuts=cuts)
+            for z in (1, -1):
+                b.works((0, -way * 72, z * 28), (0, -way * 18, z * 28), (0, 0, z), 19, 5, seed + z, sink=5)
+            b.box(b.light, (0, way * 1, 0), (38, 4, 36), 0)
+            b.box("void", (4, way * 3, 0), (18, 4, 16), 0)
+
+    def frame(R, w, deep, sides, turn, paints, seed, gone=(), lit=()):
+        """Frame of straight girders, broken open where `gone` says so."""
+        P = [Vector((R * cos(tau * k / sides), R * sin(tau * k / sides), 0)) for k in range(sides)]
+        with b.placed(c, turn):
+            for k in range(sides):
+                p, q = P[k], P[(k + 1) % sides]
+                d, out = (q - p).normalized(), (p + q).normalized()
+                if k in gone:  # what is left of it: two stumps that no longer meet
+                    b.beam(paints[k % len(paints)], p - d * w * .3, p.lerp(q, .26), deep, w, out, 3)
+                    b.beam(paints[k % len(paints)], p.lerp(q, .44) + out * w * .7, p.lerp(q, .7) + out * w * .7, deep * .8, w * .8, out, 3)
+                    continue
+                cuts = [x for z in (1, -1) for x in b.trench(p.lerp(q, .16) + Vector((0, 0, z * deep / 2)), p.lerp(q, .84) + Vector((0, 0, z * deep / 2)), (0, 0, z), w * .5, 6)]
+                cuts += [x for z in (1, -1) for x in b.nicks(p + (out * w + Vector((0, 0, z * deep))) / 2, q + (out * w + Vector((0, 0, z * deep))) / 2, out, 5, 7, seed + k)]
+                b.beam(paints[k % len(paints)], p - d * w * .34, q + d * w * .34, deep, w, out, 3, cuts=cuts)
+                for z in (1, -1):
+                    b.works(p.lerp(q, .17) + Vector((0, 0, z * deep / 2)), p.lerp(q, .83) + Vector((0, 0, z * deep / 2)), (0, 0, z), w * .44, 6, seed + k * 2 + z, sink=6)
+                if k in lit:
+                    b.beam(b.light, p.lerp(q, .12) - out * w * .5, p.lerp(q, .88) - out * w * .5, deep * .34, 5, out, 0)
+
+    stump(872, 0, 1, 5)
     with b.moving(c, (.2, 1, .1), "turn", .42):
-        b.ring("shell", c, 196, 62, 40, 24, 318, spin((1, 0, 0), 12), 22, .55, cuts=b.cutter(lambda: [b.box("rubber", (c[0] + 196 * cos(a), c[1] + 196 * sin(a) * cos(.2), 196 * sin(a) * sin(.2)), (30, 9, 90), 0, (0, 0, a)) for a in [radians(36 + i * 13) for i in range(20)]]))
-        b.ring(b.light, c, 175, 9, 5, 40, 214, spin((1, 0, 0), 12), 14, 1, 0)
-        with b.placed((0, 0, 0)):
-            b.box("bone", (188, 1140, 10), (66, 84, 70), 9, (0, 0, .42))
+        frame(204, 40, 62, 6, spin((0, 1, 0), 14) @ spin((0, 0, 1), 11), ("shell", "shell", "gloss"), 20, (1,), (2, 3, 4))
     with b.moving(c, (1, .3, 0), "turn", -.6):
-        b.ring("bone", c, 146, 74, 26, -40, 236, spin((0, 1, 0), 64), 18, .4)
-        b.ring("steel", c, 130, 14, 9, -30, 220, spin((0, 1, 0), 64), 14, .7, 0)
+        frame(158, 34, 44, 5, spin((0, 1, 0), 66) @ spin((0, 0, 1), 30), ("bone", "steel"), 40, (3,))
     with b.moving(c, (.4, .2, 1), "turn", .85):
-        b.ring("gloss", c, 100, 40, 32, 0, 290, spin((1, 1, 0), 64), 14, .5)
-    # The slab: black, slightly slipped in rows, no light on it.
-    b.rows("void", (-46, 46, 966, 1214, -24, 24), 8, lambda t: 10 + 26 * t, 1.5, 11)
-    # The rest of the pole.
-    b.loft("steel", [(1262, 22, 0, 12, 12, 3), (1284, 22, 0, 24, 22, 5), (1330, 26, 0, 20, 18, 5), (1364, 34, 0, 5, 10, 4)], 7, 3, axis="y")
+        frame(112, 30, 36, 4, spin((1, 1, 0), 58), ("polish", "gloss"), 60, (2,), (0,))
+    # The slab: black, slipped in rows, and no light falls on it.
+    b.rows("void", (-40, 40, 976, 1200, -24, 24), 8, lambda t: 8 + 24 * t, 2, 11, lit=(3,))
+    # The rest of the pole, a hand to the side.
+    stump(1262, 30, -1, 9)
+    b.loft("steel", [(1340, 54, 0, 12, 12, 3), (1350, 57, 0, 8, 11, 5), (1366, 63, 0, 3, 8, 5)], 6, 2, axis="y")
 
 
 @model("halberd_quarry", "halberd", 6, "sodium",

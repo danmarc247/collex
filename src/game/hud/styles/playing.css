@@ -101,25 +101,6 @@
 .icon {
   flex: none;
 }
-.streak {
-  background: var(--night);
-  border: 1px solid var(--ui-danger-fill);
-  padding: 3px 10px;
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.streak-num {
-  font-size: 1.6em;
-  color: var(--magenta);
-}
-.streak-hot .streak-num {
-  color: var(--amber);
-}
-.streak-label {
-  font-size: max(var(--font-min), 0.86em);
-  color: var(--muted);
-}
 .place-name {
   font-family: var(--font-display);
   font-weight: 600;

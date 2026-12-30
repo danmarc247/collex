@@ -1,7 +1,7 @@
 /** openspec: impossible-arsenal, on the WebGL 2 fallback: the real files come into the hand and move. */
 import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { LARGER_BODY } from '../../src/game/contracts/impossibleArmour';
+import { CASTS } from '../../src/game/contracts/impossibleArmour';
 import { READY } from '../../src/game/contracts/impossibleArsenal';
 import { WeaponHolder } from '../../src/game/view/actors/arsenal/impossible/holder';
 import { figureMaker, releaseImpossible } from '../../src/game/view/actors/arsenal/impossible/models';
@@ -74,17 +74,20 @@ test('every finished model replaces the one of its class, moves by game time and
   const bare = await picture();
   const wearer = standingWearer(slot);
   const cast = new WornCast(figureMaker());
-  const all = new Set(['head', 'chest', 'gloves', 'boots'] as const);
-  await vi.waitFor(() => expect(cast.wear(wearer, all, null, 0)).toBe(true), {
-    timeout: 15000,
-    interval: 20,
-  });
-  expect(slot.getObjectByName(`impossible_${LARGER_BODY}`)).toBeDefined();
-  const whole = differing(await picture(), bare);
-  cast.wear(wearer, new Set(['head'] as const), null, 0);
-  const one = differing(await picture(), bare);
-  expect(one).toBeGreaterThan(60);
-  expect(whole).toBeGreaterThan(one * 3);
+  for (const model of CASTS) {
+    const all = new Map((['head', 'chest', 'gloves', 'boots'] as const).map((k) => [k, model as string]));
+    await vi.waitFor(() => expect(cast.wear(wearer, all, null, 0)).toBe(true), {
+      timeout: 15000,
+      interval: 20,
+    });
+    expect(slot.getObjectByName(`impossible_${model}`)).toBeDefined();
+    const whole = differing(await picture(), bare);
+    cast.wear(wearer, new Map([['head', model]]), null, 0);
+    const one = differing(await picture(), bare);
+    expect(one).toBeGreaterThan(60);
+    expect(whole).toBeGreaterThan(one * 3);
+    cast.wear(null, all, null, 0);
+  }
   cast.dispose();
   expect(differing(await picture(), bare)).toBe(0);
   camera.position.set(0.4, 0.6, 3);

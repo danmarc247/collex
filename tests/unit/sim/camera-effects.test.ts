@@ -30,12 +30,12 @@ describe('camera rig: follow, fly-by, shake and named views', () => {
     expect(rig.camera.position.x).toBeCloseTo(10 + HOME, 2);
   });
 
-  test('fly-by: 2.0 s from 15.5 m out, back on the play view at the zoom goal', () => {
+  test('fly-by: 2.2 s from further out, back on the play view at the zoom goal', () => {
     const rig = createCameraRig(1);
     rig.startFlyby(10, 10);
     rig.update({ x: 10, z: 10 }, null, STEP, 0);
     expect(distanceOf(rig, 50)).toBeGreaterThan(20);
-    for (let i = 1; i < 121; i++) rig.update({ x: 10, z: 10 }, null, STEP, i * STEP);
+    for (let i = 1; i < 133; i++) rig.update({ x: 10, z: 10 }, null, STEP, i * STEP);
     expect(distanceOf(rig, 50)).toBeCloseTo(15.5, 2);
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 2);
   });
