@@ -36,7 +36,7 @@ export const figureReviews = [
     level: 20,
     look: 'white_void',
     check:
-      'You cannot die. The five roles of Sector IV stand around you on the white floor: the trooper with a cracked chalk mask and needles in one shoulder, the runner with a swept crest on raptor legs, the enforcer with broken plate on its back and a crushing claw, the heretic with a needle mask, scalpel fingers and a coat cut into strips, the drone with two hanging blades. Judge whether each looks dangerous and never funny, whether it keeps its inner shapes instead of turning into a black cut-out, and whether outline and one slit of light tell them apart.',
+      'You cannot die. The five roles of Sector IV stand around you on the white floor: the ivory trooper with a skull, two cyan optics and a pair of prongs for a hand, the runner with a swept crest on raptor legs, the enforcer with broken plate on its back and a crushing claw, the heretic with a needle mask, scalpel fingers and a coat cut into strips, the drone with two hanging blades. Judge whether each looks dangerous and never funny, whether it keeps its inner shapes instead of turning into a black cut-out, and whether outline and one slit of light tell them apart.',
   },
   {
     ...outpost,

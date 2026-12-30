@@ -63,7 +63,7 @@ export const FINALE_KITS: ZoneKits = {
 const STOCK_KITS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fracture_hound']);
 
 /** Bodies whose full version wears baked maps and the shared material library (../skin/). */
-export const TEXTURED_KITS: ReadonlySet<string> = new Set(Object.values(SECTOR_KITS[4]));
+export const TEXTURED_KITS: ReadonlySet<string> = new Set(['chalk_standin']);
 
 /** Whether a figure stands on the lean skeleton. The plain chassis (null) does. */
 export const isLean = (kit: string | null): boolean => !kit || !STOCK_KITS.has(kit);

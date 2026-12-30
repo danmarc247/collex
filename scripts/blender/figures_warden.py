@@ -64,7 +64,7 @@ def thigh_shell(m,k=1):
 def shin_shell(m,cap,k=1,back=0):
     """Shin and knee cap. `back` bends the shell behind the line of the leg."""
     with core():
-        shell(m,[(-430,34*k,42*k,2,-22-back*.6,-.5,.5),(-300,50*k,62*k,1,-22-back,-1.0,1.2),(-150,64*k,80*k,0,-14-back*.55,-1.35,1.6),(-66,58*k,78*k,0,-4,-1.1,1.3),(-36,40*k,70*k,0,2,-.6,.6)],0,0,7,16,name='Shin shell')
+        shell(m,[(-430,34*k,42*k,2,-22-back*.6,-.5,.5),(-300,50*k,62*k,1,-22-back,-1.0,1.2),(-150,64*k,80*k,0,-14-back*.55,-1.35,1.6),(-36,40*k,70*k,0,2,-.6,.6)],0,0,7,16,name='Shin shell')
         hull(cap,[(-34,24*k,18*k,0,54*k),(0,38*k,26*k,0,52*k),(48,28*k,20*k,0,46*k)],8,.9,'Knee cap')
 
 def hock_leg(side,thigh_m,shin_m,cap,spur,thigh=70,calf=42):
@@ -91,18 +91,18 @@ def warden_head():
     with core(): blade(porcelain,[(0,1974,166),(0,1932,186),(0,1892,184)],[16,20,34],24,(1,0,0),'Nose')
     for s in (-1,1):
         with fine(): shard(ink,[(s*3,1912,194),(s*15,1898,190),(s*12,1886,188),(s*3,1890,192)],(s*.3,0,1),8,2,'Nostril')
-    with core(): hull(porcelain,[(1766,26,22,0,138),(1782,46,42,0,124),(1808,52,50,0,114),(1824,44,42,0,116)],10,.8,'Chin')
+    with core(): hull(porcelain,[(1768,30,24,0,136),(1784,52,48,0,120),(1812,58,60,0,106),(1830,50,54,0,106)],10,.8,'Chin')
     with core(): hull(ink,[(1816,44,44,0,112),(1862,46,44,0,116)],8,1,'Mouth')
     for i in range(8):
         k=(i-3.5)/3.5; x=36*k; z=163-15*k*k
-        with fine(): block(nickel,x,1849,z,8.4,20,9,0,-k*.5,'Tooth')
+        with fine(): block(chalk,x,1847,z+3,8.4,20,9,0,-k*.5,'Tooth')
     with fine(): shell(gunnickel,[(1822,44,44,0,115,-1.0,1.0),(1838,43,44,0,115,-1.0,1.0)],0,0,8,8,name='Lower teeth')
     for s in (-1,1):
         # Brow: low at the nose, high at the temple.
         with core(): blade(porcelain,[(s*6,1950,184),(s*52,1968,170),(s*104,1996,88)],[30,32,18],26,(0,1,-.35),'Brow')
         with core(): rod(ink,(s*48,1930,104),(s*41,1926,176),35,27,9)
-        slot(cerulean,(s*26,1922,182),(s*56,1933,172),19)
-        with core(): blade(chalk,[(s*26,1898,170),(s*66,1896,140),(s*98,1916,70)],[24,30,26],22,(0,1,0),'Cheekbone')
+        slot(cerulean,(s*31,1922,190),(s*50,1930,185),25,7)
+        with core(): blade(chalk,[(s*16,1896,172),(s*66,1893,136),(s*96,1912,58)],[26,48,38],20,(0,1,.25),'Cheekbone')
         # Ear: a drum, a ring with a sunken dark glass, an angular guard behind it.
         with core(): lathe(ink,(s*78,1908,-4),(s,0,0),[(0,70),(22,70)],12,'Ear drum')
         with core(): lathe(porcelain,(s*98,1908,-4),(s,0,0),[(0,67),(14,66),(20,58),(20,42),(6,38)],12,'Ear ring')
@@ -111,7 +111,7 @@ def warden_head():
             lathe(ink,(s*104,1908,-4),(s,0,0),[(0,19),(12,13)],7,'Glass')
         shard(graphite if s>0 else chalk,[(s*98,1976,22),(s*98,1992,-22),(s*96,1974,-74),(s*94,1912,-92),(s*94,1862,-72),(s*97,1880,-52),(s*98,1912,-66),(s*99,1958,-52),(s*99,1970,-14)],(s,0,0),18,3,'Ear guard')
         # The jaw hangs from the ear on a strap; a piston works beside it.
-        with core(): blade(chalk,[(s*90,1862,14),(s*76,1812,56),(s*48,1788,122)],[40,34,38],15,(0,.6,.8),'Jaw strap')
+        with core(): blade(chalk,[(s*92,1872,10),(s*78,1816,52),(s*46,1796,116)],[46,42,46],15,(0,.6,.8),'Jaw strap')
         with fine(): piston(gunnickel,nickel,(s*72,1880,32),(s*46,1826,120),8)
     # Bundles leave the back of the skull, hang free and run into the collar.
     for s in (-1,1):
@@ -125,7 +125,7 @@ def trooper(key):
     with core(): loft(ink,[(944,40,50,0,-4),(1000,96,78,0,-4),(1072,100,80,0,-6),(1130,84,66,0,-10),(1190,66,54,0,-12)],10)
     with core(): shell(porcelain,[(930,60,96,0,2,-.10,.10),(1010,104,102,0,2,-.42,.42),(1080,128,98,0,0,-.95,.95),(1118,124,90,0,-2,-1.15,1.15)],0,0,8,18,name='Pelvis')
     for s in (-1,1): lathe(gunnickel,(s*104,1052,-14),(s,0,0),[(0,46),(22,44),(14,20)],8,'Hip bearing')
-    ribbons(inkcloth,[(1090,112,86,-4),(930,146,118,-14),(740,168,140,-30)],(2.45,3.05,-1.95),(86,96,70),(1,1.25,.8))
+    ribbons(inkcloth,[(1090,112,86,-4),(930,146,118,-14),(740,168,140,-30)],(2.45,3.05),(90,100),(1,1.25))
     # Waist: bellows, two hoops and the cables that the shells leave open.
     on('spine')
     with core(): loft(ink,[(1160,72,60,0,-12),(1280,60,54,0,-14),(1440,92,68,0,-12)],9)
@@ -134,7 +134,7 @@ def trooper(key):
     # Three plates that slide over each other cover the belly, so it can bend.
     for i,m in enumerate((graphite,gunnickel,graphite)):
         with core() if i!=1 else fine(): shell(m,[(1120+i*66,60-i*2,62,0,-6,-.16-i*.1,.16+i*.1),(1156+i*66,72-i*4,72-i*3,0,-8,-.6,.6),(1206+i*66,72-i*3,66-i*2,0,-8,-.85,.85)],0,0,4,13,name='Belly plate')
-    for s in (-1,1): cord(ink,(s*66,1120,-34),(s*84,1480,-50),19,(s*20,0,-14))
+    for s in (-1,1): cord(ink,(s*58,1120,-34),(s*72,1480,-44),17,(s*8,0,-14))
     on('chest')
     with core(): loft(ink,[(1410,74,54,0,-12),(1510,112,82,0,-12),(1650,142,86,0,-18),(1750,84,66,0,-26)],10,name='Core')
     # Left breast whole, right one broken off above the ribs.
@@ -144,9 +144,6 @@ def trooper(key):
     with fine():
         rod(gunnickel,(0,1480,92),(0,1700,96),13,9,7)
         for s in (-1,1): cord(ink,(s*26,1500,86),(s*54,1748,64),8,(-s*10,0,26))
-        # A torn end hangs from the broken side.
-        cable(ink,[(-92,1600,92),(-104,1540,124),(-86,1470,118),(-98,1420,132)],7,5)
-        rod(nickel,(-98,1424,131),(-101,1398,136),4,2,5)
     shell(chalk,[(1500,116,100,0,-16,2.5,3.78),(1620,156,112,0,-20,2.2,4.08),(1730,128,92,0,-26,2.35,3.93)],0,0,8,18,name='Back')
     for y,z,l in ((1530,-122,84),(1610,-138,120),(1690,-132,150)): blade(graphite,[(0,y-34,z+8),(0,y+l*.12,z-l*.5),(0,y-l*.2,z-l)],[74,38,3],22,(0,1,0),'Thorn')
     # Neck: plates stand around it, cables run into it.
@@ -160,9 +157,9 @@ def trooper(key):
         shoulder(porcelain if heavy else graphite)
         if heavy:
             shell(chalk,[(-190,66,70,16,0,-.5,2.0),(-120,96,102,26,0,-.7,2.3),(-84,102,110,30,0,-.6,2.2)],0,0,7,14,name='Lower cap')
-            with core(): blade(graphite,[(60,60,-40),(150,150,-96),(214,300,-190)],[104,74,3],34,(0,.3,1),'Horn')
+            with core(): blade(graphite,[(74,56,-44),(168,126,-100),(262,238,-188)],[104,74,3],34,(0,.3,1),'Horn')
             blade(gunnickel,[(104,10,-50),(196,56,-116),(276,150,-214)],[70,50,3],24,(0,.3,1),'Horn')
-        if heavy: lathe(gunnickel,(100,-26,4),(1,0,0),[(0,38),(22,34),(22,20),(12,16)],9,'Shoulder bearing')
+        if heavy: lathe(gunnickel,(100,-26,4),(1,0,0),[(0,38),(22,34),(14,16)],8,'Shoulder bearing')
         shell(chalk if heavy else porcelain,[(-280,46,54,2,-6,-.4,1.9),(-216,54,60,2,-2,-.7,2.2),(-150,50,56,2,0,-.5,2.0)],0,0,6,13,name='Upper shell')
         on('lowerarm',side)
         with core(): loft(ink,[(26,34,36,0,0),(-60,42,46,0,0),(-240,30,34,0,0),(-326,28,40,0,0)],8,name='Forearm')
@@ -183,19 +180,17 @@ def trooper(key):
         on('upperleg',side)
         with core(): loft(ink,[(56,58,68,-14,0),(-40,74,86,-2,0),(-200,62,70,3,4),(-390,42,48,6,10),(-456,42,46,7,12)],9,name='Thigh')
         thigh_shell(porcelain if side<0 else graphite)
-        with fine(): cord(ink,(-18,-120,-72),(4,-430,-42),13,(-6,0,-20))
         on('lowerleg',side)
         with core(): loft(ink,[(44,40,42,0,2),(-30,44,48,0,0),(-150,46,56,0,-22),(-320,32,38,1,-28),(-462,32,36,3,-24)],9,name='Shin')
         lathe(gunnickel,(-50,0,0),(1,0,0),[(0,42),(100,42)],9,'Knee joint')
         shin_shell(porcelain,chalk)
         piston(gunnickel,nickel,(0,-70,-74),(2,-420,-62),12)
-        with fine(): cord(ink,(-36,-40,-46),(-26,-410,-46),10,(-14,40,-16))
         claw_foot(side,ink,chalk if side>0 else porcelain,32,184)
 
-def slot(m,a,b,w):
+def slot(m,a,b,w,deep=26):
     """A narrow bar of light between two points of a face, proud of it at both ends."""
     a,b=Vector(a),Vector(b)
     up=Vector((-(b-a).y,(b-a).x,0)).normalized()*w/2
-    back=Vector((0,0,-26))
+    back=Vector((0,0,-deep))
     v=[tuple(p+q+r) for p in (a,b) for q,r in ((-up,back),(-up*.6,Vector()),(up*.6,Vector()),(up,back))]
     part('Slit',m,(0,0,0),v,skin(4,2))

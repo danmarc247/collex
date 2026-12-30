@@ -1,9 +1,9 @@
 """Sector IV: what the white Zones keep behind their walls. Run blender -b -t 2 -P scripts/blender/figures_sector4.py, then
-node scripts/forge-figures.mjs chalk_standin vellum_phantom cryo_lock_warden monochrome_auditor drafting_drone.
+figure_bake.py the same way, then node scripts/forge-figures.mjs --skin chalk_standin vellum_phantom cryo_lock_warden monochrome_auditor drafting_drone.
 One body only: add -- vellum_phantom to the first command. README.md explains the bench.
 
-Two thirds of every body are ink and dark nickel. Chalk lies on it in cracked plates, so each inner shape has an
-edge on the white floor. The theme is the cut: needles, scalpels, one line drawn through a mask. No prop, no hat.
+Worn enamel shells lie over ink and dark nickel, so each inner shape has an edge on the white floor. The tools
+of that family and the trooper are in figures_warden.py. The theme is the cut: needles, scalpels, one line drawn through a mask. No prop, no hat.
 """
 from pathlib import Path
 exec(Path(__file__).with_name('figures.py').read_text())
@@ -17,7 +17,7 @@ inkcloth=paint('Ink cloth','343740',.94,0)
 graphite=paint('Graphite plate','43464d',.52,.45)
 gunnickel=paint('Dark nickel','676b73',.36,.8)
 nickel=paint('Cut nickel','b6bbc3',.28,.85)
-chalk=paint('Cracked chalk','c6c8cc',.86,.02)
+chalk=paint('Chipped chalk','c6c8cc',.86,.02)
 porcelain=paint('Porcelain','dfded6',.24,.04)
 skullcap=paint('Domed porcelain','dfded6',.24,.04)
 vellum=paint('Old vellum','aeb1b7',.7,0)

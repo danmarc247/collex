@@ -24,6 +24,9 @@ export function readSkin(cache, id, raw) {
   return skin;
 }
 
+/** The third value of a finish is a light from a half up. On a skinned piece it holds the street dirt, kept below that. */
+const DIRT_MOST = 0.49;
+
 /** One piece with its place on the maps. Its shade lies in the maps, so the colour stays that of the paint. */
 export function skinnedPiece(piece, corners, toJoint) {
   const count = piece.tri.length;
@@ -36,7 +39,7 @@ export function skinnedPiece(piece, corners, toJoint) {
     const face = Math.floor(i / 3);
     for (let k = 0; k < 3; k++) pos[i * 3 + k] = piece.pos[v * 3 + k];
     color.set(piece.color, i * 3);
-    finish.set([piece.rough, piece.metal, piece.grime[v]], i * 3);
+    finish.set([piece.rough, piece.metal, Math.min(DIRT_MOST, piece.grime[v])], i * 3);
     skin.set([corners.layer, corners.grain[face * 2], corners.grain[face * 2 + 1]], i * 3);
   }
   const geo = new THREE.BufferGeometry();

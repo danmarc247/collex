@@ -289,7 +289,7 @@ def enamel(p,dome=False):
             seam_across(p)
             p.spots(p.rim_spots(inset+.015,.12),.0066,.0024)
             if p.rng.random()<.3: slots(p)
-            stencils(p)
+            if p.rng.random()<.6: stencils(p)
     if p.r>.034 and p.rng.random()<.25:
         c=int(np.argmin(p.out+.03*p.rng.random(len(p.out)))); u,v=p.u-p.u[c],p.v-p.v[c]
         q=math.atan2(-p.v[c],-p.u[c]); x=y=0.; chain=[(0.,0.)]
@@ -300,8 +300,8 @@ def enamel(p,dome=False):
         p.h-=.0020*lost; p.wear=np.maximum(p.wear,lost*.95)
     if p.r>.022:
         for _ in range(1+int(p.rng.integers(2))):
-            c=p.rng.integers(len(p.u)); far=np.linalg.norm(p.p-p.p[c],axis=1)/(p.r*p.rng.uniform(.35,.6))
-            pit=step(.60,.70,rough(p.p,130,35,2)-.22*far**2+.06)*(far<1.2); p.h-=.0014*pit; p.dirt=np.maximum(p.dirt,pit*.95)
+            c=p.rng.integers(len(p.u)); far=np.linalg.norm(p.p-p.p[c],axis=1)/min(.034,p.r*p.rng.uniform(.3,.55))
+            pit=step(.60,.70,rough(p.p*[1,.7,1],250,35,2)-.20*far**2+.10)*(far<1.3); p.h-=.0014*pit; p.dirt=np.maximum(p.dirt,pit*.95)
     p.worn(.007,.6,True)
     p.scratches(min(14,len(p.u)/6000),.06,1.1)
 

@@ -14,6 +14,7 @@
     "Burnt hide": ["cloth"],
     "Burnt iron": ["forged"],
     "Charred cloth": ["cloth"],
+    "Chipped chalk": ["painted"],
     "Coat cloth": ["cloth"],
     "Coil copper": ["oxide"],
     "Court porcelain": ["ceramic"],
@@ -22,7 +23,7 @@
     "Cut nickel": ["brushed"],
     "Dark nickel": ["brushed", "forged"],
     "Dirty linen": ["cloth"],
-    "Domed porcelain": ["ceramic"],
+    "Domed porcelain": ["painted"],
     "Exposed nerve": ["sinew"],
     "Ferrofluid": ["sinew"],
     "Graphite plate": ["painted", "forged"],
@@ -37,7 +38,7 @@
     "Midnight cloth": ["cloth"],
     "Mourning cloth": ["cloth"],
     "Old vellum": ["cloth"],
-    "Porcelain": ["ceramic"],
+    "Porcelain": ["painted"],
     "Raw steel": ["brushed", "forged"],
     "Rubber": ["rubber"],
     "Scratched steel": ["brushed", "forged"],
@@ -48,7 +49,7 @@
     "Violet slate": ["painted", "forged"]
   },
   "recipes": {
-    "Cracked chalk": "enamel",
+    "Chipped chalk": "enamel",
     "Domed porcelain": "domed",
     "Porcelain": "enamel"
   },
