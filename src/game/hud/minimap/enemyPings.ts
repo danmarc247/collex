@@ -1,5 +1,4 @@
-/** Enemies the map names on purpose: awake packs in view, and the last hostiles of a floor wherever they are. */
-import type { MinimapPack } from './data';
+/** Enemies the map names on purpose: the last hostiles of a floor, wherever they are. */
 import { rimAngle, toRadar } from './geometry';
 import { drawIcon } from './icons';
 
@@ -9,17 +8,6 @@ interface Pen {
   g: CanvasRenderingContext2D;
   /** 0..1 phase for pulses; constant when reduced motion is on. */
   pulse: number;
-}
-
-/** A thin ring sized by the pack, with its count. The caller sets the font. */
-export function drawPackRing({ g, pulse }: Pen, pack: Pick<MinimapPack, 'n'>, x: number, y: number): void {
-  g.strokeStyle = `rgba(${CRIMSON},${(0.55 + 0.25 * pulse).toFixed(3)})`;
-  g.lineWidth = 1;
-  g.beginPath();
-  g.arc(x, y, 7 + pack.n, 0, Math.PI * 2);
-  g.stroke();
-  g.fillStyle = `rgba(${CRIMSON},0.9)`;
-  g.fillText(`×${pack.n}`, x + 9 + pack.n, y);
 }
 
 /** One of the last hostiles: its mark in a double ring, unlike any other enemy on the map. */

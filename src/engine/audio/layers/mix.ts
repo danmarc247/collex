@@ -2,7 +2,7 @@
 
 import { ZONES, type Zone } from '../../../shared/worldVocab';
 import type { AudioMix } from '../api';
-import { placeKeep } from '../placeAmbience';
+import { placeKeep } from '../placeBeds';
 import { clamp01 } from '../spatial';
 import { FINALE_EMITTER_WHINE_ID } from './table/finaleSilence.data';
 import { LAYERS } from './table/index';

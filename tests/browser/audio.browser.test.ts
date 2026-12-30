@@ -6,7 +6,8 @@ import type { AudioEngineCore, LimiterPort } from '../../src/engine/audio/engine
 import { createAudioEngine } from '../../src/engine/audio/index';
 import { AUDIO_TUNING } from '../../src/engine/audio/layers';
 import { createOwnerLoop } from '../../src/engine/audio/ownerLoop';
-import { HUB_PLACES, PLACE_BEDS, PLACE_LAYERS } from '../../src/engine/audio/placeAmbience';
+import { PLACE_LAYERS } from '../../src/engine/audio/placeAmbience';
+import { HUB_PLACES, PLACE_BEDS } from '../../src/engine/audio/placeBeds';
 import { SECTOR2_ALL_BOSS_IDS, SECTOR2_BASE_ENEMY_KINDS } from '../../src/engine/audio/sector2SoundSets';
 import { type AudioRoutingEvent, SOUNDS } from '../../src/engine/audio/sounds';
 import { levels } from '../../src/engine/audio/synth';

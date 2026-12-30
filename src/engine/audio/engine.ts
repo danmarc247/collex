@@ -8,7 +8,7 @@ import { createDialogueVoice } from './dialogueVoice';
 import * as L from './layers';
 import { createMixScratch, smoothCharacter } from './layers/mix';
 import { LightVoices } from './lightVoices';
-import { HUB_PLACES } from './placeAmbience';
+import { HUB_PLACES } from './placeBeds';
 import { buildPrewarmQueue, sectorFor } from './prewarmQueue';
 import type { SampleBank, SampleTake } from './samples/bank';
 import { renderPlaceSound, travelBuffers } from './sectorAcoustics';

@@ -147,12 +147,7 @@
     "world-combat-text",
     "world-sector-atlas",
     "world-space-ui",
-    "zone-points-of-interest",
-    "zone-weather",
-    "critical-hit-glitch",
-    "asset-renewal",
-    "boss-entrance",
-    "impossible-arsenal"
+    "zone-points-of-interest"
   ],
   "P3": [
     "animated-mesh-lines-telegraphs",

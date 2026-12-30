@@ -16,9 +16,6 @@ import type { RigTemplate } from './rig';
 type P3 = readonly [number, number, number];
 type Key = keyof typeof table.bones;
 
-/** Height of the hip joint over the figure's height. */
-export const LEAN_HIP = (table.bones.upperleg[1] as number) / table.crown;
-
 const SHAPE = {
   /** Sideways reach of a leg: the source stands wide to clear its broad body. */
   narrow: 0.95,

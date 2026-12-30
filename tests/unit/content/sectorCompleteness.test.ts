@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
-import { PLACE_BEDS, PLACE_LAYERS } from '../../../src/engine/audio/placeAmbience';
+import { PLACE_LAYERS } from '../../../src/engine/audio/placeAmbience';
+import { PLACE_BEDS } from '../../../src/engine/audio/placeBeds';
 import { EVENT_SOUNDS, SOUNDS } from '../../../src/engine/audio/sounds';
 import {
   GREETING_STATIONS,
