@@ -2,8 +2,6 @@
  * Reads Unit K-04 (scripts/forge-hero.mjs): the figure of play, and the finer one of the character screen, which
  * nobody asks for before that screen opens. Both stay loaded once they are there; all users share them.
  */
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 
 export type HeroLevel = 'play' | 'portrait';
@@ -44,6 +42,11 @@ async function map(file: string, colorSpace: THREE.ColorSpace): Promise<THREE.Te
 }
 
 async function body(file: string): Promise<THREE.BufferGeometry> {
+  // On demand: parts of the menus know this module, and the start page has no use for a model reader.
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/libs/meshopt_decoder.module.js'),
+  ]);
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(address(file));
   let found: THREE.Mesh | undefined;
   scene.traverse((o) => {

@@ -71,11 +71,13 @@ describe('assets-src/SOURCES.md', () => {
     const bad = ROWS.filter(({ cells }) => {
       const [, source, url, licence, addedBy, date] = cells;
       const own = url === 'local (project-authored)';
+      // Made with a model on our own machine: the line names the model, and its licence.
+      const generated = /^local \(ComfyUI \S/.test(url ?? '');
       return !(
         cells.length === 6 &&
         source &&
-        (own || /^https:\/\/\S+/.test(url ?? '')) &&
-        /^(CC0|AGPL-3\.0)/.test(licence ?? '') &&
+        (own || generated || /^https:\/\/\S+/.test(url ?? '')) &&
+        (generated ? /^(MIT|MiniMax H3)/ : /^(CC0|AGPL-3\.0)/).test(licence ?? '') &&
         addedBy &&
         /^\d{4}-\d{2}-\d{2}$/.test(date ?? '')
       );

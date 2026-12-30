@@ -2,10 +2,10 @@
 
 import { ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../../sim/items';
 import type { RigViewport } from '../character/rigViewport';
-import { loadFiles, preloadKind, releasesFigure } from '../character/rigViewport/ahead';
 import { setHidden, setText } from '../dom';
 import type { HudState } from '../state';
 import type { CharacterColumn } from './characterColumn';
+import { loadFiles, preloadKind, releasesFigure } from './rigAhead';
 import { canMountRigCanvas } from './rigFallback';
 import { createRigPreload, idle } from './rigPreload';
 

@@ -74,6 +74,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     ),
     doll,
     sockets.el,
+    column.build,
     vizPlace,
   );
 
