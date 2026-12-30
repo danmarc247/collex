@@ -4,6 +4,7 @@ import { loadCharacter } from '../../src/engine/assets/loader';
 import { CharacterRig } from '../../src/game/view/actors/character';
 import { addChassisBatches, attachSciFiChassis } from '../../src/game/view/actors/enemyMesh';
 import type { FigureBatches, FigureSpec } from '../../src/game/view/actors/figureBatches';
+import { KIT_LOOK } from '../../src/game/view/actors/kits/look';
 import { leanCharacter } from '../../src/game/view/actors/leanRig';
 import { prepareRig } from '../../src/game/view/actors/rig';
 import { ENEMY_MESH } from '../../src/game/view/actors/tuning';
@@ -19,9 +20,9 @@ test.each(KINDS)(
         for (const j of f.joints) geometries.set(j.key, j.geometry);
       },
     };
-    const dispose = addChassisBatches(batches as unknown as FigureBatches, 1);
+    const { dispose } = addChassisBatches(batches as unknown as FigureBatches, 1);
     const rig = new CharacterRig(leanCharacter(prepareRig(await loadCharacter(ENEMY_MESH[kind]))));
-    const chassis = attachSciFiChassis(rig, kind);
+    const chassis = attachSciFiChassis(rig, kind, KIT_LOOK);
     rig.root.updateMatrixWorld(true);
 
     const boxes = (key: string) =>

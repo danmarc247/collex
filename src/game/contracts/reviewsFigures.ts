@@ -80,7 +80,14 @@ export const figureReviews = [
     id: 'people-outpost-one',
     issue: 'art-direction-overhaul',
     check:
-      'You stand before the supply post of Outpost-04. Pell Hargreave compares two pads: flat cap, apron, seals on a ring, tin cups. Go on to Maren Solis at the bench (pale lab coat, loupe, probe) and Vesper Kroll at the records desk (long dark coat, headset, tape spool). Then watch the crew that walks: pack frame, lens tube, cable drum, wide hat, shoulder bag, crates. Judge whether you know each from above by outline alone, and whether they look like people at work.',
+      'You stand before the supply post of Outpost-04. Pell Hargreave compares two slates: sealed helmet with two filters, a rack of pressure vessels on the back. Go on to Maren Solis at the bench (a blank split face, a lens on an arm over the head) and Vesper Kroll at the records desk (no eyes, large ear housings, a split aerial). Judge whether they look like people who live in worn suits, calm and a little wrong, and whether the job shows without a joke.',
+  },
+  {
+    ...outpost,
+    id: 'people-crew',
+    issue: 'Collex-xohe.6',
+    check:
+      'You stand among the crew that walks about in Outpost-04. All wear the same worn deck suit. The sweeper has a drum across the back and a suction lance, the courier sealed cases, the runner a breathing bag on one hip. Pell, Solis and Kroll walk near their stations. Judge whether you know each from above by outline alone, whether nobody looks funny, and whether they read as people and not as enemies. Walk away about 13 m and watch whether you notice the change to the simpler body.',
   },
   {
     ...outpost,
@@ -96,7 +103,7 @@ export const figureReviews = [
     issue: 'art-direction-overhaul',
     depth: 2,
     check:
-      'You stand before the bench of Outpost III, where Maren Solis works again. Judge whether coat, loupe and gauge read against the dark violet hall, and whether Pell at the shop and Philippa at the records desk belong to the same place.',
+      'You stand before the bench of Outpost III, where Maren Solis works again. Judge whether the pale suit and the lens over the head read against the dark violet hall, and whether Pell at the shop and Philippa at the records desk belong to the same place.',
   },
   {
     ...outpost,

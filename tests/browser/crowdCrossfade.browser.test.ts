@@ -171,25 +171,28 @@ test.each(['mid', 'high', 'ultra'] as const)(
       const detailCounts = { full: 0, crowd: 0 };
       const progress: number[] = [];
       c.view.group.traverse((o) => {
-        const batch = o.userData.batch as { tableTexture?: THREE.DataTexture } | undefined;
-        const geometry = (o as THREE.Mesh).geometry;
-        const detail = geometry?.getAttribute('aDetail');
-        const index = geometry?.getIndex();
-        if (!batch?.tableTexture || !detail || !index) return;
-        const instances = (geometry as THREE.InstancedBufferGeometry).instanceCount;
-        let full = 0;
-        let far = 0;
-        for (let corner = 0; corner < index.count; corner += 3) {
-          const vertex = index.getX(corner);
-          if (detail.getX(vertex) > 0.5) far++;
-          else full++;
-        }
-        detailCounts.full += full * instances;
-        detailCounts.crowd += far * instances;
+        const batch = o.userData.batch as { count: number; tableTexture?: THREE.DataTexture } | undefined;
+        const far = o.children.find((child) => child.name === `${o.name}_far`) as THREE.Mesh | undefined;
+        if (!batch?.tableTexture || !far) return;
+        const geometry = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+        const of = (g: THREE.BufferGeometry, level: 0 | 1) => {
+          const index = g.getIndex() as THREE.BufferAttribute;
+          for (let i = 0; i < index.count; i++)
+            expect(g.getAttribute('aDetail').getX(index.getX(i))).toBe(level);
+          return index.count / 3;
+        };
+        detailCounts.full += of(geometry, 0) * batch.count;
+        detailCounts.crowd += of(far.geometry, 1) * batch.count;
         const image = batch.tableTexture.image as { data: Float32Array; width: number };
-        for (let row = 0; row < instances; row++) {
-          progress.push(image.data[(row * image.width + image.width - 1) * 4] as number);
+        const own: number[] = [];
+        for (let row = 0; row < batch.count; row++) {
+          own.push(image.data[(row * image.width + image.width - 1) * 4] as number);
         }
+        progress.push(...own);
+        // The full version is drawn up to the last figure that shows any of it, and no further.
+        expect(geometry.instanceCount).toBe(Math.max(1, own.findLastIndex((value) => value < 1) + 1));
+        expect(far.visible).toBe(own.some((value) => value > 0));
+        expect((far.geometry as THREE.InstancedBufferGeometry).instanceCount).toBe(Math.max(1, batch.count));
       });
       expect(c.view.debug().enemies + c.view.debug().drones).toBe(60);
       c.setDetail(0);

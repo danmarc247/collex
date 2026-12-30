@@ -3,13 +3,14 @@
 import { color, instancedBufferAttribute } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createPersonMaterial } from '../people/personSurface';
+import type { FigureSkin } from '../skin/maps';
 import { BEACON_COLOR_HEX, BEACON_EMISSIVE_BASE } from './profiles.data';
 import type { HubNpcSharedMaterialKey } from './types';
 
-export function createSharedMaterials(): Readonly<
-  Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>
-> {
-  const silhouette = createPersonMaterial(undefined, 'inside');
+export function createSharedMaterials(
+  skin: FigureSkin | null,
+): Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>> {
+  const silhouette = createPersonMaterial(undefined, 'inside', skin);
   silhouette.name = 'hub_npc_mat_silhouette';
   return { silhouette };
 }

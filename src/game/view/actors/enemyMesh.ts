@@ -9,6 +9,7 @@ import type { CharacterRig } from './character';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import type { Finish } from './finish';
 import { castModel } from './foundry';
+import { applyLook, type KitLook, liftColor } from './kits/look';
 
 export interface SciFiChassis {
   /** What to draw for this figure, see FigureBatches. */
@@ -105,8 +106,14 @@ const LIMBS: readonly [
   ['boot', 'foot', [0.115, 0, 0], 0, 0.78, 1],
 ];
 
-/** Adds the chassis for up to `figures` figures. Returns its disposer. */
-export function addChassisBatches(batches: FigureBatches, figures: number, compact = false): () => void {
+export interface ChassisBatches {
+  /** The finish of the Zone, as on the kits: polished metal has nothing to mirror in a dark one and turns black. */
+  wear(look: KitLook): void;
+  dispose(): void;
+}
+
+/** Adds the chassis for up to `figures` figures. */
+export function addChassisBatches(batches: FigureBatches, figures: number, compact = false): ChassisBatches {
   const geos = createGeos(compact);
   const crowdGeos = compact ? null : createGeos(true);
   const finishes = createFinishes();
@@ -122,32 +129,36 @@ export function addChassisBatches(batches: FigureBatches, figures: number, compa
     };
   });
   batches.addFigure({ key: 'chassis', joints, finishes, figures });
-  return () => {
-    for (const g of Object.values(geos)) g.dispose();
-    if (crowdGeos) for (const g of Object.values(crowdGeos)) g.dispose();
-    for (const m of Object.values(finishes)) m.dispose();
+  return {
+    wear: (look) => applyLook(finishes, look),
+    dispose() {
+      for (const g of Object.values(geos)) g.dispose();
+      if (crowdGeos) for (const g of Object.values(crowdGeos)) g.dispose();
+      for (const m of Object.values(finishes)) m.dispose();
+    },
   };
 }
 
 const FORWARD = new THREE.Vector3(0, 0, 1);
 const paletteColors = new Map<string, Record<Finish, THREE.Color>>();
-function colorsOf(kind: string, pal: { body: number; plate: number; optic: number }) {
-  let c = paletteColors.get(kind);
+function colorsOf(kind: string, pal: { body: number; plate: number; optic: number }, look: KitLook) {
+  const key = `${kind}:${look}`;
+  let c = paletteColors.get(key);
   if (!c) {
     c = {
-      dark: new THREE.Color(pal.body),
-      plate: new THREE.Color(pal.plate),
+      dark: liftColor(new THREE.Color(pal.body), 'dark', look),
+      plate: liftColor(new THREE.Color(pal.plate), 'plate', look),
       optic: new THREE.Color(pal.optic),
     };
-    paletteColors.set(kind, c);
+    paletteColors.set(key, c);
   }
   return c;
 }
 
 /** Describes the chassis that is drawn on the bones of a rig. */
-export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast'): SciFiChassis {
+export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast', look: KitLook): SciFiChassis {
   const pal = ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
-  const colors = colorsOf(kind, pal);
+  const colors = colorsOf(kind, pal, look);
   const b = pal.bulk;
   const parts: FigurePart[] = [];
   const mount = (

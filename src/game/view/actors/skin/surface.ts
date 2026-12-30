@@ -82,10 +82,13 @@ export function skinSurface(
   const at = uv();
   const about = varying(attribute<'vec3'>(SKIN, 'vec3')) as unknown as V;
   const turn = about.yz as unknown as Node<'vec2'>;
-  const layer = int(about.x.add(0.5));
+  const number = about.x.add(0.5) as F;
+  const layer = int(skin.stacked ? number.mod(LAYERS.length) : number);
+  const of = (map: THREE.Texture) =>
+    skin.stacked ? texture(map, at).depth(int(number.div(LAYERS.length))) : texture(map, at);
   const nature = natures.element(layer) as unknown as Node<'vec4'>;
-  const baked = texture(skin.normal, at);
-  const mask = texture(skin.mask, at);
+  const baked = of(skin.normal);
+  const mask = of(skin.mask);
   // Upright on the body, whichever way the piece lies on the map.
   const up = at.y.oneMinus();
   const place = vec2(turn.x.mul(at.x).sub(turn.y.mul(up)), turn.y.mul(at.x).add(turn.x.mul(up)));

@@ -58,10 +58,12 @@ export function applyLook(
   }
 }
 
-/** Lightens the plates of a freshly read kit. Glowing parts keep their colour. */
+/** Lightens one colour. Glowing parts keep theirs. */
+export function liftColor(color: THREE.Color, finish: Finish, look: KitLook): THREE.Color {
+  return finish === 'optic' ? color : color.offsetHSL(0, 0, LOOKS[look][finish].lift);
+}
+
+/** Lightens the plates of a freshly read kit. */
 export function liftColors(parts: readonly KitPart[], look: KitLook): void {
-  for (const part of parts) {
-    const finish = part.key.split(':')[3] as Finish;
-    if (finish !== 'optic') part.color.offsetHSL(0, 0, LOOKS[look][finish].lift);
-  }
+  for (const part of parts) liftColor(part.color, part.key.split(':')[3] as Finish, look);
 }

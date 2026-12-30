@@ -12,6 +12,7 @@ import { FigureBatches } from '../actors/figureBatches';
 import { playGait } from '../actors/gait';
 import { createHubNpcView, loadHubCrew } from '../actors/hubNpcView';
 import { EnemyKits, type KitBody } from '../actors/kits';
+import { KIT_LOOK } from '../actors/kits/look';
 import { isLean } from '../actors/kits/table';
 import { leanCharacter } from '../actors/leanRig';
 import { createPersonMaterial } from '../actors/people/personSurface';
@@ -152,7 +153,7 @@ async function operator(model: ReviewModel): Promise<ReviewFigure> {
   const id = model.id as HubOperatorGlbId;
   const template = await loadHubOperatorTemplate(id);
   if (!template) throw new Error(`${id} did not load`);
-  const look = createPersonMaterial();
+  const look = createPersonMaterial(undefined, 'apart', template.skin);
   const operator = new OperatorFigure(template, 0, 0, look);
   let time = 0;
   let act: Act = 'work';
@@ -236,8 +237,10 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
   let legs: Leg[] = [];
   let showBoss: ((act: Act, steps: number) => void) | null = null;
   if (body.type === 'chassis') {
-    cleanup.push(addChassisBatches(batches, 1));
-    chassis = attachSciFiChassis(rig, body.kind);
+    const plain = addChassisBatches(batches, 1);
+    plain.wear(KIT_LOOK);
+    cleanup.push(plain.dispose);
+    chassis = attachSciFiChassis(rig, body.kind, KIT_LOOK);
   } else if (body.type === 'kit') {
     const kits = new EnemyKits(
       batches,

@@ -3,6 +3,7 @@ import type * as THREE from 'three/webgpu';
 import { HUB_CREW_IDS, type HubCrewId } from '../../../../sim/npc/crewCast';
 import { contoursOn } from '../../ink/look';
 import { mergeBakedParts } from './bake';
+import { crewSkin } from './crewBodies';
 import { createSharedMaterials } from './materials';
 import { createPrimitiveTemplates, crewGeometry } from './parts';
 import type { SharedHubNpcCache } from './types';
@@ -21,11 +22,12 @@ function trackGeo<T extends THREE.BufferGeometry>(set: Set<THREE.BufferGeometry>
  */
 export function getSharedHubNpcCache(): SharedHubNpcCache {
   const contours = contoursOn();
-  if (sharedCache?.contours === contours) return sharedCache;
+  const skin = crewSkin();
+  if (sharedCache?.contours === contours && sharedCache.skin === skin) return sharedCache;
   disposeSharedHubNpcCache();
 
   const uniqueGeometries = new Set<THREE.BufferGeometry>();
-  const materials = createSharedMaterials();
+  const materials = createSharedMaterials(skin);
   const templates = createPrimitiveTemplates();
 
   const silhouettes = {} as Record<HubCrewId, THREE.BufferGeometry>;
@@ -56,6 +58,7 @@ export function getSharedHubNpcCache(): SharedHubNpcCache {
 
   sharedCache = {
     contours,
+    skin,
     materials,
     geometries: {
       silhouettes,
@@ -75,5 +78,7 @@ export function disposeSharedHubNpcCache(): void {
   for (const mat of Object.values(sharedCache.materials)) {
     mat.dispose();
   }
+  // The pictures stay in memory and go back to the graphics card when the crew is drawn again.
+  sharedCache.skin?.dispose();
   sharedCache = null;
 }

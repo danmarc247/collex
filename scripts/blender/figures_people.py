@@ -1,7 +1,8 @@
-"""The operators at the stations of the Outposts. LORE.md section 4 says who they are; the clothes follow from it.
+"""Marguerite Okonkwo-Bell and Philippa Marrow at their stations. LORE.md section 4 says who they are; the clothes follow
+from it. Pell, Solis and Kroll wear the deck suit: figures_deck.py.
 
-  blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_people.py [-- op_quartermaster]
-  node scripts/forge-people.mjs op_quartermaster ...
+  blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_people.py [-- op_lamp_rigger]
+  node scripts/forge-people.mjs op_lamp_rigger ...
 
 People at work, not soldiers: coats, aprons, headsets, cable, hand lamps. One small lamp each.
 """
@@ -9,214 +10,12 @@ from pathlib import Path
 exec(Path(__file__).with_name('people_bench.py').read_text())
 
 # The garment of the house takes the colour of the Sector.
-shopcoat=dye('Shop coat','5d6157')
-labcoat=dye('Lab coat','8f9896')
-archive=dye('Archive coat','46424f')
 boiler=dye('Boiler suit','5f5a4e')
 clerk=dye('Clerk coat','4c5260')
 # Lamps. In Outposts II to V they take the lamp colour of the Sector.
 amber=paint('Amber lamp','ffa02e',.3,0,1)
 ice=paint('Cyan lamp','34d6e6',.3,0,1)
-violet=paint('Violet lamp','9468ff',.3,0,1)
 stamp_red=paint('Stamp ink','7d2a2c',.8,0)
-
-def pad(m,w=168,h=226,lines=5,lit=None,clip=nickel):
-    """A board with a sheet, in the frame of hold()."""
-    block(m,0,0,0,w,h,16,6,0,'Board')
-    block(paper,0,-8,11,w*.84,h*.82,7,0,.02,'Sheet')
-    block(clip,0,h*.45,14,w*.42,24,16,4,0,'Clip')
-    with fine():
-        for j in range(min(lines,5)): block(felt,-w*.08+(j%3)*7,h*.24-j*h*.12,16,w*(.56-.07*(j%3)),7,4,0,.02,'Line')
-    if lit: block(lit,w*.3,-h*.36,15,w*.14,14,8,0,0,'Lamp')
-
-def quartermaster(key):
-    """Pell Hargreave: warm, stout, round in the shoulders. Shop coat, apron, a ring of gaskets, two tin cups."""
-    skin=paint('Pell skin','a5806a',.7,0)
-    shade=paint('Pell shade','6e5145',.85,0)
-    stubble=paint('Grey hair','77766f',.95,0)
-    wool=paint('Wool jumper','665349',.97,0)
-    person(key)
-    for side in (1,-1):
-        trousers(twill,side,86,60)
-        boots(hide,rubber,side,46)
-    torso(wool,1.34,92)
-    shoulders(shopcoat,1.08)
-    # An open shop coat over the jumper, longer behind.
-    skirt(shopcoat,612,50,.7,1.5,15,waist=186,name='Coat tails')
-    on('spine')
-    shell(shopcoat,[(1140,192,176,0,14),(1300,198,180,0,16),(1450,204,164,0,8)],.62,2*pi-.62,14,13,True,'Coat')
-    on('chest')
-    shell(shopcoat,[(1430,204,164,0,8,.62,2*pi-.62),(1560,224,150,0,-4,.55,2*pi-.55),(1670,230,134,0,-16,.46,2*pi-.46),(1742,170,102,0,-22,.4,2*pi-.4),(1780,104,84,0,-16,.5,2*pi-.5)],0,1,15,13,True,'Yoke')
-    for s in (-1,1): ribbon(shopcoat,[(s*62,1772,60),(s*92,1690,112),(s*92,1560,146),(s*104,1430,164)],[42,74,66,36],12,(1,0,0),'Lapel')
-    shell(wool,[(1716,98,86,0,-8),(1790,84,80,0,-4),(1816,76,74,0,-2)],-pi,pi,12,14,True,'Roll neck')
-    # Canvas apron with full pockets.
-    on('spine')
-    shell(canvas,[(1130,172,190,0,30),(1300,168,192,0,30),(1430,142,166,0,16)],-.72,.72,7,10,name='Apron bib')
-    ribbon(hide,[(-74,1430,150),(-60,1590,146),(-40,1720,88),(-64,1782,14)],22,8,(1,0,0),'Apron strap')
-    ribbon(hide,[(74,1430,150),(60,1590,146),(40,1720,88),(64,1782,14)],22,8,(1,0,0),'Apron strap')
-    on('hips')
-    shell(canvas,[(700,184,200,0,30),(900,186,196,0,32),(1140,176,190,0,30)],-.86,.86,8,10,name='Apron')
-    belt(hide,1142,1.34,96)
-    pocket(canvas,-70,968,222,92,104,34,-.3)
-    pocket(canvas,68,974,222,92,96,34,.3)
-    with fine():
-        for i,x in enumerate((-92,-72,-52)): rod((nickel,brass,graphite)[i],(x,1000,232),(x-4,1066+i*12,234),7,7,6)
-    # Spare seals and gaskets on a wire, two cups for shifts that never come back.
-    for i,(r,m) in enumerate(((62,rubber),(50,copper),(66,rubber),(44,brass),(56,rubber))): ring(m,(208+i*7,1010-r,40+i*13-26),(1,.1,.24*(i-2)),r,9)
-    ring(nickel,(204,1062,36),(.2,0,1),34,5,10)
-    for k,(x,z,y) in enumerate(((-196,-96,1040),(-150,-162,1018))):
-        lathe(enamel,(x,y-40,z),(.1*(1-k*2),1,.12),[(0,34),(6,38),(88,41)],9,'Cup')
-        lathe(socket,(x+(8-16*k),y+42,z+10),(.1*(1-k*2),1,.12),[(0,36),(3,36)],10,'Cup inside')
-        ring(enamel,(x-38,y+2,z-10),(.3,0,1),22,5,8)
-        cable(hide,[(x-34,y+24,z-8),(x+4,1098,z*.9),(x*.86,1146,z*.8)],6,4,1)
-    # Rolled dry socks and blankets in a sling across the back.
-    on('chest')
-    lathe(linen,(-150,1462,-186),(1,.12,0),[(0,46),(12,66),(300,66),(312,46)],11,'Bedroll')
-    lathe(canvas,(-96,1586,-178),(1,.05,0),[(0,40),(10,56),(224,56),(234,40)],10,'Dry socks')
-    for x in (-86,86): ribbon(hide,[(x,1392,-216),(x,1470,-262),(x,1600,-244),(x*1.1,1716,-120),(x*1.24,1700,60),(x*1.1,1560,146)],24,9,(1,0,0),'Sling')
-    head(skin,shade,1.1,1.28,1.06)
-    shell(stubble,[(1960,98,112,0,-12,1.45,2*pi-1.45),(2040,102,116,0,-14,1.35,2*pi-1.35),(2090,100,120,0,-14,1.3,2*pi-1.3)],0,1,12,10,True,'Hair')
-    ribbon(stubble,[(-44,1950,106),(0,1962,120),(44,1950,106)],[14,26,14],16,(0,1,0),'Moustache')
-    # Flat cap, pushed back, pencil behind the ear.
-    with core(): loft(felt,[(2082,104,128,0,-6),(2106,122,146,0,-2),(2150,124,146,0,-14),(2192,88,108,0,-26),(2204,30,40,0,-28)],14,3,5,name='Cap')
-    shell(felt,[(2074,112,184,0,4),(2092,108,172,0,0)],-.92,.92,8,14,True,'Peak')
-    rod(ochre_pencil,(106,2064,-60),(112,2044,96),7,7,6)
-    glasses(brass,24,2024,120)
-    arm(1,(176,1376,330))
-    arm(-1,(170,1290,322))
-    for side in (1,-1):
-        sleeves(shopcoat,side,70,wool)
-        hands(skin,side)
-    hold(1,(150,1428,392),.95,-.16,.06)
-    pad(hide,176,236,6)
-    hold(-1,(-150,1342,392),.95,.2,-.05)
-    pad(graphite,172,206,4,amber)
-
-def optics_tech(key):
-    """Dr. Maren Solis: precise, dry, tired. A long lab coat buttoned to the chin, a loupe arm over one eye."""
-    skin=paint('Solis skin','b08f7c',.68,0)
-    shade=paint('Solis shade','6d5248',.85,0)
-    hair=paint('Solis hair','8d8c88',.92,0)
-    person(key)
-    for side in (1,-1):
-        trousers(felt,side,70,48)
-        boots(rubber,rubber,side,38,156)
-    torso(labcoat,.96)
-    shoulders(labcoat,.95)
-    skirt(labcoat,520,66,.16,1.,16,8,waist=128,name='Lab coat')
-    on('hips')
-    loft(labcoat,[(1090,136,108,0,0),(1156,124,98,0,0)],15,3,name='Waist')
-    # Button line off the middle, high collar, one shoulder flap.
-    on('chest')
-    panel('Facing',labcoat,34,1560,112,[(-58,-140),(40,-150),(66,110),(-20,172),(-58,150)],16,4)
-    with fine():
-        for j in range(4): pin(nickel,-12,1450+j*66,124-j*3,10,10,'z',7)
-    shell(labcoat,[(1738,102,86,0,-10),(1800,84,82,0,-4),(1862,92,92,0,-4)],.24,2*pi-.24,13,13,True,'Stand collar')
-    shell(enamel,[(1610,206,132,0,-12),(1690,206,130,0,-16),(1752,148,100,0,-18)],.5,2.5,8,14,True,'Shoulder flap')
-    # Probes in a chest roll, a case of lenses on the right hip, cable from the pack to the probe.
-    for i in range(4):
-        block(hide,-108+i*25,1530,112-abs(i-2)*3-8,21,86,24,5,0,'Loop')
-        with fine(): rod((nickel,brass,nickel,copper)[i],(-108+i*25,1540,120),(-108+i*25,1612+i%2*16,122),6,6,6)
-    belt(hide,1140,.99,0,brass,30)
-    block(graphite,-168,1040,6,58,176,196,16,.05,'Lens case')
-    with fine():
-        for j in range(4): lathe(glass,(-198,1078-j%2*64,-42+j//2*78),(-1,.05,0),[(0,30),(7,30),(9,24)],10,'Lens')
-    ribbon(hide,[(-150,1130,20),(-20,1420,128),(120,1690,62),(100,1752,-50),(-20,1500,-138),(-150,1130,-40)],26,8,(1,0,0),'Case strap')
-    on('chest')
-    block(graphite,10,1540,-148,168,250,80,14,0,'Supply')
-    with fine():
-        ribs(rubber,-36,1550,-190,14,180,8,4,30)
-        pin(nickel,60,1690,-150,18,40,'y',8)
-    cable(rubber,[(-60,1470,-170),(-226,1390,-150),(-316,1240,-20),(-290,1200,160)],12,5,3)
-    head(skin,shade,.92,.92,.94,5)
-    cap_of(hair,[(1975,92,98,0,-22),(2060,98,118,0,-16),(2120,92,116,0,-18),(2160,66,84,0,-22),(2184,24,34,0,-24)],1.05,2*pi-1.05,14)
-    shell(hair,[(2090,100,128,0,-10),(2134,84,112,0,-16),(2170,54,74,0,-22),(2184,20,28,0,-24)],-1.1,1.1,9,10,True,'Hairline')
-    lathe(hair,(0,2110,-134),(0,.35,-1),[(-20,34),(0,56),(38,58),(62,36)],11,'Knot')
-    rod(nickel,(-74,2150,-160),(70,2096,-172),5,5,5)
-    # The loupe: a band, an arm and three lenses that swing in front of the right eye.
-    shell(hide,[(2076,108,132,0,-8),(2110,104,128,0,-10)],-pi,pi,16,11,True,'Head band')
-    block(graphite,-112,2092,6,34,54,74,8,0,'Hinge')
-    rod(nickel,(-118,2096,30),(-104,2076,150),8,8,6)
-    rod(nickel,(-104,2076,150),(-40,2050,186),7,7,6)
-    for j,(z,r,m) in enumerate(((132,34,graphite),(164,29,brass))):
-        lathe(m,(-38,2042,z),(0,-.04,1),[(0,r),(20,r+4),(26,r-4)],12,'Loupe')
-    lathe(ice,(-38,2041,186),(0,-.04,1),[(0,22),(9,19)],10,'Loupe lamp')
-    lathe(glass,(-86,2106,176),(.5,.2,1),[(0,30),(8,30)],11,'Spare lens')
-    glasses(graphite,27,2038,108)
-    arm(1,(120,1372,318),(.7,-1,-.4))
-    arm(-1,(186,1400,250),(.8,-.8,-.5))
-    for side in (1,-1):
-        sleeves(labcoat,side,47,labcoat)
-        hands(rubber,side,True)
-    # Left: the socket plate she measures on. Right: the probe.
-    hold(1,(96,1402,366),.7,-.2)
-    block(graphite,0,0,0,150,112,26,8,0,'Gauge')
-    lathe(nickel,(-26,6,12),(0,0,1),[(0,40),(8,42),(12,36)],14,'Dial')
-    lathe(paper,(-26,6,20),(0,0,1),[(0,34),(3,34)],12,'Dial face')
-    with fine():
-        block(felt,-18,16,26,5,34,4,0,-.7,'Needle')
-        for j in range(3): pin(brass,46,34-j*32,17,9,14,'z',7)
-    hold(-1,(-186,1420,300),1.3,.22)
-    tube(rubber,(0,-70,0),(0,40,0),16)
-    tube(nickel,(0,40,0),(0,150,0),9,7)
-    with fine(): tube(brass,(0,28,0),(0,50,0),21)
-    rod(copper,(0,150,0),(0,196,0),8,2,6)
-
-def telemetry_archivist(key):
-    """Vesper Kroll: likes quiet, works nights. A long narrow coat, a big headset, an aerial and a tape."""
-    skin=paint('Kroll skin','a89c96',.66,0)
-    shade=paint('Kroll shade','5d5255',.85,0)
-    hair=paint('Kroll hair','2d2c33',.7,.05)
-    person(key)
-    for side in (1,-1):
-        trousers(felt,side,66,46)
-        boots(rubber,rubber,side,38,158)
-    torso(archive,.92)
-    shoulders(archive,.93,8)
-    skirt(archive,300,72,.3,.92,16,10,waist=122,name='Night coat')
-    # Quilted panels down the back, a collar that swallows the jaw.
-    on('chest')
-    shell(archive,[(1500,186,132,0,-10),(1640,204,128,0,-16),(1734,164,102,0,-20),(1776,110,88,0,-14)],.36,2*pi-.36,14,14,True,'Cape yoke')
-    shell(archive,[(1742,108,92,0,-12,.5,2*pi-.5),(1830,98,98,0,-6,.44,2*pi-.44),(1918,120,122,0,-10,.86,2*pi-.86)],0,1,14,14,True,'High collar')
-    shell(felt,[(1766,96,82,0,-8),(1842,86,86,0,-2),(1872,82,82,0,0)],-pi,pi,11,12,True,'Scarf')
-    with fine():
-        for j in range(5): block(nickel,-46,1690-j*76,112+min(j,2)*3,16,34,9,2,.3,'Hook')
-    # Receiver on the back: a flat pack with a reel of tape and an aerial.
-    block(graphite,0,1560,-164,212,330,92,16,0,'Receiver')
-    lathe(enamel,(-34,1610,-210),(0,0,-1),[(0,70),(8,76),(30,76),(38,70)],16,'Reel')
-    lathe(graphite,(-34,1610,-246),(0,0,-1),[(0,24),(10,24)],10,'Hub')
-    with fine():
-        for a in (0,2.09,4.19): block(graphite,-34+44*cos(a),1610+44*sin(a),-250,22,22,5,0,a,'Reel hole')
-        ribs(rubber,40,1470,-212,10,70,8,4,14)
-    rod(nickel,(92,1700,-170),(112,2330,-196),7,3,6)
-    lathe(rubber,(92,1680,-170),(.03,1,-.04),[(0,14),(60,12),(70,8)],8,'Aerial foot')
-    rod(nickel,(76,1700,-186),(66,2010,-214),5,3,5)
-    # Punched tape runs from the reel over the shoulder and down the front.
-    ribbon(paper,[(-96,1650,-224),(-140,1770,-120),(-134,1776,0),(-118,1690,108),(-126,1480,128),(-116,1300,128),(-134,1120,150),(-122,960,176)],34,5,(1,0,.1),'Tape')
-    on('hips')
-    belt(hide,1146,.94,0,nickel,30)
-    pocket(hide,150,1080,30,76,104,48,1.35)
-    # The clock in the shaft has stood since she came. She wears a watch of her own.
-    lathe(nickel,(60,1096,118),(.2,0,1),[(0,30),(10,30),(14,25)],12,'Pocket watch')
-    lathe(paper,(63,1096,131),(.2,0,1),[(0,23),(3,23)],10,'Watch face')
-    head(skin,shade,.9,.86,.94,7)
-    # A straight bob, cut at the jaw.
-    cap_of(hair,[(1900,104,104,0,-22),(1990,108,118,0,-20),(2080,104,124,0,-14),(2136,88,110,0,-18),(2168,58,78,0,-22),(2184,20,28,0,-24)],.98,2*pi-.98,16)
-    shell(hair,[(2078,100,130,0,-8),(2130,88,114,0,-14),(2168,56,76,0,-22),(2184,20,28,0,-24)],-1.02,1.02,9,11,True,'Fringe')
-    headset(graphite,rubber,1)
-    lathe(violet,(-139,2016,-16),(-1,0,0),[(0,13),(8,11)],8,'Line lamp')
-    cable(rubber,[(-126,1984,-20),(-150,1880,-60),(-120,1760,-150),(-70,1700,-180)],9,4)
-    arm(1,(112,1420,344),(.7,-1,-.3))
-    arm(-1,(262,1080,60),(.4,-1,-1))
-    for side in (1,-1):
-        sleeves(archive,side,45,felt)
-        hands(skin,side)
-    hold(1,(96,1474,400),.95,-.2)
-    block(graphite,0,0,0,190,140,20,7,0,'Tablet')
-    block(glass,0,6,11,164,108,6,0,0,'Glass')
-    with fine():
-        for j in range(4): block(sheen,-34+j%2*8,38-j*22,15,72-j*12,6,3,0,0,'Trace')
-        for j in range(5): block(enamel,30+j*11,-10,15,6,20+18*abs(sin(j*1.7)),3,0,0,'Bar')
 
 def lamp_rigger(key):
     """Marguerite Okonkwo-Bell: thirty years of hanging lamps. Rigging harness, cable coil, steel knees, goggles up."""
@@ -351,5 +150,4 @@ def records_clerk(key):
 ochre_pencil=paint('Pencil','a8813e',.7,0)
 
 if not globals().get('PART'):
-    publish_people(dict(op_quartermaster=quartermaster,op_optics_tech=optics_tech,op_telemetry_archivist=telemetry_archivist,
-        op_lamp_rigger=lamp_rigger,op_records_clerk=records_clerk))
+    publish_people(dict(op_lamp_rigger=lamp_rigger,op_records_clerk=records_clerk))

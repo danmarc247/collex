@@ -48,6 +48,8 @@ function taken(sim: Sim, from: Spot, to: Spot): number {
 
 /** Below the operator in the picture where there is room, and never behind a wall. null for other reviews. */
 export function spotBeforePeople(sim: Sim, id: Review['id']): Spot | null {
+  // The crew strolls around the entrance (createCrew).
+  if (id === 'people-crew') return { x: sim.level.start.x, z: sim.level.start.z };
   const kind = PEOPLE[id];
   if (!kind) return null;
   const who = operatorPlace(sim, kind);

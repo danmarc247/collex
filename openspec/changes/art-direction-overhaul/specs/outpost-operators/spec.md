@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: People in working clothes
-Each named operator and each of the six who walk about in Outpost-04 SHALL have a body of their own, dressed for the work, with at most 3,500 triangles, no texture, at least five surfaces and one accent light colour. The crew that walks SHALL be told apart from the camera of the game by outline alone. All of the crew together SHALL be one drawing, beside the one for the beacons above them.
+Each named operator and each of the six who walk about in Outpost-04 SHALL have a body of their own, dressed for the work, with at most 3,500 triangles, no texture inside the file, at least five surfaces and one accent light colour. The crew that walks SHALL be told apart from the camera of the game by outline alone. All of the crew together SHALL be one drawing, beside the one for the beacons above them.
 
 #### Scenario: Body of a person
 - **WHEN** the files of all operators and of the crew are read
@@ -14,6 +14,17 @@ Each named operator and each of the six who walk about in Outpost-04 SHALL have 
 #### Scenario: Cost of the crew
 - **WHEN** seven people with their beacons are drawn
 - **THEN** they take two draw calls
+
+### Requirement: One family of deck suits
+Pell Hargreave, Maren Solis, Vesper Kroll and the walking crew SHALL wear one family of worn, sealed suits without a visible face, with baked maps beside the file. The job of each SHALL show through one large tool or outline. People far from the player SHALL cost less.
+
+#### Scenario: Maps of the suits
+- **WHEN** the files of the people in deck suits are read
+- **THEN** each near version has a place on its maps, and the maps of the walking crew lie on one sheet with a row per person
+
+#### Scenario: Far people cost less
+- **WHEN** a person of the walking crew is more than 13 m from the player, or the quality tier draws no detail
+- **THEN** a version of at most 700 triangles without a place on the maps is drawn, in the same drawing as the others
 
 ### Requirement: Each post has its person
 Pell Hargreave SHALL have the shop of every outpost. Maren Solis SHALL have the bench of Outposts I, III and V and Marguerite Okonkwo-Bell that of II and IV. Vesper Kroll SHALL have the records desk of Outpost I and Philippa Marrow that of II to V.

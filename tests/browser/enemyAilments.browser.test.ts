@@ -72,7 +72,7 @@ function changed(a: Uint8Array, b: Uint8Array, of: 'colour' | 'grey', by = 8): n
 /** One plain figure close to the camera. */
 function figureStage() {
   const batches = new FigureBatches();
-  const disposeChassis = addChassisBatches(batches, 4);
+  const { dispose: disposeChassis } = addChassisBatches(batches, 4);
   const node = new THREE.Object3D();
   node.updateMatrixWorld(true);
   const part = (key: string, y: number, x = 0): FigurePart => ({

@@ -6,7 +6,7 @@ import { FigureBatches } from '../../../../src/game/view/actors/figureBatches';
 
 test('the batches know the shape of body parts and of single parts until they are removed', () => {
   const batches = new FigureBatches();
-  const free = addChassisBatches(batches, 2);
+  const { dispose: free } = addChassisBatches(batches, 2);
   const keys = batches.figure('chassis')?.keys ?? [];
   expect(keys.length).toBeGreaterThan(5);
   for (const key of keys) {

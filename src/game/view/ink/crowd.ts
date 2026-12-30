@@ -5,6 +5,7 @@
 import { attribute, cameraProjectionMatrix, cameraViewMatrix, select, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { FarBody } from '../actors/farBody';
 import { crossfadeMask } from '../detail/crossfade';
 import { inkPlace } from './contour';
 import { CONTOUR, edgesOf } from './edges';
@@ -26,6 +27,7 @@ interface Options extends PieceOptions {
 
 export class CrowdLine {
   private readonly line: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshBasicNodeMaterial>;
+  private readonly far: FarBody | null;
 
   constructor(body: THREE.Mesh<THREE.InstancedBufferGeometry>, options: Options) {
     const source = body.geometry;
@@ -53,17 +55,21 @@ export class CrowdLine {
     this.line = new THREE.Mesh(shell, pen);
     this.line.name = `${body.name}_ink`;
     this.line.frustumCulled = false;
+    this.far = FarBody.of(this.line);
     body.add(this.line);
   }
 
-  /** `count` of the `all` figures on screen are of this kind. */
-  show(count: number, all: number): void {
+  /** `count` of the `all` figures on screen are of this kind; `versions`: which of its two bodies they show (farBody.ts). */
+  show(count: number, all: number, versions: { readonly full: number; readonly far: boolean }): void {
     const share = Math.min(1, linedFigures() / Math.max(1, all));
+    const lined = Math.round(count * share);
+    if (this.far) this.far.show(Math.min(lined, versions.full), lined, versions.far);
     // Never 0: the loading warm-up must find something to compile.
-    this.line.geometry.instanceCount = Math.max(1, Math.round(count * share));
+    else this.line.geometry.instanceCount = Math.max(1, lined);
   }
 
   dispose(): void {
+    this.far?.dispose();
     this.line.removeFromParent();
     this.line.geometry.dispose();
     this.line.material.dispose();

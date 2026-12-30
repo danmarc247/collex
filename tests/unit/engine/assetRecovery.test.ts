@@ -84,14 +84,14 @@ test('failed animation releases its paired mesh and both retry on demand', async
 
 test('a pending core request keeps shared maps pinned through subsequent sector requests', async () => {
   vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(async () => new THREE.Texture());
-  const first = loadSurface('plywood', 'sector-1');
-  expect(loadSurface('plywood', 'core')).toBe(first);
-  expect(loadSurface('plywood', 'sector-2')).toBe(first);
+  const first = loadSurface('rust', 'sector-1');
+  expect(loadSurface('rust', 'core')).toBe(first);
+  expect(loadSurface('rust', 'sector-2')).toBe(first);
   const surface = await first;
   const dispose = vi.spyOn(surface.normal, 'dispose');
   evictInactiveSectorAssets('sector-5');
   expect(dispose).not.toHaveBeenCalled();
-  expect(await loadSurface('plywood', 'sector-5')).toBe(surface);
+  expect(await loadSurface('rust', 'sector-5')).toBe(surface);
 });
 
 test('late downloads cannot repopulate an evicted sector', async () => {

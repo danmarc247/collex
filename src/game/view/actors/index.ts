@@ -37,6 +37,7 @@ import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { createInspectorGear } from './inspectorGear';
 import { EnemyKits } from './kits';
+import { lookOf } from './kits/look';
 import { Labels } from './labels';
 import { prepareRigs, prewarmRigs } from './minorRigs';
 import { addOrnamentBatches, createOrnamentLibrary } from './ornaments';
@@ -155,7 +156,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
   group.add(batches.group);
-  const disposeChassis = addChassisBatches(batches, FIGURE_CAP, compact);
+  const chassis = addChassisBatches(batches, FIGURE_CAP, compact);
   for (const key of Object.values(ENEMY_WEAPON_KEY)) {
     const geometry = weapons.geometry(key);
     if (!geometry) continue;
@@ -320,7 +321,9 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       if (disposed) return;
       prewarmRigs(s, pool, merged);
       fx.setWorldTextEnabled(ctx.combatText ?? true);
-      await Promise.all([fx.worldText.prepare(ctx.renderer), kits.prepare(resolveTileset(s.level).id)]);
+      const zone = resolveTileset(s.level).id;
+      chassis.wear(lookOf(zone));
+      await Promise.all([fx.worldText.prepare(ctx.renderer), kits.prepare(zone)]);
     },
     feedbackOptions,
     update(s: Sim, events: readonly SimEvent[], frame: FrameInfo): void {
@@ -466,7 +469,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       kits.dispose();
       crowd.dispose();
       batches.dispose();
-      disposeChassis();
+      chassis.dispose();
       for (const rig of merged.values()) rig.dispose?.();
       merged.clear();
       thrown.dispose();

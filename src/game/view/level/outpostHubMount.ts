@@ -11,6 +11,7 @@ import { crewLabels } from './crewLabels';
 import { createHubLandmarksRig, type HubLandmarksRig, SECTOR_01_WING_COUNT } from './hubLandmarks';
 import { createHubTelemetryWall } from './hubTelemetryWall';
 import { createHubWeaponRackRig, type HubWeaponRackRig } from './hubWeaponRack';
+import { TIER } from './tuning';
 
 interface SimHubBridge {
   readonly weaponRack?: WeaponRackState;
@@ -50,7 +51,7 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
   let npcView: HubNpcView | null = null;
   let copyCrew = (): void => {};
   let disposed = false;
-  const ready = loadHubCrew().then(
+  const ready = loadHubCrew(TIER[ctx.quality.tier].detail).then(
     () => {
       if (disposed) return;
       npcView = createHubNpcView(group);
@@ -149,7 +150,13 @@ export function createOutpostHubMount(ctx: ViewContext, group: THREE.Group): Out
         setShadowCasters(rackShadowCasters, wantRackShadows);
       }
 
-      npcView?.sync(observeWorld(s).npcs, readDebriefs(s), frame.dt, frame.closeUp ? scratchPlayerPos : null);
+      npcView?.sync(
+        observeWorld(s).npcs,
+        readDebriefs(s),
+        frame.dt,
+        frame.closeUp ? scratchPlayerPos : null,
+        scratchPlayerPos,
+      );
       copyCrew();
     },
     dispose() {

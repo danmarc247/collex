@@ -37,6 +37,7 @@ import { CrowdLine } from '../ink/crowd';
 import { inked } from '../ink/hatch';
 import { contoursOn } from '../ink/look';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
+import { FarBody } from './farBody';
 import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
 import { hitLight, hitSurface, whiteHit } from './hitTone';
@@ -176,6 +177,11 @@ export class JointedBatch {
   private shadowCount = 0;
   private readonly casts: boolean;
   private readonly line: CrowdLine | null = null;
+  /** The far versions, drawn apart. After the line, which finds its edges on both. */
+  private readonly far: FarBody | null;
+  /** Figures up to the last one that shows its full version, and whether one shows its far version: of all, of those with a shadow. */
+  private readonly shown = { full: 0, far: false };
+  private readonly shaded = { full: 0, far: false };
   /** Light of a hit and ailments of the figure that is open, as one number of the table. */
   private extra = 0;
 
@@ -233,14 +239,24 @@ export class JointedBatch {
       });
     // Figures are culled one by one by the caller.
     this.mesh.frustumCulled = false;
+    this.far = FarBody.of(this.mesh);
     this.casts = joints.some((j) => j.castShadow);
     // Crowd figures arrive nearest first. The shadow pass needs only the eligible prefix.
     this.mesh.onBeforeShadow = () => {
-      this.mesh.geometry.instanceCount = Math.max(1, this.shadowCount);
+      this.mesh.geometry.instanceCount = Math.max(1, this.far ? this.shaded.full : this.shadowCount);
     };
     this.mesh.onAfterShadow = () => {
-      this.mesh.geometry.instanceCount = Math.max(1, this.figures);
+      this.mesh.geometry.instanceCount = Math.max(1, this.far ? this.shown.full : this.figures);
     };
+    if (this.far) {
+      const { mesh } = this.far;
+      mesh.onBeforeShadow = () => {
+        mesh.geometry.instanceCount = Math.max(1, this.shadowCount);
+      };
+      mesh.onAfterShadow = () => {
+        mesh.geometry.instanceCount = Math.max(1, this.figures);
+      };
+    }
     this.begin();
     this.end();
   }
@@ -445,6 +461,17 @@ export class JointedBatch {
     return found;
   }
 
+  /** Which of the two versions the first `count` figures show. */
+  private versions(out: { full: number; far: boolean }, count: number): void {
+    out.full = 0;
+    out.far = false;
+    for (let f = 0; f < count; f++) {
+      const progress = this.data[(f + 1) * this.width - 4] as number;
+      if (progress < 1) out.full = f + 1;
+      if (progress > 0) out.far = true;
+    }
+  }
+
   /** `all`: figures of every kind on screen. */
   end(all = this.figures): void {
     this.finalizeOpenFigure();
@@ -467,7 +494,13 @@ export class JointedBatch {
     this.mesh.castShadow = this.casts && (this.figures === 0 || this.shadowCount > 0);
     // Never 0: the loading warm-up shows the mesh and must find something to compile.
     this.mesh.geometry.instanceCount = Math.max(1, this.figures);
-    this.line?.show(this.figures, all);
+    if (this.far) {
+      this.versions(this.shown, this.figures);
+      this.versions(this.shaded, this.shadowCount);
+      this.far.show(this.shown.full, this.figures, this.shown.far);
+      this.far.mesh.castShadow = this.casts && this.shaded.far;
+    }
+    this.line?.show(this.figures, all, this.shown);
     if (this.dirty) this.table.needsUpdate = true;
     this.dirty = false;
     this.prevFigures = this.figures;
@@ -475,6 +508,7 @@ export class JointedBatch {
 
   dispose(): void {
     this.line?.dispose();
+    this.far?.dispose();
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

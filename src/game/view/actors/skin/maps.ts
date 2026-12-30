@@ -8,6 +8,8 @@ export interface FigureSkin {
   /** Red: light that arrives, green: worn to the bare material, blue: dirt. */
   readonly mask: THREE.Texture;
   readonly library: THREE.DataArrayTexture;
+  /** Both maps are arrays with a layer per body. Its number, times the count of materials, is added to `SKIN.x`. */
+  readonly stacked?: boolean;
   dispose(): void;
 }
 

@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { floatGeometry } from '../../../../engine/assets';
 import { PIECE } from '../pieceSurface';
+import { SKIN } from '../skin/surface';
 import { DYE } from './personSurface';
 
 /** One arm in the space of the figure. `hand` is where the model holds it. */
@@ -23,7 +24,10 @@ export interface PersonJoint {
 }
 
 export interface PersonFile {
-  /** Position, normal, colour, finish, dye, joint and weight. Belongs to the caller. */
+  /**
+   * Position, normal, colour, finish, dye, joint and weight, and for a body with maps its place on them (`uv`)
+   * and its materials (`SKIN`). Belongs to the caller.
+   */
   readonly geometry: THREE.BufferGeometry;
   readonly joints: readonly PersonJoint[];
   readonly arms: { readonly left: PersonArm; readonly right: PersonArm };
@@ -35,6 +39,12 @@ const ATTRIBUTES = [
   ['color', PIECE.color, 3],
   ['_finish', PIECE.finish, 3],
   ['_dye', DYE, 1],
+] as const;
+
+/** Only bodies with maps have these. */
+const ON_MAPS = [
+  ['uv', 'uv', 2],
+  ['_skin', SKIN, 3],
 ] as const;
 
 type Points = readonly (readonly [number, number, number])[];
@@ -52,7 +62,8 @@ function personGeometry(source: THREE.BufferGeometry, id: string): THREE.BufferG
   out.setIndex(src.index);
   for (const name of ['position', 'normal', 'skinIndex', 'skinWeight'])
     out.setAttribute(name, src.getAttribute(name));
-  for (const [from, to, size] of ATTRIBUTES) {
+  const mapped = src.hasAttribute('_skin') ? ON_MAPS : [];
+  for (const [from, to, size] of [...ATTRIBUTES, ...mapped]) {
     const packed = src.getAttribute(from);
     if (!packed) throw new Error(`${id} has no ${from}`);
     const values = new Float32Array(packed.count * size);

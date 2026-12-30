@@ -107,5 +107,6 @@ export function createNpcSlot(
     lastSeenGen: -1,
     silhouetteInstanceId: -1,
     batchVisible: false,
+    far: false,
   };
 }

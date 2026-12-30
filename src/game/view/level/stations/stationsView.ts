@@ -9,6 +9,7 @@ import { createDisposalBag } from '../../../../engine/disposalBag';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, Station } from '../../../../sim/level';
 import { createPersonMaterial } from '../../actors/people/personSurface';
+import type { FigureSkin } from '../../actors/skin/maps';
 import { addContour } from '../../ink/contour';
 import { withContour } from '../../ink/edges';
 import { inked } from '../../ink/hatch';
@@ -76,13 +77,14 @@ function assetsOf(level: Level): { stations: HubStationGlbId[]; operators: HubOp
 }
 
 /** Starts the station downloads early; createStations then reads them from the cache. */
-export function prefetchStationAssets(level: Level): void {
+export function prefetchStationAssets(level: Level, detail = true): void {
   const { stations, operators } = assetsOf(level);
   for (const id of stations) void loadHubStationTemplate(id);
-  for (const id of operators) void loadHubOperatorTemplate(id);
+  for (const id of operators) void loadHubOperatorTemplate(id, detail);
 }
 
-export function createStations(level: Level, material: THREE.Material): StationsPart {
+/** Without `detail` the operators have their simple version. */
+export function createStations(level: Level, material: THREE.Material, detail = true): StationsPart {
   if (level.stations.length === 0) {
     return { mesh: null, ready: Promise.resolve(), update() {}, dispose() {} };
   }
@@ -148,14 +150,17 @@ export function createStations(level: Level, material: THREE.Material): Stations
       const glb = spec && operatorAt(spec, tileset);
       return glb && spec.operator ? [{ s, glb, operator: spec.operator }] : [];
     });
-    const templates = await Promise.all(staffed.map(({ glb }) => loadHubOperatorTemplate(glb)));
+    const templates = await Promise.all(staffed.map(({ glb }) => loadHubOperatorTemplate(glb, detail)));
     if (disposed) return;
-    let look: THREE.MeshStandardNodeMaterial | null = null;
+    const looks = new Map<FigureSkin | null, THREE.MeshStandardNodeMaterial>();
     staffed.forEach(({ s, glb, operator }, i) => {
       const template = templates[i];
       if (!template) return;
+      const skin = template.skin ?? null;
+      let look = looks.get(skin);
       if (!look) {
-        look = bag.material(createPersonMaterial(palette));
+        look = bag.material(createPersonMaterial(palette, 'apart', skin));
+        looks.set(skin, look);
       }
       const place = new THREE.Group();
       place.name = `hub-station-${s.kind}`;

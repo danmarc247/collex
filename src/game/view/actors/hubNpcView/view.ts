@@ -1,6 +1,6 @@
 /** Moves the persons and their beacons in 2 draw calls, once per frame, without allocations. */
 import * as THREE from 'three/webgpu';
-import { HUB_CREW_CAST, HUB_CREW_IDS, type HubTriadId } from '../../../../sim/npc/crewCast';
+import { HUB_CREW_CAST, HUB_CREW_IDS, type HubCrewId, type HubTriadId } from '../../../../sim/npc/crewCast';
 import { withContour } from '../../ink/edges';
 import { PIECE } from '../pieceSurface';
 import { getSharedHubNpcCache } from './cache';
@@ -25,6 +25,8 @@ const TELEPORT_SNAP_DISTANCE = 4.0;
 const WALK_LAG = 0.0002;
 /** Who stands this close to the hero, in metres, could cover what the camera looks at closely. */
 const CLOSE_UP_ROOM = 3;
+/** Metres from the player where a person takes the far version, and where the near one comes back. */
+const FAR = { from: 13, until: 11.5 } as const;
 
 // Module-level scratch math objects for zero per-frame allocations
 const ONE_SCALE = new THREE.Vector3(1, 1, 1);
@@ -77,23 +79,28 @@ function pose(slot: HubNpcRuntimeSlot, npc: HubNpcPose, lag: number, dt: number)
   bodyGroup.scale.y += (height - bodyGroup.scale.y) * settle;
 }
 
+/** Numbers of the pieces of one person in the batch, by `Number(far)`. */
+type Shapes = readonly [near: readonly number[], far: readonly number[]];
+
 /** One drawing for everybody: each person is `CREW_PIECES` copies that move on their own. */
 function buildCrewBatch(
   material: THREE.Material,
   contours: boolean,
   slots: readonly HubNpcRuntimeSlot[],
-): THREE.BatchedMesh {
-  const cut = HUB_CREW_IDS.map((id) => ({
-    id,
-    pieces: crewBody(id).pieces.map((piece) => {
-      const light = piece.getAttribute(PIECE.finish);
-      return contours ? withContour(piece.clone(), { skip: (i) => light.getZ(i) > 0 }) : piece;
-    }),
-  }));
+): { readonly batch: THREE.BatchedMesh; readonly shapes: ReadonlyMap<HubCrewId, Shapes> } {
+  const lined = (piece: THREE.BufferGeometry) => {
+    const light = piece.getAttribute(PIECE.finish);
+    return contours ? withContour(piece.clone(), { skip: (i) => light.getZ(i) > 0 }) : piece;
+  };
+  const cut = HUB_CREW_IDS.map((id) => {
+    const { pieces, far } = crewBody(id);
+    // Tiers without detail have only one version.
+    return { id, near: pieces.map(lined), far: far === pieces ? [] : far.map(lined) };
+  });
   let corners = 0;
   let indices = 0;
-  for (const { pieces } of cut)
-    for (const piece of pieces) {
+  for (const { near, far } of cut)
+    for (const piece of [...near, ...far]) {
       corners += piece.getAttribute('position').count;
       indices += piece.index?.count ?? 0;
     }
@@ -106,16 +113,22 @@ function buildCrewBatch(
   batch.sortObjects = false;
   batch.visible = false;
 
-  const shapes = new Map(cut.map(({ id, pieces }) => [id, pieces.map((piece) => batch.addGeometry(piece))]));
-  if (contours) for (const { pieces } of cut) for (const piece of pieces) piece.dispose();
+  const add = (piece: THREE.BufferGeometry) => batch.addGeometry(piece);
+  const shapes = new Map(
+    cut.map(({ id, near, far }): [HubCrewId, Shapes] => {
+      const close = near.map(add);
+      return [id, [close, far.length ? far.map(add) : close]];
+    }),
+  );
+  if (contours) for (const { near, far } of cut) for (const piece of [...near, ...far]) piece.dispose();
   for (const slot of slots) {
-    for (const [i, shape] of (shapes.get(slot.id) ?? []).entries()) {
+    for (const [i, shape] of (shapes.get(slot.id)?.[0] ?? []).entries()) {
       const instance = batch.addInstance(shape);
       batch.setVisibleAt(instance, false);
       if (i === 0) slot.silhouetteInstanceId = instance;
     }
   }
-  return batch;
+  return { batch, shapes };
 }
 
 /**
@@ -151,7 +164,11 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   );
   const slotById = new Map(slots.map((slot) => [slot.npcId, slot]));
 
-  const silhouetteBatch = buildCrewBatch(cache.materials.silhouette, cache.contours, slots);
+  const { batch: silhouetteBatch, shapes } = buildCrewBatch(
+    cache.materials.silhouette,
+    cache.contours,
+    slots,
+  );
 
   group.add(silhouetteBatch, beaconMesh);
   for (const slot of slots) group.add(slot.root);
@@ -167,6 +184,14 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
     for (let i = 0; i < CREW_PIECES; i++) silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId + i, shown);
   };
 
+  const setSlotFar = (slot: HubNpcRuntimeSlot, far: boolean): void => {
+    if (slot.far === far) return;
+    slot.far = far;
+    const pieces = shapes.get(slot.id)?.[far ? 1 : 0];
+    for (let i = 0; i < CREW_PIECES; i++)
+      silhouetteBatch.setGeometryIdAt(slot.silhouetteInstanceId + i, pieces?.[i] ?? 0);
+  };
+
   return {
     group,
     slots,
@@ -177,7 +202,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
       if (!slot) throw new Error(`No figure for ${npcId}`);
       return slot;
     },
-    sync(npcs, debriefsSnap, dtS = 1 / 60, closeUpAt = null) {
+    sync(npcs, debriefsSnap, dtS = 1 / 60, closeUpAt = null, playerAt = null) {
       if (disposed) return;
 
       const safeDt = typeof dtS === 'number' && Number.isFinite(dtS) && dtS > 0 ? dtS : 0;
@@ -216,6 +241,8 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         slot.root.visible = shown;
         setSlotBatchVisible(slot, shown);
         if (shown) visible += 1;
+        const away = playerAt ? Math.hypot(npc.x - playerAt.x, npc.z - playerAt.z) : 0;
+        setSlotFar(slot, away > (slot.far ? FAR.until : FAR.from));
 
         const targetYaw = normalizeYaw(npc.yaw);
         const dx = npc.x - slot.currentX;

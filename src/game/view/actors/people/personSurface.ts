@@ -7,6 +7,7 @@ import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { inked } from '../../ink/hatch';
 import { PIECE, pieceSurface } from '../pieceSurface';
+import type { FigureSkin } from '../skin/maps';
 
 type V = Node<'vec3'>;
 type F = Node<'float'>;
@@ -26,6 +27,7 @@ const MIDDLE = 0.11;
 export function createPersonMaterial(
   colours?: PersonColours,
   line: 'inside' | 'apart' = 'apart',
+  skin: FigureSkin | null = null,
 ): THREE.MeshStandardNodeMaterial {
   const material = new THREE.MeshStandardNodeMaterial();
   material.name = 'person';
@@ -38,7 +40,12 @@ export function createPersonMaterial(
     own = mix(own, color(colours.jacket).mul(depth), dye) as unknown as V;
     own = mix(own, color(colours.visor), lamp) as unknown as V;
   }
-  const { color: worn, light, roughness, metalness } = pieceSurface(material, vec3(1) as unknown as V, own);
+  const {
+    color: worn,
+    light,
+    roughness,
+    metalness,
+  } = pieceSurface(material, vec3(1) as unknown as V, own, skin);
   material.colorNode = worn;
   material.emissiveNode = light;
   material.roughnessNode = roughness;

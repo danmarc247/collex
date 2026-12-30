@@ -2,12 +2,15 @@
 import type * as THREE from 'three/webgpu';
 import type { HubCrewId, HubNpcCategory } from '../../../../sim/npc/crewCast';
 import type { DebriefBeaconsSnapshot } from '../../../../sim/npc/hubProgression';
+import type { FigureSkin } from '../skin/maps';
 
 export type HubNpcSharedMaterialKey = 'silhouette';
 
 export interface SharedHubNpcCache {
   /** Whether the material draws the contour that `silhouetteBatch` then carries. */
   readonly contours: boolean;
+  /** The maps the material draws with. */
+  readonly skin: FigureSkin | null;
   readonly materials: Readonly<Record<HubNpcSharedMaterialKey, THREE.MeshStandardNodeMaterial>>;
   readonly geometries: {
     readonly silhouettes: Readonly<Record<HubCrewId, THREE.BufferGeometry>>;
@@ -53,6 +56,8 @@ export interface HubNpcRuntimeSlot extends HubNpcSlot {
   lastSeenGen: number;
   silhouetteInstanceId: number;
   batchVisible: boolean;
+  /** Shows the far version. */
+  far: boolean;
 }
 
 export interface HubNpcView {
@@ -68,6 +73,8 @@ export interface HubNpcView {
     dtS?: number,
     /** Where the hero stands while the camera looks closely at something: whoever is near is not drawn. */
     closeUpAt?: { readonly x: number; readonly z: number } | null,
+    /** Where the player is: people far from there show their far version. Without it everybody is near. */
+    playerAt?: { readonly x: number; readonly z: number } | null,
   ): void;
   visibleCount(): number;
   activeBeaconCount(): number;

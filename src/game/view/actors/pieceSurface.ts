@@ -15,6 +15,7 @@ import {
   positionGeometry,
   positionViewDirection,
   pow,
+  step,
   vec3,
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
@@ -64,7 +65,9 @@ export function pieceSurface(
   const finish = attribute<'vec3'>(PIECE.finish, 'vec3') as unknown as V;
   const dark = whiteFloor.oneMinus() as unknown as F;
   const wear = skin ? null : press(m, positionGeometry, 1.9);
-  const unlit = float(1).sub(clamp(finish.z, 0, 1)) as F;
+  // Below a half the value is street dirt (figure-skin.mjs), which the maps already show. It must not glow.
+  const lit = step(0.5, finish.z) as unknown as F;
+  const unlit = lit.oneMinus() as unknown as F;
   const deep = clamp(float(1).sub(max(own.x, own.y, own.z).div(look.lift.below)), 0, 1) as F;
   const lifted = own.add(
     vec3(0.92, 1, 1.12).mul(deep.mul(look.lift.by).mul(dark).mul(unlit)),
@@ -85,7 +88,7 @@ export function pieceSurface(
   const fill = color.mul(mix(float(look.fill.side), float(look.fill.above), upward).mul(dark).mul(unlit));
   const light = own
     .mul(lamp)
-    .mul(finish.z.mul(look.lamp))
+    .mul(lit.mul(look.lamp))
     .add(fill)
     .add(edge.mul(own.mul(0.7).add(0.12)).mul(unlit).mul(open))
     .add(metalBounce().mul(metal).mul(dark).mul(open)) as unknown as V;

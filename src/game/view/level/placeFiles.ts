@@ -7,10 +7,10 @@ import { KIT_DETAILS, shouldUseKtx2Textures, toKtx2Path } from '../../../engine/
 import { ANIMS, CHARACTERS, SURFACES } from '../../../engine/assets/manifest';
 import { sampleFiles } from '../../../engine/audio/samples/manifest';
 import type { TierName } from '../../../engine/quality';
-import { HUB_CREW_IDS } from '../../../sim/npc/crewCast';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { arsenalFiles } from '../actors/arsenal/maps';
 import { bossSpecForTileset } from '../actors/bossModels';
+import { crewFiles } from '../actors/hubNpcView/crewMaps';
 import { kitsOfZone, TEXTURED_KITS } from '../actors/kits/table';
 import { LIBRARY_FILE } from '../actors/skin/library';
 import { skinFiles } from '../actors/skin/maps';
@@ -24,6 +24,7 @@ import { fieldFurniture } from './props/fieldFurniture';
 import { withVariety } from './props/propVariety';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
+import { operatorFiles } from './stations/operatorModel';
 import { HUB_STATION_ASSETS, operatorAt } from './stations/stationModels';
 import { SECTORS, TILESETS, type TilesetId } from './tilesets';
 import { towerFiles } from './towers/towerTable';
@@ -91,11 +92,10 @@ export async function placeFiles(
     for (const spec of Object.values(HUB_STATION_ASSETS)) {
       files.push(`assets/props/${spec.stationGlb}.glb`);
       const operator = operatorAt(spec, id);
-      if (operator) files.push(`assets/characters/${operator}.glb`);
+      if (operator) files.push(...operatorFiles(operator, TIER[tier].detail));
     }
     // Only Outpost-04 has people who walk about.
-    if (id === 'projection_sanctuary')
-      for (const crew of HUB_CREW_IDS) files.push(`assets/characters/crew_${crew}.glb`);
+    if (id === 'projection_sanctuary') files.push(...crewFiles(TIER[tier].detail));
   } else files.push(bossSpecForTileset(id).glbPath);
   return [...new Set(files.map(sitePath))];
 }

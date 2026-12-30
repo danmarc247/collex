@@ -4,6 +4,7 @@ import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/world/sim';
 import { hash01 } from '../fx/shared';
+import { resolveTileset } from '../level/tilesets';
 import { type Actor, type ActorRoster, type ActorType, figureScale, rigKey } from './actorState';
 import type { SkinnedEnemy } from './anim-table';
 import { asleepClipFor } from './animate';
@@ -21,6 +22,7 @@ import { castFor } from './cast';
 import { CharacterRig, type RigPool } from './character';
 import { attachSciFiChassis } from './enemyMesh';
 import type { EnemyKits } from './kits';
+import { lookOf } from './kits/look';
 import { isLean } from './kits/table';
 import type { OrnamentLibrary } from './ornaments';
 import { layered, reactionsFor } from './reactions/wiring';
@@ -116,12 +118,14 @@ export function createActorLifecycle({
     return !disposed;
   });
 
+  const zoneLook = () => lookOf(resolveTileset(currentSim().level).id);
+
   function syncBossVisual(a: Actor, spec: BossModelSpec): void {
     if (a.bossVisual) {
       if (a.bossVisual.spec.id === spec.id) return;
       detachBossVisual(a);
       if (!a.sciFiChassis) {
-        a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy');
+        a.sciFiChassis = attachSciFiChassis(a.rig, 'understudy', zoneLook());
       }
       if (!a.ornament && !a.corpse) {
         a.ornament = ornaments.bossCrown();
@@ -191,7 +195,8 @@ export function createActorLifecycle({
     const seed = hash01(ent);
     rig.loopPhase = type === 'player' ? 0 : seed;
     const kit = kitId ? kits.attach(rig, kitId, seed) : null;
-    const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);
+    const sciFiChassis =
+      kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', zoneLook()) : null);
     const upright = isStanceRole(kind) && isLean(kitId) && !kit?.flies;
     const stance = upright ? new Stance(rig, kind, seed, kit?.heavy, calm, tempoOf(kitId)) : null;
     // Order of what moves the bones, each on top of the last: 1. the clip (mixer), 2. the stance (stance/), 3. reactions
