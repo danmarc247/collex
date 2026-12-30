@@ -15,10 +15,10 @@ const AMBER = 0xffb347;
 const STEEL = 0x8a929b;
 const HEIGHT = { store: 2.5, offer: 1.75 } as const;
 /**
- * Arrow over a guard: middle over the floor, radius and length in metres. Unlit and with a dark outline,
+ * Arrow over a guard: height above the floor in metres. Unlit and with a dark outline,
  * so it keeps its colour and edge in front of lamps, fires and pale floors.
  */
-const ARROW = { height: 2.85, radius: 0.27, length: 0.52, color: 0xff9a1f, outline: 1.45 } as const;
+const ARROW = { height: 2.85, color: 0xff9a1f, outline: 1.45 } as const;
 
 export interface PointOfInterestView {
   readonly group: THREE.Group;
@@ -60,16 +60,16 @@ export function createPointOfInterestView(parent: THREE.Object3D, level: Level):
     shackle = add(castModel('detail_shackle'), 'lock_shackle');
     shackle.position.y = 0.17;
     lock.push(shackle);
-    const cone = new THREE.ConeGeometry(ARROW.radius, ARROW.length, 4);
-    cone.rotateX(Math.PI);
+    const pointer = castModel('guard_pointer');
+    const surround = castModel('guard_outline');
     const fill = new THREE.MeshBasicNodeMaterial({ color: ARROW.color });
     const edge = new THREE.MeshBasicNodeMaterial({ color: 0x000000, side: THREE.BackSide });
-    owned.push(fill, edge);
+    owned.push(pointer, surround, fill, edge);
     const guards = level.spawns.filter((s) => s.pack === point.pack).length;
     for (let i = 0; i < guards; i++) {
-      const arrow = add(cone, `guard_mark_${i}`, group);
+      const arrow = add(pointer, `guard_mark_${i}`, group);
       arrow.material = fill;
-      const outline = add(cone, 'guard_mark_edge', arrow);
+      const outline = add(surround, 'guard_mark_edge', arrow);
       outline.material = edge;
       outline.scale.setScalar(ARROW.outline);
       arrows.push(arrow);
@@ -77,7 +77,7 @@ export function createPointOfInterestView(parent: THREE.Object3D, level: Level):
   } else {
     prize = add(castModel('detail_prize'), 'offer_item');
     prize.position.y = 0.42;
-    add(new THREE.TorusGeometry(0.3, 0.04, 4, 3), 'offer_warning').rotation.z = Math.PI / 2;
+    add(castModel('offer_sign'), 'offer_warning');
   }
 
   return {

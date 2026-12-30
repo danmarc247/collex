@@ -15,6 +15,11 @@ describe('Zone 0 East Exit Gate beacon in prologueMarkers', () => {
     try {
       expect(markers.drawCallCount).toBeLessThanOrEqual(3);
       expect(markers.exitBeacon.name).toBe(PROLOGUE_EXIT_BEACON_MESH_NAME);
+      const p = markers.exitBeacon.geometry.getAttribute('position');
+      expect(p.count / 3).toBeLessThanOrEqual(960);
+      const radii = Array.from({ length: p.count }, (_, i) => Math.hypot(p.getY(i), p.getZ(i)));
+      expect(Math.min(...radii)).toBeGreaterThan(1.11);
+      expect(Math.max(...radii)).toBeLessThan(1.248);
       expect(markers.exitBeacon.position.x).toBeCloseTo(level.exit.x, 4);
       expect(markers.exitBeacon.position.z).toBeCloseTo(level.exit.z, 4);
       expect(markers.exitBeacon.position.y).toBeGreaterThan(0.5);

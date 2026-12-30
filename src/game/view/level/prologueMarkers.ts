@@ -14,6 +14,7 @@ import {
   prologuePlaces,
   prologueRoute,
 } from '../../../sim/level';
+import { castModel } from '../actors/foundry';
 
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';
@@ -22,8 +23,6 @@ export const PROLOGUE_EXIT_BEACON_MESH_NAME = 'prologue_exit_beacon';
 
 const CYAN_HEX = 0x18e0d0;
 const FLOOR_Y = 0.018;
-const EXIT_BEACON_RADIUS = 1.18;
-const EXIT_BEACON_TUBE = 0.065;
 const EXIT_BEACON_Y = 1.38;
 /** Metres between chevrons, and from a chevron to a corner or a band. */
 const CHEVRON_SPACING = 2.4;
@@ -113,7 +112,7 @@ function buildThresholdGeometry(): THREE.BufferGeometry {
 
 /** Builds a vertical YZ-plane portal ring facing west-to-east along the corridor. */
 function buildExitBeaconGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.TorusGeometry(EXIT_BEACON_RADIUS, EXIT_BEACON_TUBE, 12, 40);
+  const geo = castModel('exit_beacon');
   geo.rotateY(Math.PI / 2);
   geo.computeBoundingSphere();
   return geo;

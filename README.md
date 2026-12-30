@@ -1,6 +1,6 @@
 # Collex
 
-**Build 126** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 127** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -238,6 +238,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 127 | 30 Dec 2026 | The tutorial exit, guard arrows and trapped offers use machined signal markers. |
 | 126 | 30 Dec 2026 | New elite markings, open shield cages, phase strips and fractured death effects share the existing combat batches. |
 | 125 | 30 Dec 2026 | Wall relief follows the scanned surface at its authored scale, aligning highlights with seams and chips. |
 | 124 | 30 Dec 2026 | **Suspension.** The title sculpture uses one indexed Blender mesh. Its wires stay attached as it moves. Reduced motion holds it still. |
