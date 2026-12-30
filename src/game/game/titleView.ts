@@ -11,10 +11,10 @@ export function createTitleView(deps: {
   sculpture: TitleSculpture;
   levels: Pick<LevelViews, 'group' | 'rebuilding'>;
   input: Pick<InputState, 'pointer'>;
-}): (shown: boolean) => void {
+}): (shown: boolean, reducedMotion: boolean) => void {
   const { scene, camera, sculpture, levels, input } = deps;
   const black = new THREE.Color(0x000000);
-  return (shown) => {
+  return (shown, reducedMotion) => {
     sculpture.setVisible(shown);
     const level = levels.group();
     if (shown) {
@@ -23,7 +23,7 @@ export function createTitleView(deps: {
       camera.position.set(0, 0, 8.2);
       camera.lookAt(0, 0, 0);
       const { x, y } = input.pointer;
-      sculpture.update(performance.now() * 0.001, x * 2 - 1, -(y * 2 - 1));
+      sculpture.update(performance.now() * 0.001, x * 2 - 1, -(y * 2 - 1), reducedMotion);
     } else if (level && !levels.rebuilding && !level.visible) level.visible = true;
   };
 }

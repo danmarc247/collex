@@ -3,6 +3,7 @@
 Run from the checkout root with Blender 5.3, the project Node dependencies and a full Git history. The Blender scripts write editable collections and intermediate data to `~/.cache/collex/foundry`. The two skin compilers read the original bind poses and animations from commit `6ca4bb1f`. They replace the visible meshes. Keep the original rig files available.
 
 ```bash
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/suspension.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/field_kit.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/enemies.py
 node scripts/forge-enemy-kits.mjs

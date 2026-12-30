@@ -63,7 +63,7 @@ export function createPresent(deps: {
   sound(events: readonly SimEvent[], hero: Point, tick: number, dt: number): void;
   story(events: readonly SimEvent[], hero: Point, dt: number): void;
   showHud(events: readonly SimEvent[], hero: Point, decay: number, dt: number): void;
-  showTitle(shown: boolean): void;
+  showTitle(shown: boolean, reducedMotion: boolean): void;
 }): Present {
   const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, playerInput, levels } = deps;
   const { tension, particles } = deps;
@@ -147,7 +147,7 @@ export function createPresent(deps: {
         !playing || hud.capturesInput() || terminal.captured || deps.settings.current.reducedMotion;
       const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0);
       updateCursor(playing, time, opacity);
-      deps.showTitle(flow.state === 'title' && !testMode);
+      deps.showTitle(flow.state === 'title' && !testMode, deps.settings.current.reducedMotion);
       updateParticles(events, dt);
 
       // One frame is several passes (shadows, scene, post); count them all.
