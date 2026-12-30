@@ -1,7 +1,7 @@
 /** Light walls in the picture (landmark-light-walls): cost, back side, motion, black rims, memory, pictures. */
 
 import * as THREE from 'three/webgpu';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { applyLook, createPipeline } from '../../src/engine/look';
 import { QUALITY, type TierName } from '../../src/engine/quality';
@@ -51,12 +51,13 @@ interface Look {
   readonly time?: number;
   /** Draws the light walls and nothing else of the level. */
   readonly alone?: boolean;
+  readonly hideExhibit?: boolean;
 }
 
 async function open(
   place: string,
   tier: TierName,
-  { reducedMotion = false, hero = false, glow = true, post = true } = {},
+  { reducedMotion = false, hero = false, glow = true, post = true, playback = false } = {},
 ) {
   const sim = createSim({ scene: 'hub', seed: 7, skipPrologue: true }) as SimInternal;
   expect(debugTravel(sim, place)).toBe(true);
@@ -64,7 +65,14 @@ async function open(
   const scene = new THREE.Scene();
   const rig = createCameraRig(W / H, { testMode: true });
   const quality = { ...QUALITY[tier], rainStreaks: 0, ...(glow ? {} : { bloom: false }) };
-  const ctx: ViewContext = { scene, renderer, quality, camera: rig.camera, testMode: true, reducedMotion };
+  const ctx: ViewContext = {
+    scene,
+    renderer,
+    quality,
+    camera: rig.camera,
+    testMode: !playback,
+    reducedMotion,
+  };
   // The post stack keeps its own picture buffers, so the memory check goes without.
   const pipeline = post
     ? createPipeline(renderer, scene, rig.camera, quality)
@@ -93,6 +101,8 @@ async function open(
     level.update(sim, [], frame);
     actors?.update(sim, [], frame);
     // After the update, because it shows some parts again.
+    if (look.hideExhibit)
+      for (const c of level.group.children) if (c.name.startsWith('suspended-')) c.visible = false;
     if (alone) for (const c of level.group.children) c.visible = c.name.startsWith('light-wall');
     await raf();
     renderer.info.reset();
@@ -110,6 +120,7 @@ async function open(
   };
   return {
     sim,
+    ctx,
     level,
     camera: rig.camera,
     walls,
@@ -353,4 +364,53 @@ test
     }
   },
   600000,
+);
+
+// Scenarios: Quiet screens, Gallery tread
+const portraitRooms = import.meta.env.VITE_PORTRAIT_ROOMS?.split(',') ?? [
+  'projection_sanctuary',
+  'hub_gallery',
+];
+test.each(portraitRooms as string[])(
+  'Quiet screens in %s',
+  async (place) => {
+    const v = await open(place, 'mid', { hero: true, playback: true, reducedMotion: true });
+    try {
+      const wall = first(v);
+      expect(wall).toBeDefined();
+      const focus = before(wall, 6);
+      const look = { azimuth: facing(wall) + 0.18, zoom: 8, pitch: -0.95 };
+      const still = v.panels.material;
+      const sculpture = v.level.group.children.find((c) => c.name.startsWith('suspended-'));
+      if (v.sim.level.theme === 'hub') expect(sculpture).toBeDefined();
+      await v.picture(focus, { ...look, hideExhibit: true });
+      if (SHOTS) await page.screenshot({ element: renderer.domElement, path: `${SHOTS}/still-${place}.png` });
+      if (place === 'hub_gallery' && SHOTS) {
+        await v.picture(v.sim.level.start, { zoom: 6 });
+        await page.screenshot({ element: renderer.domElement, path: `${SHOTS}/tread-before.png` });
+      }
+      v.ctx.reducedMotion = false;
+      await v.picture(focus, look);
+      await vi.waitFor(() => expect(v.panels.material === still).toBe(false), { timeout: 15000 });
+      const floor = v.level.group.getObjectByName('light-floor');
+      expect(!!floor).toBe(place === 'hub_gallery');
+      const film = await v.picture(focus, look);
+      if (SHOTS) await page.screenshot({ element: renderer.domElement, path: `${SHOTS}/film-${place}.png` });
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      const next = await v.picture(focus, look);
+      if (floor && SHOTS) {
+        await v.picture(v.sim.level.start, { zoom: 6 });
+        await page.screenshot({ element: renderer.domElement, path: `${SHOTS}/tread.png` });
+      }
+      if (floor) expect(floor.visible).toBe(true);
+      expect(changed(film.data, next.data)).toBeGreaterThan(16);
+      v.ctx.reducedMotion = true;
+      await v.picture(focus, look);
+      expect(v.panels.material === still).toBe(true);
+      if (floor) expect(floor.visible).toBe(false);
+    } finally {
+      v.close();
+    }
+  },
+  90000,
 );

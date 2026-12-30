@@ -31,9 +31,9 @@ import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { EnemyKits } from './kits';
 import { Labels } from './labels';
-import { BOSS_CROWN, createOrnamentLibrary, ELITE_FILIGREE } from './ornaments';
+import { addOrnamentBatches, createOrnamentLibrary } from './ornaments';
 import { createPlayerGlowRig } from './playerGlow';
-import { createPropMaterial } from './prop-geo';
+import { createHardwareMaterial, createPropMaterial } from './prop-geo';
 import { createProvingDisplay } from './provingDisplay';
 import { createActorMaterial, createGhostMaterial } from './rematerial';
 import { type MergedCharacter, mergeCharacter } from './rig';
@@ -124,7 +124,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   fx.drops.loot = ctx.loot;
   group.add(fx.group);
   const cloaks = new CloakView();
-  const drones = new Drones(96, cloaks);
+  const compact = ctx.quality.tier === 'low' || ctx.quality.tier === 'minimal';
+  const drones = new Drones(96, cloaks, compact);
   group.add(drones.mesh);
 
   const actors = new Map<number, Actor>();
@@ -139,36 +140,25 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   let lastLabelFocusX = 0;
   let lastLabelFocusZ = 0;
   const pool = new RigPool();
-  const weapons = new WeaponLibrary(propMaterial);
-  const ornaments = createOrnamentLibrary();
+  const hardware = createHardwareMaterial();
+  const weapons = new WeaponLibrary(hardware);
+  const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
   group.add(batches.group);
-  const disposeChassis = addChassisBatches(batches, FIGURE_CAP);
+  const disposeChassis = addChassisBatches(batches, FIGURE_CAP, compact);
   for (const key of Object.values(ENEMY_WEAPON_KEY)) {
     const geometry = weapons.geometry(key);
     if (!geometry) continue;
     batches.add({
       key: `weapon_${key}`,
       geometry,
-      material: propMaterial,
+      material: hardware,
       capacity: FIGURE_CAP,
       castShadow: true,
     });
   }
-  batches.add({
-    key: BOSS_CROWN,
-    geometry: ornaments.crownGeometry,
-    material: ornaments.material,
-    capacity: 8,
-  });
-  batches.add({
-    key: ELITE_FILIGREE,
-    geometry: ornaments.filigreeGeometry,
-    material: ornaments.material,
-    capacity: FIGURE_CAP,
-  });
+  addOrnamentBatches(batches, ornaments, FIGURE_CAP);
   const supportGear = createSupportGear(batches, ornaments.material, FIGURE_CAP);
-  const compact = ctx.quality.tier === 'low' || ctx.quality.tier === 'minimal';
   const outlines = new WallOutlines(group, {
     batches,
     compactOutlines: compact,
@@ -477,6 +467,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       disposeSharedHubNpcCache();
       afterimages?.dispose();
       weapons.dispose();
+      hardware.dispose();
       ornaments.dispose();
       supportGear.dispose();
       kits.dispose();

@@ -1,3 +1,5 @@
+import { brushedAlloy } from '../actors/alloy';
+import { castModel } from '../actors/foundry';
 /**
  * Outpost III (`hub_gallery` — Optic Sanctuary) WebGPU/TSL view.
  *
@@ -216,6 +218,8 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
       metalness: 0.82,
     }),
   );
+  brushedAlloy(plinthMetalMat);
+  brushedAlloy(sanctuaryStoneMat);
   plinthMetalMat.name = 'hub_gallery_plinth_mat';
 
   const archEmissiveMat = bag.material(
@@ -241,13 +245,13 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   const world = (col: number, row: number) => hexToWorld(col, row);
 
   // Temporary primitive templates merged into 3 static batches (stone, metal, arch trim)
-  const archPillarGeo = new THREE.BoxGeometry(0.65, 4.4, 0.65);
-  const archLintelGeo = new THREE.BoxGeometry(6.8, 0.55, 0.72);
-  const archTrimGeo = new THREE.BoxGeometry(6.2, 0.14, 0.78);
-  const plinthBaseGeo = new THREE.CylinderGeometry(1.1, 1.35, 0.55, 8);
-  const consoleBaseGeo = new THREE.BoxGeometry(1.2, 1.15, 0.72);
-  const portalPillarGeo = new THREE.BoxGeometry(0.45, 3.4, 0.55);
-  const portalHeaderGeo = new THREE.BoxGeometry(3.2, 0.42, 0.6);
+  const archPillarGeo = castModel('d0_archPillar');
+  const archLintelGeo = castModel('d0_archLintel');
+  const archTrimGeo = castModel('d0_archTrim');
+  const plinthBaseGeo = castModel('d0_plinthBase');
+  const consoleBaseGeo = castModel('d0_consoleBase');
+  const portalPillarGeo = castModel('d0_portalPillar');
+  const portalHeaderGeo = castModel('d0_portalHeader');
 
   const stoneParts: THREE.BufferGeometry[] = [];
   const metalParts: THREE.BufferGeometry[] = [];
@@ -328,7 +332,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   }
 
   // Animated plinth crystals collapsed into 1 InstancedMesh
-  const plinthPrismGeo = bag.geometry(new THREE.OctahedronGeometry(0.45, 0));
+  const plinthPrismGeo = bag.geometry(castModel('d0_plinthPrism'));
   const plinthCrystalsMesh = bag.instanced(
     new THREE.InstancedMesh(plinthPrismGeo, archEmissiveMat, plinthPositions.length),
   );
@@ -340,7 +344,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   const terminalRigs: TerminalRig[] = [];
   if (activeTerminals.length > 0) {
     const consoleScreenGeo = bag.geometry(new THREE.PlaneGeometry(0.96, 0.56));
-    const consoleBeaconGeo = bag.geometry(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12));
+    const consoleBeaconGeo = bag.geometry(castModel('d0_consoleBeacon'));
 
     for (const def of activeTerminals) {
       const root = new THREE.Group();

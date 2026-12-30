@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Floor conduit strips from the central spine to the seven stations, one instanced draw call. */
 
 import * as THREE from 'three/webgpu';
@@ -20,7 +21,7 @@ export function buildFoundryConduits({
 }: BuildKit): THREE.InstancedMesh {
   const spineWorld = cellToWorld(24.5, 15.5);
 
-  const conduitGeo = trackGeo(new THREE.BoxGeometry(1, 0.024, 0.22));
+  const conduitGeo = trackGeo(castModel('d9_conduit'));
   const conduitTotal = FOUNDRY_CONDUIT_TARGETS.length * 4;
   const conduitColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal * 3), 3);
   conduitGeo.setAttribute('aStripColor', conduitColorAttr);

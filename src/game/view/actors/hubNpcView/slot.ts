@@ -108,6 +108,7 @@ export function createNpcSlot(
     currentZ: 0,
     currentYaw: 0,
     animPhase: 0,
+    strideWeight: 0,
     beaconPhase: 0,
     beaconIntensity: BEACON_EMISSIVE_BASE,
     lastSeenGen: -1,

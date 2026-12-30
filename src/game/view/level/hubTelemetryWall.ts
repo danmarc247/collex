@@ -5,6 +5,7 @@ import { createDisposalBag } from '../../../engine/disposalBag';
 import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import { SECTOR_01_ZONE_IDS, type Sector01ZoneId } from '../../../sim/npc/hubProgression';
 import { TELEMETRY_WALL_SPOT } from '../../contracts/telemetryWall';
+import { castModel } from '../actors/foundry';
 
 const PLAQUE_PITCH = 0.66;
 const DARK = 0x10151b;
@@ -30,9 +31,9 @@ export function createHubTelemetryWall(parent: THREE.Object3D): HubTelemetryWall
   group.position.set(TELEMETRY_WALL_SPOT.x, 1.55, TELEMETRY_WALL_SPOT.z);
 
   const bag = createDisposalBag();
-  const frameGeo = bag.geometry(new THREE.BoxGeometry(2.2, 1.1, 0.1));
-  const plaqueGeo = bag.geometry(new THREE.BoxGeometry(0.52, 0.78, 0.05));
-  const sealGeo = bag.geometry(new THREE.OctahedronGeometry(0.15, 0));
+  const frameGeo = bag.geometry(castModel('d2_frame'));
+  const plaqueGeo = bag.geometry(castModel('d2_plaque'));
+  const sealGeo = bag.geometry(castModel('d2_seal'));
 
   const steel = bag.material(
     new THREE.MeshStandardNodeMaterial({ color: 0x3a434e, roughness: 0.62, metalness: 0.5 }),

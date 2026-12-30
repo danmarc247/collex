@@ -9,7 +9,7 @@ import { createDisposalBag } from '../../../../engine/disposalBag';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, Station } from '../../../../sim/level';
 import type { HubOperatorAnchor } from '../../types';
-import { PartKit } from '../kit/partKit';
+
 import { resolveTileset } from '../tilesets';
 import { createFoundrySigns } from './foundrySigns';
 import { frustumOf } from './frustumOf';
@@ -54,10 +54,8 @@ function mergedMesh(name: string, parts: THREE.BufferGeometry[], material: THREE
   return mesh;
 }
 
-function kitGeometry(s: Station, build: (k: PartKit) => void): THREE.BufferGeometry {
-  const kit = new PartKit();
-  build(kit);
-  return kit.build().applyMatrix4(placeOf(s));
+function kitGeometry(s: Station, build: typeof standIn): THREE.BufferGeometry {
+  return build().applyMatrix4(placeOf(s));
 }
 
 /** The files behind the stations of an outpost. */

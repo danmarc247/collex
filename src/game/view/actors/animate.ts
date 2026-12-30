@@ -191,7 +191,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
   const set = s.style?.set ?? ENEMY_ANIM[s.kind];
   const st = ENEMY_STATS[s.kind];
   if (!s.awake && s.state === 'idle') {
-    rig.play(mem.asleepClip, BLEND.base);
+    rig.play(mem.asleepClip, BLEND.base, 0.94 + 0.12 * s.seed);
     mem.wasAsleep = true;
     return 1;
   }
@@ -212,7 +212,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
   const dur = rig.duration(atk);
   switch (s.state) {
     case 'chase':
-      if (s.speed < STILL) rig.play(set.idle, BLEND.base);
+      if (s.speed < STILL) rig.play(set.idle, BLEND.base, 0.94 + 0.12 * s.seed);
       else playGait(rig, s.gait, s.speed, s.figureHeight);
       return 1;
     case 'windup': {
@@ -234,7 +234,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
       if (x < 0.6) {
         rig.play(atk, BLEND.snap, 1, true);
         rig.setTime((impact + (1 - impact) * (0.55 + 0.45 * (x / 0.6))) * dur);
-      } else rig.play(set.idle, BLEND.base);
+      } else rig.play(set.idle, BLEND.base, 0.94 + 0.12 * s.seed);
       return 1;
     }
     case 'stagger': {
@@ -248,7 +248,7 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
       animateDeath(rig, s.steps, s.seed, s.style);
       return 1;
     default:
-      rig.play(set.idle, BLEND.base);
+      rig.play(set.idle, BLEND.base, 0.94 + 0.12 * s.seed);
       return 1;
   }
 }

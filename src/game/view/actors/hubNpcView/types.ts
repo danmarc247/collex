@@ -46,6 +46,7 @@ export interface HubNpcRuntimeSlot extends HubNpcSlot {
   currentZ: number;
   currentYaw: number;
   animPhase: number;
+  strideWeight: number;
   beaconPhase: number;
   beaconIntensity: number;
   lastSeenGen: number;

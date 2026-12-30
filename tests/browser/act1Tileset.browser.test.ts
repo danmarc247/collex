@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { loadPropModel } from '../../src/engine/assets/loader';
 import { QUALITY } from '../../src/engine/quality';
 import { createLevelView } from '../../src/game/view/level';
+import { createPropSurface } from '../../src/game/view/level/props/propSurface';
 import { TILESETS, type TilesetId } from '../../src/game/view/level/tilesets';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { hexToWorld } from '../../src/sim/core';
@@ -170,20 +171,30 @@ describe('Sector I tilesets in Chromium (detail=true, forceWebGL)', () => {
     }, 60_000);
   }
 
-  test('loadPropModel preserves dielectric metalness=0 and full PBR maps on Sector I GLBs', async () => {
+  test('Sector I props retain pigment, roughness, metalness and selective emission', async () => {
     const crate = await loadPropModel('ph_b8_plastic_crate_02', 0.62);
-    expect(crate).not.toBeNull();
-    expect(crate?.map).not.toBeNull();
-    expect(crate?.normalMap).not.toBeNull();
-    expect(crate?.roughnessMap).not.toBeNull();
-    expect(crate?.metalness).toBe(0);
-
     const callbox = await loadPropModel('grit_noir_callbox', 1.28);
-    expect(callbox).not.toBeNull();
-    expect(callbox?.map).not.toBeNull();
-    expect(callbox?.normalMap).not.toBeNull();
-    expect(callbox?.roughnessMap).not.toBeNull();
-    expect(callbox?.emissiveMap).not.toBeNull();
+    for (const prop of [crate, callbox]) {
+      if (!prop) throw new Error('Missing Sector I prop');
+      const g = prop.geometry;
+      const count = g.getAttribute('position').count;
+      for (const name of ['color', 'normal', 'uv', 'aPbr', 'aEmissive']) {
+        expect(g.getAttribute(name).count, name).toBe(count);
+      }
+      const pbr = g.getAttribute('aPbr');
+      expect(pbr.itemSize).toBe(2);
+      const values = Array.from({ length: count }, (_, i) => pbr.getY(i));
+      expect(Math.min(...values)).toBeLessThan(0.2);
+      expect(Math.max(...values)).toBeGreaterThan(0.5);
+      const mat = createPropSurface('test', 0xffffff, prop);
+      expect(mat.normalNode).toBeTruthy();
+      expect(mat.roughnessNode).toBeTruthy();
+      expect(mat.metalnessNode).toBeTruthy();
+      mat.dispose();
+    }
+    const light = callbox?.geometry.getAttribute('aEmissive');
+    expect(light?.array.some((v) => v > 0)).toBe(true);
+    expect(light?.array.some((v) => v === 0)).toBe(true);
   });
 
   test('Tile.WALL and Tile.VOID ceilings render pure #000000 with zero model bleeding underneath', async () => {

@@ -3,6 +3,7 @@
 import { color, float, instancedBufferAttribute, mix, smoothstep, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { MAX_RACK_CALIBRATION } from '../../../../sim/items';
+import { castModel } from '../../actors/foundry';
 import type { RackBuildKit } from './buildKit';
 import {
   CALIBRATION_PIPS_PER_SLOT,
@@ -37,7 +38,7 @@ export function buildStatus({ track, trackGeo, trackMat }: RackBuildKit, rackGro
     bayUnlockNode,
   );
 
-  const bayGeo = trackGeo('rack_bay_header_geo', new THREE.BoxGeometry(0.34, 0.055, 0.14));
+  const bayGeo = trackGeo('rack_bay_header_geo', castModel('detail_bay'));
   const slotBayMesh = new THREE.InstancedMesh(bayGeo, bayMat, SLOT_COUNT);
   slotBayMesh.name = 'hub_rack_slot_bays';
   slotBayMesh.castShadow = false;
@@ -77,7 +78,7 @@ export function buildStatus({ track, trackGeo, trackMat }: RackBuildKit, rackGro
   pipMat.metalnessNode = mix(float(0.4), float(0.1), pipStateNode);
   pipMat.emissiveNode = pipActiveColor.mul(pipStateNode).mul(float(1.15).add(uRackPulse.mul(0.25)));
 
-  const pipGeo = trackGeo('rack_calibration_pip_geo', new THREE.BoxGeometry(0.036, 0.048, 0.022));
+  const pipGeo = trackGeo('rack_calibration_pip_geo', castModel('detail_pip'));
   const calibrationPipsMesh = new THREE.InstancedMesh(pipGeo, pipMat, TOTAL_PIPS);
   calibrationPipsMesh.name = 'hub_rack_calibration_pips';
   calibrationPipsMesh.castShadow = false;

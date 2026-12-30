@@ -472,3 +472,58 @@ describe('Afterimages dead-ghost cleanup & matrixWorldAutoUpdate suppression', (
     }
   });
 });
+
+describe('Field motion', () => {
+  test('stops discarded clips when several actions arrive before the next frame', () => {
+    const merged = makeMergedHeroFixture();
+    const clips = new Map<string, THREE.AnimationClip>();
+    for (let i = 0; i < 6; i++) clips.set(String(i), new THREE.AnimationClip(String(i), 1, []));
+    const material = new THREE.MeshBasicNodeMaterial();
+    const rig = new CharacterRig({ ...merged, clips }, material);
+    try {
+      for (const name of clips.keys()) rig.play(name, 0.15);
+      rig.update(0.1);
+      expect(
+        [...clips.values()].filter((c) => rig.mixer.clipAction(c).isRunning()).map((c) => c.name),
+      ).toEqual(['5']);
+    } finally {
+      rig.dispose();
+      material.dispose();
+      merged.geometry.dispose();
+    }
+  });
+
+  test('Carries stride between different clip lengths and resets pooled figures', () => {
+    const merged = makeMergedHeroFixture();
+    const walk = new THREE.AnimationClip('Walking_A', 2, []);
+    const run = new THREE.AnimationClip('Running_A', 1, []);
+    const hit = new THREE.AnimationClip('Hit', 0.35, []);
+    const clips = new Map([walk, run, hit].map((c) => [c.name, c]));
+    const material = new THREE.MeshBasicNodeMaterial();
+    const rig = new CharacterRig({ ...merged, clips }, material);
+    try {
+      rig.loopPhase = 0.25;
+      rig.play(walk.name, 0);
+      rig.update(0.2);
+      rig.play(run.name, 0.2);
+      expect(rig.mixer.clipAction(run).time).toBeCloseTo(0.35);
+      rig.update(0.05);
+      expect(rig.mixer.clipAction(run).getEffectiveWeight()).toBeCloseTo(0.15625);
+      rig.play(hit.name, 0.14, 1, true);
+      rig.update(0.02);
+      expect(rig.mixer.clipAction(hit).time).toBe(0);
+      const weight = [...clips.values()].reduce(
+        (v, c) => v + rig.mixer.clipAction(c).getEffectiveWeight(),
+        0,
+      );
+      expect(weight).toBeCloseTo(1);
+      rig.reset();
+      rig.play(walk.name, 0);
+      expect(rig.mixer.clipAction(walk).time).toBe(0);
+    } finally {
+      rig.dispose();
+      material.dispose();
+      merged.geometry.dispose();
+    }
+  });
+});

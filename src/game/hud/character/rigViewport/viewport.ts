@@ -33,6 +33,10 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
 
   const couture = buildCoutureK04Preview();
   scene.add(couture.rigGroup);
+  // Keep the soles and pedestal planted. Move the fitted pieces with the shoulders.
+  const upper = couture.rigGroup.children
+    .filter((o) => /^k04_(helmet|visor|harness|carapace|pauldron|arm|bracer|hand|loadout)/.test(o.name))
+    .map((o) => ({ o, y: o.position.y }));
 
   const weaponRig = createWeaponMountRig(couture.handSocketR);
   const glowRig = createPlayerGlowRig(scene);
@@ -117,7 +121,8 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     drawnPitch = orbit.pitch;
     orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
 
-    couture.rigGroup.position.y = still ? 0 : Math.sin(elapsedTime * 1.8) * 0.012;
+    const breath = still ? 0 : 0.0048 * Math.sin(elapsedTime * 1.79 + 0.16 * Math.sin(elapsedTime * 0.61));
+    for (const { o, y } of upper) o.position.y = y + breath;
 
     if (!still) appearance.applyGlowAtTime(elapsedTime);
     preview.draw(scene, camera);

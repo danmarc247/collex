@@ -1,0 +1,60 @@
+"""Recovered tools of the understudies. Origin = palm, long axis Y."""
+alarm=paint('Alarm','ff2442',.24,.15,1.8)
+begin('rebar')
+pin(iron,0,391,0,18,963,'y',7)
+pin(grip,0,9,0,29,181,'y',7)
+for y in [114,169,224,675,729,781]:pin(bronze,0,y,0,32,28,'y',7)
+for s in [-1,1]:
+    block(ink,s*27,784,0,23,247,63,5,s*.06)
+    block(alarm,s*16,878,0,11,62,69)
+    hose(ink,[(0,163,0),(s*41,245,0),(s*46,536,0),(s*25,772,0)],8)
+begin('shiv')
+pin(grip,0,14,0,21,177,'y',7)
+block(iron,10,89,0,122,21,48,6)
+panel('Shear',tin,0,0,0,[(-31,81),(31,87),(36,317),(12,454),(-9,372)],27,6)
+block(ink,7,192,0,21,205,32,4)
+for s in [-1,1]:
+    block(alarm,14,221,17*s,5,157,6)
+    for i in range(3):pin(iron,-6,111+19*i,17*s,6,8,'z',6)
+begin('maul')
+pin(ink,0,399,0,29,1121,'y',8)
+for y in [-71,86,538,665]:pin(tin,0,y,0,38,33,'y',8)
+block(iron,0,929,0,312,216,185,26)
+for s in [-1,1]:
+    block(grip,s*151,936,0,45,254,232,11)
+    block(amber,s*169,936,0,9,153,236)
+    for i in range(3):block(tin,191*s,851+i*83,0,32,66,201,7)
+    hose(bronze,[(0,584,0),(102*s,668,0),(122*s,814,0),(95*s,884,0)],17)
+begin('canister')
+turned('Vial',lens,0,0,0,[(-39,46),(12,72),(168,72),(204,43)],'y',10)
+for h in [4,147,197]:pin(ink,0,h,0,78,23)
+pin(violet,0,169,0,74,14)
+for i in range(5):block(iron,71*sin(i*2*pi/5),81,71*cos(i*2*pi/5),16,146,17)
+block(brass,36,231,0,119,33,51,7)
+begin('mast')
+pin(iron,0,676,0,31,2112)
+for y in [-291,116,831,1175]:pin(brass,0,y,0,44,41)
+block(ink,0,1490,0,157,487,126,21)
+for s in [-1,1]:
+    hose(tin,[(s*263*sin(i*.27),1490+263*cos(i*.27),0) for i in range(13)],14)
+    block(alarm,s*87,1490,0,11,413,49)
+    for i in range(4):block(iron,s*128,1382+i*74,0,123,26,69,6,s*.17)
+pin(alarm,0,1490,77,64,18,'z',14)
+# The bell, trailing strips, light and tracking brackets retain separate motion flags.
+milk=paint('Bell','ddeaf2',.36,.1,.33)
+vein=paint('Vein','b2ccdd',.27,.1,.48)
+cord=paint('Filament','c8e4ff',.45,.12,.43)
+spark=paint('Nucleus','ffffff',.1,.1,1.6)
+begin('medusa')
+tailor('Umbrella',milk,[(16,391,387,0,0),(52,432,416,0,0),(161,369,346,0,0),(228,279,267,0,0),(281,139,145,0,0),(299,57,51,0,0)],24,9)
+for i in range(12):
+    a=pi*i/6
+    x,z=cos(a),sin(a)
+    hose(vein,[(98*x,294,98*z),(266*x,242,266*z),(373*x,163,373*z),(433*x,63,433*z),(392*x,-8,392*z)],9,4)
+    if i%2:continue
+    hose(cord,[(x*79,133,z*79),(162*x,41,162*z),(199*x,-93,199*z),(142*x,-227,142*z),(106*x,-304,106*z),(158*x,-456,158*z),(169*x,-528+42*sin(3*i),186*z)],14,5)
+pin(spark,0,97,46,87,193,'z',12)
+for x in [-462,462]:
+    for y in [-342,342]:
+        block(alarm,x*.81,y,200,189,9,9)
+        block(alarm,x,y*.81,200,9,132,9)

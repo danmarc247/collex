@@ -13,6 +13,7 @@ import {
   floor,
   fract,
   mix,
+  positionGeometry,
   positionWorld,
   sin,
   smoothstep,
@@ -28,6 +29,8 @@ import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { type FloatNode, hash11, hash12, type Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { measureMeanColor } from '../../../../engine/materials';
+import { press } from '../../actors/patina';
+import { metalBounce } from '../props/fieldSurface';
 import { STATIONS } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { DETAIL, FX } from './partKit';
@@ -117,10 +120,12 @@ export function createKitMaterial(
 
   const fx = kitEffects(surf.w, u);
   const color = mix(base, fx.tint, fx.tintMix);
-  mat.colorNode = vec4(color.mul(detail), 1);
+  const wear = press(mat, positionGeometry, 1.13);
+  const enamel = color.mul(detail);
+  mat.colorNode = vec4(wear ? wear.apply(enamel, 0.74, true) : enamel, 1);
   mat.roughnessNode = surf.y.mul(mix(float(1), detail.x.mul(0.3).add(0.7), step(0.5, m))).clamp(0.03, 1);
   mat.metalnessNode = surf.z;
-  mat.emissiveNode = color.mul(surf.x).mul(fx.glow);
+  mat.emissiveNode = color.mul(surf.x).mul(fx.glow).add(metalBounce().mul(surf.z));
   glowsLikeALamp(mat);
   return mat;
 }

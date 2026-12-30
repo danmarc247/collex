@@ -3,10 +3,12 @@
  * Store: a padlock that springs open, and an arrow over every living guard. Offer: the item over a
  * three-sided warning sign; both are gone once it is taken. Shape tells the states apart, not only colour.
  */
+
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../sim/level';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
+import { castModel } from '../actors/foundry';
 import type { FrameInfo } from '../types';
 
 const AMBER = 0xffb347;
@@ -54,8 +56,8 @@ export function createPointOfInterestView(parent: THREE.Object3D, level: Level):
   let shackle: THREE.Mesh | null = null;
   let prize: THREE.Mesh | null = null;
   if (store) {
-    lock.push(add(new THREE.BoxGeometry(0.42, 0.34, 0.14), 'lock_body'));
-    shackle = add(new THREE.TorusGeometry(0.14, 0.035, 8, 16, Math.PI), 'lock_shackle');
+    lock.push(add(castModel('detail_lock'), 'lock_body'));
+    shackle = add(castModel('detail_shackle'), 'lock_shackle');
     shackle.position.y = 0.17;
     lock.push(shackle);
     const cone = new THREE.ConeGeometry(ARROW.radius, ARROW.length, 4);
@@ -73,7 +75,7 @@ export function createPointOfInterestView(parent: THREE.Object3D, level: Level):
       arrows.push(arrow);
     }
   } else {
-    prize = add(new THREE.OctahedronGeometry(0.2, 0), 'offer_item');
+    prize = add(castModel('detail_prize'), 'offer_item');
     prize.position.y = 0.42;
     add(new THREE.TorusGeometry(0.3, 0.04, 4, 3), 'offer_warning').rotation.z = Math.PI / 2;
   }

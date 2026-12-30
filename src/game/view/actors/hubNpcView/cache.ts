@@ -3,7 +3,7 @@ import type * as THREE from 'three/webgpu';
 import { HUB_CREW_IDS, type HubCrewId } from '../../../../sim/npc/crewCast';
 import { mergeBakedParts } from './bake';
 import { createSharedMaterials } from './materials';
-import { buildRolePartLists, createPrimitiveTemplates } from './parts';
+import { createPrimitiveTemplates, crewGeometry } from './parts';
 import type { SharedHubNpcCache } from './types';
 
 let sharedCache: SharedHubNpcCache | null = null;
@@ -31,17 +31,8 @@ export function getSharedHubNpcCache(): SharedHubNpcCache {
   let beacon: THREE.BufferGeometry;
   try {
     for (const id of HUB_CREW_IDS) {
-      const { opaque, accent } = buildRolePartLists(id, templates);
-      silhouettes[id] = trackGeo(
-        uniqueGeometries,
-        `hub_npc_silhouette_geo_${id}`,
-        mergeBakedParts(opaque, `${id}_silhouette`),
-      );
-      accents[id] = trackGeo(
-        uniqueGeometries,
-        `hub_npc_accent_geo_${id}`,
-        mergeBakedParts(accent, `${id}_accent`),
-      );
+      silhouettes[id] = trackGeo(uniqueGeometries, `hub_npc_silhouette_geo_${id}`, crewGeometry(id, false));
+      accents[id] = trackGeo(uniqueGeometries, `hub_npc_accent_geo_${id}`, crewGeometry(id, true));
     }
 
     beacon = trackGeo(

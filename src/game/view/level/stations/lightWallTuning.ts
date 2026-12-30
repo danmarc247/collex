@@ -60,7 +60,7 @@ const lit = (
   flicker: LightWallFlicker = 'steady',
 ): LightWallEntry => ({ kind, tint, brightness, flicker, mural: `/assets/murals/${mural}.webp` });
 const INK: LightWallEntry = { kind: 'ink', tint: 0, brightness: 0, flicker: 'steady', mural: null };
-/** The hall of the last arena and Outpost V have a landmark of their own. */
+/** The last arena retains its own landmark. */
 const NONE: LightWallEntry = { ...INK, kind: 'none' };
 
 export const LIGHT_WALLS: Record<TilesetId, LightWallEntry> = {
@@ -68,7 +68,7 @@ export const LIGHT_WALLS: Record<TilesetId, LightWallEntry> = {
   hub_foundry: lit('scan', 'signal_bands', 0xe89830, 1.4),
   hub_gallery: lit('plain', 'petal_field', 0x9c74e4, 1.5),
   hub_bleach: INK,
-  hub_collapse: NONE,
+  hub_collapse: lit('triptych', 'pale_grain', 0xb7cddd, 0.76),
   corroded_noir: lit('scan', 'signal_bands', 0xe6e8ec, 1.3, 'dropout'),
   subdeck_media: lit('plain', 'cell_lattice', 0x5caed8, 1.2),
   cyanotype_vault: lit('plain', 'survey_arcs', 0xdce8f5, 1.2),

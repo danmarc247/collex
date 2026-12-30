@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## Build 123, 30 December 2026 — equipment and installations
+
+The Blender authorship path is in `scripts/blender/README.md`. Rebuild the linked kit after changing a collection. The runtime shares topology, retains existing rig axes and uses one screen decoder per active room. In Debug → REVIEW inspect the rack, walk across the Gallery entrance, then toggle reduced motion. Check the five combat sectors for crowd and hazard budgets. No music was added.
+
 ## Build 122, 30 December 2026 — outpost and travel pacing
 
 Collex-0g6z. Debug → REVIEW → talk. Check numbered answers, service headings and stock previews. Travel attracts one nearby campaign pack during a lull. The field uses navigation cost, so enemies beyond a long detour wait.

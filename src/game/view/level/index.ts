@@ -9,7 +9,6 @@
  *  - motes, steam, litter                                            air/
  */
 import * as THREE from 'three/webgpu';
-import { stepDitherReveal } from '../../../engine/assets';
 import {
   activateLevelAssets,
   loadKitDetails,
@@ -37,7 +36,6 @@ import { neonEnvironment } from './atmosphere/environment';
 import { applyAtmosphere } from './atmosphere/sky';
 import { createTakramAtmosphere } from './atmosphere/takramAtmosphere';
 import { createContactLight } from './contactLight';
-import { applyDitherReveal, type DitherRevealController } from './ditherReveal';
 import { createFinaleHall } from './finaleHall';
 import { createFinaleSilenceVisuals } from './finaleHall/silenceVisuals';
 import { createFloorMask } from './floor/floorMask';
@@ -56,7 +54,9 @@ import { createOutpostHubMount } from './outpostHubMount';
 import { PaintLayer } from './paint/paintLayer';
 import { createPointOfInterestView } from './pointOfInterestView';
 import { createPrologueMarkers, isPrologueCorridorLevel } from './prologueMarkers';
+import { createPropSurface } from './props/propSurface';
 import { createProps, type PropOverride, type PropsPart } from './props/propsView';
+import { makeExhibit } from './reliquary';
 import { createLandmarkAnchor, type LandmarkAnchorPart } from './stations/landmarkAnchor';
 import { calmLight } from './stations/lightWallLight';
 import { landmarkLines } from './stations/lightWallReport';
@@ -207,12 +207,9 @@ export function createLevelView(
   let stations: StationsPart | null = null;
   let landmarkAnchor: LandmarkAnchorPart | null = null;
   let lightWalls: LightWallsPart | null = null;
+  let exhibit: Awaited<ReturnType<typeof makeExhibit>> = null;
   let kitMat: THREE.Material | null = null;
   const extraMats: THREE.Material[] = [];
-  const propRevealControllers: DitherRevealController[] = [];
-  // Pre-loaded GLB props finish loading behind zonePreloadOverlay before pipeline.warm(),
-  // so start solid (propReveal = 1) to avoid unequal dither pop-in and mid-flyby shader recompiles.
-  let propReveal = 1;
   const operatorScene = {
     dt: 0,
     player: { x: 0, z: 0 },
@@ -233,9 +230,19 @@ export function createLevelView(
 
   const prepareLightWalls = async () => {
     const lively = ctx.quality.tier !== 'minimal';
-    const part = await createLightWalls(level, tileset, uniforms, mask, { lively });
+    const part = await createLightWalls(level, tileset, uniforms, mask, { lively, playback: !ctx.testMode });
     if (disposed) part?.dispose();
-    else lightWalls = part;
+    else {
+      lightWalls = part;
+      if (isHub && tier.detail) {
+        const art = await makeExhibit(tileset.id, part?.walls[0], ctx.quality.tier === 'mid');
+        if (disposed) art?.dispose();
+        else if (art) {
+          exhibit = art;
+          group.add(art.root);
+        }
+      }
+    }
   };
 
   const prepareSurfaces = async () => {
@@ -291,31 +298,10 @@ export function createLevelView(
     ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
-    const instantReveal = true;
-    if (instantReveal) propReveal = 1;
     const propOverrides: Partial<Record<PropKind, PropOverride>> = {};
     loadedProps.forEach(({ kind, tint, template: tpl }) => {
       if (!tpl) return;
-      const mat = new THREE.MeshStandardNodeMaterial({
-        color: tint,
-        roughness: tpl.roughnessMap ? tpl.roughness : Math.max(0.58, tpl.roughness),
-        metalness: tpl.metalnessMap ? tpl.metalness : Math.min(0.65, tpl.metalness),
-      });
-      if (tpl.map) mat.map = tpl.map;
-      if (tpl.normalMap) {
-        mat.normalMap = tpl.normalMap;
-        mat.normalScale = new THREE.Vector2(1.0, 1.0);
-      }
-      if (tpl.roughnessMap) mat.roughnessMap = tpl.roughnessMap;
-      if (tpl.metalnessMap && tpl.metalness > 0) mat.metalnessMap = tpl.metalnessMap;
-      if (tpl.emissiveMap) {
-        mat.emissiveMap = tpl.emissiveMap;
-        mat.emissive = new THREE.Color(0xffffff);
-        mat.emissiveIntensity = 0.85;
-      }
-      mat.name = `prop-glb-${kind}`;
-      const revealCtrl = applyDitherReveal(mat, propReveal, { solidWhenComplete: true });
-      if (!instantReveal) propRevealControllers.push(revealCtrl);
+      const mat = createPropSurface(kind, tint, tpl);
       extraMats.push(mat);
       propOverrides[kind] = { geometry: tpl.geometry, material: mat };
     });
@@ -421,13 +407,6 @@ export function createLevelView(
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);
-      if (propRevealControllers.length > 0 && propReveal < 1) {
-        const instant = ctx.testMode || ctx.reducedMotion;
-        propReveal = stepDitherReveal(propReveal, frame.dt * 1000, instant);
-        for (let i = 0; i < propRevealControllers.length; i++) {
-          propRevealControllers[i]?.setReveal(propReveal, instant);
-        }
-      }
       ctx.hubOperators = stations?.operatorAnchors;
       if (!outpostHub) ctx.hubCrew = undefined;
       operatorScene.dt = frame.dt;
@@ -436,7 +415,8 @@ export function createLevelView(
       operatorScene.reducedMotion = ctx.reducedMotion;
       operatorScene.calm = calm;
       stations?.update(frame.time, operatorScene, frustum);
-      lightWalls?.update(uniforms.airTime.value, calm);
+      exhibit?.update(ctx.reducedMotion ? 0 : uniforms.airTime.value, frame.focus);
+      lightWalls?.update(uniforms.airTime.value, calm, frustum);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);
       if (foundryHub) {
@@ -488,10 +468,11 @@ export function createLevelView(
       props?.dispose();
       stations?.dispose();
       landmarkAnchor?.dispose();
+      exhibit?.dispose();
       lightWalls?.dispose();
       kitMat?.dispose();
       for (const m of extraMats) m.dispose();
-      propRevealControllers.length = 0;
+
       mask.dispose();
       paint.dispose();
     },

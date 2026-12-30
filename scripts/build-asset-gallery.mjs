@@ -129,6 +129,8 @@ const enemyFiles = scanFiles('enemies', '.glb');
 const landmarkFiles = scanFiles('landmarks', '.glb');
 const propFiles = scanFiles('props', '.glb');
 const characterFiles = scanFiles('characters', '.glb');
+const fieldFiles = [...scanFiles('field', '.webp'), ...scanFiles('field', '.glb')];
+const films = scanFiles('transmissions', '.webm');
 const muralFiles = scanFiles('murals', '.webp');
 
 const fileSizeByRel = new Map(
@@ -201,7 +203,9 @@ const totalAssetBytes =
   sumBytes(landmarkFiles) +
   sumBytes(propFiles) +
   sumBytes(characterFiles) +
-  sumBytes(muralFiles);
+  sumBytes(muralFiles) +
+  sumBytes(fieldFiles) +
+  sumBytes(films);
 
 const lines = [];
 const push = (...args) => lines.push(...args);
@@ -224,7 +228,9 @@ push(
   `| Biome Landmarks | \`public/assets/landmarks/\` | ${landmarkFiles.length} | ${fmtMb(sumBytes(landmarkFiles))} | Monumental focal structures per sector |`,
   `| Environment Props | \`public/assets/props/\` | ${propFiles.length} | ${fmtMb(sumBytes(propFiles))} | Environment and sector props |`,
   `| Light Wall Pictures | \`public/assets/murals/\` | ${muralFiles.length} | ${fmtKb(sumBytes(muralFiles))} | Pictures of the landmark light walls: ${muralFiles.map((f) => `\`${f.file}\``).join(', ')} |`,
-  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
+  `| Surface maps and sculptures | \`public/assets/field/\` | ${fieldFiles.length} | ${fmtMb(sumBytes(fieldFiles))} | Engraving, alloy, suspended heads |`,
+  `| Silent projections | \`public/assets/transmissions/\` | ${films.length} | ${fmtMb(sumBytes(films))} | Shared wall and floor films |`,
+  `| **Total Packaged Assets** | \`public/assets/\` | **${textureCount + characterFiles.length + bossFiles.length + enemyFiles.length + landmarkFiles.length + propFiles.length + muralFiles.length + fieldFiles.length + films.length} files** | **${fmtMb(totalAssetBytes)}** | WebGPU + WebGL 2 compatible |`,
   '',
 );
 
@@ -381,7 +387,7 @@ push(
   '|---|---|---|---:|',
 );
 for (const p of propFiles) {
-  const family = p.file.startsWith('ph_') ? 'Poly Haven CC0' : 'Sci-Fi Custom';
+  const family = p.file.startsWith('grit_station') ? 'Blender station' : 'Blender field prop';
   const used = [...(propUsage.get(p.file) ?? [])];
   const summary =
     used.length > 0
@@ -391,6 +397,9 @@ for (const p of propFiles) {
 }
 push('');
 
+push('### 5.6 Field materials, sculpture and silent projections', '', '| File | Size |', '|---|---:|');
+for (const item of [...fieldFiles, ...films]) push(`| \`${item.relPath}\` | ${fmtKb(item.bytes)} |`);
+push('');
 fs.writeFileSync(OUT_FILE, `${lines.join('\n')}\n`, 'utf8');
 console.log(
   `Generated ${path.relative(ROOT, OUT_FILE)}: ${textureSets.length} PBR sets, ${TILESET_IDS.length} tilesets, ${characterFiles.length} character GLBs, ${bossFiles.length} bosses, ${enemyFiles.length} enemies, ${landmarkFiles.length} landmarks, ${propFiles.length} props.`,

@@ -11,13 +11,13 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attribute, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
 import { TILESET_LANDMARKS } from '../murals';
+import { fieldSurface } from '../props/fieldSurface';
 import type { TilesetId, TilesetSpec } from '../tilesets';
 import { landmarkHeight } from './landmarkHeight';
 import { disposeGltfScene } from './stationModels';
@@ -261,6 +261,7 @@ async function readLandmark(glbPath: string): Promise<LandmarkGeometryTemplate |
             }
             bakeMaterialAttributes(part, mesh.material);
           }
+          ensureUvAttribute(part);
           parts.push(part);
         }
 
@@ -306,16 +307,8 @@ export const loadMergedLandmarkTemplate = createTemplateCache<string, LandmarkGe
 );
 
 function createLandmarkMaterial(tilesetId: TilesetSpec['id']): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial();
-  mat.name = `landmark-anchor-${tilesetId}`;
-  const base = attribute('color', 'vec3');
-  const emissive = attribute('aEmissive', 'vec3');
-  const pbr = attribute('aPbr', 'vec2');
-  mat.colorNode = vec4(base, 1);
-  mat.emissiveNode = emissive;
+  const mat = fieldSurface(`landmark-anchor-${tilesetId}`);
   glowsLikeALamp(mat);
-  mat.roughnessNode = pbr.x;
-  mat.metalnessNode = pbr.y;
   return mat;
 }
 

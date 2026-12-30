@@ -1,8 +1,9 @@
 /** The K-04 preview figure: turntable, body, shared equipment and the hand for the weapon. */
 
 import * as THREE from 'three/webgpu';
-import { sphereCap } from '../../../view/actors/hero-geo';
+import { castModel } from '../../../view/actors/foundry';
 import { createHeroLoadout } from '../../../view/actors/heroLoadout';
+import { createHardwareMaterial } from '../../../view/actors/prop-geo';
 import { createCoutureMaterials } from './materials';
 
 export interface CoutureRigParts {
@@ -52,218 +53,74 @@ export function buildCoutureK04Preview(): CoutureRigParts {
     return m;
   };
 
-  // Pedestal turntable base
-  addPart(
-    'k04_turntable_plinth',
-    trackGeo(new THREE.CylinderGeometry(0.46, 0.5, 0.04, 28)),
-    carapaceMat,
-    0,
-    -0.02,
-    0,
-  );
-  addPart(
-    'k04_turntable_ring',
-    trackGeo(new THREE.TorusGeometry(0.47, 0.008, 8, 36)),
-    accentGlowMat,
-    0,
-    0.002,
-    0,
-    Math.PI / 2,
-    0,
-    0,
-  );
-
-  // Spherical glossy white ceramic helmet & bubble visor
-  addPart('k04_helmet', trackGeo(new THREE.SphereGeometry(0.15, 24, 18)), ceramicMat, 0, 1.59, 0);
-  addPart(
-    'k04_visor',
-    trackGeo(sphereCap(new THREE.Vector3(), 0.156, new THREE.Vector3(0, 0, 1), Math.PI * 0.29, 32, 10)),
-    visorMat,
-    0,
-    1.59,
-    0,
-  );
-  addPart(
-    'k04_visor_halo',
-    trackGeo(new THREE.TorusGeometry(0.123, 0.006, 8, 28)),
-    accentGlowMat,
-    0,
-    1.59,
-    0.096,
-  );
-
-  // Matte charcoal carapace & crimson-lined split coat-tails
-  addPart('k04_carapace', trackGeo(new THREE.BoxGeometry(0.32, 0.48, 0.2)), carapaceMat, 0, 1.18, 0);
-  addPart('k04_collar', trackGeo(new THREE.CylinderGeometry(0.08, 0.105, 0.09, 16)), carapaceMat, 0, 1.44, 0);
-  addPart(
-    'k04_coat_left',
-    trackGeo(new THREE.BoxGeometry(0.15, 0.56, 0.025)),
-    carapaceMat,
-    0.1,
-    0.68,
-    -0.095,
-    0.08,
-    0,
-    -0.06,
-  );
-  addPart(
-    'k04_coat_right',
-    trackGeo(new THREE.BoxGeometry(0.15, 0.56, 0.025)),
-    carapaceMat,
-    -0.1,
-    0.68,
-    -0.095,
-    0.08,
-    0,
-    0.06,
-  );
-  addPart(
-    'k04_coat_lining_left',
-    trackGeo(new THREE.BoxGeometry(0.135, 0.53, 0.01)),
-    liningMat,
-    0.1,
-    0.68,
-    -0.08,
-    0.08,
-    0,
-    -0.06,
-  );
-  addPart(
-    'k04_coat_lining_right',
-    trackGeo(new THREE.BoxGeometry(0.135, 0.53, 0.01)),
-    liningMat,
-    -0.1,
-    0.68,
-    -0.08,
-    0.08,
-    0,
-    0.06,
-  );
-
-  // Asymmetric arterial-crimson right pauldron (#FF2442) + secondary left shoulder cap
-  addPart(
-    'k04_pauldron_right',
-    trackGeo(new THREE.SphereGeometry(0.115, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62)),
-    crimsonMat,
-    -0.23,
-    1.36,
-    0,
-    0,
-    0,
-    0.28,
-  );
-  addPart(
-    'k04_pauldron_left',
-    trackGeo(new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58)),
-    carapaceMat,
-    0.21,
-    1.35,
-    0,
-    0,
-    0,
-    -0.22,
-  );
-
-  // Arms + brushed titanium bracers
-  addPart(
-    'k04_arm_left',
-    trackGeo(new THREE.CapsuleGeometry(0.042, 0.24, 6, 12)),
-    carapaceMat,
-    0.23,
-    1.16,
-    0.02,
-    0.08,
-    0,
-    -0.12,
-  );
-  addPart(
-    'k04_arm_right',
-    trackGeo(new THREE.CapsuleGeometry(0.042, 0.24, 6, 12)),
-    carapaceMat,
-    -0.23,
-    1.16,
-    0.04,
-    -0.22,
-    0,
-    0.12,
-  );
-  addPart(
-    'k04_bracer_left',
-    trackGeo(new THREE.CylinderGeometry(0.044, 0.036, 0.24, 14)),
-    titaniumMat,
-    0.26,
-    0.92,
-    0.04,
-    -0.1,
-    0,
-    -0.08,
-  );
-  addPart(
-    'k04_bracer_right',
-    trackGeo(new THREE.CylinderGeometry(0.044, 0.036, 0.24, 14)),
-    titaniumMat,
-    -0.26,
-    0.94,
-    0.12,
-    -0.42,
-    0,
-    0.08,
-  );
-
-  // Legs + brushed titanium greaves/boots
-  addPart(
-    'k04_thigh_left',
-    trackGeo(new THREE.CapsuleGeometry(0.058, 0.32, 6, 12)),
-    carapaceMat,
-    0.1,
-    0.66,
-    0,
-  );
-  addPart(
-    'k04_thigh_right',
-    trackGeo(new THREE.CapsuleGeometry(0.058, 0.32, 6, 12)),
-    carapaceMat,
-    -0.1,
-    0.66,
-    0,
-  );
-  addPart(
-    'k04_boot_left',
-    trackGeo(new THREE.CylinderGeometry(0.052, 0.046, 0.38, 14)),
-    titaniumMat,
-    0.1,
-    0.24,
-    0.01,
-  );
-  addPart(
-    'k04_boot_right',
-    trackGeo(new THREE.CylinderGeometry(0.052, 0.046, 0.38, 14)),
-    titaniumMat,
-    -0.1,
-    0.24,
-    0.01,
-  );
-  addPart('k04_sole_left', trackGeo(new THREE.BoxGeometry(0.095, 0.05, 0.19)), carapaceMat, 0.1, 0.025, 0.04);
-  addPart(
-    'k04_sole_right',
-    trackGeo(new THREE.BoxGeometry(0.095, 0.05, 0.19)),
-    carapaceMat,
-    -0.1,
-    0.025,
-    0.04,
-  );
-
+  const mountPiece = (
+    id: string,
+    key: string,
+    m: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    rz = 0,
+  ) => addPart(`k04_${id}`, trackGeo(castModel(`suit_${key}`)), m, x, y, z, rx, 0, rz);
+  const hardware = trackMat(createHardwareMaterial());
+  mountPiece('turntable_plinth', 'plinth', hardware, 0, 0, 0);
+  mountPiece('turntable_ring', 'inlay', accentGlowMat, 0, 0, 0);
+  mountPiece('helmet', 'helmet', ceramicMat, 0, 1.59, 0);
+  mountPiece('visor', 'visor', visorMat, 0, 1.59, 0);
+  mountPiece('visor_halo', 'signal', accentGlowMat, 0, 1.59, 0);
+  mountPiece('harness', 'harness', hardware, 0, 1.59, 0);
+  mountPiece('carapace', 'body', carapaceMat, 0, 0, 0);
+  for (const side of ['l', 'r'] as const) {
+    mountPiece(`coat_${side}`, `coat_${side}`, hardware, 0, 0, 0);
+    mountPiece(`lining_${side}`, `lining_${side}`, liningMat, 0, 0, 0);
+    const sign = side === 'l' ? 1 : -1;
+    const suffix = side === 'l' ? 'left' : 'right';
+    mountPiece(
+      `pauldron_${suffix}`,
+      sign < 0 ? 'pauldron' : 'cap',
+      sign < 0 ? crimsonMat : hardware,
+      sign * 0.221,
+      1.399,
+      0,
+      0,
+      -sign * 0.23,
+    );
+    mountPiece(
+      `arm_${suffix}`,
+      'arm',
+      hardware,
+      sign * 0.232,
+      1.27,
+      0.018,
+      sign < 0 ? -0.19 : -0.07,
+      sign * 0.17,
+    );
+    mountPiece(
+      `bracer_${suffix}`,
+      'bracer',
+      titaniumMat,
+      sign * 0.264,
+      0.999,
+      sign < 0 ? 0.109 : 0.045,
+      sign < 0 ? -0.45 : -0.09,
+      sign * 0.08,
+    );
+    mountPiece(
+      `hand_${suffix}`,
+      'hand',
+      hardware,
+      sign * 0.275,
+      0.831,
+      sign < 0 ? 0.178 : 0.06,
+      sign < 0 ? -0.2 : 0,
+    );
+    mountPiece(`thigh_${suffix}`, 'thigh', hardware, sign * 0.092, 693 / 1000, 0);
+    mountPiece(`boot_${suffix}`, 'boot', titaniumMat, sign * 0.092, 0.282, 0);
+    mountPiece(`sole_${suffix}`, 'foot', hardware, sign * 0.092, 0, 0);
+  }
   const loadout = createHeroLoadout();
-  const kit = new THREE.Mesh(
-    loadout.geometry,
-    trackMat(
-      new THREE.MeshStandardNodeMaterial({
-        vertexColors: true,
-        roughness: 0.36,
-        metalness: 0.29,
-      }),
-    ),
-  );
+  const kit = new THREE.Mesh(loadout.geometry, hardware);
   kit.name = 'k04_loadout';
   rigGroup.add(kit);
 

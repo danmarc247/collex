@@ -9,6 +9,7 @@ import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import type { Finish } from './finish';
+import { castModel } from './foundry';
 
 export interface SciFiChassis {
   /** What to draw for this figure, see FigureBatches. */
@@ -25,7 +26,7 @@ const ARCHETYPE_PALETTE: Record<string, typeof DEFAULT_PALETTE> = {
   standin: { body: 0x15181e, plate: 0x2a303a, optic: 0xff2442, bulk: 1.0 },
   runner: { body: 0x111318, plate: 0x202630, optic: 0x18e0d0, bulk: 0.84 },
   enforcer: { body: 0x181c24, plate: 0x3a4250, optic: 0xff8a1f, bulk: 1.24 },
-  heretic: { body: 0x16121c, plate: 0x2e2438, optic: 0xd926ff, bulk: 1.04 },
+  heretic: { body: 0x16121c, plate: 0x2e2438, optic: 0xb088ff, bulk: 1.04 },
   understudy: { body: 0x0b0d12, plate: 0xd0d4dc, optic: 0xff2442, bulk: 1.38 },
   cast: { body: 0x1c2028, plate: 0x454e5c, optic: 0x18e0d0, bulk: 1.02 },
 };
@@ -59,33 +60,10 @@ interface SharedGeos {
   bossCrown: THREE.BufferGeometry;
 }
 
-/** A block with its sole on the floor whose top slopes down to the toes. */
-function createBoot(): THREE.BufferGeometry {
-  const boot = new THREE.BoxGeometry(0.13, 0.14, 0.27).translate(0, 0.07, 0.045);
-  const at = boot.getAttribute('position');
-  for (let i = 0; i < at.count; i++) if (at.getY(i) > 0.1 && at.getZ(i) > 0.1) at.setY(i, 0.06);
-  boot.computeVertexNormals();
-  return boot;
-}
-
-function createGeos(): SharedGeos {
-  return {
-    helm: new THREE.OctahedronGeometry(0.19, 1),
-    visor: new THREE.BoxGeometry(0.26, 0.045, 0.1),
-    torso: new THREE.CylinderGeometry(0.24, 0.18, 0.44, 6),
-    breast: new THREE.BoxGeometry(0.38, 0.26, 0.24),
-    waist: new THREE.CylinderGeometry(0.17, 0.14, 0.42, 6),
-    pelvis: new THREE.CylinderGeometry(0.18, 0.16, 0.22, 6),
-    upperArm: new THREE.CylinderGeometry(0.07, 0.052, 0.28, 5),
-    forearm: new THREE.CylinderGeometry(0.046, 0.062, 0.34, 5),
-    thigh: new THREE.CylinderGeometry(0.096, 0.07, 0.28, 5),
-    shin: new THREE.CylinderGeometry(0.084, 0.052, 0.25, 5),
-    boot: createBoot(),
-    enforcerPauldron: new THREE.BoxGeometry(0.66, 0.18, 0.34),
-    hereticCrest: new THREE.ConeGeometry(0.11, 0.54, 4),
-    runnerCowl: new THREE.ConeGeometry(0.16, 0.38, 5),
-    bossCrown: new THREE.TorusGeometry(0.32, 0.036, 6, 16),
-  };
+function createGeos(compact: boolean): SharedGeos {
+  return Object.fromEntries(
+    Object.keys(PARTS).map((key) => [key, castModel(`${compact ? 'small' : 'frame'}_${key}`)]),
+  ) as unknown as SharedGeos;
 }
 
 /** Which finish each part wears, whether it casts a shadow, and how many of it a figure has. */
@@ -102,9 +80,9 @@ const PARTS: Record<keyof SharedGeos, { finish: Finish; shadow?: boolean; perFig
   shin: { finish: 'plate', perFigure: 2 },
   boot: { finish: 'dark', perFigure: 2 },
   enforcerPauldron: { finish: 'plate', shadow: true },
-  hereticCrest: { finish: 'optic' },
+  hereticCrest: { finish: 'plate' },
   runnerCowl: { finish: 'dark' },
-  bossCrown: { finish: 'optic' },
+  bossCrown: { finish: 'plate' },
 };
 
 /**
@@ -122,8 +100,8 @@ const LIMBS: readonly [keyof SharedGeos, string, readonly [number, number, numbe
 ];
 
 /** Adds the chassis for up to `figures` figures. Returns its disposer. */
-export function addChassisBatches(batches: FigureBatches, figures: number): () => void {
-  const geos = createGeos();
+export function addChassisBatches(batches: FigureBatches, figures: number, compact = false): () => void {
+  const geos = createGeos(compact);
   const finishes = createFinishes();
   const joints = (Object.keys(PARTS) as (keyof SharedGeos)[]).map((key) => {
     const { finish, shadow, perFigure } = PARTS[key];

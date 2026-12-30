@@ -335,7 +335,12 @@ export function loadPropModel(
             geo = floatGeometry(single.geometry.clone());
             geo.applyMatrix4(single.matrixWorld);
             if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+            if (geo.hasAttribute('_pbr') && geo.hasAttribute('_emissive') && geo.hasAttribute('color')) {
+              geo.setAttribute('aPbr', geo.getAttribute('_pbr'));
+              geo.setAttribute('aEmissive', geo.getAttribute('_emissive'));
+            }
             for (const attrName of Object.keys(geo.attributes)) {
+              if (geo.hasAttribute('aPbr') && ['aPbr', 'aEmissive', 'color'].includes(attrName)) continue;
               if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
                 geo.deleteAttribute(attrName);
               }

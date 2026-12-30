@@ -1,5 +1,5 @@
 /** Models the views build for themselves leave GPU memory two places later, like all other assets. */
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import { activateLevelAssets } from '../../src/engine/assets/loader';
 import { residencyTracker } from '../../src/engine/assets/residency';
@@ -8,6 +8,35 @@ import { BOSS_MODELS } from '../../src/game/view/actors/bossSpecs';
 import { loadMergedLandmarkTemplate } from '../../src/game/view/level/stations/landmarkAnchor';
 import { loadHubOperatorTemplate } from '../../src/game/view/level/stations/operatorModel';
 import { loadHubStationTemplate } from '../../src/game/view/level/stations/stationModels';
+
+test('bosses retain shared finish maps until the last material is disposed', async () => {
+  const [a, b] = [BOSS_MODELS[1], BOSS_MODELS[2]];
+  expect(a.id).not.toBe(b.id);
+  const loads = vi.spyOn(THREE.TextureLoader.prototype, 'load');
+  try {
+    const first = await loadBossModel(a);
+    const second = await loadBossModel(b);
+    expect(first && second).toBeTruthy();
+    const maps = loads.mock.calls.flatMap(([url], i) =>
+      /field\/(alloy|press)\.webp$/.test(url) ? [loads.mock.results[i]?.value as THREE.Texture] : [],
+    );
+    expect(maps).toHaveLength(2);
+    const released = maps.map((map) => {
+      const gone = vi.fn();
+      map.addEventListener('dispose', gone);
+      return gone;
+    });
+    first?.dispose();
+    for (const gone of released) expect(gone).not.toHaveBeenCalled();
+    disposeBossModelCache();
+    await vi.waitFor(() => {
+      for (const gone of released) expect(gone).toHaveBeenCalledOnce();
+    });
+  } finally {
+    loads.mockRestore();
+    disposeBossModelCache();
+  }
+});
 
 test.each([
   ['landmark', () => loadMergedLandmarkTemplate('/assets/landmarks/biome_corroded_pylon.glb')],
@@ -28,21 +57,4 @@ test.each([
   residencyTracker.evictOldPlaces();
   expect(gone).toHaveBeenCalledOnce();
   expect(await load()).not.toBe(first);
-});
-
-test('a boss takes its pictures along', async () => {
-  const spec = Object.values(BOSS_MODELS)[0];
-  if (!spec) throw new Error('no boss');
-  const model = await loadBossModel(spec);
-  const maps = new Set<THREE.Texture>();
-  model?.root.traverse((o) => {
-    const m = (o as THREE.Mesh).material as THREE.MeshStandardNodeMaterial | undefined;
-    if (m?.map) maps.add(m.map);
-    if (m?.normalMap) maps.add(m.normalMap);
-  });
-  expect(maps.size).toBeGreaterThan(0);
-  const gone = vi.fn();
-  for (const map of maps) map.addEventListener('dispose', gone);
-  disposeBossModelCache();
-  await vi.waitFor(() => expect(gone).toHaveBeenCalledTimes(maps.size));
 });

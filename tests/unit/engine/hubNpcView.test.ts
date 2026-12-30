@@ -107,7 +107,7 @@ describe('hubNpcView — 7 pre-allocated NPC rigs & distinct hard sci-fi silhoue
     expect(view.silhouetteBatch.name).toBe('hub_npc_silhouettes_batch');
     expect(view.silhouetteBatch.castShadow).toBe(true);
     expect(view.silhouetteBatch.material).toBe(cache.materials.silhouette);
-    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length);
+    expect(view.silhouetteBatch.instanceCount).toBe(HUB_CREW_CAST.length * 5);
 
     expect(view.accentBatch).toBeInstanceOf(THREE.BatchedMesh);
     expect(view.accentBatch.name).toBe('hub_npc_accents_batch');
@@ -220,12 +220,19 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
     const { root } = view.getSlot('quartermaster');
     const there = poses({ quartermaster: { x: 1, state: 'walk' } });
     view.sync(there, null, 1 / 60);
+    const left = new THREE.Matrix4(),
+      right = new THREE.Matrix4();
+    const first = HUB_CREW_CAST.findIndex((n) => n.npcId === 'quartermaster') * 5;
+    view.silhouetteBatch.getMatrixAt(first + 1, left);
+    view.silhouetteBatch.getMatrixAt(first + 3, right);
+    expect(left.equals(right)).toBe(false);
     expect(root.position.x).toBeGreaterThan(0);
     expect(root.position.x).toBeLessThan(1);
     for (let f = 0; f < 60; f++) view.sync(there, null, 1 / 60);
     expect(root.position.x).toBeCloseTo(1, 2);
 
     view.sync(there.slice(1), null, 1 / 60);
+    for (let j = 0; j < 5; j++) expect(view.silhouetteBatch.getVisibleAt(first + j)).toBe(false);
     expect(root.visible).toBe(false);
     view.sync(null, null, 1 / 60);
     expect(view.visibleCount()).toBe(0);
@@ -252,6 +259,20 @@ describe('hubNpcView — follows the Npc trait of the simulation', () => {
     expect(root.rotation.y).toBeCloseTo(Math.PI - 0.1, 4);
     view.sync(poses({ telemetry_archivist: { yaw: -Math.PI + 0.1 } }), null, 1 / 60);
     expect(Math.abs(root.rotation.y)).toBeGreaterThan(2.9);
+    view.dispose();
+  });
+
+  test('idle breathing stays subtle and crew members breathe out of phase', () => {
+    const view = createHubNpcView();
+    view.sync(poses(), null, 0);
+    const a = view.getSlot('sweeper_0').bodyGroup;
+    const b = view.getSlot('quartermaster').bodyGroup;
+    const ay = a.scale.y,
+      by = b.scale.y;
+    view.sync(poses(), null, 0.4);
+    expect(a.scale.y).not.toBe(ay);
+    expect(Math.abs(a.scale.y / ay - 1)).toBeLessThan(0.009);
+    expect(a.scale.y / ay).not.toBeCloseTo(b.scale.y / by, 5);
     view.dispose();
   });
 

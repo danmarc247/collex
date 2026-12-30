@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Sector 01 tactical hologram in the rotunda: pedestal, hologram, zone nodes and boss core. */
 
 import * as THREE from 'three/webgpu';
@@ -32,7 +33,7 @@ export function buildDiorama(
     rotundaWorld.z + HUB_DIORAMA_WORLD_OFFSET.z,
   );
 
-  const pedestalGeo = trackGeo(new THREE.CylinderGeometry(0.92, 1.08, 0.62, 16));
+  const pedestalGeo = trackGeo(castModel('d4_pedestal'));
   const pedestalMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
       color: 0x14181f,
@@ -80,7 +81,7 @@ export function buildDiorama(
   dioramaHologramMesh.renderOrder = 3;
 
   // 3 Canonical Sector 1 Zone Nodes (1 InstancedMesh draw call)
-  const wingNodeGeo = trackGeo(new THREE.OctahedronGeometry(0.11, 0));
+  const wingNodeGeo = trackGeo(castModel('d4_wingNode'));
   const wingActiveAttr = new THREE.InstancedBufferAttribute(
     new Float32Array(SECTOR_01_WING_COUNT).fill(0.18),
     1,
@@ -131,7 +132,7 @@ export function buildDiorama(
   dioramaWingNodesMesh.computeBoundingSphere();
 
   // Boss Threat Core Indicator (1 Mesh draw call)
-  const bossCoreGeo = trackGeo(new THREE.OctahedronGeometry(0.22, 0));
+  const bossCoreGeo = trackGeo(castModel('d4_bossCore'));
   const bossScan = sin(uv().y.mul(22.0).add(uGlowTime.mul(5.2)))
     .mul(0.25)
     .add(0.85);

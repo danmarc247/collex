@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Watertight black ceiling outside the hex grid, one instanced draw call. */
 
 import * as THREE from 'three/webgpu';
@@ -13,7 +14,7 @@ export function buildCeilingBaffles({
   pos,
   scl,
 }: BuildKit): THREE.InstancedMesh {
-  const baffleGeo = trackGeo(new THREE.BoxGeometry(1, 0.14, 1));
+  const baffleGeo = trackGeo(castModel('d7_baffle'));
   const baffleMat = trackMat(
     new THREE.MeshBasicNodeMaterial({
       color: 0x05070a,

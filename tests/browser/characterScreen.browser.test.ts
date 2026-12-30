@@ -55,7 +55,12 @@ function setup(patch: Partial<HudState> = {}, reducedMotion = true): void {
   });
 }
 
-beforeEach(async () => {
+async function openWithCharts() {
+  hud.toggleInventory(true);
+  await vi.waitFor(() => q('.inv-viz'), { timeout: 5000 });
+}
+
+beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   commands = [];
@@ -69,8 +74,6 @@ beforeEach(async () => {
   };
   store = createHudStore();
   hud = createHud(host, store, intents);
-  // the charts load right after the start
-  await vi.waitFor(() => q('.inv-viz'), { timeout: 5000 });
 });
 afterEach(() => {
   hud.dispose();
@@ -151,11 +154,11 @@ describe('Unified Character & Gear screen', () => {
     expect(q('[data-testid=ucs-xp-bar]').getAttribute('aria-valuenow')).toBe(filled);
   });
 
-  test('Weapon swap on hover: ▲ +6 Damage and ▲ +10 Crit chance %, nothing else; leaving clears it', () => {
+  test('Weapon swap on hover: ▲ +6 Damage and ▲ +10 Crit chance %, nothing else; leaving clears it', async () => {
     const worn = makeItem(1, { stats: { damage: 24 }, affixes: [] });
     const found = makeItem(2, { stats: { damage: 30, critPct: 10 }, affixes: [] });
     setup({ equipped: { ...noGear(), weapon: worn }, items: [found] });
-    hud.toggleInventory(true);
+    await openWithCharts();
     const cell = q('[data-item-id="2"]');
     cell.dispatchEvent(new MouseEvent('mouseenter'));
     const rows = Array.from(host.querySelectorAll('.inv-viz .cs-cmp-row')).map((r) => r.textContent);
@@ -166,7 +169,7 @@ describe('Unified Character & Gear screen', () => {
     expect(q('.inv-viz .cs-shape-preview').getAttribute('opacity')).toBe('0');
   });
 
-  test('Focus works like hover, and the HUD sends no command', () => {
+  test('Focus works like hover, and the HUD sends no command', async () => {
     const boots = makeItem(3, {
       kind: 'boots',
       weaponClass: null,
@@ -174,16 +177,16 @@ describe('Unified Character & Gear screen', () => {
       affixes: [{ id: 'flat_armor', stat: 'armor', value: 5, paradox: false }],
     });
     setup({ items: [boots] });
-    hud.toggleInventory(true);
+    await openWithCharts();
     q<HTMLButtonElement>('[data-item-id="3"]').focus();
     expect(host.querySelector('.inv-viz .cs-cmp-row')?.textContent).toBe('▲+5Armor');
     expect(q('.inv-viz [data-testid=cs-avatar]').dataset.pose).toBe('stride');
     expect(commands).toEqual([]);
   });
 
-  test('Slot pose: focusing an equipped slot updates avatar pose and marks weapon bone', () => {
+  test('Slot pose: focusing an equipped slot updates avatar pose and marks weapon bone', async () => {
     setup({ equipped: { ...noGear(), weapon: makeItem(1) } });
-    hud.toggleInventory(true);
+    await openWithCharts();
     q<HTMLButtonElement>('.doll [data-slot=weapon]').focus();
     const av = q('.inv-viz [data-testid=cs-avatar]');
     expect(av.dataset.pose).toBe('strike');
@@ -232,10 +235,10 @@ describe('Unified Character & Gear screen', () => {
       }
     }
   });
-  test('Reduced motion updates expected hit immediately without animation lag', () => {
+  test('Reduced motion updates expected hit immediately without animation lag', async () => {
     const w = makeItem(1, { stats: { damage: 20 }, affixes: [] });
     setup({ equipped: { ...noGear(), weapon: w } }, true);
-    hud.toggleInventory(true);
+    await openWithCharts();
     q('[data-testid=detailed-stats-toggle]').click();
     expect(shown('.cs-waterfall')).toBe(true);
     const radar = () => q('.inv-viz .cs-axis-val').textContent;
@@ -261,7 +264,7 @@ describe('Unified Character & Gear screen', () => {
     await page.viewport(w, h);
     try {
       setup();
-      hud.toggleInventory(true);
+      await openWithCharts();
       await expect.poll(() => q('.hud').style.getPropertyValue('--hud-scale')).toBe(String(scale));
       const panel = q('[data-testid=inventory-panel]');
       expect(smallText()).toEqual([]);
@@ -310,7 +313,7 @@ describe('Unified Character & Gear screen', () => {
           makeItem(i + 10, { affixes, tier: 5, sockets: { lens: null, cue: null } }),
         );
         setup({ items, equipped: { ...noGear(), weapon: makeItem(1, { affixes }) } });
-        hud.toggleInventory(true);
+        await openWithCharts();
         q('[data-testid=detailed-stats-toggle]').click();
         q('.bag [data-item-id="10"]').click();
         // The scale follows a resize one frame later; every size below depends on it.
@@ -394,10 +397,10 @@ describe('Unified Character & Gear screen', () => {
   });
 });
 
-test('bag controls retain focus, identity and current item details across edits', () => {
+test('bag controls retain focus, identity and current item details across edits', async () => {
   const item = makeItem(9);
   setup({ items: [item] });
-  hud.toggleInventory(true);
+  await openWithCharts();
   const slot = q('.doll [data-slot=weapon]');
   const cell = q('[data-key="bag:9"]');
   cell.focus();
@@ -427,7 +430,7 @@ test('bag controls retain focus, identity and current item details across edits'
 
 test('Open character sheet pauses on hidden, resumes on visible and settles on close', async () => {
   setup({ equipped: { ...noGear(), weapon: makeItem(1, { affixes: [] }) } }, false);
-  hud.toggleInventory(true);
+  await openWithCharts();
   q('[data-testid=detailed-stats-toggle]').click();
   const panel = q('[data-testid=inventory-panel]');
   const current = () => Number(q('.cs-wf-base .cs-wf-bar').getAttribute('width'));
@@ -459,11 +462,11 @@ test('Open character sheet pauses on hidden, resumes on visible and settles on c
   }
 });
 
-test('60 unchanged sheet updates leave charts untouched and preview skips XP', () => {
+test('60 unchanged sheet updates leave charts untouched and preview skips XP', async () => {
   const worn = makeItem(1, { stats: { damage: 24 }, affixes: [] });
   const found = makeItem(2, { stats: { damage: 30, critPct: 10 }, affixes: [] });
   setup({ equipped: { ...noGear(), weapon: worn }, items: [found] });
-  hud.toggleInventory(true);
+  await openWithCharts();
   const observe = (selector: string) => {
     const observer = new MutationObserver(() => {});
     observer.observe(q(selector), { subtree: true, attributes: true, childList: true, characterData: true });
@@ -567,9 +570,9 @@ test('Equip swaps the selected item, paperdoll and damage after one simulation s
   }
 });
 
-test('Leaving the item clears swap deltas and the third radar shape but preserves the selected inspector', () => {
+test('Leaving the item clears swap deltas and the third radar shape but preserves the selected inspector', async () => {
   setup({ items: [makeItem(17, { stats: { damage: 55 } })] });
-  hud.toggleInventory(true);
+  await openWithCharts();
   const cell = q('[data-item-id="17"]');
   cell.dispatchEvent(new MouseEvent('mouseenter'));
   cell.focus();
@@ -597,7 +600,7 @@ test('keyboard navigation returns from a registered tab to character and gear to
   });
   try {
     setup({ items: [makeItem(9)] }, false);
-    hud.toggleInventory(true);
+    await openWithCharts();
     const panel = q('[data-testid=inventory-panel]');
     store.setState({ equipped: { ...noGear(), weapon: makeItem(8) } });
     expect(panel.dataset.csAnim).toBe('1');
@@ -761,14 +764,14 @@ test.each(['keyboard', 'controller'])('%s can reach and lock cargo in a full inv
   expect(panel.hidden).toBe(true);
 });
 
-test('moving a focused item to the top of the bag refreshes both comparisons', () => {
+test('moving a focused item to the top of the bag refreshes both comparisons', async () => {
   const item = makeItem(2, { tier: 2, stats: { damage: 30 }, affixes: [] });
   const other = makeItem(3, { tier: 4 });
   setup({
     items: [other, item],
     equipped: { ...noGear(), weapon: makeItem(1, { stats: { damage: 24 }, affixes: [] }) },
   });
-  hud.toggleInventory(true);
+  await openWithCharts();
   const cell = q('[data-key="bag:2"]');
   expect(cell).not.toBe(q('.bag-item'));
   cell.dispatchEvent(new MouseEvent('mouseenter'));

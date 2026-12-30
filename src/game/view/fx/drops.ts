@@ -30,7 +30,7 @@ import { TIER_COLORS } from '../../../sim/items/index';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import type { DropKind } from '../../../sim/world/traits';
-import { GeoBuilder } from '../actors/prop-geo';
+import { castModel } from '../actors/foundry';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { BEAM, DROP, dropTierVisual, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
 import { hash01, viewTime } from './shared';
@@ -45,35 +45,7 @@ export function tierColor(tier: number): number {
 const KINDS: readonly DropKind[] = ['scrip', 'stim', 'tape', 'redaction', 'item'];
 
 function dropGeometry(kind: DropKind): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  switch (kind) {
-    case 'scrip':
-      b.box(0.2, 0.012, 0.11, 0xc8a050, 0, { p: [0, 0, 0], r: [0, 0.3, 0] });
-      b.box(0.2, 0.012, 0.11, 0xd8b060, 0, { p: [0.02, 0.014, 0.01], r: [0, -0.2, 0] });
-      b.box(0.2, 0.012, 0.11, 0xc8a050, 0, { p: [-0.01, 0.028, -0.01], r: [0, 0.7, 0] });
-      b.box(0.06, 0.004, 0.06, 0xffb347, 3, { p: [0, 0.036, 0], r: [0, 0.7, 0] });
-      break;
-    case 'stim':
-      b.cyl(0.05, 0.05, 0.17, 8, 0x8a0a24, 0, { r: [0, 0, Math.PI / 2] });
-      b.cyl(0.052, 0.052, 0.03, 8, 0xf2f6ff, 2.5, { r: [0, 0, Math.PI / 2] });
-      break;
-    case 'tape':
-      b.torus(0.07, 0.032, 10, 0x9a9ea4, 0, { r: [Math.PI / 2, 0, 0] });
-      b.torus(0.07, 0.008, 10, 0x18e0d0, 2.5, { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0] });
-      break;
-    case 'redaction':
-      b.box(0.34, 0.05, 0.09, 0x050505, 0);
-      b.box(0.35, 0.008, 0.095, 0xf2f6ff, 1.6, { p: [0, 0.027, 0] });
-      break;
-    default:
-      // Black cardboard box with a tape band (tinted per instance by tier).
-      b.box(0.34, 0.24, 0.28, 0x0c0c0d, 0);
-      b.box(0.35, 0.245, 0.06, 0xffffff, 1.4, { p: [0, 0, 0] }, 1);
-      b.box(0.06, 0.245, 0.285, 0xffffff, 1.4, { p: [0, 0, 0] }, 1);
-      b.box(0.36, 0.01, 0.29, 0x16161a, 0, { p: [0, 0.125, 0] });
-      break;
-  }
-  return b.build();
+  return castModel(`detail_${kind}`);
 }
 
 interface KindBatch {

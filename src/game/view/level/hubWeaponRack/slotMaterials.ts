@@ -2,6 +2,7 @@
 
 import { attribute, color, float, mix, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { brushedAlloy } from '../../actors/alloy';
 import { HUB_WEAPON_COLORS } from './layout.data';
 
 export interface BatchedSlotMaterials {
@@ -53,12 +54,14 @@ export function createBatchedSlotMaterials(slotCount: number): BatchedSlotMateri
 
   const bodyMaterial = new THREE.MeshStandardNodeMaterial();
   bodyMaterial.name = 'hub_rack_weapons_body_mat';
-  bodyMaterial.colorNode = mix(lockedC, unlockedBodyC, slotUnlock);
+  brushedAlloy(bodyMaterial);
+  const paint = attribute<'vec3'>('color', 'vec3');
+  bodyMaterial.colorNode = mix(lockedC, paint.mul(0.97).add(unlockedBodyC.mul(0.03)), slotUnlock);
   bodyMaterial.roughnessNode = mix(float(0.84), float(0.3), slotUnlock);
   bodyMaterial.metalnessNode = mix(float(0.42), float(0.86), slotUnlock);
   bodyMaterial.emissiveNode = mix(
     dimGlowC.mul(0.05),
-    glowTint.mul(float(0.14).add(slotCalib.mul(0.28)).add(uPulse.mul(0.12))),
+    paint.mul(0.14).add(glowTint.mul(float(0.008).add(slotCalib.mul(0.016)))),
     slotUnlock,
   );
 
@@ -69,7 +72,7 @@ export function createBatchedSlotMaterials(slotCount: number): BatchedSlotMateri
   accentMaterial.metalnessNode = mix(float(0.25), float(0.12), slotUnlock);
   accentMaterial.emissiveNode = mix(
     dimGlowC.mul(0.04),
-    glowTint.mul(float(0.95).add(slotCalib.mul(0.95)).add(uPulse.mul(0.35))),
+    glowTint.mul(float(0.81).add(slotCalib.mul(0.52)).add(uPulse.mul(0.19))),
     slotUnlock,
   );
 

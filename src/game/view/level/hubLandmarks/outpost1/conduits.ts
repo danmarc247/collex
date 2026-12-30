@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Floor conduit strips and stencilled zone markers: one instanced draw call each. */
 
 import * as THREE from 'three/webgpu';
@@ -13,7 +14,7 @@ export function buildConduits(
 ) {
   // Floor conduit wayfinding strips
   const conduitTotal = HUB_WING_SPECS.length * CONDUIT_SEGMENTS_PER_WING;
-  const conduitGeo = trackGeo(new THREE.BoxGeometry(1, 0.024, 0.24));
+  const conduitGeo = trackGeo(castModel('d8_conduit'));
   const conduitColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal * 3), 3);
   const conduitPhaseAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal), 1);
   conduitGeo.setAttribute('aStripColor', conduitColorAttr);

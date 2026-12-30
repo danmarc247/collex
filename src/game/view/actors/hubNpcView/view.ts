@@ -12,6 +12,7 @@ import {
   HUB_NPC_PROFILES,
 } from './profiles.data';
 import { createNpcSlot } from './slot';
+import { addWalkingMesh, stride } from './stride';
 import type { HubNpcPose, HubNpcRuntimeSlot, HubNpcView } from './types';
 
 const POS_SMOOTH_RATE = 18;
@@ -50,17 +51,21 @@ function shortestAngleDelta(from: number, to: number): number {
   return d;
 }
 
-/** Walk, breathe, brace against a noise or cower: a rigid figure leans and shrinks towards its feet. */
+/** Walk, breathe, brace against a noise or cower: keep the weight over the planted foot. */
 function pose(slot: HubNpcRuntimeSlot, npc: HubNpcPose, lag: number, dt: number): void {
   const { bodyGroup } = slot;
   const cowers = npc.state === 'cower';
   const walks = !cowers && lag > WALK_LAG;
-  slot.animPhase += dt * (walks ? 8.5 : 2.2);
-  bodyGroup.position.y = walks
-    ? Math.abs(Math.sin(slot.animPhase)) * 0.035
-    : Math.sin(slot.animPhase) * 0.012;
-  bodyGroup.rotation.x = cowers ? 0.3 : npc.braced ? -0.1 : walks ? 0.06 : 0;
-  bodyGroup.scale.y = HUB_NPC_PROFILES[slot.id].bodyScale[1] * (cowers ? 0.74 : npc.braced ? 0.93 : 1);
+  slot.strideWeight += ((walks ? 1 : 0) - slot.strideWeight) * (1 - Math.exp(-dt * 17));
+  slot.animPhase +=
+    dt * (walks ? (slot.id === 'offshift_runner' ? 9 : slot.id === 'crate_courier' ? 5.8 : 7.3) : 2.2);
+  const breath = 0.004 * Math.sin(slot.animPhase + slot.silhouetteInstanceId * 2.4) * (1 - slot.strideWeight);
+  const settle = dt >= 0.5 ? 1 : 1 - Math.exp(-dt * 16);
+  bodyGroup.position.y = -0.023 * Math.sin(slot.animPhase) ** 2 * slot.strideWeight;
+  const lean = cowers ? 0.3 : npc.braced ? -0.1 : walks ? 0.045 * slot.strideWeight : 0;
+  const height = HUB_NPC_PROFILES[slot.id].bodyScale[1] * (cowers ? 0.74 : npc.braced ? 0.93 : 1 + breath);
+  bodyGroup.rotation.x += (lean - bodyGroup.rotation.x) * settle;
+  bodyGroup.scale.y += (height - bodyGroup.scale.y) * settle;
 }
 
 function buildCrewBatch(
@@ -75,7 +80,7 @@ function buildCrewBatch(
   for (const id of HUB_CREW_IDS) {
     totalVerts += geos[id].getAttribute('position')?.count ?? 0;
   }
-  const batch = new THREE.BatchedMesh(slots.length, totalVerts, 0, material);
+  const batch = new THREE.BatchedMesh(slots.length * (castShadow ? 5 : 1), totalVerts, 0, material);
   batch.name = name;
   batch.castShadow = castShadow;
   batch.receiveShadow = false;
@@ -84,15 +89,18 @@ function buildCrewBatch(
   batch.sortObjects = false;
   batch.visible = false;
 
-  const geoIds = new Map<HubCrewId, number>();
+  const geoIds = new Map<HubCrewId, number[]>();
   for (const id of HUB_CREW_IDS) {
-    geoIds.set(id, batch.addGeometry(geos[id]));
+    geoIds.set(id, castShadow ? addWalkingMesh(batch, id, geos[id]) : [batch.addGeometry(geos[id])]);
   }
   for (const slot of slots) {
-    const geoId = geoIds.get(slot.id) ?? 0;
-    const instId = batch.addInstance(geoId);
-    batch.setVisibleAt(instId, false);
-    assignId(slot, instId);
+    const pieces = geoIds.get(slot.id);
+    if (!pieces) throw new Error(slot.id);
+    for (const [i, piece] of pieces.entries()) {
+      const instId = batch.addInstance(piece);
+      batch.setVisibleAt(instId, false);
+      if (!i) assignId(slot, instId);
+    }
   }
   return batch;
 }
@@ -162,7 +170,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
   const setSlotBatchVisible = (slot: HubNpcRuntimeSlot, shown: boolean): void => {
     if (slot.batchVisible === shown) return;
     slot.batchVisible = shown;
-    silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId, shown);
+    for (let i = 0; i < 5; i++) silhouetteBatch.setVisibleAt(slot.silhouetteInstanceId + i, shown);
     accentBatch.setVisibleAt(slot.accentInstanceId, shown);
   };
 
@@ -223,7 +231,8 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         const dz = npc.z - slot.currentZ;
         const dist = Math.hypot(dx, dz);
 
-        if (!slot.initialized || safeDt >= 0.5 || dist > TELEPORT_SNAP_DISTANCE) {
+        const snap = !slot.initialized || safeDt >= 0.5 || dist > TELEPORT_SNAP_DISTANCE;
+        if (snap) {
           slot.currentX = npc.x;
           slot.currentZ = npc.z;
           slot.currentYaw = targetYaw;
@@ -239,7 +248,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
         slot.root.position.set(slot.currentX, 0, slot.currentZ);
         slot.root.rotation.y = slot.currentYaw;
 
-        pose(slot, npc, dist, safeDt);
+        pose(slot, npc, snap ? 0 : dist, safeDt);
 
         if (shown) {
           tmpRootPos.set(slot.currentX, 0, slot.currentZ);
@@ -254,6 +263,7 @@ export function createHubNpcView(parent?: THREE.Object3D): HubNpcView {
 
           tmpCombinedMat.multiplyMatrices(tmpRootMat, tmpBodyMat);
           silhouetteBatch.setMatrixAt(slot.silhouetteInstanceId, tmpCombinedMat);
+          stride(silhouetteBatch, slot, tmpCombinedMat);
           accentBatch.setMatrixAt(slot.accentInstanceId, tmpCombinedMat);
         }
 

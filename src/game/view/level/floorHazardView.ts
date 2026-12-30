@@ -7,10 +7,12 @@
  * two pylons, joined by an electric beam while it is armed; after it has fired the beam is gone and
  * grows back from both pylons. The hardware itself is modelled in floorHazardParts.ts.
  */
+
 import { mix, mx_noise_float, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { type ArcPylon, getWorldFloorHazardsState, type PressureVent } from '../../../sim/systems';
 import type { Sim } from '../../../sim/world/sim';
+import { castModel } from '../actors/foundry';
 import type { FrameInfo } from '../types';
 import {
   buildChannelSegment,
@@ -98,8 +100,8 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
   const jet = new THREE.CylinderGeometry(0.5, 0.18, 1, 10, 1, true)
     .rotateZ(-Math.PI / 2)
     .translate(0.5, 0, 0);
-  const lamp = new THREE.CylinderGeometry(0.035, 0.045, 0.05, 10);
-  const lens = new THREE.SphereGeometry(0.04, 10, 8);
+  const lamp = castModel('detail_lamp');
+  const lens = castModel('detail_lens');
   const beam = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1, true).rotateZ(Math.PI / 2);
 
   const batch = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, n: number, order = 0) => {

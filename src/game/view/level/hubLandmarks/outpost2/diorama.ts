@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Foundry hologram of Outpost II: pedestal, hologram, zone nodes and capstone core. */
 
 import * as THREE from 'three/webgpu';
@@ -31,7 +32,7 @@ export function buildFoundryDiorama({
   dioramaGroup.name = 'hub2_foundry_diorama';
   dioramaGroup.position.set(dioramaWorld.x, 0, dioramaWorld.z);
 
-  const pedestalGeo = trackGeo(new THREE.CylinderGeometry(0.88, 1.06, 0.64, 8));
+  const pedestalGeo = trackGeo(castModel('d5_pedestal'));
   const pedestalMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
       color: 0x1a1510,
@@ -59,7 +60,7 @@ export function buildFoundryDiorama({
   dioramaHologramMesh.renderOrder = 3;
 
   // 3 Sector 2 Zone Nodes (Sodium Lightbox, Ferrofluid Forge, Amber Dew)
-  const zoneNodeGeo = trackGeo(new THREE.OctahedronGeometry(0.12, 0));
+  const zoneNodeGeo = trackGeo(castModel('d5_zoneNode'));
   const zoneActiveAttr = new THREE.InstancedBufferAttribute(
     new Float32Array(SECTOR_02_ZONE_COUNT).fill(0.24),
     1,
@@ -107,7 +108,7 @@ export function buildFoundryDiorama({
   dioramaZoneNodesMesh.computeBoundingSphere();
 
   // Capstone Boss Core (Cobalt Leviathan)
-  const coreGeo = trackGeo(new THREE.OctahedronGeometry(0.22, 0));
+  const coreGeo = trackGeo(castModel('d5_core'));
   const coreScan = sin(uv().y.mul(22.0).add(uGlowTime.mul(5.0)))
     .mul(0.25)
     .add(0.85);

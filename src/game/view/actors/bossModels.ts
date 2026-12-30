@@ -14,6 +14,7 @@ import {
   estimateTextureVramBytes,
 } from '../../../engine/assets/memoryBudget';
 import { activeAssetScope, residencyTracker } from '../../../engine/assets/residency';
+import { brushedAlloy } from './alloy';
 import { shadeBoss } from './bossShading';
 import type { BossArchetypeId, BossModelSpec } from './bossSpecs';
 
@@ -73,7 +74,9 @@ function toNodeMaterial(mat: THREE.Material, spec: BossModelSpec): THREE.MeshSta
     alphaTest: m.alphaTest ?? 0,
     side: m.side ?? THREE.FrontSide,
   });
-  shadeBoss(nodeMat, spec);
+
+  if (!m.normalMap && m.vertexColors) brushedAlloy(nodeMat);
+  shadeBoss(nodeMat, spec, m.vertexColors);
   nodeMat.name = `boss-webgpu-${mat.name || 'mat'}`;
   return nodeMat;
 }
@@ -181,6 +184,7 @@ function normalizeBossScene(
     });
   }
   root.add(model);
+  root.updateMatrixWorld(true);
 
   const estimatedBytes = estimateBossBytes(ownedGeos, keptTextures);
   let disposed = false;

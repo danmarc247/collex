@@ -9,16 +9,6 @@ import { PROP_RULES } from '../../../src/sim/level/tuning';
 
 /** A solid prop blocks one cell of 1.07 m, so what is drawn may not reach much further than that. */
 const MAX_WIDTH = 1.4;
-/** Single machines that read wrongly when smaller. They reach at most 0.3 m over each edge. */
-const MAX_WIDTH_EXCEPTION = 1.7;
-const EXCEPTIONS: Readonly<Record<string, string>> = {
-  ph_b6_tool_cart: 'cart with a handle that sticks out',
-  ph_security_light: 'lamp on an arm, the arm sticks out',
-  ph_b3_industrial_storage_cart: 'cart with a handle that sticks out',
-  ph_vintage_spacecraft_instrument: 'console, narrower would be too low to read as one',
-  ph_b6_industrial_pastic_container: 'lying canister, long on one side only',
-  ph_b5_old_military_compressor: 'thin machine, long on one side only',
-};
 
 const PROPS_DIR = resolve(import.meta.dirname, '../../../public/assets/props');
 
@@ -56,7 +46,6 @@ describe('width of solid props', () => {
       .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
     const sizes = new Map<string, [number, number, number]>();
     const tooWide: string[] = [];
-    const usedExceptions = new Set<string>();
     for (const id of TILESET_IDS) {
       for (const [kind, model, height] of propSpecsFor(TILESETS[id])) {
         if (!PROP_RULES[kind].solid) continue;
@@ -64,13 +53,10 @@ describe('width of solid props', () => {
         sizes.set(model, [x, y, z]);
         const width = (Math.max(x, z) * height) / Math.max(y, 0.1);
         if (width <= MAX_WIDTH) continue;
-        if (model in EXCEPTIONS) usedExceptions.add(model);
-        if (width > (model in EXCEPTIONS ? MAX_WIDTH_EXCEPTION : MAX_WIDTH))
-          tooWide.push(`${id}.${kind} ${model}: ${width.toFixed(2)} m`);
+        tooWide.push(`${id}.${kind} ${model}: ${width.toFixed(2)} m`);
       }
     }
     expect(sizes.size).toBeGreaterThan(30);
     expect(tooWide).toEqual([]);
-    expect([...usedExceptions].sort(), 'no exception without a use').toEqual(Object.keys(EXCEPTIONS).sort());
   }, 60_000);
 });

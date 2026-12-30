@@ -42,8 +42,8 @@ export function dyingDroneFlash(f: number, elapsed: number, calm: boolean): numb
 }
 
 import type { CloakView } from './cloak';
+import { castModel } from './foundry';
 import type { EnemyKits, FlyingKitOutline } from './kits';
-import { GeoBuilder } from './prop-geo';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
@@ -64,72 +64,11 @@ const DRONE = {
 } as const;
 
 const COLORS = {
-  bellMilk: 0xedf6ff,
-  bellIce: 0xc8e4ff,
-  subBell: 0xf7fbff,
-  tendril: 0xd4ecff,
   core: 0xffffff,
   /** DESIGN.md `{colors.accent.crimson}` */
   trackCrimson: 0xff2442,
   fresnelRim: 0xd6eeff,
 } as const;
-
-function droneGeometry(): THREE.BufferGeometry {
-  const b = new GeoBuilder();
-  // 0: Translucent milky-white / ice-blue outer bell dome, inner sub-bell, and ruffled margin rim.
-  b.sphere(0.38, 14, COLORS.bellMilk, 0.35, { s: [1.14, 0.5, 1.14], p: [0, 0.12, 0] }, 0);
-  b.sphere(0.23, 10, COLORS.subBell, 0.55, { s: [1.02, 0.56, 1.02], p: [0, 0.11, 0] }, 0);
-  b.torus(0.41, 0.032, 16, COLORS.bellIce, 0.65, { r: [Math.PI / 2, 0, 0], p: [0, 0.035, 0] }, 0);
-
-  // 1: Segmented trailing oral arms / undulating tendrils (2 segments per arm for smooth S-curve bend).
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI * 2) / 6;
-    const rad = i % 2 === 0 ? 0.16 : 0.12;
-    const cx = Math.cos(a) * rad;
-    const cz = Math.sin(a) * rad;
-    b.cyl(
-      0.034,
-      0.017,
-      0.26,
-      5,
-      COLORS.tendril,
-      0.45,
-      {
-        p: [cx, -0.09, cz],
-        r: [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12],
-      },
-      1,
-    );
-    b.cyl(
-      0.017,
-      0.005,
-      0.3,
-      5,
-      COLORS.bellIce,
-      0.3,
-      {
-        p: [cx * 1.18, -0.36, cz * 1.18],
-        r: [Math.sin(a) * 0.06, 0, -Math.cos(a) * 0.06],
-      },
-      1,
-    );
-  }
-
-  // 2: Pinpoint bioluminescent star-flare core inside the dome (brightens during wind-up).
-  b.sphere(0.088, 8, COLORS.core, 1.6, { p: [0, 0.08, 0.05] }, 2);
-
-  // 3: Crisp 1px arterial-crimson (#FF2442) computer-vision tracking bounding frame (ref-26.jpg).
-  const hw = 0.46;
-  const hh = 0.34;
-  const t = 0.011;
-  const zOff = 0.2;
-  b.box(hw * 2, t, t, COLORS.trackCrimson, 1.8, { p: [0, hh, zOff] }, 3);
-  b.box(hw * 2, t, t, COLORS.trackCrimson, 1.8, { p: [0, -hh, zOff] }, 3);
-  b.box(t, hh * 2, t, COLORS.trackCrimson, 1.8, { p: [-hw, 0, zOff] }, 3);
-  b.box(t, hh * 2, t, COLORS.trackCrimson, 1.8, { p: [hw, 0, zOff] }, 3);
-
-  return b.build();
-}
 
 export interface DroneOutlines extends FlyingKitOutline {
   mayShowDrone(awake: boolean, dist2: number, hidden: number): boolean;
@@ -166,8 +105,9 @@ export class Drones {
   constructor(
     capacity: number,
     private readonly cloaks?: Pick<CloakView, 'hidden'>,
+    compact = false,
   ) {
-    const geo = droneGeometry();
+    const geo = castModel(compact ? 'small_medusa' : 'medusa');
     this.inst = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     const param = instancedBufferAttribute(this.inst, 'vec4') as unknown as Node<'vec4'>;
     const coreGlow = param.x as unknown as F;

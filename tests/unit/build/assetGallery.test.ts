@@ -23,7 +23,7 @@ test('gallery generation includes nested models and measures packaged bytes', ()
     execFileSync(process.execPath, [script], { cwd: root });
     const output = readFileSync(join(root, 'ASSETS_GALLERY.md'), 'utf8');
     const assets = readdirSync('public/assets', { recursive: true, encoding: 'utf8' }).filter((file) =>
-      /\.(glb|webp)$/.test(file),
+      /\.(glb|webp|webm)$/.test(file),
     );
     const total = assets.reduce((sum, file) => sum + statSync(join('public/assets', file)).size, 0);
     expect(output).toContain(`**${assets.length} files** | **${(total / 1024 ** 2).toFixed(2)} MB**`);

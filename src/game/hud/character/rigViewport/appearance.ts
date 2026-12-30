@@ -97,7 +97,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     couture.accentGlowMat.emissive.setHex(lastGlowState.emissiveHex);
     couture.accentGlowMat.emissiveIntensity = clampedEmissive;
     couture.visorMat.emissive.setHex(lastGlowState.emissiveHex);
-    couture.visorMat.emissiveIntensity = clamp(clampedEmissive * 0.35, 0.08, 0.35);
+    couture.visorMat.emissiveIntensity = clamp(clampedEmissive * 0.12, 0.012, 0.11);
     rimLight.color.setHex(lastGlowState.lightHex);
   };
 

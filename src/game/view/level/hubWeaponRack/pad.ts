@@ -2,6 +2,7 @@
 
 import { atan, color, float, fract, length, mix, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { castModel } from '../../actors/foundry';
 import type { RackBuildKit } from './buildKit';
 import {
   HUB_WEAPON_COLORS,
@@ -37,7 +38,7 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
       metalness: 0.25,
     }),
   );
-  const plateGeo = trackGeo('pad_inner_plate_geo', new THREE.CylinderGeometry(0.96, 0.96, 0.02, 24));
+  const plateGeo = trackGeo('pad_inner_plate_geo', castModel('detail_pad'));
   const plateMesh = new THREE.Mesh(plateGeo, plateMat);
   plateMesh.name = 'pad_inner_plate';
   plateMesh.position.set(0, 0.018, 0);
@@ -106,7 +107,7 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
   beaconMat.metalnessNode = float(0.3);
   beaconMat.emissiveNode = beaconColor.mul(float(0.65).add(uPadPulse.mul(0.35)).add(uPadProximity.mul(1.2)));
 
-  const beaconGeo = trackGeo('pad_beacon_geo', new THREE.CylinderGeometry(0.045, 0.055, 0.08, 8));
+  const beaconGeo = trackGeo('pad_beacon_geo', castModel('detail_beacon'));
   const padBeaconMesh = new THREE.InstancedMesh(beaconGeo, beaconMat, 4);
   padBeaconMesh.name = 'pad_corner_beacons';
   const tempMat4 = new THREE.Matrix4();

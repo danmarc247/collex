@@ -23,6 +23,9 @@ interface Layer {
 }
 
 const MAX_LAYERS = 4;
+const strideClip = /^(Walking_|Running_|Hound_(Walk|Run))/;
+/** Cubic easing, normalized with the other active layers after an interrupted blend. */
+export const blendWeight = (weight: number) => weight * weight * (3 - 2 * weight);
 
 export class CharacterRig {
   /** Positioned and rotated by the view; holds the scaled model. */
@@ -54,6 +57,8 @@ export class CharacterRig {
   /** Stride lengthening asked by the locomotion state (read by the hero skeleton; 1 = as authored). */
   stride = 1;
   plantFeet = false;
+  /** Normalised cycle offset, assigned once when a pooled figure enters the world. */
+  loopPhase = 0;
 
   constructor(merged: MergedCharacter, material: THREE.Material) {
     const c = cloneMerged(merged, material);
@@ -92,9 +97,19 @@ export class CharacterRig {
     }
     const clip = this.clips.get(name);
     if (!clip) return;
+    // Carry the footfall across locomotion changes. Simulation-driven clips always use setTime.
+    let phase = 0;
+    if (!restart && !driven) {
+      if (strideClip.test(name)) {
+        phase =
+          top.action && !top.driven && strideClip.test(top.name)
+            ? top.action.time / Math.max(0.0001, top.action.getClip().duration)
+            : this.loopPhase;
+      } else if (!top.action) phase = this.loopPhase;
+    }
     // Rotate layers down; the last one is dropped (its action stopped) if still in use.
     const last = this.layers[MAX_LAYERS - 1] as Layer;
-    if (last.action && last.weight > 0) last.action.stop();
+    last.action?.stop();
     for (let i = MAX_LAYERS - 1; i > 0; i--) {
       const a = this.layers[i] as Layer;
       const b = this.layers[i - 1] as Layer;
@@ -119,7 +134,10 @@ export class CharacterRig {
     action.enabled = true;
     action.setLoop(driven ? THREE.LoopOnce : THREE.LoopRepeat, Number.POSITIVE_INFINITY);
     action.clampWhenFinished = true;
-    if (restart || existingWeight === 0) action.reset();
+    if (restart || existingWeight === 0) {
+      action.reset();
+      if (phase) action.time = phase * clip.duration;
+    }
     action.timeScale = driven ? 0 : timeScale;
     action.play();
     top.action = action;
@@ -158,12 +176,12 @@ export class CharacterRig {
         l.name = '';
         continue;
       }
-      total += l.weight;
+      total += blendWeight(l.weight);
     }
     const inv = total > 0 ? 1 / total : 0;
     for (let i = 0; i < MAX_LAYERS; i++) {
       const l = this.layers[i] as Layer;
-      if (l.action) l.action.setEffectiveWeight(l.weight * inv);
+      if (l.action) l.action.setEffectiveWeight(blendWeight(l.weight) * inv);
     }
     this.mixer.update(dt * speed);
     this.afterUpdate?.(dt);
@@ -184,6 +202,7 @@ export class CharacterRig {
       l.weight = 0;
       l.rate = 0;
     }
+    this.loopPhase = 0;
     this.current = '';
     this.acc = 0;
     this.speedNow = 1;

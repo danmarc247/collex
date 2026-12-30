@@ -87,7 +87,11 @@ test.each(cases)(
         }
         bossRendered = false;
         scene.traverseVisible((object) => {
-          if (object.name === 'crown_horns')
+          if (
+            object instanceof THREE.SkinnedMesh &&
+            object.name === 'Shell' &&
+            object.material.name.startsWith('boss-webgpu-')
+          )
             object.onAfterRender = () => {
               bossRendered = true;
             };

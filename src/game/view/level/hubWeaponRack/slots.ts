@@ -8,9 +8,9 @@ import {
   WEAPON_CLASSES,
   type WeaponClass,
 } from '../../../../sim/items';
+import { castModel } from '../../actors/foundry';
 import type { RackBuildKit } from './buildKit';
 import { SLOT_COUNT, SLOT_SPACING } from './layout.data';
-import { SILHOUETTE_BUILDERS } from './silhouettes/index';
 import { createBatchedSlotMaterials } from './slotMaterials';
 import type { WeaponRackSlotRig } from './types';
 
@@ -76,7 +76,23 @@ export function buildSlots({ geometries, materials, trackTexture }: RackBuildKit
     slotGroup.userData.archetype = archetype;
     scratchRoot.add(slotGroup);
 
-    SILHOUETTE_BUILDERS[wc](slotGroup, bodyMaterial, accentMaterial, []);
+    // Model axes are for the hand socket. Present long guns muzzle-up in a 44 cm bay.
+    const shell = castModel(wc, false),
+      light = castModel(wc, true);
+    if (wc === 'shotgun' || wc === 'rifle') {
+      shell.rotateZ(Math.PI / 2);
+      light.rotateZ(Math.PI / 2);
+    }
+    shell.computeBoundingBox();
+    const box = shell.boundingBox;
+    if (!box) throw new Error(wc);
+    const size = box.getSize(new THREE.Vector3()),
+      center = box.getCenter(new THREE.Vector3());
+    const scale = Math.min(1.49 / size.y, 0.357 / size.x);
+    for (const g of [shell, light]) {
+      g.translate(-center.x, -box.min.y, -center.z).scale(scale, scale, scale).translate(0.025, 0.16, 0.042);
+      slotGroup.add(new THREE.Mesh(g, g === light ? accentMaterial : bodyMaterial));
+    }
     scratchRoot.updateMatrixWorld(true);
 
     const slotPartNames: string[] = [];
@@ -85,7 +101,7 @@ export function buildSlots({ geometries, materials, trackTexture }: RackBuildKit
       const geo = part.geometry;
       geo.applyMatrix4(part.matrixWorld);
       stampSlotAttribute(geo, i);
-      slotPartNames.push(geo.name);
+      slotPartNames.push(...geo.userData.parts);
       if (part.material === accentMaterial) accentParts.push(geo);
       else bodyParts.push(geo);
     });

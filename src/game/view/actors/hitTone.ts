@@ -8,7 +8,7 @@ import type { Node } from 'three/webgpu';
 type F = Node<'float'>;
 type V = Node<'vec3'>;
 
-const RED = [0.3, 0.004, 0.012] as const;
+const RED = [0.52, 0.001, 0.004] as const;
 /** 1 while the level has a white floor. All figures share it, because their materials outlive a level. */
 const onWhite = uniform(0);
 
@@ -17,6 +17,11 @@ export function setWhiteFloor(white: boolean): void {
 }
 
 export const isWhiteFloor = (): boolean => onWhite.value === 1;
+
+/** Against white floors the active hit replaces the light from lenses and reflective plates. */
+export function whiteHit(strength: F): F {
+  return onWhite.mul(strength) as F;
+}
 
 /** Surface colour under a hit of strength `hit`; `light` is the share of white at full strength on dark floors. */
 export function hitSurface(base: V, hit: F, light: number): V {

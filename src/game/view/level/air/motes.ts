@@ -5,7 +5,7 @@
  * sinking and rising, glinting now and then, coloured by its light and brighter close to it.
  * Driven by `airTime` (frozen with reduced motion). One draw call.
  */
-import { attribute, float, fract, length, sin, smoothstep, vec2, vec3 } from 'three/tsl';
+import { attribute, float, fract, length, mix, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { softDisc, sphericalBillboard } from '../../../../engine/fx';
 import { createAdditiveMaterial } from '../../../../engine/materials';
@@ -46,8 +46,21 @@ export function createMotes(level: Level, count: number, u: LevelUniforms): AirP
   const oz = sin(ang.add(1.5708)).mul(rad);
   const y = a.y.mul(fract(s.z.add(t.mul(0.02).mul(s.w.add(0.5))))).add(0.15);
   const centre = vec3(a.x.add(ox), y, a.z.add(oz));
+  // A small fraction of the existing motes follow short ballistic arcs at live fixtures.
+  const hot = step(0.77, s.w);
+  const phase = fract(u.lightTime.mul(0.25).add(s.z.mul(0.055)).add(a.x.mul(0.12))).mul(4);
+  const arc = hot.mul(step(0.001, u.lightTime)).mul(smoothstep(0.22, 0.6, phase).oneMinus());
+  const flight = vec3(
+    a.x.add(s.x.sub(0.5).mul(phase).mul(3)),
+    a.y.add(phase.mul(s.y.mul(2))).sub(phase.mul(phase).mul(5)),
+    a.z.add(s.z.sub(0.5).mul(phase).mul(3)),
+  );
   const mat = createAdditiveMaterial('dust-motes');
-  mat.positionNode = sphericalBillboard(centre, vec2(cornerAttr().x, cornerAttr().y.sub(0.5)), float(0.05));
+  mat.positionNode = sphericalBillboard(
+    mix(centre, flight, step(0.001, arc)),
+    vec2(cornerAttr().x, cornerAttr().y.sub(0.5).mul(arc.mul(1.7).add(1))),
+    float(0.05),
+  );
   const near = smoothstep(float(0), a.w.mul(1.2), length(vec2(ox, oz))).oneMinus();
   const glint = sin(t.mul(2.3).add(s.x.mul(40)))
     .mul(0.5)
@@ -56,7 +69,8 @@ export function createMotes(level: Level, count: number, u: LevelUniforms): AirP
     .mul(2)
     .add(0.35);
   const shape = softDisc(vec2(cornerAttr().x.add(0.5), cornerAttr().y), 2);
-  mat.colorNode = attribute('aTint', 'vec3').mul(shape).mul(near).mul(glint).mul(WEATHER.moteGain);
+  const dust = attribute('aTint', 'vec3').mul(near).mul(glint).mul(WEATHER.moteGain);
+  mat.colorNode = mix(dust, vec3(3.1, 1.3, 0.42), arc).mul(shape);
   const mesh = quadMesh(batch, mat, 'dust-motes');
   return {
     mesh,

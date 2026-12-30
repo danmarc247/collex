@@ -1,16 +1,4 @@
-/**
- * Sector III Gallery & Optic Combat Zones WebGPU/TSL view (`src/game/view/zones/galleryOpticView.ts`).
- *
- * Strictly read-only view sync over pure simulation states:
- *  - `polarized_prism`: mirror-floor reflective PBR material (`roughness: 0.05`, `metalness: 0.95`),
- *    TSL crystal refraction prism nodes (`MeshStandardNodeMaterial` WebGL 2 fallback safe),
- *    and instanced laser beam render meshes driven by `LaserBeamSegment[]`.
- *  - `triptych_monolith`: 3 alignment monolith pillars + synchronized light-wall gate barrier.
- *  - `bloom_gallery` (optional): bio-luminescent canopy arches & refractive optic flora.
- *
- * Uses `three/webgpu` and `three/tsl` exclusively (zero bare `three`, zero `ShaderMaterial`, zero GLSL).
- * Pre-allocates geometry/instance pools once at creation and disposes cleanly with zero GPU leaks.
- */
+/** Instanced optics for Polarized Prism, Triptych Monolith and Bloom Gallery. */
 import {
   abs,
   clamp,
@@ -42,6 +30,8 @@ import {
   TRIPTYCH_MONOLITH_IDS,
   type TriptychMonolithZoneState,
 } from '../../../sim/systems';
+import { brushedAlloy } from '../actors/alloy';
+import { castModel } from '../actors/foundry';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -330,12 +320,12 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   prismGroup.add(mirrorFloorMesh);
 
   const crystalMaterial = bag.material(createCrystalRefractionMaterial(uTime));
-  const crystalGeo = bag.geometry(new THREE.OctahedronGeometry(1.0, 0));
-  const pedGeo = bag.geometry(new THREE.CylinderGeometry(0.62, 0.78, 0.45, 6));
+  const crystalGeo = bag.geometry(castModel('d1_crystal'));
+  const pedGeo = bag.geometry(castModel('d1_ped'));
   const pedMat = stdMat('polarized_prism_pedestal_mat', 0x181a2c, 0.35, 0.78);
   const pedestalsMesh = pool(prismGroup, 'polarized_prism_pedestals', pedGeo, pedMat, maxPrisms);
   const crystalsMesh = pool(prismGroup, 'polarized_prism_crystals', crystalGeo, crystalMaterial, maxPrisms);
-  const emGeo = bag.geometry(new THREE.CylinderGeometry(0.32, 0.42, 1.35, 8));
+  const emGeo = bag.geometry(castModel('d1_em'));
   const emMat = stdMat('polarized_prism_emitter_mat', 0x222036, 0.32, 0.85);
   const emittersMesh = pool(prismGroup, 'polarized_prism_emitters', emGeo, emMat, maxEmitters);
   const beamGeo = bag.geometry(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
@@ -344,8 +334,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
 
   // 2. TRIPTYCH MONOLITH — Instanced Alignment Pillars, Cores & Synchronized Light-Wall Gate
   const mCount = TRIPTYCH_MONOLITH_IDS.length;
-  const mBodyGeo = bag.geometry(new THREE.BoxGeometry(1.3, 4.6, 0.85));
-  const mCoreGeo = bag.geometry(new THREE.BoxGeometry(0.32, 3.8, 0.92));
+  const mBodyGeo = bag.geometry(castModel('d1_mBody'));
+  const mCoreGeo = bag.geometry(castModel('d1_mCore'));
   const mStoneMat = stdMat('triptych_monolith_stone_mat', 0x1a1628, 0.52, 0.45);
   const mBodiesMesh = pool(triptychGroup, 'triptych_monolith_bodies', mBodyGeo, mStoneMat, mCount);
 
@@ -353,12 +343,15 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const mPulseArr = new Float32Array(mCount).fill(0.25);
   const mAlignedAttr = bag.track(new THREE.InstancedBufferAttribute(mAlignedArr, 1));
   const mPulseAttr = bag.track(new THREE.InstancedBufferAttribute(mPulseArr, 1));
+  brushedAlloy(pedMat);
+  brushedAlloy(emMat);
+  brushedAlloy(mStoneMat);
   const mCoreMat = bag.material(createMonolithCoreMaterial(uTime, mAlignedAttr, mPulseAttr));
   const mCoresMesh = pool(triptychGroup, 'triptych_monolith_cores', mCoreGeo, mCoreMat, mCount);
   mCoresMesh.userData.alignedAttr = mAlignedAttr;
   mCoresMesh.userData.pulseAttr = mPulseAttr;
 
-  const gatePylonGeo = bag.geometry(new THREE.BoxGeometry(0.7, 4.2, 0.7));
+  const gatePylonGeo = bag.geometry(castModel('d1_gatePylon'));
   const gateBarrierGeo = bag.geometry(new THREE.PlaneGeometry(7.2, 3.8));
   const uGateOpenProgress = uniform(0);
   const gateBarrierMat = bag.material(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
@@ -380,8 +373,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   triptychGroup.add(gateRoot);
 
   // 3. BLOOM GALLERY (instanced flora & canopy arch meshes)
-  const floraStemGeo = bag.geometry(new THREE.ConeGeometry(0.55, 1.0, 7));
-  const archSpanGeo = bag.geometry(new THREE.TorusGeometry(0.5, 0.08, 8, 20, Math.PI));
+  const floraStemGeo = bag.geometry(castModel('d1_floraStem'));
+  const archSpanGeo = bag.geometry(castModel('d1_archSpan'));
   let bloomBuiltSeed: number | null = null;
   let bloomFloraMesh: THREE.InstancedMesh | null = null;
   let bloomArchMesh: THREE.InstancedMesh | null = null;

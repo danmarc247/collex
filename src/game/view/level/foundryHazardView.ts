@@ -21,6 +21,7 @@ import {
 import type { Act2FoundryHazardState } from '../../../sim/systems';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
+import { castModel } from '../actors/foundry';
 import type { FrameInfo } from '../types';
 
 const MAX_POOLS = 16;
@@ -72,7 +73,7 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
 
   const ventBlastGeo = new THREE.CylinderGeometry(0.45, 0.72, 2.2, 14, 1, true);
 
-  const pylonGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.1, 8);
+  const pylonGeo = castModel('d3_pylon');
   const holoGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.78, 14, 1, true);
   const shieldRingGeo = new THREE.RingGeometry(0.93, 1.0, 40);
   shieldRingGeo.rotateX(-Math.PI / 2);

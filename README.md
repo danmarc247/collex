@@ -1,6 +1,6 @@
 # Collex
 
-**Build 122** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 123** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -12,7 +12,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 
 ## Core Gameplay Loop
 
-- **Fast Top-Down Action Combat:** Push into vast hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave bioluminescent residue across the floor. It stays for good unless **Settings** makes it wear off after 60 or 300 seconds.
+- **Fast Top-Down Action Combat:** Push into compact hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave bioluminescent residue across the floor. It stays for good unless **Settings** makes it wear off after 60 or 300 seconds.
 - **Rating vs. Entropy:**
   - **Rating (Sync)** climbs with fast, relentless kill streaks—boosting loot frequency and escalating sector response.
   - **Entropy** climbs when you push past containment limits—drawing tougher elites, unlocking rare **Cipher Keys**, and opening the door to unstable endgame hardware.
@@ -223,7 +223,9 @@ The game has no telemetry, accounts or trackers. It loads fonts, sounds and mode
 
 Every asset and its licence is listed in [`assets-src/SOURCES.md`](assets-src/SOURCES.md). Third-party models and textures are CC0:
 
-- **Characters, animations & sci-fi/urban props:** KayKit packs (`Adventures 1.0`, `Skeletons 1.0`) and **Poly Haven** photorealistic CC0 props (`ph_barrel_03`, `ph_utility_box_01`, `ph_industrial_pipe_lamp`, `ph_concrete_road_barrier_02`), CC0.
+- **Character rigs and animation** come from the CC0 KayKit Adventures and Skeletons packs. The game dresses these rigs in original Blender meshes. Some old prop identifiers still refer to the scans they replaced.
+- **Field kit** includes five weapons, fitted armor, six crew silhouettes, two versions of each of the 21 common props, light fixtures, machinery and pickups. The [Blender pipeline](scripts/blender/README.md) also builds 15 enemy kits, six bosses, three operators, 67 props and 37 landmarks.
+- **Moving art** uses eight six-second silent films. A single patch of walkable glass in the Gallery shares the wall film. Reduced motion leaves the floor still. No music is included in the films.
 - **PBR surface sets:** **Poly Haven** (`ph_antiskid`, `ph_metal_plate`, `ph_concrete_damaged`, `ph_concrete_tiles`, `ph_painted_concrete`, `ph_hangar_concrete`, `ph_cracked_concrete`, `ph_rusty_metal`, `ph_slate`, `ph_rough_concrete`) and **ambientCG** (`Asphalt031`, `Concrete048`, `Concrete042A`, `Metal049A`, `CorrugatedSteel007A`, `Tiles141`, `Chipboard004`, `Plastic006`), CC0.
 - **Made for the game:** landmarks, outpost operators, enemy parts, murals and several surfaces, built by the `scripts/forge-*.mjs` scripts (AGPL-3.0, like the code).
 - **Fonts:** Bodoni Moda, Inter, IBM Plex Mono and Noto Sans (OFL-1.1).
@@ -236,6 +238,7 @@ Numbering restarted at 101 on 23 December 2026. The current builds come first.
 
 | Build | Date | Summary |
 |---|---|---|
+| 123 | 30 Dec 2026 | **Field equipment and silent installations.** K-04, crew, enemies and bosses wear new Blender models. Furniture varies across rooms. Eight silent loops play in the five hubs and selected combat zones. Reduced motion keeps the still murals. |
 | 122 | 30 Dec 2026 | **Shorter conversations and quieter menus.** Read dialogue in smaller pages. Pick replies with 1–3 and use 4 for more. Open one vendor service at a time, with three items before Show all. Between fights, a nearby pack can approach while you travel. |
 | 121 | 29 Dec 2026 | **Fewer gear drops.** Campaign elites carry one item. Regular enemies drop gear sparingly, with a larger allowance from Zone 7 onward and in scaled replays. Boss rewards and material budgets stay intact. |
 | 120 | 27 Dec 2026 | **Compare gear on the ground.** Full labels show empty slots or a stat gain. Hover or focus to see DPS, health and armor tradeoffs. High tiers and useful drops have priority in crowded fights. |

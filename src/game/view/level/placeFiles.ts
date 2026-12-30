@@ -8,6 +8,7 @@ import type { TierName } from '../../../engine/quality';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { bossSpecForTileset } from '../actors/bossModels';
 import { kitsOfZone } from '../actors/kits/table';
+import { exhibitFile } from './exhibitFiles';
 import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
 import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
@@ -33,7 +34,7 @@ export async function placeFiles(
     return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
   }
   const tileset = TILESETS[id];
-  const files: string[] = [];
+  const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp'];
   for (const c of Object.values(CHARACTERS)) files.push(c.file);
   for (const a of Object.values(ANIMS)) files.push(a.file);
   const useKtx2 = shouldUseKtx2Textures();
@@ -47,6 +48,8 @@ export async function placeFiles(
   const { mural } = LIGHT_WALLS[id];
   if (mural) files.push(mural);
   if (TIER[tier].detail) {
+    const portrait = exhibitFile(id, tier === 'mid');
+    if (portrait) files.push(portrait);
     const sector = findSectorForTileset(id);
     if (!sector) throw new Error(`No sector for ${id}`);
     const { props } = await importSectorChunk(sector.id);

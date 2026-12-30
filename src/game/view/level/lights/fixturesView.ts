@@ -5,21 +5,19 @@
  * `setLevels(levels, frustum)` copies this frame's flicker levels (indexed like level.lights) into the
  * per-instance aLevel attributes. No allocation per frame.
  */
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
 import * as THREE from 'three/webgpu';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, LevelLight } from '../../../../sim/level';
+import { castModel } from '../../actors/foundry';
 import { instanceCapacity } from '../../instances';
-import { DETAIL, FX, PartKit } from '../kit/partKit';
-import { C } from '../props/propBuilders';
+import { FX } from '../kit/partKit';
+import { castKit } from '../props/propBuilders';
 import { buildFixtureGeometry, FIXTURES } from './fixtureBuilders';
 import { createBarrelFireMaterial, getFixtureUniforms } from './fixtureMaterial';
 
 type LightKind = LevelLight['kind'];
 export type HubFixtureVariant = 'foundry' | 'gallery' | 'bleach' | 'collapse';
-
-const HUB_METAL = { roughness: 0.5, metalness: 0.7 };
-const HUB_LAMP = { emissive: 1, fx: FX.LAMP, roughness: 0.3 };
 
 /**
  * Selects a sector-distinct instanced fixture silhouette for Outposts II–V (`hub` at `depth >= 1`).
@@ -45,60 +43,8 @@ export function resolveHubFixtureVariant(
   return null;
 }
 
-function boxPart(
-  w: number,
-  h: number,
-  d: number,
-  x: number,
-  y: number,
-  z: number,
-  rotZ = 0,
-): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(w, h, d);
-  if (rotZ !== 0) g.rotateZ(rotZ);
-  g.translate(x, y, z);
-  return g;
-}
-
-/** Unit-height `[0..1]` instanced stanchion geometry per later hub sector (0 extra draw calls). */
-function buildHubPoleGeometry(variant: HubFixtureVariant): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  if (variant === 'foundry') {
-    // Sector II Kiln Yard: heavy double-bar industrial hooded gantry frame (7 boxes = 252 verts).
-    parts.push(boxPart(0.46, 0.055, 0.24, 0, 0.0275, 0));
-    parts.push(boxPart(0.065, 0.945, 0.08, -0.15, 0.5275, 0));
-    parts.push(boxPart(0.065, 0.945, 0.08, 0.15, 0.5275, 0));
-    parts.push(boxPart(0.32, 0.03, 0.06, 0, 0.26, 0));
-    parts.push(boxPart(0.32, 0.03, 0.06, 0, 0.58, 0));
-    parts.push(boxPart(0.32, 0.03, 0.06, 0, 0.86, 0));
-    parts.push(boxPart(0.42, 0.04, 0.11, 0, 0.98, 0));
-  } else if (variant === 'gallery') {
-    // Sector III Glass Walk: slim twin-column gallery stanchion (4 boxes = 144 verts).
-    parts.push(boxPart(0.34, 0.045, 0.18, 0, 0.0225, 0));
-    parts.push(boxPart(0.045, 0.955, 0.055, -0.09, 0.5225, 0));
-    parts.push(boxPart(0.045, 0.955, 0.055, 0.09, 0.5225, 0));
-    parts.push(boxPart(0.26, 0.035, 0.09, 0, 0.9825, 0));
-  } else if (variant === 'bleach') {
-    // Sector IV White Annex: pale brushed architectural drafting gantry mast (5 boxes = 180 verts).
-    parts.push(boxPart(0.36, 0.045, 0.28, 0, 0.0225, 0));
-    parts.push(boxPart(0.075, 0.955, 0.12, 0, 0.5225, -0.03));
-    parts.push(boxPart(0.024, 0.78, 0.16, 0, 0.48, 0.06));
-    parts.push(boxPart(0.06, 0.045, 0.34, 0, 0.96, 0.08));
-    parts.push(boxPart(0.38, 0.025, 0.055, 0, 0.88, 0.02));
-  } else {
-    // Sector V Sump 5: weathered angular tripod work stanchion (6 boxes = 216 verts).
-    parts.push(boxPart(0.38, 0.04, 0.34, 0, 0.02, 0));
-    parts.push(boxPart(0.075, 0.96, 0.075, 0, 0.52, 0));
-    parts.push(boxPart(0.045, 0.42, 0.05, -0.11, 0.21, 0.05, -0.34));
-    parts.push(boxPart(0.045, 0.42, 0.05, 0.11, 0.21, -0.05, 0.34));
-    parts.push(boxPart(0.15, 0.055, 0.15, 0, 0.48, 0));
-    parts.push(boxPart(0.24, 0.035, 0.09, 0.04, 0.84, 0.04));
-  }
-  const merged = mergeGeometries(parts, false);
-  for (const part of parts) part.dispose();
-  if (!merged) throw new Error(`fixtures: failed to merge hub pole geometry (${variant})`);
-  merged.computeBoundingSphere();
-  return merged;
+export function buildHubPoleGeometry(variant: HubFixtureVariant) {
+  return castModel(`pole_${variant}`);
 }
 
 function createHubPoleMaterial(variant: HubFixtureVariant): THREE.MeshStandardNodeMaterial {
@@ -114,53 +60,10 @@ function createHubPoleMaterial(variant: HubFixtureVariant): THREE.MeshStandardNo
   return mat;
 }
 
-function buildHubFixtureGeometry(kind: LightKind, variant: HubFixtureVariant): THREE.BufferGeometry {
-  if (kind !== 'flood' && kind !== 'sodium') return buildFixtureGeometry(kind);
-  const k = new PartKit();
-  if (variant === 'bleach' && kind === 'flood') {
-    // Pale brushed aluminum drafting flood cassette + recessed lens + rear fin.
-    const alu = { roughness: 0.34, metalness: 0.58 };
-    const yoke = { roughness: 0.46, metalness: 0.5 };
-    k.box(0.86, 0.22, 0.36, 0, -0.14, 0.04, 0xcdd2da, { ...alu, rot: [0.78, 0, 0] });
-    k.box(0.92, 0.06, 0.14, 0, -0.02, -0.08, 0x9aa2b0, yoke);
-    k.box(0.05, 0.28, 0.08, -0.44, -0.26, -0.04, 0x8c94a0, yoke);
-    k.box(0.05, 0.28, 0.08, 0.44, -0.26, -0.04, 0x8c94a0, yoke);
-    k.add(new THREE.PlaneGeometry(0.74, 0.26), 0, -0.22, 0.14, 0xffffff, {
-      ...HUB_LAMP,
-      rot: [0.78 - Math.PI / 2, 0, 0],
-    });
-    return k.build();
-  }
-  if (variant === 'foundry' && kind === 'sodium') {
-    // Heavy hooded industrial kiln sodium luminaire with side baffles and cooling fins.
-    const iron = { roughness: 0.64, metalness: 0.64, detail: DETAIL.RUST };
-    k.box(0.94, 0.18, 0.48, 0, 0.03, 0, 0x2c241e, iron);
-    k.box(0.98, 0.08, 0.06, 0, -0.05, 0.22, C.darkSteel, HUB_METAL);
-    k.box(0.98, 0.08, 0.06, 0, -0.05, -0.22, C.darkSteel, HUB_METAL);
-    k.box(0.06, 0.16, 0.48, -0.46, -0.04, 0, 0x3b2d22, iron);
-    k.box(0.06, 0.16, 0.48, 0.46, -0.04, 0, 0x3b2d22, iron);
-    k.add(new THREE.PlaneGeometry(0.76, 0.3), 0, -0.06, 0, 0xffffff, {
-      ...HUB_LAMP,
-      rot: [Math.PI / 2, 0, 0],
-    });
-    return k.build();
-  }
-  if (variant === 'collapse' && (kind === 'flood' || kind === 'sodium')) {
-    // Caged angular sump work flood/sodium housing with heavy protective guard bars.
-    const worn = { roughness: 0.78, metalness: 0.48, detail: DETAIL.RUST };
-    k.box(0.76, 0.34, 0.34, 0, -0.16, 0, 0x3a2b24, { ...worn, rot: [0.82, 0, 0] });
-    k.box(0.84, 0.05, 0.05, 0, -0.3, 0.16, C.rust, worn);
-    k.box(0.84, 0.05, 0.05, 0, -0.1, 0.18, C.rust, worn);
-    k.box(0.05, 0.34, 0.06, -0.38, -0.22, 0.14, C.darkSteel, HUB_METAL);
-    k.box(0.05, 0.34, 0.06, 0.38, -0.22, 0.14, C.darkSteel, HUB_METAL);
-    k.box(0.12, 0.36, 0.12, 0, -0.34, -0.1, C.darkSteel, HUB_METAL);
-    k.add(new THREE.PlaneGeometry(0.62, 0.28), 0, -0.22, 0.13, 0xffffff, {
-      ...HUB_LAMP,
-      rot: [0.82 - Math.PI / 2, 0, 0],
-    });
-    return k.build();
-  }
-  return buildFixtureGeometry(kind);
+export function buildHubFixtureGeometry(kind: LightKind, variant: HubFixtureVariant) {
+  return kind === 'flood' || kind === 'sodium'
+    ? castKit(`fixture_${variant}_${kind}`, FX.LAMP)
+    : buildFixtureGeometry(kind);
 }
 
 interface KindBatch {
@@ -274,8 +177,7 @@ export function createFixtures(
       ownedPoleMat = createHubPoleMaterial(hubVariant);
       activePoleMat = ownedPoleMat;
     } else {
-      poleGeo = new THREE.CylinderGeometry(0.05, 0.07, 1, 6, 1, true);
-      poleGeo.translate(0, 0.5, 0);
+      poleGeo = castModel('pole_base');
     }
     const poleMesh = new THREE.InstancedMesh(poleGeo, activePoleMat, instanceCapacity(poles.length));
     poleMesh.count = poles.length;

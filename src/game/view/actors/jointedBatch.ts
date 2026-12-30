@@ -33,7 +33,8 @@ import * as THREE from 'three/webgpu';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { Finish } from './finish';
 import { HIT_FLASH } from './hitFlash';
-import { hitLight, hitSurface } from './hitTone';
+import { hitLight, hitSurface, whiteHit } from './hitTone';
+import { press } from './patina';
 
 export interface Joint {
   readonly key: string;
@@ -54,17 +55,20 @@ const INITIAL_ROWS = 16;
 function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
+  const cavity: number[] = [];
   const joint: number[] = [];
   const index: number[] = [];
   let slot = 0;
   for (const { geometry, finish, copies, castShadow } of joints) {
     const p = geometry.getAttribute('position');
     const n = geometry.getAttribute('normal');
+    const ao = geometry.getAttribute('cavity');
     for (let c = 0; c < copies; c++, slot++) {
       const first = position.length / 3;
       for (let i = 0; i < p.count; i++) {
         position.push(p.getX(i), p.getY(i), p.getZ(i));
         normal.push(n.getX(i), n.getY(i), n.getZ(i));
+        cavity.push(ao?.getX(i) ?? 1);
         joint.push(slot, FINISH[finish], castShadow ? 1 : 0);
       }
       const corners = geometry.index?.count ?? p.count;
@@ -74,6 +78,7 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
   const out = new THREE.InstancedBufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  out.setAttribute('cavity', new THREE.Float32BufferAttribute(cavity, 1));
   out.setAttribute('joint', new THREE.Float32BufferAttribute(joint, 3));
   out.setIndex(index);
   return out;
@@ -82,6 +87,7 @@ function joined(joints: readonly Joint[]): THREE.InstancedBufferGeometry {
 /** One material for the three finishes. It follows `finishes`, which are never drawn themselves. */
 function createMaterial(
   tableNode: ReturnType<typeof uniformTexture>,
+  painted: boolean,
   finishes: Readonly<Record<Finish, THREE.MeshStandardNodeMaterial>>,
 ): THREE.MeshStandardNodeMaterial {
   const joint = attribute<'vec3'>('joint', 'vec3');
@@ -123,16 +129,22 @@ function createMaterial(
     light('color', 'optic'),
     select(plate, light('color', 'plate'), light('color', 'dark')),
   );
-  m.colorNode = hitSurface(body.tint(tint.mul(base)), struck, 0);
+  const wear = painted ? press(m, positionGeometry, 2.7) : null;
+  const shell = tint.mul(base).mul(attribute<'float'>('cavity', 'float'));
+  m.colorNode = hitSurface(body.tint(wear ? wear.apply(shell, 0.58) : shell), struck, 0);
   // `select` has no type that covers both a colour and a vector.
   const glow = select(
     optic,
     tint.mul(OPTIC_GLOW),
     select(plate, light('emissive', 'plate'), light('emissive', 'dark')),
   ) as unknown as ReturnType<typeof vec3>;
-  m.emissiveNode = glow.add(hitLight(vec3(...HIT_FLASH.color), struck)).add(body.light);
+  const mask = whiteHit(struck);
+  m.emissiveNode = glow
+    .mul(mask.oneMinus())
+    .add(hitLight(vec3(...HIT_FLASH.color), struck))
+    .add(body.light);
   m.roughnessNode = mix(value('roughness'), 0.4, body.ice);
-  m.metalnessNode = mix(value('metalness'), 0, body.ice);
+  m.metalnessNode = mix(value('metalness'), 0, body.ice.max(mask));
   return m;
 }
 
@@ -190,7 +202,14 @@ export class JointedBatch {
     );
     this.table.needsUpdate = true;
     this.tableNode = uniformTexture(this.table);
-    this.mesh = new THREE.Mesh(joined(joints), createMaterial(this.tableNode, finishes));
+    this.mesh = new THREE.Mesh(
+      joined(joints),
+      createMaterial(
+        this.tableNode,
+        joints.some((j) => j.geometry.hasAttribute('cavity') || j.geometry.hasAttribute('pbr')),
+        finishes,
+      ),
+    );
     this.mesh.name = `figures_${key}`;
     this.mesh.userData.batch = this;
     // Figures are culled one by one by the caller.

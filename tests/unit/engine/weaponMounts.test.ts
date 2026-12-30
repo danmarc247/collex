@@ -36,7 +36,7 @@ describe('weaponMounts — 5 Sector 01 hard sci-fi weapon classes', () => {
       expect(slot.visible).toBe(false);
       expect(slot.userData.weaponClass).toBe(wc);
       expect(slot.userData.archetype).toBe(WEAPON_MOUNT_META[wc].archetype);
-      expect(slot.children.length).toBeGreaterThanOrEqual(5);
+      expect(slot.children).toHaveLength(1);
 
       for (const child of slot.children) {
         expect(child).toBeInstanceOf(THREE.Mesh);

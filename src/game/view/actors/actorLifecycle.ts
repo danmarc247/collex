@@ -181,6 +181,7 @@ export function createActorLifecycle({
     const s = figureScale(meshId, sizeMul);
     rig.root.scale.setScalar(s);
     const seed = hash01(ent);
+    rig.loopPhase = type === 'player' ? 0 : seed;
     const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
     const kit = kitId ? kits.attach(rig, kitId, seed) : null;
     const sciFiChassis = kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast') : null);

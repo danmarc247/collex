@@ -1,3 +1,4 @@
+import { castModel } from '../../../actors/foundry';
 /** Overhead lightboxes of the stations: housings and flickering tubes, one instanced draw call each. */
 
 import * as THREE from 'three/webgpu';
@@ -22,7 +23,7 @@ export function buildLightboxes(
   }> = [...HUB_WING_SPECS, ...AUXILIARY_LIGHTBOX_SPECS];
 
   const lightboxCount = allLightboxes.length;
-  const housingGeo = trackGeo(new THREE.BoxGeometry(2.05, 0.22, 0.58));
+  const housingGeo = trackGeo(castModel('d6_housing'));
   const housingMat = trackMat(
     new THREE.MeshStandardNodeMaterial({
       color: 0x16191e,
@@ -37,7 +38,7 @@ export function buildLightboxes(
   lightboxHousingMesh.castShadow = false;
   lightboxHousingMesh.receiveShadow = false;
 
-  const tubeGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.07, 0.34));
+  const tubeGeo = trackGeo(castModel('d6_tube'));
   const tubeColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(lightboxCount * 3), 3);
   const tubeFlickerAttr = new THREE.InstancedBufferAttribute(new Float32Array(lightboxCount).fill(1), 1);
   tubeGeo.setAttribute('aTubeColor', tubeColorAttr);

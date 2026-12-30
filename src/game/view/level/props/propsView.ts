@@ -15,8 +15,7 @@ import * as THREE from 'three/webgpu';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level, PropKind } from '../../../../sim/level';
 import { instanceCapacity } from '../../instances';
-import { DETAIL, PartKit } from '../kit/partKit';
-import { buildPropGeometry } from './propBuilders';
+import { buildPropGeometry, castKit } from './propBuilders';
 
 export interface PropsPart {
   readonly meshes: (THREE.InstancedMesh | THREE.BatchedMesh)[];
@@ -60,19 +59,7 @@ const MAX_FOCUS_SHADOW_RADIUS = 16;
 const RUBBLE_OVERLAY_CAPACITY = 256;
 
 function buildRubbleOverlayGeometry(): THREE.BufferGeometry {
-  const k = new PartKit();
-  const chips: readonly [number, number, number, number, number, number, number, number, number, number][] = [
-    [0.44, 0.025, 0.09, -0.14, 0.0, 0.08, 0.35, 0.04, 0x6a4f30, DETAIL.PLYWOOD],
-    [0.36, 0.022, 0.08, 0.16, 0.0, -0.09, -0.6, -0.05, 0x9a7648, DETAIL.PLYWOOD],
-    [0.28, 0.03, 0.12, -0.04, 0.01, -0.18, 1.15, 0.06, 0x4a5058, DETAIL.RUST],
-    [0.22, 0.02, 0.1, 0.24, 0.0, 0.16, 0.85, -0.04, 0x24282d, DETAIL.NONE],
-    [0.18, 0.018, 0.14, -0.25, 0.0, -0.05, -1.35, 0.05, 0x55575a, DETAIL.NONE],
-    [0.32, 0.02, 0.07, 0.03, 0.01, 0.2, 2.1, 0.03, 0x3e3a34, DETAIL.PLYWOOD],
-  ];
-  for (const [w, h, d, x, y, z, yaw, tilt, color, detail] of chips) {
-    k.box(w, h, d, x, y, z, color, { roughness: 0.88, metalness: 0.15, detail, rot: [tilt, yaw, 0] });
-  }
-  return k.build();
+  return castKit('detail_debris', 0);
 }
 
 /** One prop kind on InstancedMesh: its mesh and the level props it draws, in `level.props` order. */
@@ -169,12 +156,16 @@ export function createProps(
       instancedEntries.push({ kind, list, geo: ov.geometry, mat: ov.material });
       continue;
     }
-    const geo = buildPropGeometry(kind);
-    ownedGeos.push(geo);
-    if (kind === 'rubble') {
-      instancedEntries.push({ kind, list, geo, mat: material });
-    } else {
-      kitCandidates.push({ kind, list, geo });
+    const groups: [number[], number[]] = [[], []];
+    // Rubble already varies continuously by yaw. Keep its non-shadow batch together.
+    for (const [j, index] of list.entries())
+      groups[((level.seed + level.depth + (kind === 'rubble' ? 0 : j)) & 1) as 0 | 1].push(index);
+    for (const [variant, indices] of groups.entries()) {
+      if (!indices.length) continue;
+      const geo = buildPropGeometry(kind, variant);
+      ownedGeos.push(geo);
+      if (kind === 'rubble') instancedEntries.push({ kind, list: indices, geo, mat: material });
+      else kitCandidates.push({ kind, list: indices, geo });
     }
   }
 

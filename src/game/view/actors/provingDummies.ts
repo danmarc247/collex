@@ -1,3 +1,5 @@
+import { brushedAlloy } from './alloy';
+import { castModel } from './foundry';
 /**
  * Proving Bay Industrial Armored Dummy 3D View (`src/game/view/actors/provingDummies.ts`).
  *
@@ -19,10 +21,6 @@ export const PROVING_DUMMY_HIT_FLASH_COLOR = 0xfff2cf;
 /** Maximum horizontal distance (m) from camera focus within which proving dummies cast shadows. */
 export const PROVING_DUMMY_SHADOW_RANGE_M = 20;
 const PROVING_DUMMY_SHADOW_RANGE_SQ = PROVING_DUMMY_SHADOW_RANGE_M * PROVING_DUMMY_SHADOW_RANGE_M;
-
-const FRAME_HEX = 0x161920;
-const JOINT_HEX = 0x0d0f13;
-const HAZARD_HEX = 0xd0861c;
 
 export interface ProvingFocusLike {
   readonly x: number;
@@ -116,73 +114,12 @@ export interface ProvingDummiesRig {
   dispose(): void;
 }
 
-/** `[geo, x, y, z, rotZ?, colorHex?]` */
-type Part = readonly [THREE.BufferGeometry, number, number, number, number?, number?];
-
 let sharedCache: SharedProvingDummyCache | null = null;
-const _pos = new THREE.Vector3();
-const _euler = new THREE.Euler();
-const _quat = new THREE.Quaternion();
-const _one = new THREE.Vector3(1, 1, 1);
-const _mat = new THREE.Matrix4();
-const _col = new THREE.Color();
 
 function trackGeo<T extends THREE.BufferGeometry>(set: Set<THREE.BufferGeometry>, name: string, geo: T): T {
   geo.name = name;
   set.add(geo);
   return geo;
-}
-
-/** Merges static primitive placements into a single non-indexed `BufferGeometry`. */
-function mergeStaticParts(parts: readonly Part[], vertexColors: boolean): THREE.BufferGeometry {
-  const baked: THREE.BufferGeometry[] = [];
-  let total = 0;
-  try {
-    for (const [geo, x, y, z, rz = 0] of parts) {
-      const src = geo.index ? geo.toNonIndexed() : geo.clone();
-      _pos.set(x, y, z);
-      _euler.set(0, 0, rz);
-      _quat.setFromEuler(_euler);
-      _mat.compose(_pos, _quat, _one);
-      src.applyMatrix4(_mat);
-      baked.push(src);
-      total += src.attributes.position?.count ?? 0;
-    }
-    const positions = new Float32Array(total * 3);
-    const normals = new Float32Array(total * 3);
-    const uvs = new Float32Array(total * 2);
-    const colors = vertexColors ? new Float32Array(total * 3) : null;
-    let offset = 0;
-    for (let i = 0; i < baked.length; i++) {
-      const src = baked[i];
-      const posAttr = src?.attributes.position;
-      if (!src || !posAttr) continue;
-      const count = posAttr.count;
-      positions.set(posAttr.array as Float32Array, offset * 3);
-      if (src.attributes.normal) normals.set(src.attributes.normal.array as Float32Array, offset * 3);
-      if (src.attributes.uv) uvs.set(src.attributes.uv.array as Float32Array, offset * 2);
-      if (colors) {
-        _col.setHex(parts[i]?.[5] ?? 0xffffff);
-        for (let v = 0; v < count; v++) {
-          const o = (offset + v) * 3;
-          colors[o] = _col.r;
-          colors[o + 1] = _col.g;
-          colors[o + 2] = _col.b;
-        }
-      }
-      offset += count;
-    }
-    const merged = new THREE.BufferGeometry();
-    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    if (colors) merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    merged.computeBoundingBox();
-    merged.computeBoundingSphere();
-    return merged;
-  } finally {
-    for (const g of baked) g.dispose();
-  }
 }
 
 function createSharedMaterials(): Readonly<Record<ProvingSharedMaterialKey, THREE.MeshStandardNodeMaterial>> {
@@ -213,73 +150,17 @@ export function getSharedProvingDummyCache(): SharedProvingDummyCache {
 
   const uniqueGeometries = new Set<THREE.BufferGeometry>();
   const materials = createSharedMaterials();
-  const temps: THREE.BufferGeometry[] = [];
-  const tmp = <T extends THREE.BufferGeometry>(g: T): T => {
-    temps.push(g);
-    return g;
+  const build = (name: string) => trackGeo(uniqueGeometries, name, castModel(name));
+  const geometries = {
+    standardBody: build('proving_standard_body'),
+    standardArmor: build('proving_standard_armor'),
+    clusterBody: build('proving_cluster_body'),
+    clusterArmor: build('proving_cluster_armor'),
+    eliteBody: build('proving_elite_body'),
+    eliteArmor: build('proving_elite_armor'),
+    visor: build('proving_visor'),
+    telegraphRings: build('proving_telegraph_rings'),
   };
-  const bake = (name: string, parts: readonly Part[], vc = false) =>
-    trackGeo(uniqueGeometries, name, mergeStaticParts(parts, vc));
-
-  let geometries: SharedProvingDummyCache['geometries'];
-  try {
-    const leg = tmp(new THREE.CylinderGeometry(0.075, 0.06, 0.68, 8));
-    const arm = tmp(new THREE.CylinderGeometry(0.062, 0.048, 0.52, 6));
-    const stdShoulder = tmp(new THREE.BoxGeometry(0.15, 0.14, 0.22));
-    const clusterFin = tmp(new THREE.BoxGeometry(0.11, 0.24, 0.28));
-    const elitePauldron = tmp(new THREE.BoxGeometry(0.26, 0.24, 0.34));
-    const eliteShield = tmp(new THREE.BoxGeometry(0.08, 0.44, 0.24));
-    const baseBody: readonly Part[] = [
-      [tmp(new THREE.CylinderGeometry(0.32, 0.38, 0.09, 12)), 0, 0.045, 0, 0, FRAME_HEX],
-      [leg, -0.12, 0.42, 0, 0, JOINT_HEX],
-      [leg, 0.12, 0.42, 0, 0, JOINT_HEX],
-      [tmp(new THREE.BoxGeometry(0.34, 0.16, 0.22)), 0, 0.8, 0, 0, FRAME_HEX],
-      [tmp(new THREE.CylinderGeometry(0.19, 0.15, 0.52, 8)), 0, 1.12, 0, 0, FRAME_HEX],
-      [tmp(new THREE.BoxGeometry(0.28, 0.34, 0.14)), 0, 1.18, -0.15, 0, HAZARD_HEX],
-      [arm, -0.29, 1.1, 0, 0.08, JOINT_HEX],
-      [arm, 0.29, 1.1, 0, -0.08, JOINT_HEX],
-    ];
-    const baseArmor: readonly Part[] = [
-      [tmp(new THREE.BoxGeometry(0.42, 0.34, 0.26)), 0, 1.18, 0.03],
-      [tmp(new THREE.OctahedronGeometry(0.165, 1)), 0, 1.59, 0],
-    ];
-    const stdCollar = tmp(new THREE.CylinderGeometry(0.19, 0.22, 0.08, 8));
-    const clusterMast = tmp(new THREE.CylinderGeometry(0.015, 0.02, 0.28, 6));
-    const eliteCrest = tmp(new THREE.ConeGeometry(0.11, 0.34, 4));
-    const ringOuter = tmp(new THREE.RingGeometry(0.84, 1.0, 32).rotateX(-Math.PI / 2));
-    const ringInner = tmp(new THREE.RingGeometry(0.56, 0.63, 24).rotateX(-Math.PI / 2));
-    const bodyWith = (name: string, extra: Part) => bake(name, [...baseBody, extra], true);
-    const armorWith = (name: string, extras: readonly Part[]) => bake(name, [...baseArmor, ...extras]);
-
-    geometries = {
-      standardBody: bodyWith('proving_standard_body', [stdCollar, 0, 1.4, 0, 0, HAZARD_HEX]),
-      standardArmor: armorWith('proving_standard_armor', [
-        [stdShoulder, -0.29, 1.36, 0],
-        [stdShoulder, 0.29, 1.36, 0],
-      ]),
-      clusterBody: bodyWith('proving_cluster_body', [clusterMast, 0.1, 1.72, -0.14, 0, HAZARD_HEX]),
-      clusterArmor: armorWith('proving_cluster_armor', [
-        [clusterFin, -0.28, 1.34, -0.03, 0.28],
-        [clusterFin, 0.28, 1.34, -0.03, -0.28],
-      ]),
-      eliteBody: bodyWith('proving_elite_body', [eliteCrest, 0, 1.82, 0, 0, HAZARD_HEX]),
-      eliteArmor: armorWith('proving_elite_armor', [
-        [elitePauldron, -0.36, 1.39, 0, 0.16],
-        [elitePauldron, 0.36, 1.39, 0, -0.16],
-        [tmp(new THREE.BoxGeometry(0.52, 0.38, 0.14)), 0, 1.2, 0.12],
-        [eliteShield, -0.37, 1.06, 0.08],
-        [eliteShield, 0.37, 1.06, 0.08],
-      ]),
-      visor: trackGeo(uniqueGeometries, 'proving_visor', new THREE.BoxGeometry(0.22, 0.045, 0.09)),
-      telegraphRings: bake('proving_telegraph_rings', [
-        [ringOuter, 0, 0.02, 0],
-        [ringInner, 0, 0.022, 0],
-      ]),
-    };
-  } finally {
-    for (const geo of temps) geo.dispose();
-  }
-
   sharedCache = { materials, geometries, uniqueGeometries };
   return sharedCache;
 }
@@ -319,6 +200,8 @@ function createDummySlot(index: number, cache: SharedProvingDummyCache): Proving
     emissive: 0x000000,
     emissiveIntensity: 0,
   });
+  armorMat.vertexColors = true;
+  brushedAlloy(armorMat);
   armorMat.name = `proving_dummy_slot_${index}_armor`;
 
   const telegraphMat = new THREE.MeshStandardNodeMaterial({

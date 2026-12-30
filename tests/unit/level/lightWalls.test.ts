@@ -207,6 +207,8 @@ describe('count and spacing', () => {
       [0, 'projection_sanctuary'],
       [1, 'hub_foundry'],
       [2, 'hub_gallery'],
+      [3, 'hub_bleach'],
+      [4, 'hub_collapse'],
     ] as const) {
       const level = buildLevel('hub', 7, depth);
       const walls = resolveLightWalls(level, id);
@@ -227,13 +229,13 @@ describe('count and spacing', () => {
 });
 
 describe('kind and tint per tileset', () => {
-  test('the table has all 21 tilesets: 15 lit, 4 ink, 2 without', () => {
+  test('the table has all 21 tilesets: 16 lit, 4 ink, 1 without', () => {
     expect(Object.keys(LIGHT_WALLS).sort()).toEqual([...TILESET_IDS].sort());
     const kinds = TILESET_IDS.map((id) => LIGHT_WALLS[id].kind);
     expect(kinds.filter((k) => k === 'ink')).toHaveLength(4);
-    expect(kinds.filter((k) => k === 'none')).toHaveLength(2);
+    expect(kinds.filter((k) => k === 'none')).toHaveLength(1);
     const lit = TILESET_IDS.filter((id) => LIGHT_WALLS[id].mural);
-    expect(lit).toHaveLength(15);
+    expect(lit).toHaveLength(16);
     const files = new Set(lit.map((id) => LIGHT_WALLS[id].mural as string));
     expect(files.size).toBe(7);
     for (const file of files) expect(existsSync(join(ROOT, 'public', file)), file).toBe(true);

@@ -50,7 +50,19 @@ export async function readKit(id: string): Promise<Kit> {
     if (!mesh.isMesh) return;
     const extra = mesh.userData as { bone: string; finish: Finish; local: number[]; motion?: Motion };
     let index = geometries.indexOf(mesh.geometry);
-    if (index < 0) index = geometries.push(mesh.geometry) - 1;
+    if (index < 0) {
+      index = geometries.push(mesh.geometry) - 1;
+      // Recover the baked cavity factor. Instance colours still belong to the zone.
+      const paint = mesh.geometry.getAttribute('color');
+      const base = new THREE.Color(info.colors[extra.finish]);
+      if (paint) {
+        const shade = new Float32Array(paint.count);
+        const sum = base.r + base.g + base.b;
+        for (let i = 0; i < paint.count; i++)
+          shade[i] = sum ? (paint.getX(i) + paint.getY(i) + paint.getZ(i)) / sum : 1;
+        mesh.geometry.setAttribute('cavity', new THREE.BufferAttribute(shade, 1));
+      }
+    }
     for (const m of [mesh.material].flat()) m.dispose();
     const local = new THREE.Matrix4().fromArray(extra.local);
     parts.push({

@@ -7,6 +7,7 @@
  */
 import {
   attribute,
+  color,
   dot,
   float,
   fract,
@@ -19,6 +20,7 @@ import {
   step,
   texture,
   uniform,
+  uv,
   varying,
   vec2,
   vec3,
@@ -33,6 +35,7 @@ import type { Level } from '../../../../sim/level';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import type { TilesetSpec } from '../tilesets';
+import { screenReel, transmission } from '../transmissions';
 import type { LevelUniforms } from '../uniforms';
 import { wallHeight } from '../walls/wallGeometry';
 import { type LightWall, resolveLightWalls } from './lightWall';
@@ -43,13 +46,14 @@ export interface LightWallsPart {
   readonly walls: readonly LightWall[];
   readonly meshes: readonly THREE.Mesh[];
   /** `calm`: reduced motion or reduced flashing. */
-  update(time: number, calm: boolean): void;
+  update(time: number, calm: boolean, frustum?: THREE.Frustum): void;
   dispose(): void;
 }
 
 export interface LightWallOptions {
   /** False on the minimal tier: the walls stand still and cast no light on the floor. */
   readonly lively: boolean;
+  readonly playback?: boolean;
 }
 
 /** Four corners per panel: `aAt` metres across and up, `aHalf` half its width and its top, `aPick` its number. */
@@ -131,6 +135,7 @@ export function createLitMaterial(
   mural: THREE.Texture,
   u: LevelUniforms,
   rim: number,
+  film?: THREE.VideoTexture,
 ) {
   const levels = uniform(new THREE.Vector3(1, 1, 1));
   const scroll = uniform(0);
@@ -143,7 +148,9 @@ export function createLitMaterial(
   m.name = 'light-wall';
   const p = panelNodes(m, u, rim);
   const across = p.x.div(p.half).mul(0.5).add(0.5);
-  const picture = texture(mural, vec2(across, p.v.add(scroll))).rgb;
+  const still = texture(mural, vec2(across, p.v.add(scroll))).rgb;
+  // Preserve the scanned grain and tint. The moving light is one layer of the original print.
+  const picture = film ? mix(still, texture(film, vec2(across, p.v.clamp(0, 1))).rgb, 0.64) : still;
 
   // Fine lines, which turn into their even mean where they are too narrow for the screen.
   const { period, duty, dark } = LIGHT.stripe;
@@ -169,7 +176,11 @@ export function createLitMaterial(
 }
 
 /** A black slab with one hairline frame, for the white tilesets. */
-function createInkMaterial(u: LevelUniforms, rim: number): THREE.MeshBasicNodeMaterial {
+function createInkMaterial(
+  u: LevelUniforms,
+  rim: number,
+  film?: THREE.VideoTexture,
+): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial();
   m.name = 'light-wall-ink';
   // The pale haze of these tilesets would turn the ink grey.
@@ -182,7 +193,14 @@ function createInkMaterial(u: LevelUniforms, rim: number): THREE.MeshBasicNodeMa
     const c = new THREE.Color(hex);
     return vec3(c.r, c.g, c.b);
   };
-  m.colorNode = mix(rgb(slab), rgb(frame), on);
+  const paper = film
+    ? rgb(slab).add(
+        texture(film, vec2(p.x.div(p.half).mul(0.5).add(0.5), p.v.clamp(0, 1)))
+          .rgb.mul(0.18)
+          .mul(step(width, inward)),
+      )
+    : rgb(slab);
+  m.colorNode = mix(paper, rgb(frame), on);
   return m;
 }
 
@@ -302,7 +320,7 @@ export async function createLightWalls(
   tileset: TilesetSpec,
   u: LevelUniforms,
   mask: THREE.DataTexture,
-  { lively }: LightWallOptions,
+  { lively, playback }: LightWallOptions,
 ): Promise<LightWallsPart | null> {
   const entry = LIGHT_WALLS[tileset.id];
   const walls = resolveLightWalls(level, tileset.id);
@@ -317,16 +335,66 @@ export async function createLightWalls(
   const panels = new THREE.Mesh(geometry, material);
   panels.name = 'light-walls';
   panels.matrixAutoUpdate = false;
+  const reel = screenReel(tileset.id);
+  // One walkable print in the Gallery. The tread joints interrupt the same film as the wall.
+  const floor =
+    lively && playback && tileset.id === 'hub_gallery'
+      ? new THREE.Mesh(
+          new THREE.PlaneGeometry(6.4, 3.2).rotateX(-Math.PI / 2),
+          createAdditiveMaterial('light-floor'),
+        )
+      : null;
+  if (floor) {
+    const w = walls[0] as LightWall;
+    floor.name = 'light-floor';
+    floor.visible = false;
+    floor.position.set(level.start.x, 0.018, level.start.z);
+    floor.rotation.y = Math.atan2(w.nx, w.nz);
+    floor.updateMatrix();
+    floor.matrixAutoUpdate = false;
+  }
+  let live: typeof lit = null;
+  const projection =
+    lively && playback && reel
+      ? transmission(
+          reel,
+          (map) => {
+            if (floor) {
+              const cell = fract(uv().mul(vec2(8, 4)))
+                .sub(0.5)
+                .abs();
+              const joint = float(1).sub(smoothstep(0.454, 0.493, cell.x.max(cell.y)));
+              const exposure = luminance(texture(map, uv()).rgb);
+              floor.material.colorNode = color(0xb088ff)
+                .mul(exposure.sqrt().mul(0.68).add(0.055))
+                .mul(joint)
+                .mul(sampleFloorMask(mask, level, positionWorld.xz).r);
+              floor.material.needsUpdate = true;
+            }
+            if (!mural) return createInkMaterial(u, rim, map);
+            live = createLitMaterial(entry, mural, u, rim, map);
+            if (lit) live.levels.value = lit.levels.value;
+            return live.material;
+          },
+          panels,
+        )
+      : null;
   const spill = lit && lively ? createSpill(walls, entry, level, mask) : null;
   const height = (walls[0] as LightWall).top - rim;
   const prevLevels = new Float64Array(walls.length).fill(1);
 
   return {
     walls,
-    meshes: spill ? [panels, spill.mesh] : [panels],
-    update(time, calm) {
+    meshes: [panels, ...(spill ? [spill.mesh] : []), ...(floor ? [floor] : [])],
+    update(time, calm, frustum) {
+      projection?.update(
+        !frustum || frustum.intersectsObject(panels) || (!!floor && frustum.intersectsObject(floor)),
+        calm,
+      );
+      if (floor) floor.visible = panels.material !== material;
       if (!lit || !lively) return;
       lit.scroll.value = wallScroll(entry.kind, time, height);
+      if (live) live.scroll.value = lit.scroll.value;
       let dirty = false;
       for (let i = 0; i < walls.length; i++) {
         const strength = wallLevel(entry.flicker, i, time, calm);
@@ -340,6 +408,10 @@ export async function createLightWalls(
       if (dirty) spill?.batch.touch('aLevel');
     },
     dispose() {
+      floor?.removeFromParent();
+      floor?.geometry.dispose();
+      floor?.material.dispose();
+      projection?.dispose();
       panels.removeFromParent();
       geometry.dispose();
       material.dispose();

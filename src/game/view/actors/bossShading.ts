@@ -4,6 +4,7 @@
  * along its outline sets it apart from a wall behind it. All of it is part of the material: no lamp.
  */
 import {
+  attribute,
   clamp,
   color,
   dot,
@@ -15,6 +16,7 @@ import {
   modelPosition,
   normalView,
   normalWorld,
+  positionGeometry,
   positionViewDirection,
   positionWorld,
   pow,
@@ -25,6 +27,7 @@ import type { Node } from 'three/webgpu';
 import { ailmentFlags, ailmentSurface } from './ailmentSurface';
 import type { BossModelSpec } from './bossSpecs';
 import { hitLight, hitSurface } from './hitTone';
+import { press } from './patina';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
@@ -52,7 +55,11 @@ function edgeLight(tint: number, gain: F): V {
  * Gives a material read from a boss file its look. The meshes that use it carry `userData.flash`,
  * 0 to 1, the light of a hit, and `userData.ailments`, the sum of the active ailment flags.
  */
-export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossModelSpec): void {
+export function shadeBoss(
+  material: THREE.MeshStandardNodeMaterial,
+  spec: BossModelSpec,
+  painted = false,
+): void {
   const look = BOSS_SHADING;
   const flash = userData('flash', 'float') as unknown as F;
   const struck = edgeLight(spec.accentColor, float(look.hitEdge) as F).add(look.hitBody) as unknown as V;
@@ -65,16 +72,18 @@ export function shadeBoss(material: THREE.MeshStandardNodeMaterial, spec: BossMo
   const around = from.x.add(from.z.mul(0.7)) as F;
   const ailing = ailmentSurface(ailmentFlags(sum), around, positionWorld.y.div(size) as F);
   light = light.add(ailing.light);
-  let body = materialColor as unknown as V;
+  const own = painted ? attribute<'vec3'>('color', 'vec3') : (materialColor as unknown as V);
+  let body = own;
   const glows = material.emissive.getHex() !== 0;
   if (!glows && spec.floor === 'dark') {
-    const own = materialColor as unknown as V;
     const dark = clamp(float(1).sub(max(own.x, own.y, own.z).div(look.liftUpTo)), 0, 1);
     material.metalness = look.body.metalness;
     material.roughness = look.body.roughness;
     body = own.add(dark.mul(look.body.lift)) as unknown as V;
     light = light.add(dark.mul(look.body.fill));
   }
+  const wear = glows ? null : press(material, positionGeometry, 1.3);
+  if (wear) body = wear.apply(body, 0.48);
   material.colorNode = hitSurface(ailing.tint(body), flash, 0);
   material.emissiveNode = light;
 }
