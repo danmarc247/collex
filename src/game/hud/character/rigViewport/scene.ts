@@ -17,9 +17,9 @@ export function createPreviewScene(orbit: RigOrbitState, width: number, height: 
   orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
 
   // Crisp brutalist studio lighting
-  const ambientLight = new THREE.AmbientLight(0xdce6f2, 0.5);
+  const ambientLight = new THREE.AmbientLight(0xdce6f2, 1.05);
   ambientLight.name = 'k04_ambient_light';
-  const keyLight = new THREE.DirectionalLight(0xf6f8fc, 3.4);
+  const keyLight = new THREE.DirectionalLight(0xf6f8fc, 3.7);
   keyLight.name = 'k04_key_light';
   keyLight.position.set(2.2, 3.2, 2.6);
   const rimLight = new THREE.DirectionalLight(K04_COUTURE_PALETTE.baselineCyan, 0.95);

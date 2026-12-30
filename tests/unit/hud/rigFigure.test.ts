@@ -3,8 +3,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { modelReader } from '../../../scripts/asset-lint.mjs';
 import { createRigOrbitState } from '../../../src/game/hud/character/rigViewport';
 import { loadPreviewFigure, previewLevel } from '../../../src/game/hud/character/rigViewport/figure';
-import { buildPreviewRig } from '../../../src/game/hud/character/rigViewport/model';
+import { buildPreviewRig, layOutGear } from '../../../src/game/hud/character/rigViewport/model';
 import { createPreviewScene } from '../../../src/game/hud/character/rigViewport/scene';
+import { texturesOf } from '../../../src/game/hud/character/rigViewport/textures';
 import type { HeroFigure } from '../../../src/game/view/actors/heroFile';
 import { createHeroLoadout } from '../../../src/game/view/actors/heroLoadout';
 import { drawnJoints, standingAt } from '../../../src/game/view/actors/heroStance';
@@ -124,4 +125,41 @@ describe('standing figure', () => {
     expect(extent).toBeLessThan(0.98);
     rig.dispose();
   });
+});
+
+// Scenario: Prepared figure
+test('equipment laid out ahead is used once, by the next preview', () => {
+  layOutGear();
+  layOutGear();
+  const [first, second] = [buildPreviewRig(), buildPreviewRig()];
+  expect(first.loadout.geometry).not.toBe(second.loadout.geometry);
+  expect(first.loadout.geometry.getAttribute('position').array).toEqual(
+    second.loadout.geometry.getAttribute('position').array,
+  );
+  first.dispose();
+  second.dispose();
+});
+
+// Scenario: Prepared figure
+test('every map of the figure is found for its own upload, once, and hidden parts are left out', () => {
+  const rig = buildPreviewRig();
+  const map = () => new THREE.Texture({ width: 1, height: 1 } as HTMLImageElement);
+  const maps = { color: map(), orm: map(), normal: map() };
+  const geometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  const four = geometry.getAttribute('position').count * 4;
+  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(four), 4));
+  geometry.setAttribute(
+    'skinWeight',
+    new THREE.BufferAttribute(
+      new Float32Array(four).map((_, i) => (i % 4 ? 0 : 1)),
+      4,
+    ),
+  );
+  rig.setFigure({ geometry, maps });
+  const found = texturesOf(rig.rigGroup);
+  expect(found).toEqual(expect.arrayContaining(Object.values(maps)));
+  expect(new Set(found).size).toBe(found.length);
+  rig.rigGroup.visible = false;
+  expect(texturesOf(rig.rigGroup)).toEqual([]);
+  rig.dispose();
 });

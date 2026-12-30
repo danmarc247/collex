@@ -13,6 +13,7 @@ import type { RigOrbitOptions, RigOrbitState } from './orbit';
 
 export interface RigViewportRenderer {
   render(scene: THREE.Object3D, camera: THREE.Camera): void;
+  initTexture?(texture: THREE.Texture): void;
   compileAsync?(scene: THREE.Object3D, camera: THREE.Camera): Promise<unknown>;
   setSize?(width: number, height: number, updateStyle?: boolean): void;
   setPixelRatio?(value: number): void;
@@ -51,6 +52,7 @@ export interface RigViewportSyncState {
   readonly staticDebt?: number;
   readonly qualityTier?: TierName;
   readonly reducedMotion?: boolean;
+  readonly reduceFlashing?: boolean;
   readonly weaponClass?: WeaponClass | null;
 }
 
@@ -82,6 +84,8 @@ export interface RigViewport {
   readonly glowRig: PlayerGlowRig;
   sync(state: RigViewportSyncState): void;
   setActive(open: boolean): void;
+  /** Loads and draws everything once, hidden. `idle` gives time back between two steps, until the view opens. */
+  prepare(idle: () => Promise<void>): Promise<void>;
   isActive(): boolean;
   isLoopScheduled(): boolean;
   isDisposed(): boolean;

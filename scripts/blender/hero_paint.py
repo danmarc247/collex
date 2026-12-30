@@ -12,21 +12,23 @@ PAINTS = {
     "crimson": (0x86182A, 0.2, 0.05, 0, "lacquer"),
     "crimson_dull": (0x5A1420, 0.45, 0.0, 0, "cloth"),
     "lining": (0x58141F, 0.62, 0.0, 0, "cloth"),
-    "carapace": (0x2B3036, 0.38, 0.3, 0, "lacquer"),
-    "carapace2": (0x3B4046, 0.44, 0.35, 0, "lacquer"),
-    "steel": (0x8B9096, 0.3, 1.0, 0, "metal"),
-    "steel_dark": (0x50555B, 0.34, 0.9, 0, "metal"),
+    "carapace": (0x4A5157, 0.38, 0.3, 0, "lacquer"),
+    "carapace2": (0x636B74, 0.44, 0.35, 0, "lacquer"),
+    "steel": (0x9AA3AB, 0.3, 1.0, 0, "metal"),
+    "steel_dark": (0x6B727A, 0.34, 0.9, 0, "metal"),
     "bronze": (0xA08C70, 0.33, 1.0, 0, "metal"),
-    "suit": (0x1A1B1F, 0.6, 0.0, 0, "cloth"),
-    "vest": (0x34373C, 0.72, 0.0, 0, "cloth"),
-    "suit_quilt": (0x222429, 0.7, 0.0, 0, "cloth"),
-    "cloth": (0x28282C, 0.8, 0.0, 0, "cloth"),
-    "leather": (0x1C1C20, 0.5, 0.0, 0, "cloth"),
-    "rubber": (0x141416, 0.58, 0.0, 0, "cloth"),
+    "suit": (0x33363B, 0.66, 0.0, 0, "cloth"),
+    "vest": (0x505861, 0.8, 0.0, 0, "cloth"),
+    "suit_quilt": (0x3E434A, 0.7, 0.0, 0, "cloth"),
+    "cloth": (0x474B51, 0.86, 0.0, 0, "cloth"),
+    "leather": (0x2B2C31, 0.42, 0.0, 0, "cloth"),
+    "rubber": (0x1E2024, 0.46, 0.0, 0, "cloth"),
     "ink": (0x101215, 0.42, 0.2, 0, "none"),
     "gap": (0x0C0D0F, 0.75, 0.0, 0, "none"),
     "glass": (0x07090C, 0.07, 0.35, 0, "glass"),
     "ice": (0x18E0D0, 0.25, 0.0, 1, "none"),
+    # Light strips: dark teal glass when they are off.
+    "strip": (0x0D4A46, 0.3, 0.0, 1, "none"),
 }
 
 
@@ -114,6 +116,9 @@ def age(part, u, v, p, seed):
     # Metal is rubbed bright at its rim and dull in patches. Cloth fades on its folds.
     rub = kind["metal"] * (1 - smooth(0, 6, e)) * smooth(0.35, 0.6, mid)
     col *= (1 + rub * 0.5 + kind["metal"] * (big - 0.5) * 0.5 + kind["cloth"] * (mid - 0.5) * 0.7 + kind["lacquer"] * (big - 0.5) * 0.16)[:, None]
+    # The rim of cloth and rubber is rubbed pale, in patches; that draws the shape from afar.
+    worn = kind["cloth"] * (1 - smooth(1.5, 8, e)) * smooth(0.36, 0.62, mid * 0.7 + fine * 0.3)
+    col += (STEEL * 0.62 - col) * (worn * 0.62)[:, None]
     rough += kind["metal"] * ((mid - 0.5) * 0.24 - rub * 0.1) + kind["cloth"] * (mid - 0.5) * 0.16 + kind["lacquer"] * ((mid - 0.5) * 0.16 + (big - 0.5) * 0.1)
     rough += kind["glass"] * (smooth(0.6, 0.85, mid) * 0.09 + cuts * 0.2)
     # Rain draws dirt down from seams; dust climbs the boots; hollows keep it.

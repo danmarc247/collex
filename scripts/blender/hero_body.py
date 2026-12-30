@@ -5,7 +5,7 @@ no domes on the shoulders, no plates on thighs or shins, no metal belt, no torn 
 """
 import numpy as np
 
-from hero_kit import RAD, ball, body, dome, lathe, loft, shell, smooth, spline, tube
+from hero_kit import RAD, ball, body, dome, lathe, loft, outward, shell, smooth, spline, tube
 from hero_marks import band, bolt, border, inlay, patch, port, quilt, ribs, seam, slots, stencil, weave
 from hero_rig import JOINTS, chain, coat_line, coat_weights, in_place, on_arm, on_leg, rigid
 
@@ -83,7 +83,7 @@ def helmet():
 
 
 def _ring(name, paint, bone, off, lift, r, steps, lod):
-    from hero_kit import Part, outward
+    from hero_kit import Part
 
     out = outward(HELM)
 
@@ -114,7 +114,7 @@ SPINE = chain(["hips", "spine", "chest", "head"], ["hips", "spine", "chest"], 70
 def torso():
     add(body("neck", "rubber", chain(["chest", "head", C], ["chest", "head"], 40), NECK, 1418, 1528, (16, 5), marks=[ribs(13, 4.0, sharp=0.6)]))
     add(body("suit", "suit", SPINE, TORSO, 806, 1468, (22, 13), marks=[
-        ribs(16, 2.6, 215, 350, sharp=0.7), weave(),
+        ribs(16, 2.6, 215, 350, sharp=0.7), weave(2.6, 0.4),
     ]))
     # Collar: a high split ring that swallows the jaw of the helmet at the back.
     ring = loft([(1405, 128, 104, 0, -6), (1440, 112, 100, 0, -10), (1475, 108, 102, 0, -14), (1510, 112, 108, 0, -18)])
@@ -122,9 +122,9 @@ def torso():
     # Flight vest: two cloth fronts that meet off the middle, under a zip. Flat, quilted across, no chest shape.
     way = chain(["spine", "chest", "head"], ["spine", "chest"], 60)
     add(shell("vest_l", "vest", way, TORSO, [[1096, -16, 108], [1200, -16, 112], [1320, -16, 104], [1392, -18, 78], [1424, -20, 58]], lift=13, thick=11, steps=(13, 12), rim=7, marks=[
-        weave(3.0, 0.3), border(7, 1.0, 0.7), seam([[-46, 0], [-46, 330]], 1.4, 1.0), ribs(27, 1.5, 6, 120, sharp=0.35), seam([[-200, 142], [200, 142]], 1.4, 1.2), slots(92, 40, 5, 26, 1, paint="steel")]))
+        weave(3.0, 0.45), border(7, 1.0, 0.7), border(11, 0.9, 0.5, "enamel"), stencil("K-04", 58, 26, 11, "enamel"), seam([[-46, 0], [-46, 330]], 1.4, 1.0), ribs(27, 1.5, 6, 120, sharp=0.35), seam([[-200, 142], [200, 142]], 1.4, 1.2), slots(92, 40, 5, 26, 1, paint="steel")]))
     add(shell("vest_r", "vest", way, TORSO, [[1096, -108, -12], [1200, -112, -12], [1320, -104, -12], [1392, -78, -13], [1424, -58, -13]], lift=11, thick=9, steps=(11, 12), rim=7, marks=[
-        weave(3.0, 0.3), border(7, 1.0, 0.7), ribs(27, 1.5, 6, 120, sharp=0.35), seam([[-200, 142], [200, 142]], 1.4, 1.2)]))
+        weave(3.0, 0.45), border(7, 1.0, 0.7), border(11, 0.9, 0.5, "enamel"), stencil("04", -52, 250, 40, "enamel"), ribs(27, 1.5, 6, 120, sharp=0.35), seam([[-200, 142], [200, 142]], 1.4, 1.2)]))
     add(shell("zip", "rubber", way, TORSO, [[1098, -18, -11], [1250, -17.5, -11.5], [1420, -20, -13]], lift=16, thick=7, steps=(3, 9), rim=4, marks=[slots(0, 160, 6, 1.7, 88, pitch=2.05, paint="steel", depth=-0.7), patch(0, 286, 10, 24, "steel", 2.4, 3)]))
     # Chest console: a flat box of instruments on the left, its cable goes into the vest.
     add(shell("console", "carapace2", "chest", TORSO, [[1252, 8, 46], [1266, 7, 47], [1338, 7, 47], [1350, 8, 46]], lift=36, thick=26, steps=(7, 6), rim=6, marks=[
@@ -148,7 +148,6 @@ def torso():
 
 
 def belt_at(c):
-    from hero_kit import outward
 
     out = outward(c)
     rows = [[0, 988, 1], [0.12, 989, 7], [0.5, 1008, 8], [0.88, 1027, 7], [1, 1028, 1]]
@@ -353,7 +352,7 @@ def coat():
         edge = lambda u, v, a, b: np.minimum(np.minimum(u, 1 - u) * 220, (1 - v) * 640)
         w = coat_weights(s)
         p = Part(f"coat_{k}", "cloth", w, outer, (15, 17), rims=rows, edge=edge, marks=[
-            weave(3.2, 0.35), border(16, 1.1, 0.8), border(20, 1.1, 0.8), seam([[-150, 210], [150, 210]], 1.4, 1.1),
+            weave(3.2, 0.5), border(16, 1.1, 0.8), border(20, 1.1, 0.8, "steel"), seam([[-150, 210], [150, 210]], 1.4, 1.1),
             patch(s * 48, 150, 92, 84, "cloth", 1.8, 3), patch(s * 48, 124, 96, 28, "leather", 2.4, 3), *([stencil("K-04", s * -52, 430, 30, "steel_dark", np.pi, mirror=False)] if s > 0 else []), band(500, 508, "steel")])
         q = Part(f"lining_{k}", "lining", w, lining, (13, 14), edge=edge, marks=[quilt(34, 2.2)])
         for part, inside in ((p, False), (q, True)):
@@ -371,6 +370,36 @@ def coat():
     add(shell("yoke", "cloth", "hips", ring, [[1012, 80, 280], [1040, 78, 282], [1062, 82, 278]], lift=10, thick=20, rim=14, steps=(20, 5), marks=[weave(3.2, 0.35), border(7, 1.0, 0.7)]))
 
 
+# ------------------------------------------------------------------------------------------------------- light strips
+def strips():
+    """A few thin lights along real edges, seen from above and behind: collar, crimson shell, left pad (this one is
+    faulty, heroMesh.ts), pack, forearms and boot shafts. They are the only lit parts beside the visor ring."""
+    ring = loft([(1405, 128, 104, 0, -6), (1440, 112, 100, 0, -10), (1475, 108, 102, 0, -14), (1510, 112, 108, 0, -18)])
+
+    def on(way, places, lift):
+        a, y = np.array(places, float).T
+        return list(way(a, y) + outward(way)(a, y) * lift)
+
+    def strip(name, bone, points, r=6.0, steps=(5, 9), side=None):
+        return tube(f"strip_{name}", "strip", bone, points, [[0, r * 0.5], [0.04, r], [0.96, r], [1, r * 0.5]], steps, flat=0.55 if side else 1, side=side)
+
+    add(strip("collar", "chest", on(ring, [(a, 1474) for a in (118, 140, 160, 180, 200, 220, 242)], 6), 5, (5, 14)))
+    case = loft([(1205, 62, 36, 0, -150), (1230, 74, 44, 0, -152), (1372, 78, 48, 0, -152), (1396, 64, 38, 0, -148)], 0.42)
+    for a in (138, 222):
+        add(strip("pack", "chest", on(case, [(a, y) for y in (1228, 1280, 1330, 1378)], 1), 6, (5, 5), (1 if a < 180 else -1, 0, -1)))
+
+    def limbs(s, k):
+        up, low = f"upperarm{k}", f"lowerarm{k}"
+        if s < 0:
+            edge = strip("shell", up, on(CAP, [(158, -186), (180, -140), (194, -80), (200, -20), (190, 22), (150, 40), (90, 45), (30, 41)], 16), 6, (5, 18))
+        else:
+            edge = strip("pad", up, on(CAP, [(162, -160), (180, -112), (193, -50), (193, 6), (178, 34)], 13), 6, (5, 12))
+        return [edge, strip("forearm", low, on(SLEEVE, [(118, y) for y in (-316, -360, -410, -458)], 10), 6, (5, 6), (0.88, 0, -0.47))]
+
+    both(limbs, on_arm)
+    both(lambda s, k: [strip("boot", f"lowerleg{k}", [shaft(np.array(112.0), np.array(v)) + (2, 0, -1) for v in (0.08, 0.3, 0.55, 0.78, 0.93)], 7, (5, 8), (0.93, 0, -0.37))], on_leg)
+
+
 def build():
     helmet()
     torso()
@@ -379,6 +408,7 @@ def build():
     arms()
     legs()
     coat()
+    strips()
     seen = {}
     for p in PARTS:
         seen[p.name] = seen.get(p.name, 0) + 1

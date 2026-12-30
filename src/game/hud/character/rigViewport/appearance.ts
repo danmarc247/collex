@@ -73,6 +73,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   let latestStaticDebt = 0;
   let latestQualityTier: TierName | undefined;
   let latestReducedMotion = initialReducedMotion;
+  let latestReduceFlashing = false;
   let maxCalibration = 0;
   let equippedSlotsCount = 0;
   let lastGlowState: PlayerGlowState = computePlayerGlowState({
@@ -90,6 +91,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
       staticDebt: latestStaticDebt,
       qualityTier: latestQualityTier,
       reducedMotion: latestReducedMotion,
+      reduceFlashing: latestReduceFlashing,
     });
     glowRig.sync(ORIGIN_POS, lastGlowState, couture.rigGroup);
 
@@ -105,6 +107,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     syncHeroAilmentGlow(couture.rigGroup, {
       emissiveHex: lastGlowState.emissiveHex,
       emissiveStrength: clampedEmissive,
+      stripFault: lastGlowState.stripFault,
     });
     rimLight.color.setHex(lastGlowState.lightHex);
   };
@@ -170,6 +173,7 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     latestStaticDebt = debt;
     latestQualityTier = state.qualityTier;
     latestReducedMotion = reduced;
+    latestReduceFlashing = state.reduceFlashing ?? latestReduceFlashing;
     if (state.reducedMotion !== undefined) orbit.setReducedMotion(reduced);
     return changed;
   }
@@ -184,6 +188,8 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   return {
     sync,
     holdWeapon,
+    /** The heads of the own poles reach higher than the picture. */
+    zoom: () => (ownModel && weaponRig.currentWeapon() === 'halberd' ? 0.84 : 1),
     dispose: () => holder.dispose(),
     qualityTier: () => latestQualityTier,
     applyGlowAtTime,

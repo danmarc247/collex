@@ -1,11 +1,12 @@
-/** Shared field and turntable equipment. All parts are authored once in K-04's bind space. */
+/** Shared field and turntable equipment. All parts are authored once in the pose K-04 is drawn in. */
 import * as THREE from 'three/webgpu';
 import { type ItemSlot, TIER_COLORS, type Tier } from '../../../sim/items';
 import type { ChassisProfileId } from '../../../sim/systems';
 import { millUV } from './alloy';
 import { castModel } from './foundry';
 import { rigid, SkinBuilder } from './hero-geo';
-import type { HeroBoneName, HeroSkeleton } from './hero-rig';
+import type { HeroBoneName } from './hero-rig';
+import type { HeroJoints } from './heroStance';
 import { HERO_BODY } from './tuning';
 
 const slots = ['head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
@@ -15,7 +16,7 @@ type Part = Slot | ChassisProfileId;
 
 const yAxis = new THREE.Vector3(0, 1, 0);
 
-export function createHeroLoadout(hero?: HeroSkeleton) {
+export function createHeroLoadout(hero: HeroJoints) {
   const b = new SkinBuilder();
   const ranges = new Map<Part, { start: number; end: number }>();
   function part(id: Part, build: () => void) {
@@ -24,19 +25,14 @@ export function createHeroLoadout(hero?: HeroSkeleton) {
     ranges.set(id, { start, end: b.triangles * 3 });
   }
   function add(bone: HeroBoneName, g: THREE.BufferGeometry) {
-    b.add(g, rigid(hero?.i(bone) ?? 0));
+    b.add(g, rigid(hero.i(bone)));
   }
-  const point = (bone: HeroBoneName, fallback: THREE.Vector3) =>
-    hero?.bind[hero.i(bone)]?.clone() ?? fallback;
-  const helmet = hero
-    ? point('head', new THREE.Vector3()).add(new THREE.Vector3(...HERO_BODY.helmet))
-    : new THREE.Vector3(0, 1.59, 0);
+  const point = (bone: HeroBoneName) => (hero.bind[hero.i(bone)] as THREE.Vector3).clone();
+  const helmet = point('head').add(new THREE.Vector3(...HERO_BODY.helmet));
   const mount = (bone: HeroBoneName, name: string, x: number, y: number, z: number, tilt = 0) => {
     add(bone, castModel(name).rotateZ(tilt).translate(x, y, z));
   };
-  part('vanguard_breacher', () =>
-    mount('chest', 'breacher', hero ? 0.229 : -0.232, 1.392, 0, hero ? -0.17 : 0.17),
-  );
+  part('vanguard_breacher', () => mount('chest', 'breacher', 0.229, 1.392, 0, -0.17));
   part('arc_technician', () => {
     for (const sign of [-1, 1]) mount('chest', 'capacitor', sign * 0.138, 1.395, -0.161, -sign * 0.17);
   });
@@ -48,12 +44,8 @@ export function createHeroLoadout(hero?: HeroSkeleton) {
   part('chest', () => mount('chest', 'chest', 0, 0, 0));
   part('gloves', () => {
     for (const side of ['l', 'r'] as const) {
-      const left = side === 'l';
-      const wrist = point(`wrist${side}`, new THREE.Vector3(left ? 0.27 : -0.27, 0.818, left ? 0.05 : 0.173));
-      const elbow = point(
-        `lowerarm${side}`,
-        new THREE.Vector3(left ? 0.25 : -0.25, 1.05, left ? 0.03 : 0.075),
-      );
+      const wrist = point(`wrist${side}`);
+      const elbow = point(`lowerarm${side}`);
       const axis = elbow.sub(wrist).normalize();
       const rot = new THREE.Quaternion().setFromUnitVectors(yAxis, axis);
       const center = wrist.addScaledVector(axis, 0.06);
@@ -65,7 +57,7 @@ export function createHeroLoadout(hero?: HeroSkeleton) {
   });
   part('boots', () => {
     for (const side of ['l', 'r'] as const) {
-      const shin = point(`lowerleg${side}`, new THREE.Vector3(side === 'l' ? 0.1 : -0.1, 0.48, 0));
+      const shin = point(`lowerleg${side}`);
       mount(`lowerleg${side}`, 'boots', shin.x, shin.y - 0.158, shin.z);
     }
   });

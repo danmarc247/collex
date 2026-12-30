@@ -226,6 +226,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     update(s) {
       if (disposed) return;
       state = s;
+      rig.prepare(s.flow);
       if (!dialog.isOpen()) return;
       const stage = s.onboardingStage ?? 3;
       setHidden(sockets.el, stage <= 1);

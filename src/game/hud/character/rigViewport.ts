@@ -14,6 +14,7 @@
  * The parts are in `rigViewport/`; this file keeps the import path and the exports.
  */
 
+export { layOutGear } from './rigViewport/model';
 export {
   createRigOrbitState,
   DEFAULT_ORBIT_DISTANCE,

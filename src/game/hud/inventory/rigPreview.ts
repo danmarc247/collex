@@ -1,11 +1,13 @@
-/** Live 3D preview of the rig: created on the first opening, drawn only while its tab is visible. */
+/** Live 3D preview of the rig: prepared in idle time or created on opening, drawn only while its tab is visible. */
 
 import { ITEM_SLOTS, WEAPON_CLASS_NAMES } from '../../../sim/items';
 import type { RigViewport } from '../character/rigViewport';
+import { loadFiles, preloadKind, releasesFigure } from '../character/rigViewport/ahead';
 import { setHidden, setText } from '../dom';
 import type { HudState } from '../state';
 import type { CharacterColumn } from './characterColumn';
 import { canMountRigCanvas } from './rigFallback';
+import { createRigPreload, idle } from './rigPreload';
 
 export function createRigPreview(
   { rigBox, rigMetaEl, rigFallback, rigFallbackStatus }: CharacterColumn,
@@ -15,6 +17,7 @@ export function createRigPreview(
   let rigViewport: RigViewport | null = null;
   let running = false;
   let rigMountAttempted = false;
+  let preparing = false;
   let frame: ResizeObserver | null = null;
 
   /** The picture gets the pixels its frame has on screen. */
@@ -27,6 +30,8 @@ export function createRigPreview(
     });
     frame.observe(canvas);
   }
+
+  const tierOf = (s: HudState) => (s.settings.quality === 'auto' ? 'ultra' : s.settings.quality);
 
   function syncRigPreview(s: HudState): void {
     let eqCount = 0;
@@ -46,8 +51,9 @@ export function createRigPreview(
         ailments: s.ailments ?? null,
         hp: s.hp,
         hpMax: s.hpMax,
-        qualityTier: s.settings.quality === 'auto' ? 'ultra' : s.settings.quality,
+        qualityTier: tierOf(s),
         reducedMotion: s.settings.reducedMotion,
+        reduceFlashing: s.settings.reduceFlashing,
       });
     }
   }
@@ -61,7 +67,7 @@ export function createRigPreview(
     }
     const { createRigViewport } = await import('../character/rigViewport');
     if (isDisposed()) return;
-    if (!running) {
+    if (!running && !preparing) {
       rigMountAttempted = false;
       return;
     }
@@ -80,11 +86,39 @@ export function createRigPreview(
     followFrame(rigViewport);
     setHidden(rigFallback, true);
     if (state) syncRigPreview(state);
-    rigViewport.setActive(true);
+    if (running) rigViewport.setActive(true);
+  }
+
+  const preload = createRigPreload(() => (running || isDisposed() ? 'none' : preloadKind()), {
+    async files() {
+      const s = getState();
+      await Promise.all([import('../character/rigViewport'), s && loadFiles(tierOf(s))]);
+    },
+    async figure() {
+      preparing = true;
+      try {
+        const { layOutGear } = await import('../character/rigViewport');
+        layOutGear();
+        await idle();
+        await ensureRigViewport();
+        await rigViewport?.prepare(idle);
+      } finally {
+        preparing = false;
+      }
+    },
+  });
+
+  function release(): void {
+    frame?.disconnect();
+    rigViewport?.dispose();
+    rigViewport = null;
+    rigMountAttempted = false;
   }
 
   return {
     sync: syncRigPreview,
+    /** Gets the figure ready once play has begun. */
+    prepare: preload.update,
     setRunning(shouldRun: boolean): void {
       running = shouldRun;
       if (shouldRun) {
@@ -94,17 +128,18 @@ export function createRigPreview(
             setHidden(rigFallback, false);
             console.warn('Rig preview unavailable', err);
           });
-        rigViewport?.setActive(true);
+        // First what K-04 wears now: a prepared figure is drawn at once.
         const state = getState();
         if (state) syncRigPreview(state);
+        rigViewport?.setActive(true);
       } else {
         rigViewport?.setActive(false);
+        if (rigViewport && releasesFigure()) release();
       }
     },
     dispose(): void {
-      frame?.disconnect();
-      rigViewport?.dispose();
-      rigViewport = null;
+      preload.dispose();
+      release();
     },
   };
 }

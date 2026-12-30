@@ -2,7 +2,7 @@
 
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Both levels in budget | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | k04 8,908 and k04_portrait 30,860 triangles, 30 Dec 2026 |
+| Both levels in budget | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | k04 9,148 and k04_portrait 31,976 triangles, 30 Dec 2026 |
 | Whole figure without holes to the inside | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
 | No armour parts | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
 | Nothing at boot | `tests/unit/hud/rigViewport.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
@@ -14,3 +14,9 @@
 | Budget and proportions | `tests/browser/actors.browser.test.ts` | Collex-gx74.2 | 40 passed, 3 captures skipped, 30 Dec 2026 |
 | Own light spares the figure | `tests/browser/playerLight.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
 | Every weapon class | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.5 | 17 of 17 in the file passed 30 Dec 2026 (WebGL 2) |
+| Play goes first | `tests/unit/hud/rigPreload.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| Prepared figure | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.3 | 19 of 19 in the file passed 30 Dec 2026 |
+| Opened before everything is ready | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| Device decides how much is prepared | `tests/unit/hud/rigPreload.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| Few strips on real edges | `tests/unit/engine/heroStrips.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
+| One strip is faulty | `tests/unit/engine/heroStrips.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |

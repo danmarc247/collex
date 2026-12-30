@@ -28,7 +28,7 @@ VERSIONS = {"game": (0, 0.5, 1024), "portrait_30": (1, 1.12, 1024), "portrait_60
 DETAIL = {"skull": 1.2, "visor": 1.15, "gasket": 1.1, "signal": 1.1, "arm_shell": 1.1, "suit": 0.8, "trousers": 0.85, "sleeve": 0.85, "lining_l": 0.8, "lining_r": 0.8}
 # In play the round head is what shows corners first.
 GAME = {"signal": 1.75, "gasket": 1.6, "skull": 1.45, "visor": 1.4, "ear": 1.5, "arm_shell": 1.2}
-SHRINK = {"suit": 0.72, "lining_l": 0.7, "lining_r": 0.7, "skull": 1.25, "visor": 1.1, "crest_l": 1.25, "crest_r": 1.25, "jaw": 1.25, "ear": 1.25, "arm_shell": 1.15, "shoulder_joint": 0.5, "sole": 0.8}
+SHRINK = {**{f"strip_{n}": 1.5 for n in ("collar", "pack", "shell", "pad", "forearm", "boot")}, "suit": 0.72, "lining_l": 0.7, "lining_r": 0.7, "skull": 1.25, "visor": 1.1, "crest_l": 1.25, "crest_r": 1.25, "jaw": 1.25, "ear": 1.25, "arm_shell": 1.15, "shoulder_joint": 0.5, "sole": 0.8}
 
 
 def detail(name, base):

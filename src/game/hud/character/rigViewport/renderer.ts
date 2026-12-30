@@ -1,6 +1,7 @@
 /** Renderer of the preview: started on the first opening, WebGPU or WebGL 2, none in tests without a canvas. */
 
 import * as THREE from 'three/webgpu';
+import { sharedDevice, startOnShared } from '../../../../engine/sharedDevice';
 import { finiteOr } from './numbers';
 import type { RigViewportOptions, RigViewportRenderer } from './types';
 
@@ -37,13 +38,13 @@ export function createPreviewRenderer(
   let renderCount = 0;
   let backend: 'webgpu' | 'webgl2' | 'headless' = 'headless';
   let renderer: RigViewportRenderer | null = null;
-  let rendererInitStarted = false;
+  let started: Promise<void> | null = null;
   let drawable = false;
   let active = false;
 
-  const initRendererOnce = (): void => {
-    if (rendererInitStarted || !canvas || isDisposed()) return;
-    rendererInitStarted = true;
+  const initRendererOnce = (): Promise<void> => {
+    if (started) return started;
+    if (!canvas || isDisposed()) return Promise.resolve();
     const targetCanvas = canvas;
 
     const finishSetup = async (r: RigViewportRenderer): Promise<void> => {
@@ -74,27 +75,32 @@ export function createPreviewRenderer(
         canvas: targetCanvas,
         antialias: true,
         forceWebGL,
+        device: forceWebGL ? undefined : sharedDevice(),
         powerPreference: 'high-performance',
       });
       gpu.onDeviceLost = fail;
       gpu.onError = fail;
       try {
-        await gpu.init();
+        await startOnShared(() => gpu.init());
       } catch (error) {
         void release(gpu as unknown as RigViewportRenderer);
         throw error;
       }
       await finishSetup(gpu as unknown as RigViewportRenderer);
     };
-    void initialize().catch(fail);
+    started = initialize().catch(fail);
+    return started;
   };
 
   return {
     setActive(open: boolean): void {
       active = open;
       if (renderer) renderer.frameAutoUpdate = open;
-      if (open) initRendererOnce();
+      if (open) void initRendererOnce();
     },
+    /** Resolves when pictures can be drawn, or never will be. */
+    start: initRendererOnce,
+    ready: () => drawable && renderer !== null,
     draw(scene: THREE.Scene, camera: THREE.Camera): void {
       if (renderer && drawable) {
         try {

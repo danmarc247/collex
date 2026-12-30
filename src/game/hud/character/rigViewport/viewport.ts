@@ -12,6 +12,7 @@ import { createRigOrbitState, ORBIT_CAMERA_TARGET_Y } from './orbit';
 import { createOrbitInput } from './orbitInput';
 import { createPreviewRenderer } from './renderer';
 import { createPreviewScene } from './scene';
+import { texturesOf, unpacked } from './textures';
 import type { RigViewport, RigViewportOptions, RigViewportSyncState, RigViewportTelemetry } from './types';
 
 /**
@@ -46,6 +47,10 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
 
   // Loop & lifecycle state
   let active = false;
+  /** Between two steps of a preparation; ends when the view opens. */
+  let pause = (): Promise<void> => Promise.resolve();
+  let opened = (): void => {};
+  let rehearsing = false;
   let disposed = false;
   let rafId = 0;
   let lastNowMs = -1;
@@ -114,9 +119,18 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
         previewLevel(appearance.qualityTier()),
         options.loadFigure ?? loadHero,
       );
+      await pause();
       if (disposed) return;
       couture.setFigure(figure);
       appearance.applyGlowAtTime(elapsedTime);
+      for (const map of texturesOf(scene)) {
+        await unpacked(map);
+        await pause();
+        if (disposed) return;
+        renderer.initTexture?.(map);
+      }
+      await pause();
+      if (disposed) return;
       orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
       await renderer.compileAsync?.(scene, camera);
     },
@@ -124,7 +138,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   const input = createOrbitInput(orbit, () => active && !disposed);
 
   const tick = (dtSeconds: number): boolean => {
-    if (!active || disposed) return false;
+    if (!(active || rehearsing) || disposed) return false;
     const dt = Number.isFinite(dtSeconds) && dtSeconds > 0 ? Math.min(dtSeconds, 0.1) : 0;
     elapsedTime += dt;
     tickCount += 1;
@@ -134,6 +148,12 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     orbit.stepDampedOrbit(dt);
     // Keep polling input while a static preview reuses its last composited frame.
     if (appearance.holdWeapon(elapsedTime)) dirty = true;
+    const zoom = appearance.zoom();
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+      dirty = true;
+    }
     const still = appearance.reducedMotion();
     if (still && !dirty && drawnYaw === orbit.yaw && drawnPitch === orbit.pitch) return true;
     drawnYaw = orbit.yaw;
@@ -207,8 +227,11 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       active = true;
       dirty = true;
       if (el) el.dataset.rigActive = '1';
+      opened();
       preview.setActive(true);
       orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
+      // A prepared figure is there in the frame that opens the view.
+      if (preview.ready()) tick(0);
       scheduleNextLoop();
     } else {
       active = false;
@@ -217,6 +240,25 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       if (el) el.dataset.rigActive = '0';
       cancelLoop();
     }
+  };
+
+  const prepare = async (idle: () => Promise<void>): Promise<void> => {
+    if (active || disposed || preview.ready()) return;
+    const open = new Promise<void>((resolve) => {
+      opened = resolve;
+    });
+    let isOpen = false;
+    void open.then(() => {
+      isOpen = true;
+    });
+    pause = () => (isOpen ? Promise.resolve() : Promise.race([idle(), open]));
+    await pause();
+    await preview.start();
+    await pause();
+    if (active || disposed || !preview.ready()) return;
+    rehearsing = true;
+    tick(0);
+    rehearsing = false;
   };
 
   const resize = (nextW: number, nextH: number): void => {
@@ -229,6 +271,8 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     preview.resize(w, h);
+    // The new size empties the canvas. It is filled again before the browser shows it.
+    if (active && preview.ready()) tick(0);
   };
 
   const getTelemetry = (): RigViewportTelemetry => ({
@@ -280,6 +324,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     glowRig,
     sync,
     setActive,
+    prepare,
     isActive: () => active,
     isLoopScheduled: () => rafId !== 0,
     isDisposed: () => disposed,

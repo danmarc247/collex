@@ -11,6 +11,7 @@ import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../engine/quality';
 import { AILMENT_DEFS, AILMENT_IDS, type AilmentId, type AilmentsSnapshot } from '../../../sim/systems';
 import type { PlayerAnim } from '../../../sim/world/traits';
+import { stripFault } from './heroStrips';
 
 export const PLAYER_LIGHT_NAME = 'k04_player_light';
 export const PLAYER_LIGHT_HEIGHT = 1.25;
@@ -57,6 +58,8 @@ export interface PlayerGlowState {
   lightDistance: number;
   emissiveHex: number;
   emissiveStrength: number;
+  /** How bright the faulty light strip is, 0 to 1. */
+  stripFault: number;
   dominantAilment: AilmentId | null;
 }
 
@@ -367,6 +370,7 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
       lightDistance: Math.max(1, rawDistance),
       emissiveHex: baseHex,
       emissiveStrength: clamp(rawEmissive, 0, MAX_EMISSIVE_STRENGTH),
+      stripFault: stripFault(t, reducedMotion),
       dominantAilment: null,
     };
   }
@@ -434,6 +438,7 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
     lightDistance: Math.max(1, lightDistance * tierScale),
     emissiveHex,
     emissiveStrength: clamp(emissiveStrength, 0, MAX_EMISSIVE_STRENGTH),
+    stripFault: stripFault(t, reducedMotion),
     dominantAilment: dominant.id,
   };
 }

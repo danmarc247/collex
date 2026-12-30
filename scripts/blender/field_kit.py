@@ -1,6 +1,10 @@
 """Run blender -b -t 4 -P scripts/blender/field_kit.py."""
 from pathlib import Path
 exec(Path(__file__).with_name('workshop.py').read_text())
+exec(Path(__file__).with_name('soft.py').read_text())
+porcelain=paint('Glaze','c1c1b6',.37,.11)
+patina=paint('Verdigris','385956',.56,.54)
+paper=paint('Drafting stock','d5cab2',.84,.01)
 begin('head')
 for s in [-1,1]:
     pin(ink,139*s,-9,-18,53,26,'x',12)
@@ -12,27 +16,6 @@ for s in [-1,1]:
 block(iron,0,-12,-136,105,66,34,6)
 ribs(grip,-31,-12,-155,7,41,5,5,16)
 block(trim,0,9,-155,82,6,6)
-begin('chest')
-for s in [-1,1]:
-    flank=[(9,1267),(91,1240),(151,1272),(164,1360),(105,1407),(9,1358)]
-    def mirror(out):return [(x*s,y) for x,y in out[::s]]
-    panel('Floating gorget',iron,0,0,136,mirror(flank),40,7)
-    panel('Ceramic lapel',ink,0,0,157,mirror([(13,1301),(100,1276),(148,1305),(155,1360),(103,1392),(13,1353)]),13,4)
-    block(trim,82*s,1290,166,109,8,5,0,-s*.245)
-    block(bronze,128*s,1347,167,10,39,5,0,-s*.17)
-    pin(tin,32*s,1335,166,6,6,'z',6)
-    # Reveal the original central luminous spine between the two rear plates.
-    panel('Scapula',iron,0,0,-125,mirror([(19,1218),(118,1267),(152,1358),(105,1398),(19,1374)]),42,6)
-    block(trim,s*42,1317,-148,13,105,7,0,-s*.08)
-    for i in range(3):block(grip,85*s,1298+i*21,-148,61,9,7,0,.33*s)
-for i in range(3):
-    y=1221-44*i
-    panel('Abdominal lame',ink,0,y,128,[(-104,13),(0,-36),(104,13),(103,32),(0,-4),(-103,32)],23)
-block(brass,0,1320,150,13,86,20)
-for s in [-1,1]:
-    for j in range(3):pin(tin,126*s,1317+17*j,179,5,7,'z',6)
-    hose(ink,[(s*129,1374,159),(s*163,1337,111),(s*176,1291,74),(s*167,1286,-79),(s*117,1261,-138)],9)
-    block(bone,s*92,1382,166,43,9,9,0,-s*.55)
 begin('gloves')
 turned('Bracer',iron,0,0,0,[(-65,45),(-57,51),(35,61),(66,53)],'y',10)
 pin(ink,0,-48,0,52,16)

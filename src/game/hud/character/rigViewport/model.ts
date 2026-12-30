@@ -25,6 +25,19 @@ export interface PreviewRig {
   dispose(): void;
 }
 
+function standingGear(): PreviewRig['loadout'] {
+  const loadout = createHeroLoadout(drawnJoints);
+  stand(loadout.geometry);
+  return loadout;
+}
+
+let laidOut: PreviewRig['loadout'] | null = null;
+
+/** Builds the equipment of the next preview ahead, so that building the rest is a shorter step. */
+export function layOutGear(): void {
+  laidOut ??= standingGear();
+}
+
 export function buildPreviewRig(): PreviewRig {
   const drop: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(thing: T): T => {
@@ -52,8 +65,8 @@ export function buildPreviewRig(): PreviewRig {
     m.positionNode = positionLocal.add(vec3(0, rise, 0));
     return m;
   };
-  const loadout = own(createHeroLoadout(drawnJoints));
-  stand(loadout.geometry);
+  const loadout = own(laidOut ?? standingGear());
+  laidOut = null;
   const gearMaterial = own(breathing(createHeroMaterial(undefined, undefined, EDGE_FROM)));
   const gear = addPart('loadout', loadout.geometry, gearMaterial);
   addContour(gear);

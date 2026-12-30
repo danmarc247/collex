@@ -389,7 +389,7 @@ export function createHud(
     }
     controlsHelp.update(s.settings.bindings, paused);
     if (s.flow === 'dead') dead.update(s);
-    if (overlay.isOpen('inventory')) inventory.update(s);
+    inventory.update(s);
     skillLoadoutPanel.update(s, overlay.isOpen('skillLoadout'));
     if (overlay.isOpen('station')) stationPanel.update(s);
     else if (stationPanel.isOpen()) stationPanel.dialog.setOpen(false);

@@ -318,3 +318,55 @@ test('the real renderer draws as many pixels as the frame has', async () => {
   expect([rig.canvas?.width, rig.canvas?.height]).toEqual([840, 900]);
   expect(rig.camera.aspect).toBeCloseTo(420 / 450, 5);
 });
+
+// Scenario: Prepared figure
+test('after preparing, opening shows the figure in the same frame', async () => {
+  const steps: string[] = [];
+  const rig = createRigViewport({
+    container: document.body,
+    loadFigure: async () => {
+      steps.push('figure');
+      const map = () => new THREE.Texture(document.createElement('canvas'));
+      return { ...(await loadFigure()), maps: { color: map(), orm: map(), normal: map() } };
+    },
+    createRenderer: async () => ({
+      render: () => steps.push('draw'),
+      initTexture: () => steps.push('map'),
+      compileAsync: async () => steps.push('shaders'),
+    }),
+  });
+  viewport = rig;
+  const idle = vi.fn(async () => {
+    steps.push('idle');
+  });
+  await rig.prepare(idle);
+  // Every picture, of the figure and of what it wears, in a step of its own.
+  expect(steps.join(' ')).toMatch(/^idle figure idle( idle map){3,} idle shaders idle draw$/);
+  expect(rig.isActive()).toBe(false);
+  expect(rig.isLoopScheduled()).toBe(false);
+  expect(rig.el?.querySelector('.rig-viewport-wait')).toBeNull();
+  rig.setActive(true);
+  expect(rig.getTelemetry().renderCount).toBe(2);
+  // The frame on screen gets its picture together with its size.
+  rig.resize(420, 450);
+  expect(rig.getTelemetry().renderCount).toBe(3);
+});
+
+// Scenario: Opened before everything is ready
+test('opening during the preparation goes on without idle time and says that it is loading', async () => {
+  const render = vi.fn();
+  const rig = createRigViewport({
+    container: document.body,
+    loadFigure,
+    createRenderer: async () => ({ render }),
+  });
+  viewport = rig;
+  const done = rig.prepare(() => new Promise(() => {}));
+  await new Promise(requestAnimationFrame);
+  expect(rig.rigGroup.getObjectByName('k04_figure')).toBeUndefined();
+  rig.setActive(true);
+  expect(rig.el?.querySelector('.rig-viewport-wait')?.textContent).toBe('LOADING FIGURE');
+  await done;
+  await vi.waitFor(() => expect(render).toHaveBeenCalled());
+  expect(rig.el?.querySelector('.rig-viewport-wait')).toBeNull();
+});
