@@ -200,7 +200,7 @@ export function showSoundComparison(audio: AudioEngine) {
   }
 
   list.onchange = resetForSelection;
-  button.onclick = async () => {
+  const playNext = async () => {
     await audio.unlock();
     const name = list.value;
     const def = SAMPLES[name];
@@ -238,6 +238,15 @@ export function showSoundComparison(audio: AudioEngine) {
       list.dataset.take = String((next + 1) % cand.files.length);
       next = null;
       button.textContent = 'OLD';
+    }
+  };
+  // A recording may still be loading: a second click then would switch twice.
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await playNext();
+    } finally {
+      button.disabled = false;
     }
   };
   const row = h('div', {}, list, button, label);

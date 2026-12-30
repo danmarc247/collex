@@ -107,6 +107,8 @@ test('the comparison lists world enemy, machine, and weather cues and alternates
     list.dispatchEvent(new Event('change'));
     expect(button.textContent).toBe('OLD');
     button.click();
+    // Impatient clicks while it loads do not switch the button again.
+    button.click();
     await vi.waitFor(() => expect(button.textContent).toBe('NEW 1'));
     await vi.waitFor(
       () => {
