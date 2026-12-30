@@ -9,6 +9,8 @@ tail    level 1.2 s after the blow, below its loudest 10 ms
 width   level of the sides against the middle above 200 Hz
 move    how far the balance wanders between left and right after the blow
 rich    octaves that carry the sound (entropy of 27 bands)
+pairs   at the end: how far two sounds are apart, colour (dB between the 27 bands over 1.4 s after the blow)
+        and course (dB between their levels every 50 ms, from the first sound to 2.4 s)
 over    quietest and median octave of the first second of the blow over the ambience, in the mix of the game
 """
 import subprocess as sp
@@ -61,6 +63,17 @@ def numbers(x, mix=None):
     return out
 
 
+def apart(a, b):
+    hit = HIT + PAD
+    colour, course = [], []
+    for x in (a, b):
+        bands = k.db(spectrum(x, hit, hit + 1.4, MEL) + 1e-9)
+        colour.append(np.maximum(bands - bands.max(), -45))
+        steps = np.array([level(x, t, t + .05) for t in np.arange(0, 2.4, .05)])
+        course.append(np.maximum(steps - steps.max(), -45))
+    return tuple(float(np.sqrt(np.mean((v[0] - v[1]) ** 2))) for v in (colour, course))
+
+
 def picture(files, path):
     """One row per version: frequency over time (47 Hz to 18.8 kHz, 70 dB), the hit marked."""
     rows = []
@@ -87,6 +100,11 @@ def main():
         text = '  '.join(f'{key} ' + ('/'.join(f'{v:.1f}' for v in val) if isinstance(val, tuple) else f'{val:.2f}')
                          for key, val in row.items())
         print(f'{f.name:28} {text}')
+    for i, f in enumerate(files):
+        others = [(apart(x, sounds[i]), g) for x, g in zip(sounds, files) if g.stem.rsplit('_', 1)[0] != f.stem.rsplit('_', 1)[0]]
+        if others:
+            (colour, course), g = min(others, key=lambda o: sum(o[0]))
+            print(f'{f.name:28} nearest {g.name:28} colour {colour:.1f} dB  course {course:.1f} dB')
     picture(sounds, folder / 'versions.png')
 
 

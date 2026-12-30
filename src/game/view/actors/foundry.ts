@@ -2,20 +2,22 @@
 import * as THREE from 'three/webgpu';
 import { millUV } from './alloy';
 import data from './foundry.kit?raw';
+import { softenNormals } from './softNormals';
 
 type Part = [mesh: number, finish: string, x: number, y: number, z: number, angle: number, shade: string];
 interface Kit {
   paint: Record<string, [number, number, number, number]>;
-  meshes: [tenths: number[], topology: number][];
+  /** `soft`: the shape is curved, so only its sharp edges stay hard. */
+  meshes: [tenths: number[], topology: number, soft?: 1][];
   faces: number[][];
   models: Record<string, Part[]>;
 }
 const kit: Kit = JSON.parse(data);
 // Expand once per shared primitive. Several hundred plates use the same triangle order.
-const meshes = kit.meshes.map(([coordinates, topology]) => {
+const meshes = kit.meshes.map(([coordinates, topology, soft]) => {
   const indices = kit.faces[topology];
   if (!indices) throw new Error(`Missing Blender topology ${topology}`);
-  return { coordinates, indices };
+  return { coordinates, indices, soft: soft === 1 };
 });
 const flags: Record<string, number> = { Band: 1, Filament: 1, Nucleus: 2, Alarm: 3, Fume: 4 };
 
@@ -78,6 +80,12 @@ export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry
   geo.setAttribute('pbr', new THREE.BufferAttribute(pbr, 4));
   geo.computeVertexNormals();
   millUV(geo);
+  let first = 0;
+  for (const [id] of parts) {
+    const { indices, soft } = meshes[id] as (typeof meshes)[number];
+    if (soft) softenNormals(geo, indices, first);
+    first += indices.length;
+  }
   geo.computeBoundingSphere();
   return geo;
 }

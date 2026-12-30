@@ -10,6 +10,7 @@ import { hazardReviews } from './reviewsHazards';
 import { heroReviews } from './reviewsHero';
 import { inkReviews } from './reviewsInk';
 import { lightReviews } from './reviewsLight';
+import { lowWallReviews } from './reviewsLowWalls';
 import { mediaReviews } from './reviewsMedia';
 import { objectReviews } from './reviewsObjects';
 import { operatorReviews } from './reviewsOperators';
@@ -31,6 +32,7 @@ export const reviews = [
   ...airReviews,
   ...wearReviews,
   ...towerReviews,
+  ...lowWallReviews,
   ...traceReviews,
   ...gritReviews,
   ...figureReviews,

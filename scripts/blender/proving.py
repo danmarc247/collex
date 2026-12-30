@@ -47,24 +47,3 @@ for s in [-1,1]:block(light,s*101,-9,4,36,23,29,4,-s*.59)
 begin('proving_telegraph_rings')
 for r,d in [(921,55),(596,28)]:
     for j in range(4):hoop(amber,r,23,d,j*pi/2+.033,(j+1)*pi/2-.033,11)
-begin('rack_frame')
-for s in [-1,1]:
-    x=1141*s
-    block(iron,x,1054,-21,139,2031,222,21)
-    pin(tin,x,1147,104,32,1751)
-    for j in range(4):block(ink,x,334+j*511,81,169,102,191,11)
-for y in [241,2019]:block(iron,0,y,0,2402,113,271,17)
-for j in range(5):
-    x=440*(j-2)
-    for s in [-1,1]:
-        block(bronze,x+s*116,339,49,44,174,197,7,-s*.22)
-    pin(tin,x,1977,48,29,112)
-begin('rack_base')
-block(ink,0,73,-7,2488,146,514,26)
-block(ink,0,1122,-181,2218,1661,68,17)
-ribs(iron,-1012,1123,-132,16,1608,41,24,88)
-block(iron,0,2076,93,2382,107,467,21)
-ribs(ink,-986,2076,327,27,64,13,33,61,.19)
-begin('rack_bezel')
-turned('Inspection pedestal',iron,0,0,0,[(-15,1241),(-7,1243),(9,1194),(15,1181)],'y',48)
-for j in range(8):hoop(tin,1152,16,6,j*pi/4+.071,(j+1)*pi/4-.041,7)

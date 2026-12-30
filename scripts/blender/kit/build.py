@@ -1,0 +1,35 @@
+"""Builds parts of foundry.kit. From the checkout root:
+
+blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- <file>... [--only name,name] [--kit other.kit]
+"""
+import importlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bench  # noqa: E402
+import pack  # noqa: E402
+
+args = sys.argv[sys.argv.index('--') + 1:]
+
+
+def option(name):
+    if name not in args:
+        return None
+    i = args.index(name)
+    value = args[i + 1]
+    del args[i:i + 2]
+    return value
+
+
+only, kit = option('--only'), option('--kit')
+for file in args:
+    importlib.import_module(file)
+names = only.split(',') if only else list(bench.MODELS)
+built = {}
+for name in names:
+    pack.fit(name, bench.MODELS[name])
+    built[name] = pack.entries(bench.MODELS[name])
+    print('%-26s %5d triangles' % (name, sum(len(e[2]) // 3 for e in built[name])))
+pack.write(built, kit=Path(kit) if kit else pack.KIT)

@@ -1,8 +1,7 @@
 /** Review jumps for stations and lamps: beside the one that the camera can look at without a wall in between. */
 
 import type { LevelLight, StationKind } from '../../sim/level';
-import { observeRun } from '../../sim/observations';
-import { buildWorldFloorHazardsState } from '../../sim/systems';
+import { getWorldFloorHazardsState } from '../../sim/systems';
 import { lineOfSight, walkable } from '../../sim/world/nav';
 import type { Sim } from '../../sim/world/sim';
 import { CAMERA } from '../camera';
@@ -42,11 +41,10 @@ const TARGETS: readonly (readonly [prefix: string, target: Target])[] = [
 const OPEN = 2.7;
 const TURNS = 16;
 
-/** Built anew from the seed, because the running level places its traps in its first step. */
+/** The traps of the running level; it has taken its first step by now. */
 function traps(sim: Sim, kind: Trap): readonly Spot[] {
-  const { level } = sim;
-  const scene = observeRun(sim)?.scene ?? '';
-  const state = buildWorldFloorHazardsState(level, scene, level.tilesetId ?? '');
+  const state = getWorldFloorHazardsState(sim);
+  if (!state) return [];
   if (kind === 'vent') return state.pressureVents;
   if (kind === 'canister') return state.slagCanisters;
   if (kind === 'pipe') return state.coolantConduits;

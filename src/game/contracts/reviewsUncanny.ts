@@ -3,10 +3,17 @@ import { outpost } from './reviewsCombat';
 const check =
   'You cannot die and nobody disturbs you. Zoom in, turn on the spot, strike or shoot, and watch the parts that hang on nothing. Zoom out: is it strange and threatening, and never funny? Then press I and look at the same weapon in the bag. With Reduced motion the parts stand still.';
 
+const floor =
+  'Four weapons lie around you. Each shows its own model and not a box, turns around its own middle, and can be picked up. In the hand it is the same one.';
+
 const jump = { ...outpost, issue: 'impossible-arsenal', level: 12, look: 'corroded_noir', check } as const;
 
 /** Weapons of the two highest tiers that no machine could be. `model`: which one lies in the hand. Part of `reviews`. */
 export const uncannyReviews = [
   { ...jump, id: 'arsenal-uncanny-rifle', weapon: 'rifle', model: 'rifle_tripwire' },
+  { ...jump, id: 'arsenal-uncanny-spine', weapon: 'rifle', model: 'rifle_arch' },
+  { ...jump, id: 'arsenal-uncanny-hole', weapon: 'shotgun', model: 'shotgun_absence' },
   { ...jump, id: 'arsenal-uncanny-hammer', weapon: 'halberd', model: 'halberd_quarry' },
+  { ...jump, id: 'arsenal-uncanny-burst', weapon: 'halberd', model: 'halberd_undertow' },
+  { ...jump, id: 'arsenal-uncanny-floor', weapon: 'halberd', model: 'halberd_quarry', check: floor },
 ] as const;

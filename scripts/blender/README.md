@@ -69,8 +69,11 @@ The bodies of the minor enemies are built like the bosses: closed pieces in Blen
 
 ```bash
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py            # all of the Sector
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py -- noir_runner
-node scripts/forge-figures.mjs noir_standin noir_runner noir_enforcer noir_heretic noir_drone
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py -- noir_drone
+node scripts/forge-figures.mjs noir_standin noir_drone
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_noir.py             # a body with baked maps
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figure_bake.py -- noir_runner noir_heretic noir_enforcer
+node scripts/forge-figures.mjs --skin noir_runner noir_heretic noir_enforcer
 node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 ```
 
@@ -79,7 +82,8 @@ node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 | `src/game/view/actors/leanProportions.json` | Every bone place, hip and head height. Game, bench and exporter read it.                              |
 | `src/game/view/actors/leanRig.ts`           | Moves the clips onto these proportions once at load: hip height, stride, planted boots.               |
 | `figures.py`                                | The bench: tools, shading, hidden sides removed, crowd version.                                       |
-| `figures_sector1.py`                        | Paints and the five bodies of Sector I.                                                               |
+| `figures_sector1.py`                        | The trooper and the drone of Sector I.                                                                |
+| `figures_noir.py`                           | The three soldiers of Sector I in midnight paint. Bake them, then export with `--skin`.               |
 | `figures_sector2.py`                        | The five bodies of Sector II: burnt iron, slag, one hot seam. The hound keeps the short skeleton.     |
 | `figures_sector3.py`                        | The five bodies of Sector III: black lacquer, broken slabs, shards with a ground edge.                |
 | `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.  |

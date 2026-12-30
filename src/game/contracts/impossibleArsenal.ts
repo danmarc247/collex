@@ -13,7 +13,13 @@ export const IMPOSSIBLE: Readonly<Record<WeaponClass, Readonly<Record<5 | 6, Pai
 };
 
 /** Models that are built. An item whose own one is missing looks like its class. */
-export const READY: ReadonlySet<string> = new Set(['rifle_tripwire', 'halberd_quarry']);
+export const READY: ReadonlySet<string> = new Set([
+  'halberd_undertow',
+  'halberd_quarry',
+  'shotgun_absence',
+  'rifle_tripwire',
+  'rifle_arch',
+]);
 
 /** The model of an item, or null if it looks like its class. Depends on nothing that changes in the item's life. */
 export function impossibleOf(item: Item | null | undefined): string | null {

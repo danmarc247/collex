@@ -74,22 +74,6 @@ for i in range(12):
     f.extend(tuple(k+p for p in tri) for tri in [(0,1,2),(1,3,2),(0,4,1),(4,3,1),(0,2,4),(2,3,4)])
 optic('iris',v,f)
 
-# Exit beacon. Paired milled tracks and twelve tie plates, seen from either direction.
-begin('exit_beacon')
-def track(count,step,lo,hi,depth,gap):
-    for i in range(count):
-        verts=[]
-        for j in range(step+1):
-            t=2*pi*(i+j/step)/count + (1-2*j/step)*gap
-            for r,z in [(lo,-depth),(lo,depth),(hi,depth),(hi,-depth)]:
-                verts.append((r*cos(t),r*sin(t),z))
-        part('Cut annulus',ice,(0,0,0),verts,skin(4,step+1))
-track(12,4,1115,1190,46,.014)
-track(6,7,1223,1245,19,.028)
-for i in range(12):
-    t=i*pi/6
-    block(ice,1180*cos(t),1180*sin(t),0,124,39 if i%3 else 92,119,0,t)
-
 # Three-sided hazard pictogram. Keep the triangular void open even at pickup distance.
 begin('offer_sign')
 for i in range(3):

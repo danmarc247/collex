@@ -21,6 +21,9 @@ type Row = Omit<BossEntrance, 'name' | 'body'>;
 /** One clip through several places: [seconds, share]. One of them is the hit at 1.15 s. */
 const through = (clip: Clip, ...places: readonly (readonly [number, number])[]): Pose =>
   places.map(([at, share]) => ({ at, clip, share }));
+/** Upper body and legs from places of their own: [seconds, clip, share, clip of the legs, share]. */
+const posed = (...keys: readonly (readonly [number, Clip, number, Clip, number])[]): Pose =>
+  keys.map(([at, clip, share, legs, stand]) => ({ at, clip, share, legs: { clip: legs, share: stand } }));
 const shot = (side: number, pitch: number, fill: number): Shot => ({ side, pitch, fill });
 
 /** Keyed by Zone, or by the body for a boss that is not the one of its Zone. */
@@ -51,9 +54,15 @@ const ROWS: Readonly<Record<string, Row>> = {
   sodium_lightbox: {
     line: 'Has already ruled against you.',
     sound: 'entrance_arbiter',
-    // One planted step.
-    pose: through('Walk', [0, 0.05], [0.72, 0.12], [1.15, 0.5], [1.5, 0.54], [3.2, 0.52]),
-    shot: shot(0.3, 0.05, 0.66),
+    // Knee and sickle up, then a step that is meant for the whole floor.
+    pose: posed(
+      [0, 'Attack', 0, 'Run', 0.1],
+      [0.82, 'Attack', 0.42, 'Run', 0.3],
+      [1.15, 'Attack', 0.63, 'Walk', 0.5],
+      [1.55, 'Attack', 0.58, 'Walk', 0.45],
+      [3.2, 'Attack', 0.6, 'Walk', 0.47],
+    ),
+    shot: shot(0.5, 0.05, 0.66),
   },
   ferrofluid_forge: {
     line: 'Rust, promoted.',
@@ -80,9 +89,15 @@ const ROWS: Readonly<Record<string, Row>> = {
   bloom_gallery: {
     line: 'Keeps the light at a harmful level.',
     sound: 'entrance_regulator',
-    // Snaps upright out of a recoil.
-    pose: through('Hit_A', [0, 0.6], [0.74, 0.28], [1.15, 0.96], [1.5, 0.86], [3.2, 0.92]),
-    shot: shot(-0.24, 0.06, 0.66),
+    // Rears back on one leg and comes down in a long stride, claw first.
+    pose: posed(
+      [0, 'Hit_A', 0.02, 'Run', 0.1],
+      [0.84, 'Hit_A', 0.3, 'Run', 0.28],
+      [1.15, 'Attack', 0.63, 'Run', 0.52],
+      [1.6, 'Attack', 0.58, 'Run', 0.47],
+      [3.2, 'Attack', 0.6, 'Run', 0.49],
+    ),
+    shot: shot(0.42, 0.03, 0.68),
   },
   triptych_monolith: {
     line: 'Watches the left, the right and you.',
@@ -102,9 +117,15 @@ const ROWS: Readonly<Record<string, Row>> = {
   white_void: {
     line: 'Grows on whatever stops moving.',
     sound: 'entrance_coral',
-    // Folds down towards the floor and swells again.
-    pose: through('Death_A', [0, 0.02], [0.85, 0.08], [1.15, 0.34], [1.8, 0.24], [3.2, 0.27]),
-    shot: shot(-0.6, 0.08, 0.62),
+    // Leans back with open arms, then lurches into a stride and lets them hang.
+    pose: posed(
+      [0, 'Hit_A', 0.02, 'Death_A', 0.02],
+      [0.86, 'Hit_A', 0.32, 'Death_A', 0.3],
+      [1.15, 'Death_A', 0.6, 'Run', 0.5],
+      [1.75, 'Death_A', 0.5, 'Run', 0.46],
+      [3.2, 'Death_A', 0.54, 'Run', 0.48],
+    ),
+    shot: shot(0.36, 0.06, 0.64),
   },
   schematic_vellum: {
     line: 'Every line here ends at you.',
@@ -124,9 +145,15 @@ const ROWS: Readonly<Record<string, Row>> = {
   splintered_web: {
     line: 'Mends the net. You tore it.',
     sound: 'entrance_weaver',
-    // Crouched stride, then still.
-    pose: through('Run', [0, 0.6], [0.74, 0.66], [1.15, 0.98], [1.6, 0.92], [3.2, 0.95]),
-    shot: shot(-0.42, 0.05, 0.63),
+    // Folded over its own arms, then all four of them open.
+    pose: posed(
+      [0, 'Death_A', 0.2, 'Death_A', 0.2],
+      [0.8, 'Death_A', 0.7, 'Death_A', 0.68],
+      [1.15, 'Attack', 0.64, 'Run', 0.98],
+      [1.7, 'Attack', 0.57, 'Run', 0.92],
+      [3.2, 'Attack', 0.6, 'Run', 0.94],
+    ),
+    shot: shot(0.62, 0.05, 0.64),
   },
   astrolabe_abyss: {
     line: 'Never quite where it stands.',
@@ -145,9 +172,16 @@ const ROWS: Readonly<Record<string, Row>> = {
   wet_room_finale: {
     line: 'Delighted that you could make it.',
     sound: 'entrance_pale',
-    // A bow that ends abruptly.
-    pose: through('Death_A', [0, 0.0], [0.7, 0.3], [1.0, 0.28], [1.15, 0.02], [1.7, 0.1], [3.2, 0.06]),
-    shot: shot(0.12, 0.05, 0.68),
+    // A bow that ends abruptly, blade up.
+    pose: posed(
+      [0, 'Death_A', 0, 'Death_A', 0],
+      [0.72, 'Death_A', 0.6, 'Death_A', 0.6],
+      [0.94, 'Death_A', 0.62, 'Death_A', 0.62],
+      [1.15, 'Attack', 0.43, 'Walk', 0.55],
+      [1.6, 'Attack', 0.37, 'Walk', 0.48],
+      [3.2, 'Attack', 0.4, 'Walk', 0.5],
+    ),
+    shot: shot(-0.5, 0.05, 0.66),
   },
 };
 

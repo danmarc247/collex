@@ -36,6 +36,7 @@ import { prepareFigureReview } from './reviewFigures';
 import { prepareInkReview, spotBesideLandmark } from './reviewInk';
 import { packTierRoles } from './reviewItems';
 import { spotBesideLitter } from './reviewLitter';
+import { prepareLowWallReview, spotBehindWall } from './reviewLowWalls';
 import { spotAmongObjects } from './reviewObjects';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotBeforePeople } from './reviewPeople';
@@ -59,7 +60,7 @@ import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
 import { prepareTacticalReview } from './reviewTactical';
 import { spotAmongTowers } from './reviewTowers';
 import { prepareTraceReview } from './reviewTraces';
-import { packUncanny } from './reviewUncanny';
+import { layUncanny, packUncanny } from './reviewUncanny';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -281,6 +282,7 @@ export function prepareReview(sim: Sim, review: Review) {
                 ? stageReplayReview(sim, review.id)
                 : (spotBeforeInspector(sim, review.id) ??
                   spotAmongTowers(sim, review.id) ??
+                  spotBehindWall(sim, review.id) ??
                   spotBesideLitter(sim, review.id) ??
                   spotBeforePeople(sim, review.id) ??
                   spotBesideLandmark(sim, review.id) ??
@@ -296,6 +298,8 @@ export function prepareReview(sim: Sim, review: Review) {
     hero?.set(PrevPosition, spot);
   }
   prepareInkReview(sim, review.id);
+  layUncanny(sim, sim.world.get(Inventory), review);
+  prepareLowWallReview(sim, review.id);
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);
     const health = hero?.get(Health);

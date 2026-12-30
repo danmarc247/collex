@@ -9,17 +9,22 @@ from pathlib import Path
 
 from shell import k
 import sector1
+import sector2
+import sector3
+import sector4
+import sector5
 
 # The chosen version of each boss, and why: README.md.
-CHOSEN = {'entrance_auditor': 1}
-SCORES = {**sector1.CUES}
+CHOSEN = {'entrance_auditor': 1, 'entrance_arbiter': 2, 'entrance_regulator': 0, 'entrance_coral': 0,
+          'entrance_weaver': 0, 'entrance_pale': 2}
+SCORES = {**sector1.CUES, **sector2.CUES, **sector3.CUES, **sector4.CUES, **sector5.CUES}
 TAKES = 3
 
 
 def one(job):
     name, take, path = job
-    # Each boss has numbers of its own for chance, so nothing repeats between two of them.
-    seed = 101 + 37 * sorted(SCORES).index(name) + 7 * take
+    # Each boss has numbers of its own for chance, which stay when another boss is added.
+    seed = 101 + 37 * list(SCORES).index(name) + 7 * take
     x = k.master(SCORES[name](seed, take), path, bitrate='112k', low=26)
     return (f'{path.name:28} {x.shape[1] / k.RATE:.3f} s {k.loudness(x):6.2f} LUFS '
             f'{max(k.peak(s) for s in x):6.2f} dBTP {path.stat().st_size:6} bytes')

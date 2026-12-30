@@ -59,11 +59,19 @@ export interface FrameInfo {
   posing?: PosingBoss | null;
 }
 
+/** A place in one clip of its file for half of the body. The weights of each half add up to 1. */
+export interface PosePart {
+  readonly clip: string;
+  /** Hips and legs, or everything above them. */
+  readonly half: 'legs' | 'upper';
+  /** 0 to 1. */
+  readonly share: number;
+  readonly weight: number;
+}
+
 export interface PosingBoss {
   readonly id: number;
-  /** Clip of its file and place in it, 0 to 1. */
-  readonly clip: string;
-  readonly share: number;
+  readonly parts: readonly PosePart[];
   /** Where it turns to, radians. */
   readonly facing: number;
   /** 0 = as the fight has it, 1 = fully posed. */

@@ -7,6 +7,7 @@ game.blend (editable), mesh.glb, color.png, normal.png, rough.png, metal.png, gl
 Material names of the master are "<role>:<tile>": a palette role and a folder of assets-src/materials (or none).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -36,6 +37,10 @@ kit = Kit()
 scope = {"__name__": "recipe"}
 exec(compile(Path(recipe).read_text(), recipe, "exec"), scope)
 scope["game"](kit)
+# A recipe with several models in a row states its own limit; EFFORT below 1 takes fewer samples, WORN is how far the
+# scratches of a tile show bare metal.
+LIMIT, EFFORT, WORN = scope.get("LIMIT", LIMIT), scope.get("EFFORT", 1), scope.get("WORN", .7)
+SIZE = int(os.environ.get("BAKE_SIZE", SIZE))
 bpy.ops.object.select_all(action="DESELECT")
 for o in kit.parts:
     o.data.materials.clear()
@@ -125,11 +130,11 @@ def surface(mat):
         return n.outputs[0]
 
     dust = N("ShaderNodeAmbientOcclusion")
-    dust.inputs["Distance"].default_value, dust.samples = .09, 12
+    dust.inputs["Distance"].default_value, dust.samples = .09, max(3, round(12 * EFFORT))
     hollow = math("SUBTRACT", 1.0, dust.outputs["AO"])
     dirt = math("MULTIPLY", math("MULTIPLY", hollow, noise(9)), 1.9)
     bev = N("ShaderNodeBevel")
-    bev.inputs["Radius"].default_value, bev.samples = .011, 8
+    bev.inputs["Radius"].default_value, bev.samples = .011, max(3, round(8 * EFFORT))
     dot = N("ShaderNodeVectorMath")
     dot.operation = "DOT_PRODUCT"
     L(bev.outputs[0], dot.inputs[0])
@@ -148,7 +153,7 @@ def surface(mat):
         L(g, n.inputs[3])
         value = n.outputs[0]
         rough = tex("roughness")
-        worn = math("MULTIPLY", tex("wear"), .7)
+        worn = math("MULTIPLY", tex("wear"), WORN)
         edge = math("MAXIMUM", edge, worn) if role != "ink" else math("MULTIPLY", edge, .15)
         metal = METAL[tile]
         dirt = math("MAXIMUM", dirt, math("MULTIPLY", tex("cavity"), .45))
@@ -213,19 +218,25 @@ target.node_tree.nodes.active = node
 bpy.ops.object.select_all(action="DESELECT")
 for o in high:
     o.select_set(True)
+if len(high) > 200:
+    # A bake looks through every object for every pixel, so a large master is baked as one.
+    bpy.context.view_layer.objects.active = high[0]
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.join()
+    high = [bpy.context.view_layer.objects.active]
 low.select_set(True)
 bpy.context.view_layer.objects.active = low
 S.render.bake.use_selected_to_active = True
 S.render.bake.cage_extrusion = .05
 S.render.bake.max_ray_distance = .13
-S.render.bake.margin = 12
+S.render.bake.margin = SIZE // 170
 for what, kind, samples in (("color", "EMIT", 12), ("rough", "EMIT", 8), ("metal", "EMIT", 8), ("glow", "EMIT", 4), ("normal", "NORMAL", 8), ("ao", "AO", 48)):
     img = bpy.data.images.new(what, SIZE, SIZE, float_buffer=what in ("color", "normal"))
     img.colorspace_settings.name = "sRGB" if what in ("color", "glow") else "Non-Color"
     node.image = img
     for u in uses:
         u(what)
-    S.cycles.samples = samples
+    S.cycles.samples = max(1, round(samples * EFFORT))
     bpy.ops.object.bake(type=kind)
     img.filepath_raw, img.file_format = str(OUT / f"{what}.png"), "PNG"
     img.save()

@@ -145,7 +145,7 @@ export function createBossEntrances(deps: {
     const arrived = Math.min(1, time / POSE_IN);
     posing = {
       id: run.id,
-      ...poseAt(run.entrance.pose, time),
+      parts: poseAt(run.entrance.pose, time),
       facing: run.facing,
       weight: Math.min(arrived * arrived * (3 - 2 * arrived), frame.phase === 'out' ? frame.zoom : 1),
     };

@@ -1,12 +1,19 @@
-/** Puts one certain weapon of the two highest tiers into the hand, and the other one of its kind into the bag. */
+/** Puts certain weapons of the two highest tiers into the hand or on the floor. */
 import { createRng } from '../../sim/core';
-import { addItem, equip, generateItem, type InventoryState, type WeaponClass } from '../../sim/items';
-import { IMPOSSIBLE, impossibleOf } from '../contracts/impossibleArsenal';
+import { layItems } from '../../sim/debugFloorItems';
+import {
+  addItem,
+  equip,
+  generateItem,
+  type InventoryState,
+  type Item,
+  type WeaponClass,
+} from '../../sim/items';
+import type { Sim } from '../../sim/world/sim';
+import { IMPOSSIBLE, impossibleOf, READY } from '../contracts/impossibleArsenal';
 import type { Review } from '../contracts/reviews';
 
-export function packUncanny(inv: InventoryState, review: Review): void {
-  if (!('model' in review)) return;
-  const { model } = review;
+function itemLike(inv: InventoryState, model: string, review: Review): Item {
   const [weaponClass, tiers] = Object.entries(IMPOSSIBLE).find(([, t]) =>
     [...t[5], ...t[6]].includes(model),
   ) as [WeaponClass, (typeof IMPOSSIBLE)[WeaponClass]];
@@ -14,10 +21,26 @@ export function packUncanny(inv: InventoryState, review: Review): void {
   const rng = createRng(review.seed);
   for (let n = 0; n < 8; n++) {
     const item = generateItem(rng, inv, { kind: 'weapon', weaponClass, tier, level: review.level });
-    if (impossibleOf(item) !== model) continue;
-    addItem(inv, item);
-    equip(inv, item.id);
-    return;
+    if (impossibleOf(item) === model) return item;
   }
   throw Error(`No item looks like ${model}`);
+}
+
+/** The weapon of the review goes into the hand. */
+export function packUncanny(inv: InventoryState, review: Review): void {
+  if (!('model' in review)) return;
+  const item = itemLike(inv, review.model, review);
+  addItem(inv, item);
+  equip(inv, item.id);
+}
+
+/** The other finished ones lie around the hero. */
+export function layUncanny(sim: Sim, inv: InventoryState | undefined, review: Review): void {
+  if (review.id !== 'arsenal-uncanny-floor') return;
+  if (!inv) throw Error('Missing review inventory');
+  const others = [...READY].filter((model) => model !== review.model).slice(0, 4);
+  layItems(
+    sim,
+    others.map((model) => itemLike(inv, model, review)),
+  );
 }

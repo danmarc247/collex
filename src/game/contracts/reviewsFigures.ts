@@ -9,7 +9,16 @@ export const figureReviews = [
     level: 12,
     look: 'corroded_noir',
     check:
-      'You cannot die. The five roles of Sector I stand around you: the Proxy Frame with a mask in slices, a rain cape in shreds and bent rebar for a hand, the runner with torn feathers of armour and a folded blade, the enforcer with a torn door on its arm and sheared tanks on its back, the heretic with bare ribs and snapped electrodes, the drone with a cracked shell on five sickles. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+      'You cannot die. The five roles of Sector I stand around you: the Proxy Frame with a mask in slices, a rain cape in shreds and bent rebar for a hand, the runner stripped to its frame with one long blade, the enforcer with a bulkhead for a shoulder and a sheared vessel on its back, the heretic in a hood of cable hoops under broken aerials, the drone with a cracked shell on five sickles. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+  },
+  {
+    ...outpost,
+    id: 'noir-soldiers',
+    issue: 'Collex-otsx.12',
+    level: 12,
+    look: 'corroded_noir',
+    check:
+      'You cannot die. The three soldiers of Sector I stand around you in worn grey and black shells: the runner lean and cut away to its frame, the enforcer broad with one bulkhead of a shoulder, the heretic in a hood of its own cables with arms far too long. Each has a curved skull and one red optic that still burns. Zoom in and walk round them: chipped rims, soot, a few rusted plates. Watch them walk, strike and stagger. Then zoom out: you must know each by its outline alone.',
   },
   {
     ...outpost,
@@ -36,7 +45,7 @@ export const figureReviews = [
     level: 20,
     look: 'white_void',
     check:
-      'You cannot die. The five roles of Sector IV stand around you on the white floor: the ivory trooper with a skull, two cyan optics and a pair of prongs for a hand, the runner with a swept crest on raptor legs, the enforcer with broken plate on its back and a crushing claw, the heretic with a needle mask, scalpel fingers and a coat cut into strips, the drone with two hanging blades. Judge whether each looks dangerous and never funny, whether it keeps its inner shapes instead of turning into a black cut-out, and whether outline and one slit of light tell them apart.',
+      'You cannot die. The five roles of Sector IV stand around you on the white floor: the ivory trooper with a skull, two cyan optics and a pair of prongs for a hand, the runner with a swept crest, open mandibles and legs that bend back, the enforcer with two flat slabs for a head, ice in one shoulder and a crushing claw, the heretic with a needle mask, scalpel fingers and a coat cut into strips, the drone with two hanging blades around a hooked spindle. Judge whether each looks dangerous and never funny, whether it keeps its inner shapes instead of turning into a black cut-out, and whether outline and one slit of light tell them apart.',
   },
   {
     ...outpost,

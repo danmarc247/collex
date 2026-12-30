@@ -21,3 +21,14 @@ Replace each planned check with a real test before closing its bead.
 | Look | Debug → REVIEW `service-*`, pictures in `review/2026-12-30/stations/pass2/{before,after}` |
 
 Open for the second delivery: shared furniture, service drops, training targets and the Zone centrepieces.
+
+## The player's five weapons (task 2.2, first delivery)
+
+| What | Evidence |
+|---|---|
+| Reach, handles and triangle limit of every weapon, one shared sheet and material, size of the maps | `tests/unit/actors/arsenal.test.ts` |
+| Rack, mounts and finishes with the new models | `tests/unit/engine/{hubWeaponRack,weaponMounts,fieldAssets}.test.ts`, `tests/unit/ink/finishes.test.ts` |
+| Origin of every weapon | `tests/unit/content/modelOrigins.test.ts` |
+| Look | Debug → REVIEW `arsenal-*`, pictures in `review/2026-12-30/arsenal/{before,after}` |
+
+Open for the second delivery: what enemies carry, gear pieces, drops on the floor, support machines, and the measured full fight.

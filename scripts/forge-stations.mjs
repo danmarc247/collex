@@ -1,100 +1,101 @@
-/** Bake one shared finish for all four counters. */
+/**
+ * Cuts the baked counters (assets-src/machines/counters.py, scripts/blender/machine_bake.py) into the four station
+ * files. All four hold the same pictures in one material, so any number of stations fits into one drawing.
+ * node scripts/forge-stations.mjs [output folder]
+ */
 import fs from 'node:fs';
-import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
-import { prune, weld } from '@gltf-transform/functions';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
+import { meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
-import * as THREE from 'three';
 
+const from = `${process.env.HOME}/.cache/collex/machines/counters`;
+const to = process.argv[2] ?? 'public/assets/props';
+const NAMES = ['salvage_press', 'supply_locker', 'telemetry_rack', 'workbench'];
+/** Metres between two counters in the recipe. */
+const STEP = 4;
+/** Picture sizes; props may have 1,024 at most. */
+const SIZE = 1024;
+const FINISH_SIZE = 1024;
+const LIGHT_SIZE = 512;
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const { output, palette } = JSON.parse(
-  fs.readFileSync(`${process.env.HOME}/.cache/collex/foundry/stations.json`),
-);
-const size = 1024,
-  raw = { width: size, height: size, channels: 3 },
-  count = 6;
-if (palette.length > count ** 2) throw Error('Palette overflow');
-const sample = (name) =>
-  sharp(`public/assets/field/${name}.webp`).resize(size, size).removeAlpha().raw().toBuffer();
-const grit = await sample('press'),
-  grain = await sample('alloy');
-const layers = Array.from({ length: 4 }, () => Buffer.alloc(size * size * 3));
-const byte = (x) => Math.min(255, Math.max(0, Math.round(x)));
-for (let i = 0; i < size * size; i++) {
-  const j = 3 * i;
-  const cell =
-    Math.floor(((i % size) * count) / size) + count * Math.floor((Math.floor(i / size) * count) / size);
-  const [rgb, r, m, light] = palette[cell] ?? palette[0];
-  for (let k = 0; k < 3; k++) {
-    const c = (rgb >> ((2 - k) * 8)) & 255;
-    layers[0][j + k] = byte(c * (0.68 + grit[j] / 437) + grit[j + 1] * 0.135 + grit[j + 2] * 0.27);
-    layers[3][j + k] = byte(c * Math.min(light, 0.87));
-  }
-  layers[1][j] = 255;
-  layers[1][j + 1] = byte(r * 255 + grain[j + 2] * 0.72 - 72);
-  layers[1][j + 2] = byte(m * 255);
-  layers[2][j] = byte(128 + (grain[j] - 128) * 0.64);
-  layers[2][j + 1] = byte(128 + (grain[j + 1] - 128) * 0.64);
-  layers[2][j + 2] = 255;
+
+const read = (name, size) =>
+  sharp(`${from}/${name}.png`)
+    .resize(size, size, { kernel: 'cubic' })
+    .removeAlpha()
+    .toColourspace('srgb')
+    .raw()
+    .toBuffer();
+const pack = (data, size, quality) =>
+  sharp(data, { raw: { width: size, height: size, channels: 3 } })
+    .webp({ quality, effort: 6 })
+    .toBuffer();
+
+const [color, shade] = await Promise.all([read('color', SIZE), read('ao', SIZE)]);
+for (let i = 0; i < color.length; i++) {
+  // Hollows stay dark in the colour as well: stations draw without an occlusion map.
+  color[i] = Math.round(color[i] * (0.35 + 0.65 * (shade[i - (i % 3)] / 255)));
 }
-const images = await Promise.all(
-  layers.map((data, i) =>
-    sharp(data, { raw })
-      .webp({ quality: [81, 67, 72, 86][i] })
-      .toBuffer(),
-  ),
-);
-for (const [id, parts] of Object.entries(output)) {
-  const file = `public/assets/props/${id}.glb`;
-  const doc = new Document();
-  const scene = doc.createScene(id);
-  const buffer = doc.createBuffer();
+const [ao, rough, metal, normal, glow] = await Promise.all([
+  ...['ao', 'rough', 'metal', 'normal'].map((n) => read(n, FINISH_SIZE)),
+  read('glow', LIGHT_SIZE),
+]);
+const finish = Buffer.alloc(FINISH_SIZE * FINISH_SIZE * 3);
+for (let i = 0; i < finish.length; i += 3) {
+  finish[i] = ao[i];
+  finish[i + 1] = rough[i];
+  finish[i + 2] = metal[i];
+}
+const pictures = {
+  Pigment: await pack(color, SIZE, 72),
+  Finish: await pack(finish, FINISH_SIZE, 26),
+  Relief: await pack(normal, FINISH_SIZE, 40),
+  Light: await pack(glow, LIGHT_SIZE, 80),
+};
+
+for (const [k, name] of NAMES.entries()) {
+  const id = `grit_station_${name}`;
+  const doc = await io.read(`${from}/mesh.glb`);
   doc.createExtension(EXTTextureWebP).setRequired(true);
-  const [pigment, orm, normal, emission] = images.map((img, i) =>
-    doc.createTexture(['Transfer', 'Finish', 'Burr', 'LED'][i]).setImage(img).setMimeType('image/webp'),
-  );
+  const picture = (label) => doc.createTexture(label).setImage(pictures[label]).setMimeType('image/webp');
   const surface = doc
     .createMaterial('Service')
-    .setBaseColorTexture(pigment)
-    .setNormalTexture(normal)
-    .setMetallicRoughnessTexture(orm)
-    .setName('Instrument')
-    .setEmissiveTexture(emission)
-    .setEmissiveFactor([1, 1, 1]);
-  const input = (type, arr) => doc.createAccessor().setType(type).setBuffer(buffer).setArray(arr);
-  for (const [name, rows] of Object.entries(parts)) {
-    const g = new THREE.BufferGeometry();
-    const pos = Float32Array.from(rows.flatMap((r) => r.slice(0, 3)));
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.computeVertexNormals();
-    const uv = Float32Array.from(
-      rows.flatMap((r) => {
-        const mat = r[3],
-          scale = 0.72;
-        return [
-          ((mat % count) + 0.5 + 0.42 * Math.tanh(r[5] * scale)) / count,
-          (Math.floor(mat / count) + 0.5 - 0.42 * Math.tanh((r[6] - 0.87) * scale)) / count,
-        ];
-      }),
-    );
-    const p = doc
-      .createPrimitive()
-      .setMaterial(surface)
-      .setAttribute('POSITION', input('VEC3', pos))
-      .setAttribute('NORMAL', input('VEC3', g.getAttribute('normal').array))
-      .setAttribute('TEXCOORD_0', input('VEC2', uv))
-      .setAttribute('COLOR_0', input('VEC3', Float32Array.from(rows.flatMap((r) => [r[4], r[4], r[4]]))));
-    scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(p)));
-  }
-  await doc.transform(prune({ keepAttributes: true }), weld());
-  doc
-    .createExtension(EXTMeshoptCompression)
-    .setRequired(true)
-    .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    .setBaseColorTexture(picture('Pigment'))
+    .setMetallicRoughnessTexture(picture('Finish'))
+    .setNormalTexture(picture('Relief'))
+    .setEmissiveTexture(picture('Light'))
+    .setEmissiveFactor([1, 1, 1])
+    .setMetallicFactor(1)
+    .setRoughnessFactor(1);
+  let triangles = 0;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      const position = p.getAttribute('POSITION');
+      const points = position.getArray();
+      const index = p.getIndices();
+      const all = index.getArray();
+      const kept = [];
+      for (let i = 0; i < all.length; i += 3)
+        if (Math.round(points[all[i] * 3] / STEP) === k) kept.push(all[i], all[i + 1], all[i + 2]);
+      index.setArray(new Uint32Array(kept));
+      const moved = points.slice();
+      for (let i = 0; i < moved.length; i += 3) moved[i] -= STEP * k;
+      position.setArray(moved);
+      p.setMaterial(surface);
+      triangles += kept.length / 3;
+    }
+  for (const node of doc.getRoot().listNodes()) if (node.getMesh()) node.setName(id);
+  await doc.transform(
+    weld(),
+    prune(),
+    meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14 }),
+  );
+  const file = `${to}/${id}.glb`;
   await io.write(file, doc);
-  console.log(id, fs.statSync(file).size);
+  console.log(`${id}: ${triangles} triangles, ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
 }

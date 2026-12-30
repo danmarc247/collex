@@ -16,12 +16,15 @@ const CREWS: ReadonlySet<Review['id']> = new Set([
 ]);
 /** The operatives of the last arena. No runner and no drone ever stands there. */
 const FINALE_ROLES = ['standin', 'enforcer', 'heretic'] as const;
+/** The three of Sector I with baked maps. */
+const SOLDIERS = ['runner', 'enforcer', 'heretic'] as const;
 
 /** Runs after the common part of the jump. Does nothing for other reviews. */
 export function prepareFigureReview(sim: Sim, id: Review['id']): void {
   const alone = id === 'ivory-trooper';
-  if (!alone && !CREWS.has(id)) return;
-  const roles = id === 'finale-crew' ? FINALE_ROLES : ROLES;
+  const soldiers = id === 'noir-soldiers';
+  if (!alone && !soldiers && !CREWS.has(id)) return;
+  const roles = soldiers ? SOLDIERS : id === 'finale-crew' ? FINALE_ROLES : ROLES;
   const crew: Command[] = alone
     ? [{ type: 'spawn_enemy', kind: 'standin', count: 2, radius: 5 }]
     : roles.map((kind): Command => ({ type: 'spawn_enemy', kind, count: 1, radius: 4 }));
