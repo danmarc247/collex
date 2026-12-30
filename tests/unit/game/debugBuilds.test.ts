@@ -14,7 +14,7 @@ function fixture() {
   const sim = createSim({ seed: 7, scene: 'hub' });
   return { sim, send: (command: DebugCommand) => step(sim, { ...noActions(), commands: [command] }) };
 }
-test('all 21 builds switch in place, including a downgrade to naked', () => {
+test('all 21 builds switch in place, including a downgrade to one plain weapon', () => {
   const { sim, send } = fixture();
   try {
     for (const profile of CHASSIS_PROFILE_IDS)
@@ -23,10 +23,10 @@ test('all 21 builds switch in place, including a downgrade to naked', () => {
         expect(getActiveChassisProfile(sim)).toBe(profile);
         expect(run(sim.world)).toMatchObject({ level, xp: 0, xpNext: xpForLevel(level) });
         const gear = Object.values(inventory(sim.world).equipped).filter((x) => !!x);
-        expect(inventory(sim.world).equipped.weapon?.weaponClass).toBe(
-          level === 1 ? undefined : DEBUG_WEAPONS[profile],
-        );
-        expect(gear.length).toBe(level === 1 ? 0 : level === 5 ? 3 : 6);
+        const weapon = inventory(sim.world).equipped.weapon;
+        expect(weapon?.weaponClass).toBe(DEBUG_WEAPONS[profile]);
+        if (level === 1) expect(weapon).toMatchObject({ tier: 1, affixes: [] });
+        expect(gear.length).toBe(level === 1 ? 1 : level === 5 ? 3 : 6);
         expect(gear.every((x) => x.level === level)).toBe(true);
         const skills = getSkillLoadout(sim)
           .slots.map((x) => x.skillId)

@@ -199,7 +199,7 @@ Damage to the player SHALL be the enemy's raw damage times 100 divided by (100 p
 - **THEN** a playerDeath event is emitted and the flow is dead
 
 ### Requirement: Stagger and knockback
-Every damage instance on a living enemy SHALL add stagger equal to the hit's stagger value times (1 plus the stagger percentage) divided by the enemy's stagger resistance. At 100 or more the enemy SHALL enter the stagger state for 40 steps and the bar SHALL reset to 0. Knockback SHALL be the hit's knockback divided by the square root of the stagger resistance, and divided again by 1.3 for elites. Frozen enemies SHALL build no stagger.
+A hit on a living enemy SHALL add its stagger value times (1 plus the stagger percentage), divided by the enemy's stagger resistance. At 100 the bar SHALL reset and the enemy SHALL stagger: 12 steps for a lesser enemy, also while cold slows it, 40 for an elite or a boss. Knockback SHALL be the hit's knockback divided by the square root of the stagger resistance, and again by 1.3 for elites. Frozen enemies SHALL build no stagger.
 
 #### Scenario: Stagger resistance values
 - **WHEN** the resistances of Proxy Frame, runner, drone, heretic, enforcer and understudy are read
@@ -214,8 +214,12 @@ Every damage instance on a living enemy SHALL add stagger equal to the hit's sta
 - **THEN** each hit builds 7.5 and 14 hits are needed
 
 #### Scenario: Stagger lasts 40 steps
-- **WHEN** an enemy enters the stagger state at tick T
+- **WHEN** an elite or a boss enters the stagger state at tick T
 - **THEN** it does not attack or move until tick T+40
+
+#### Scenario: Flinch of a lesser enemy
+- **WHEN** a lesser enemy enters the stagger state at tick T
+- **THEN** it does not attack or move until tick T+12
 
 #### Scenario: Knockback of a halberd
 - **WHEN** a halberd hit (knockback 1.1) pushes a Proxy Frame, an enforcer and an elite enforcer
@@ -301,3 +305,10 @@ Tests SHALL reproduce these examples exactly. All use character level 1, no dama
 #### Scenario: Example J, damage taken
 - **WHEN** an elite foundry enforcer slam (raw 26 times 1.24 times 1.4 = 45.136) hits players of armour 0, 8, 20 and 40
 - **THEN** the amounts are 45.1, 41.8, 37.6 and 32.2
+
+### Requirement: Pause between staggers
+For 60 steps after its stagger state a lesser enemy SHALL build no stagger, and no hit, relic or light cone SHALL stagger it. A boss SHALL stay immune for 480 steps, an elite not at all.
+
+#### Scenario: Firm after a flinch
+- **WHEN** a lesser enemy is hit without a pause
+- **THEN** at least 60 steps lie between the end of one stagger and the start of the next

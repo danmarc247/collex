@@ -78,11 +78,15 @@ The order matters for these rules:
 | The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs after combat, so a held interact input at the exit can use it in the same step |
 
 ### Requirement: Order of the closing systems
-After pickups, every `step()` SHALL run the remaining systems in this order: survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, prologue, bounties, Sector I record.
+After pickups, every `step()` SHALL run the remaining systems in this order: survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, chassis trial, prologue, bounties, Sector I record.
 
 #### Scenario: Kill shows in the same step
 - **WHEN** a swing kills a Proxy Frame in step N
 - **THEN** the event list of step N holds a death event and a compliance event and the run's kill counter is already one higher
+
+#### Scenario: A trial sees the whole step
+- **WHEN** the hero hits the target in the step in which a chassis trial waits for that hit
+- **THEN** the trial counts it in the same step
 
 ### Requirement: Systems rest while the finale holds the enemies
 While the finale holds the enemies, the systems from enemies to enemy ailments SHALL rest.

@@ -215,7 +215,7 @@ A dodge SHALL grant 12 steps (0.2 s) of invulnerability starting in the step it 
 | 80 percent or more | 4 steps (floor) | 19 steps |
 
 ### Requirement: Energy
-Energy (shown as Stamina) SHALL start at 100 plus the caffeine stat, regenerate at 16 per second (0.267 per step) except while rolling, grant 10 per kill, and pay 20 per dodge. A dodge SHALL be refused when energy is below 20.
+Energy (shown as Stamina) SHALL start at 100 plus the caffeine stat, regenerate at 16 per second (0.267 per step) except while rolling, grant 10 per kill, and pay 20 per dodge. A dodge that evades an enemy strike in its first 6 steps SHALL give back 15 percent of the maximum once, see `tactical-combat`. A dodge SHALL be refused when energy is below 20.
 
 #### Scenario: Dodge costs 20
 - **WHEN** a dodge fires at energy 100
@@ -230,7 +230,7 @@ Energy (shown as Stamina) SHALL start at 100 plus the caffeine stat, regenerate 
 - **THEN** energy rises by 10 in that step
 
 #### Scenario: No regeneration while rolling
-- **WHEN** a dodge runs for 15 steps
+- **WHEN** a dodge runs for 15 steps and evades no strike
 - **THEN** energy rises by 0 during those steps and by 0.267 per step afterwards
 
 #### Scenario: Caffeine raises the cap

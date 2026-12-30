@@ -10,7 +10,7 @@ export interface Gate {
   readonly detail: string;
 }
 
-/** The limits of openspec/changes/rarity-roles/design.md. */
+/** The limits of openspec/changes/archive/2026-12-30-rarity-roles/design.md. */
 export const GATES = {
   /** Boss time: median of the same fights with both tables, away from 1 by at most this. */
   bossTime: 0.05,

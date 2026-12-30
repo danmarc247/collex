@@ -37,7 +37,7 @@ Return Policy SHALL turn back every enemy shot that comes within 1.8 m of the pl
 - **THEN** it still belongs to the enemy
 
 ### Requirement: Lasting ground zone
-Slurry Trench SHALL cover a circle of 2.5 m at the aim point, at most 6 m away, for 240 steps. Every 30 steps it SHALL hit each enemy in it once and build up poison.
+Slurry Trench SHALL cover a circle of 2.5 m at the aim point, at most 6 m away, for 240 steps. Every 30 steps it SHALL hit each enemy in it once. The first two pulses that hit an enemy SHALL each build up 56 poison on it, and later pulses none, so the second one poisons it.
 
 #### Scenario: Eight pulses
 - **WHEN** an enemy stands in the zone for its whole time
@@ -46,6 +46,10 @@ Slurry Trench SHALL cover a circle of 2.5 m at the aim point, at most 6 m away, 
 #### Scenario: Other skills go on
 - **WHEN** another skill is cast while the zone lasts
 - **THEN** both hit the same enemy
+
+#### Scenario: Two pulses poison
+- **WHEN** an enemy stands in the zone
+- **THEN** its poison becomes active with the second pulse that hits it, and pulses three to eight build up none
 
 ### Requirement: Timed self-buff
 Capacitor Overdrive SHALL raise attack speed by 20 % and movement speed by 10 % for 300 steps and deal no damage. A second cast SHALL renew the time and not add to the bonus.

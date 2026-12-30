@@ -69,7 +69,7 @@ stateDiagram-v2
   chase --> stagger: stagger bar at 100
   windup --> stagger: stagger bar at 100
   recover --> stagger: stagger bar at 100
-  stagger --> chase: 40 steps
+  stagger --> chase: 12 steps, elites and bosses 40
   chase --> frozen: Freeze Dodge Cue
   frozen --> chase: 108 steps
   chase --> idle: player dead or absent
@@ -78,7 +78,7 @@ stateDiagram-v2
   dead --> [*]: corpse, then foam
 ```
 
-Attack timing per kind (steps; 60 steps are one second). The shortest gap is wind-up plus the longer of 1 and active minus 1, plus recover, plus cooldown. An attack that takes more than 8 % of the health of a character at the enemy's level (elites, affixes, deeper floors) warns for at least 30 steps, see `combat-fairness`.
+Attack timing per kind (steps; 60 steps are one second). The shortest gap is wind-up plus the longer of 1 and active minus 1, plus recover, plus cooldown. An attack that takes more than 8 % of the health of a character at the enemy's level (affixes, deeper floors) warns for at least 30 steps, and every strike of an elite for at least 39, see `combat-fairness`.
 
 | Kind | Wind-up (telegraph) | Active | Recover | Cooldown | Shortest gap between telegraph events | Wind-up in seconds |
 |---|---|---|---|---|---|---|
@@ -94,8 +94,8 @@ Attack timing per kind (steps; 60 steps are one second). The shortest gap is win
 - **THEN** a telegraph event with the attack shape and `steps` equal to its wind-up is emitted at least 18 steps before the damaging step
 
 #### Scenario: Stagger cancels the strike
-- **WHEN** an enemy is staggered 5 steps into its wind-up
-- **THEN** it does not strike and returns to chase after 40 steps
+- **WHEN** a lesser enemy is staggered 5 steps into its wind-up
+- **THEN** it does not strike, returns to chase after 12 steps, and its next strike has a marker of its own
 
 #### Scenario: Cooldown spaces attacks
 - **WHEN** a Proxy Frame stands next to a player who does not move
@@ -328,7 +328,7 @@ Enemies SHALL spawn asleep in packs with a random facing. A pack SHALL wake toge
 - **THEN** no spawn lies within 8 m of the start point
 
 ### Requirement: Elites
-An elite SHALL have 2.6 times health, 1.4 times damage and 1.2 times body radius, resist knockback by an extra factor of 1.3, drop at least one item and 2.5 times the Scrip, and be shown with a distinct marker. Elites SHALL appear as leaders of one in four packs, as the guards of the elite or boss room, and by promotion at wake time: each non-elite member of a waking pack becomes elite with probability Friction divided by 400.
+An elite SHALL have 2.6 times health, 1.4 times damage and 1.2 times body radius, resist knockback by an extra factor of 1.3, drop at least one item and 2.5 times the Scrip (under Hierarchy, what the replaced enemy drops), and be shown with a distinct marker. Elites SHALL appear as leaders of one in four packs, as the guards of the elite or boss room, and by promotion at wake time: each non-elite member of a waking pack becomes elite with probability Friction divided by 400.
 
 #### Scenario: Reference values <!-- scenario-id: enemies-elites-reference-values -->
 - **WHEN** the values of this requirement are read

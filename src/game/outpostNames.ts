@@ -21,6 +21,7 @@ export function outpostAt(depth: number): OutpostName {
     title,
     label,
     name: label.replace('OUTPOST', 'Outpost'),
-    benchOperator: depth === 0 ? 'Dr. Maren Solis' : 'Marguerite Okonkwo-Bell',
+    // Marguerite works in Outposts II and IV, Solis in I, III and V (LORE.md, section 4).
+    benchOperator: depth === 1 || depth === 3 ? 'Marguerite Okonkwo-Bell' : 'Dr. Maren Solis',
   };
 }

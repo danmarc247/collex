@@ -26,7 +26,7 @@ export function quickStart(fire: (action: DebugAction) => void, close: () => voi
     const line = row(name);
     line.firstElementChild?.append(h('small', { text: label(DEBUG_WEAPONS[profile]) }));
     for (const level of DEBUG_LEVELS) {
-      const text = level === 1 ? '1 · NAKED' : String(level);
+      const text = level === 1 ? '1 · PLAIN WEAPON' : String(level);
       const b = h('button', {
         type: 'button',
         class: 'dbg-btn',

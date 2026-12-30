@@ -34,7 +34,7 @@ The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supe
 | The Telemetry Archive | buy cue cores; shows the telemetry log | Cipher Keys |
 | Fabricator | gamble | Scrip |
 | Calibration Bench | scrap, calibrate, socket | Alloy & Bolts (calibrate) |
-| Reforge Terminal | reroll | Scrip |
+| Reforge Terminal | workshop orders: extract, imprint, protect, overclock, reroll (`bench-preview`) | Scrip, Alloy & Bolts, Cipher Keys |
 | Gate | travel to tenement, foundry and the campaign Zones | none |
 | Exit (in sectors) | interact, onward travel | none |
 
@@ -74,9 +74,9 @@ The game SHALL use three currencies with ids scrip, tape and redactions, shown a
 
 | Currency | Sources | Sinks |
 |---|---|---|
-| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Fabricator, Reforge Terminal rerolls, the death penalty of 10 percent from Unit Level 20 on |
-| Alloy & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items |
-| Cipher Keys | Friction-driven enemy drops, camera posts | cue cores at the Telemetry Archive |
+| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Fabricator, Reforge Terminal rerolls and imprints, the death penalty of 10 percent from Unit Level 20 on |
+| Alloy & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items, extracting and protecting affixes at the Reforge Terminal |
+| Cipher Keys | Friction-driven enemy drops, camera posts | cue cores at the Telemetry Archive, overclocks at the Reforge Terminal |
 
 ### Requirement: Merchant-09 stock and purchases
 Merchant-09 SHALL stock 6 to 8 items at level restockLevel, with the first always a weapon and tiers drawn with weights 50, 35 and 15 for tiers 1 to 3. Tiers above the ceiling of `progressive-rarity-pacing` SHALL be left out. The price SHALL be the item's value times 2.5 rounded up. A purchase SHALL need range, enough Scrip and room in the bag, and SHALL remove the entry from the stock.
@@ -345,15 +345,19 @@ A lens gem SHALL fit the lens socket and a cue core the cue socket of a Rig Fram
 - **THEN** the cue socket holds it and the lens socket is unchanged
 
 ### Requirement: Reforge Terminal reroll
-A reroll SHALL replace the affix at a chosen index of an owned gear item with a different valid affix, rolled at the item's level, and SHALL cost round((12 plus 4 times item level) times the tier factor) Scrip. Tier factors: 1.0, 1.3, 1.8, 2.5, 3.5, 5.0. A paradox affix SHALL be replaced by another paradox affix. The Scrip SHALL be spent only when a new affix was found. The affix count SHALL not change.
+A reroll SHALL cost round((12 plus 4 times item level) times the tier factor) Scrip and SHALL roll one legal affix that the owned gear item does not have, at the item's level, for a chosen flexible and unprotected affix. The old affix SHALL stay until the player takes the roll, and answering SHALL cost nothing. The Scrip SHALL be spent only when another affix is possible. The affix count SHALL not change.
 
 #### Scenario: Reroll keeps count
 - **WHEN** reroll is commanded for affix 0 with enough Scrip
 - **THEN** Scrip drops by the cost and the item still has the same number of affixes
 
 #### Scenario: New affix differs
-- **WHEN** an item with flat damage at index 0 is rerolled
+- **WHEN** an item with flat damage at index 0 is rerolled and the roll is taken
 - **THEN** index 0 holds a different affix id
+
+#### Scenario: Fixed affix
+- **WHEN** reroll names a paradox affix, an affix fixed by the rarity or a protected one
+- **THEN** it is denied
 
 #### Scenario: Out of range index
 - **WHEN** reroll names affix 7 on an item with 3 affixes
@@ -364,6 +368,8 @@ A reroll SHALL replace the affix at a chosen index of an owned gear item with a 
 - **THEN** it is denied
 
 #### Reference: Reforge Terminal reroll
+
+Tier factors: 1.0, 1.3, 1.8, 2.5, 3.5, 5.0.
 
 | Item | Cost |
 |---|---|

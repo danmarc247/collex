@@ -116,7 +116,7 @@ The Arc-Baton class SHALL swing quickly, add 12 Static Charge per enemy hit and 
 
 #### Scenario: Detonation staggers
 - **WHEN** a Proxy Frame is in range of the detonation
-- **THEN** its stagger bar fills at once and it enters the stagger state for 40 steps
+- **THEN** its stagger bar fills at once and it enters the stagger state for 12 steps
 
 #### Scenario: Respawn clears the debt
 - **WHEN** the player dies with 60 Static Charge and respawns

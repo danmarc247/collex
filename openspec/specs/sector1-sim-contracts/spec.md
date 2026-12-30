@@ -14,14 +14,14 @@ The simulation SHALL keep the state of ailments, skill slots, passive skills and
 - **THEN** no ailment and no temporary passive effect remains, and the skill slots are as they were
 
 ### Requirement: Action Contracts
-The simulation SHALL support action intents for `skill1` through `skill4`, `assign_skill`, `swap_skill_slots`, `toggle_lock`, `stash_deposit`, `stash_withdraw`, `loadout_save`, `loadout_apply`, `quick_prep`, `proving_mode`, and `apply_ailment`.
+The simulation SHALL support action intents for `skill1` through `skill4`, `assign_skill`, `swap_skill_slots`, `toggle_lock`, `stash_deposit`, `stash_withdraw`, `loadout_save`, `loadout_apply`, `quick_prep`, `proving_mode`, `proving_trial`, and `apply_ailment`.
 
 #### Scenario: Process skill and inventory actions
 - **WHEN** action intents such as `skill1` or `stash_deposit` are passed into `step()`
 - **THEN** the simulation updates the matching state
 
 ### Requirement: Typed events
-The simulation SHALL emit typed events for ailments (`ailmentBuildup`, `ailmentApply`, `ailmentTick`, `ailmentExpire`, `ailmentCleanse`), skills (`skillCast`, `skillHit`, `skillReady`), passives (`passiveProc`), training targets (`provingTelemetry`), rarity (`rarityUnlock`) and each left or right `step`.
+The simulation SHALL emit typed events for ailments (`ailmentBuildup`, `ailmentApply`, `ailmentTick`, `ailmentExpire`, `ailmentCleanse`), skills (`skillCast`, `skillHit`, `skillReady`), passives (`passiveProc`), training targets (`provingTelemetry`), chassis trials (`trial`), rarity (`rarityUnlock`) and each left or right `step`.
 
 #### Scenario: Emit simulation events
 - **WHEN** ailments tick, skills cast or hit, or passives fire during a simulation step

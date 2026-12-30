@@ -7,8 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { destroyLocalSession, startLocalSession } from '../../../../src/game/contracts/simTransport';
 import { DEBUG_LEVELS, DEBUG_WEAPONS, type DebugLevel } from '../../../../src/shared/debugBuilds';
 import type { ChassisProfileId } from '../../../../src/sim/systems/chassisProfiles';
-import { refreshStats } from '../../../../src/sim/systems/flow';
-import { inventory, type SimInternal } from '../../../../src/sim/systems/internal';
+import type { SimInternal } from '../../../../src/sim/systems/internal';
 import { FINALE_ZONE, ROUTE } from '../../fixtures/campaignRoute';
 import { ScriptedPlayer } from '../campaign/scriptedPlayer';
 import { type Try, tryZone } from '../campaign/visit';
@@ -41,14 +40,8 @@ export function playTemplate(
 ): Try {
   const sim = startLocalSession({ seed, scene: 'hub', skipPrologue: true }) as SimInternal;
   try {
-    const issued = inventory(sim.world).equipped.weapon;
-    const player = new ScriptedPlayer(sim, level === 1 ? 'halberd' : DEBUG_WEAPONS[profile]);
+    const player = new ScriptedPlayer(sim, DEBUG_WEAPONS[profile]);
     player.play((a) => a.commands.push({ type: 'debug_build', profile, level }));
-    // The button gives no gear at level 1. In play every new character owns the issue hammer.
-    if (level === 1) {
-      inventory(sim.world).equipped.weapon = issued;
-      refreshStats(sim);
-    }
     return tryZone(player, { type: 'debug_jump', destination: zone }, ATTEMPT_STEPS);
   } finally {
     destroyLocalSession(sim);

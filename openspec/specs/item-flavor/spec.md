@@ -128,7 +128,7 @@ New Rare and higher equipment, including gear promoted to Rare, SHALL grant at l
 - **THEN** only an action item lists a bindable action
 
 ### Requirement: Sector V boss actions
-Each Sector V boss SHALL award its named Legendary and eligible Artifacts SHALL use the catalog friction thresholds. Each of the seven items SHALL grant an exclusive action while equipped.
+Each Sector V boss SHALL award its named Legendary and eligible Artifacts SHALL use the catalog friction thresholds. Each of the seven items SHALL grant an action of its own while equipped, which no other item grants. Blood Orbit is also a skill of every chassis from level 3.
 #### Scenario: Zone trophies
 - **WHEN** a paying Sector V zone boss dies
 - **THEN** its Legendary drops and Parallax also drops its Artifact from 50 friction
@@ -137,4 +137,4 @@ Each Sector V boss SHALL award its named Legendary and eligible Artifacts SHALL 
 - **THEN** the pole-cannon drops and Artifact rolls give Singularity from 1 friction or Shroud from 25 without duplicate names
 #### Scenario: Bind trophy
 - **WHEN** a player equips any of the seven trophies
-- **THEN** its distinct action can be cast from the hotbar and is removed on unequip
+- **THEN** its distinct action can be cast from the hotbar and is removed on unequip, except that Blood Orbit stays usable from level 3

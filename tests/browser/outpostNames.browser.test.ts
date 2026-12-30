@@ -44,7 +44,7 @@ describe.each(TITLES.map((title, depth) => ({ title, depth })))('$title', ({ tit
     const text = bench.el.textContent ?? '';
     expect(outpostsIn(text)).toEqual([label]);
 
-    const operator = formatSpeakerDisplayName(depth === 0 ? 'solis' : 'gaffer');
+    const operator = formatSpeakerDisplayName(depth === 1 || depth === 3 ? 'gaffer' : 'solis');
     expect(outpostAt(depth).benchOperator.toUpperCase()).toBe(operator);
     expect(text).toContain(`${label} // ${operator}`);
     expect(text).toContain(`${outpostAt(depth).benchOperator}: Select a Chassis Profile`);

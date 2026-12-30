@@ -21,7 +21,7 @@ import { Health, Player, Run } from './world/traits';
 
 // Weapon, helmet, rig, gloves, boots, lanyard. Mix recent drops with older pieces.
 const tiers: Record<DebugLevel, readonly Tier[]> = {
-  1: [],
+  1: [1], // Tier 1 has no affixes.
   5: [2, 1, 2],
   10: [3, 2, 3, 2, 2, 1],
   15: [4, 3, 3, 2, 3, 2],

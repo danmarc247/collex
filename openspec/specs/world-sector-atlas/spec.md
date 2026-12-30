@@ -37,7 +37,7 @@ The atlas SHALL display a triad legend (`● ACTIVE SECTOR`, `◇ OUTPOST HUB`, 
 - **THEN** only the `polarized_prism` node carries the `is-active` class
 
 ### Requirement: One-click sector deployment
-In live play the atlas SHALL send the same commands as the outpost gates, close on departure and preserve the current page. It SHALL restrict Zone deployment to the correct outpost and honor Zone, operator and finale requirements. With `?dev=1`, it SHALL allow inspection of any node by setting the scene and tileset query parameters while preserving unrelated parameters.
+In live play the atlas SHALL send the same commands as the outpost gates, close on departure and preserve the current page. It SHALL restrict Zone deployment to the correct outpost and honor Zone, operator and finale requirements. Once all 15 campaign Zones are cleared, it SHALL deploy any of them from any outpost as an ordinary replay. With `?dev=1`, it SHALL allow inspection of any node by setting the scene and tileset query parameters while preserving unrelated parameters.
 
 #### Scenario: Deploy to a Sector III zone
 - **WHEN** a developer selects a Sector III Zone with `?seed=7&dev=1`
@@ -54,6 +54,10 @@ In live play the atlas SHALL send the same commands as the outpost gates, close 
 #### Scenario: Last gate
 - **WHEN** an Outpost V character meets the last outstanding finale condition with the atlas open
 - **THEN** the finale becomes available and deployment uses the current story facts
+
+#### Scenario: Replay from any outpost
+- **WHEN** a character with 15 cleared Zones at Outpost V selects a Sector I Zone
+- **THEN** the atlas deploys it directly, without a stop at Outpost-04
 
 ### Requirement: Triad input capture and dialog accessibility
 While the World Sector Atlas is open, it SHALL present `role="dialog"` and `aria-modal="true"`, trap `Tab` focus inside its interactive nodes, and cause `hud.capturesInput()` to return `true` so combat actions do not fire behind the atlas.

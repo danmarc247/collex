@@ -392,6 +392,7 @@ describe('equipment and stats', () => {
     const inv = starterInventory(createRng(0));
     expect(inv.equipped.weapon?.base).toBe('rebar_halberd');
     expect(inv.equipped.weapon?.tier).toBe(1);
+    expect(inv.equipped.weapon?.affixes).toEqual([]);
     expect(Object.values(inv.equipped).filter(Boolean)).toHaveLength(1);
     expect(inv.items).toEqual([]);
     expect(inv.stims).toBe(0);

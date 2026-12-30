@@ -77,7 +77,11 @@ Each scale tier SHALL have fixed pack sizes and body ranges: swarm species come 
 
 #### Scenario: Ranges per tier
 - **WHEN** the registry's multipliers are read
-- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 2.5 to 29.0 and speed 0.95
+- **THEN** swarm has scale 0.38 to 0.48, health 0.18 to 0.25 and speed 1.25 to 1.45; core scale 0.88 to 1.10, health 0.85 to 1.25 and speed 0.92 to 1.18; heavy scale 1.42 to 1.58, health 2.1 to 2.6 and speed 0.74 to 0.88; elite scale 1.78 to 1.85, health 4.2 to 4.6 and speed 1.04 to 1.08; boss scale 2.55, health 3.0 to 29.0 and speed 0.95
+
+#### Scenario: First zone boss and the starter combination
+- **WHEN** a level 3 character with halberd or rifle uses its skills, the starter combination included, against the boss of corroded_noir
+- **THEN** the fight lasts 60 to 180 seconds
 
 #### Scenario: Swarm species
 - **WHEN** a tileset's swarm species are read

@@ -115,7 +115,7 @@ Debug SHALL offer a labelled one-click slot 1 replacement and immediate access t
 - **THEN** only slot 1 is replaced with the default profile and play opens with the console
 #### Scenario: Test a build
 - **WHEN** a class and level 1, 5, 10, 15, 20, 27 or 30 preset is clicked
-- **THEN** the live hero receives that class and level, no gear at 1 or representative gear otherwise, and up to four eligible actions
+- **THEN** the live hero receives that class and level, only one tier 1 weapon without affixes at 1 or representative gear otherwise, and up to four eligible actions
 #### Scenario: Travel
 - **WHEN** a destination is selected
 - **THEN** the matching hub, zone or review opens without campaign gate requirements
@@ -123,7 +123,7 @@ Debug SHALL offer a labelled one-click slot 1 replacement and immediate access t
 ### Requirement: Template characters can finish the Zone of their level
 Every template character of the Debug console SHALL be able to finish the hardest campaign Zone whose level
 is not above its own, and the level 30 templates the finale, using only actions a player has. The level 1
-templates carry no gear and SHALL do so with the Rebar Hammer that every new character owns.
+templates SHALL do so with nothing equipped but the tier 1 weapon of their class.
 
 #### Scenario: A template finishes its Zone
 - **WHEN** a scripted player enters the Zone of its level with an unchanged template character
