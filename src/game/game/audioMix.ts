@@ -6,10 +6,13 @@ import type { Zone } from '../../sim/level';
 import { observeWorld } from '../../sim/observations';
 import { finaleSilence } from '../../sim/systems';
 import type { SimEvent } from '../../sim/world/events';
+import { lineOfSight } from '../../sim/world/nav';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { CollapseOptions } from '../collapse';
 import type { Settings } from '../contracts/hudState';
+import type { AirSound } from '../view/level/weather/airSound';
+import type { ViewContext } from '../view/types';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
 
@@ -76,6 +79,26 @@ function singleZone(zone: Zone): Partial<Record<Zone, number>> {
   return entry;
 }
 
+/** Cells across, of a room that sounds like a passage and of one that sounds like a hall. */
+const PASSAGE = 4;
+const HALL = 16;
+
+/** 0 in a passage or between rooms, 1 in a large hall. */
+export function openness(room: { w: number; h: number } | null): number {
+  if (!room) return 0;
+  const across = Math.sqrt(room.w * room.h);
+  return Math.min(1, Math.max(0, (across - PASSAGE) / (HALL - PASSAGE)));
+}
+
+/** Metres around the hero within which no wall is looked for: a corner beside them hides nothing. */
+const BESIDE = 2.5;
+
+/** Asks whether a wall stands between the hero and a sound. */
+export const wallBetween =
+  (sim: Sim, hero: Point) =>
+  (x: number, z: number): boolean =>
+    Math.hypot(x - hero.x, z - hero.z) > BESIDE && !lineOfSight(sim.nav, sim.level, hero.x, hero.z, x, z);
+
 /** Returns the same object every frame, filled anew. */
 export function createAudioMix(deps: {
   sim: Sim;
@@ -85,6 +108,8 @@ export function createAudioMix(deps: {
   inMenu(): boolean;
   /** Active story `#mood:` ducking, if any. */
   storyMood?(): StoryMood | null;
+  /** A boss makes its entrance: everything but its own sound steps back. */
+  entrance?(): boolean;
 }): (hero: Point) => AudioMix {
   const { sim } = deps;
   const silence = { emitterOn: false, emitterOff: false, waterStill: false };
@@ -178,6 +203,10 @@ export function createAudioMix(deps: {
     mix.compliance = (r?.compliance ?? 0) / 100;
     mix.friction = (r?.friction ?? 0) / 100;
     mix.menu = deps.inMenu();
+    const health = observeWorld(sim).players[0]?.health;
+    mix.health = health && health.max > 0 ? health.hp / health.max : 1;
+    mix.openness = openness(lastRoom);
+    mix.entrance = Boolean(deps.entrance?.());
     const mood = deps.storyMood?.() ?? null;
     mix.storyMood = mood !== null ? mood : undefined;
     return mix;
@@ -188,7 +217,11 @@ export function createAudioMix(deps: {
 export function createSoundFrame(deps: {
   audio: AudioEngine | null;
   rig: Pick<CameraRig, 'azimuth'>;
-  reduceFlashing(): boolean;
+  settings(): Pick<Settings, 'reduceFlashing' | 'reducedMotion'>;
+  /** For walls between the hero and a sound. */
+  sim?: Sim;
+  /** The view tells what starts in this picture of steam, sparks and short circuits. */
+  view?: Pick<ViewContext, 'airSounds'>;
   mixFor(hero: Point): AudioMix;
   score?(mix: AudioMix, dt: number): void;
   /** The title and the prompt after the Collapse: music, but no sounds of the place. */
@@ -196,18 +229,25 @@ export function createSoundFrame(deps: {
 }): (events: readonly SimEvent[], hero: Point, tick: number, dt: number) => void {
   const { audio, rig } = deps;
   const listener: ListenerState = { x: 0, z: 0, azimuth: 0, tick: 0, reduceFlashing: false };
+  if (deps.sim) listener.blocked = wallBetween(deps.sim, listener);
+  const air: AirSound[] = [];
+  if (audio && deps.view) deps.view.airSounds = air;
   return (events, hero, tick, dt) => {
     if (!audio) return;
     listener.x = hero.x;
     listener.z = hero.z;
     listener.azimuth = rig.azimuth;
     listener.tick = tick;
-    listener.reduceFlashing = deps.reduceFlashing();
+    const { reduceFlashing, reducedMotion } = deps.settings();
+    listener.reduceFlashing = reduceFlashing;
+    listener.reducedMotion = reducedMotion;
     const mix = deps.mixFor(hero);
     if (!deps.musicOnly?.()) {
       audio.handle(events, listener);
+      for (const s of air) audio.spot?.(s.name, s.x, s.z, listener);
       audio.update(listener, mix, dt);
     }
+    air.length = 0;
     deps.score?.(mix, dt);
   };
 }

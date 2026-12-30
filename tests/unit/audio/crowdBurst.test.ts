@@ -362,4 +362,27 @@ describe('AudioEngineCore crowd burst throttling, priority preservation, and com
     expect(engine.errors).toBe(0);
     engine.dispose();
   });
+
+  test('the sound of a boss at its entrance is louder than any single sound of the fight', async () => {
+    const loudest = async (start: (engine: AudioEngineCore) => void) => {
+      const engine = createEngine();
+      await engine.unlock();
+      start(engine);
+      const { graph } = engine as unknown as {
+        graph: { oneShots: readonly { busyUntil: number; gain: { gain: { value: number } } }[] };
+      };
+      const level = Math.max(
+        0,
+        ...graph.oneShots.filter((v) => v.busyUntil > 0).map((v) => v.gain.gain.value),
+      );
+      expect(engine.errors).toBe(0);
+      engine.dispose();
+      return level;
+    };
+    const boss = await loudest((e) => e.entrance('entrance_auditor'));
+    const blow = await loudest((e) => e.play('hit_player', null));
+    expect(blow).toBeGreaterThan(0);
+    expect(boss).toBeGreaterThan(1);
+    expect(boss).toBeGreaterThan(blow);
+  });
 });

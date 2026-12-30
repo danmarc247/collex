@@ -13,6 +13,7 @@ import { createArrivalHud } from '../overlays/arrival';
 import { hitSplit } from '../view/actors/hitTone';
 import type { GroundCursor } from '../view/cursor';
 import type { QuarksFx } from '../view/fx/quarks';
+import type { BossEntrances } from './bossEntrance';
 import type { HeroPosition } from './heroPosition';
 import { createLevelGrade } from './levelGrade';
 import type { LevelViews } from './levelViews';
@@ -55,6 +56,7 @@ export function createPresent(deps: {
   hud: Pick<Hud, 'capturesInput' | 'worldMapOpen'>;
   hudRoot: HTMLElement;
   terminal: WorldTerminal;
+  entrance: BossEntrances;
   playerInput: Pick<PlayerInput, 'aim' | 'cursor' | 'actions'>;
   levels: LevelViews;
   tension: ZoneTension;
@@ -68,7 +70,8 @@ export function createPresent(deps: {
   showHud(events: readonly SimEvent[], hero: Point, decay: number, dt: number): void;
   showTitle(shown: boolean, reducedMotion: boolean): void;
 }): Present {
-  const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, playerInput, levels } = deps;
+  const { sim, renderer, pipeline, rig, flow, testMode, hero, hud, terminal, entrance, playerInput, levels } =
+    deps;
   const { tension, particles } = deps;
   const { flash } = deps.feedback;
   const grade = pipeline.steps.includes('grade') ? createLevelGrade(pipeline.controls, testMode) : null;
@@ -80,8 +83,9 @@ export function createPresent(deps: {
     frame.tick = tick;
     frame.alpha = alpha;
     frame.time = Math.max(0, (tick - 1 + alpha) / 60);
-    frame.dt = dt;
-    frame.focus = at;
+    frame.dt = entrance.running ? 0 : dt;
+    frame.focus = entrance.focus(at);
+    frame.posing = entrance.posing;
     frame.azimuth = rig.azimuth;
     frame.closeUp = terminal.captured;
     if (levels.rebuilding) return;
@@ -96,10 +100,11 @@ export function createPresent(deps: {
     const c = pipeline.controls;
     const tensionShift = settings.reducedMotion ? 0 : tension.state.visualHints.vignetteIntensity * 0.4;
     const rawShift = hitSplit(flash.pulse) + friction * 0.25 + tensionShift;
-    c.shift = rawShift * 0.012 > EFFECT_SHIFT_THRESHOLD ? Math.min(1, rawShift) : 0;
-    c.flash = flash.level;
+    const still = entrance.running;
+    c.shift = !still && rawShift * 0.012 > EFFECT_SHIFT_THRESHOLD ? Math.min(1, rawShift) : 0;
+    c.flash = still ? 0 : flash.level;
     c.flashColor.setHex(flash.color);
-    c.focus = pictureFocus(rig.camera.position, at, terminal.framing);
+    c.focus = pictureFocus(rig.camera.position, at, entrance.view ?? terminal.framing);
   };
 
   const updateCursor = (playing: boolean, time: number, opacity: number): void => {
@@ -136,7 +141,8 @@ export function createPresent(deps: {
 
       const playing = flow.state === 'playing';
       const captured = hud.capturesInput() || terminal.captured;
-      rig.setFocusOverride(terminal.framing);
+      entrance.frame(at, dt);
+      rig.setFocusOverride(entrance.view ?? terminal.framing);
       rig.update(at, playing && !captured ? playerInput.aim : null, dt, time);
       const friction = (observeWorld(sim).run?.friction ?? 0) / 100;
       const decay = deps.decay(friction);
@@ -151,7 +157,7 @@ export function createPresent(deps: {
       deps.showHud(events, at, decay, dt);
       const bypass =
         !playing || hud.capturesInput() || terminal.captured || deps.settings.current.reducedMotion;
-      const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0);
+      const opacity = showArrivalHud(bypass ? 1 : levels.built ? rig.arrivalProgress : 0, entrance.hud);
       updateCursor(playing, time, opacity);
       deps.showTitle(flow.state === 'title' && !testMode, deps.settings.current.reducedMotion);
       updateParticles(events, dt);

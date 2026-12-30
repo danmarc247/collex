@@ -1,0 +1,169 @@
+/** Name, line, pose, view and sound of every boss. Pure data; a new boss needs a row here. */
+import { bossDisplayName, NAMED_BOSS_ARCHETYPES } from '../../contracts/bossName';
+import { BOSS_MODELS, type BossModelSpec } from '../../view/actors/bossSpecs';
+import type { TilesetId } from '../../view/level/tilesets';
+import type { Pose, PoseKey } from './pose';
+import type { Shot } from './view';
+
+export interface BossEntrance {
+  readonly name: string;
+  /** One short line below the name. */
+  readonly line: string;
+  /** Key of `SOUNDS` and of the recording. */
+  readonly sound: string;
+  readonly pose: Pose;
+  readonly shot: Shot;
+  readonly body: BossModelSpec;
+}
+type Clip = PoseKey['clip'];
+type Row = Omit<BossEntrance, 'name' | 'body'>;
+
+/** One clip through several places: [seconds, share]. One of them is the hit at 1.15 s. */
+const through = (clip: Clip, ...places: readonly (readonly [number, number])[]): Pose =>
+  places.map(([at, share]) => ({ at, clip, share }));
+const shot = (side: number, pitch: number, fill: number): Shot => ({ side, pitch, fill });
+
+/** Keyed by Zone, or by the body for a boss that is not the one of its Zone. */
+const ROWS: Readonly<Record<string, Row>> = {
+  // Sector I: ochre plates over a frame
+  corroded_noir: {
+    line: 'Here about your numbers.',
+    sound: 'entrance_auditor',
+    // Winds up behind its head, then both arms and all spines come round to the front.
+    pose: through('Attack', [0, 0], [0.8, 0.42], [1.15, 0.62], [1.5, 0.57], [3.2, 0.6]),
+    shot: shot(0.42, 0.06, 0.66),
+  },
+  subdeck_media: {
+    line: 'Owns this deck. Has the paperwork.',
+    sound: 'entrance_deck',
+    // Arm up, then down on the deck.
+    pose: through('Attack', [0, 0.1], [0.92, 0.42], [1.15, 0.6], [1.5, 0.56], [3.2, 0.58]),
+    shot: shot(-0.5, 0.08, 0.64),
+  },
+  cyanotype_vault: {
+    line: 'Drew this building. You are not on the plan.',
+    sound: 'entrance_architect',
+    // Draws the arm back and keeps it there.
+    pose: through('Attack', [0, 0], [0.7, 0.04], [1.15, 0.42], [1.55, 0.37], [3.2, 0.39]),
+    shot: shot(0.62, 0.05, 0.64),
+  },
+  // Sector II: cobalt press
+  sodium_lightbox: {
+    line: 'Has already ruled against you.',
+    sound: 'entrance_arbiter',
+    // One planted step.
+    pose: through('Walk', [0, 0.05], [0.72, 0.12], [1.15, 0.5], [1.5, 0.54], [3.2, 0.52]),
+    shot: shot(0.3, 0.05, 0.66),
+  },
+  ferrofluid_forge: {
+    line: 'Rust, promoted.',
+    sound: 'entrance_copper',
+    // Rears back and leans in again.
+    pose: through('Hit_A', [0, 0.98], [0.7, 0.9], [1.15, 0.3], [1.7, 0.46], [3.2, 0.5]),
+    shot: shot(-0.36, 0.07, 0.64),
+  },
+  amber_dew: {
+    line: 'Slow to pour. Quick to set.',
+    sound: 'entrance_amber',
+    // Sinks, then stands half way up and stays low.
+    pose: through('Death_A', [0, 0.1], [0.76, 0.36], [1.15, 0.12], [1.6, 0.19], [3.2, 0.16]),
+    shot: shot(0.52, 0.09, 0.64),
+  },
+  cobalt_leviathan: {
+    line: 'Runs the foundry. Weighs about as much.',
+    sound: 'entrance_cobalt',
+    // Holds the press up, then lets it fall all the way.
+    pose: through('Attack', [0, 0.36], [0.98, 0.43], [1.15, 0.63], [1.4, 0.58], [3.2, 0.61]),
+    shot: shot(0.18, 0.04, 0.68),
+  },
+  // Sector III: chrome
+  bloom_gallery: {
+    line: 'Keeps the light at a harmful level.',
+    sound: 'entrance_regulator',
+    // Snaps upright out of a recoil.
+    pose: through('Hit_A', [0, 0.6], [0.74, 0.28], [1.15, 0.96], [1.5, 0.86], [3.2, 0.92]),
+    shot: shot(-0.24, 0.06, 0.66),
+  },
+  triptych_monolith: {
+    line: 'Watches the left, the right and you.',
+    sound: 'entrance_warden',
+    // Steps out of line.
+    pose: through('Walk', [0, 0.45], [0.8, 0.55], [1.15, 0.98], [1.6, 0.94], [3.2, 0.96]),
+    shot: shot(0.02, 0.05, 0.67),
+  },
+  polarized_prism: {
+    line: 'Outranks everyone who is still standing.',
+    sound: 'entrance_ruby',
+    // Breaks into a lunge and holds it.
+    pose: through('Run', [0, 0.02], [0.82, 0.08], [1.15, 0.5], [1.45, 0.55], [3.2, 0.53]),
+    shot: shot(0.7, 0.05, 0.62),
+  },
+  // Sector IV: ink on white
+  white_void: {
+    line: 'Grows on whatever stops moving.',
+    sound: 'entrance_coral',
+    // Folds down towards the floor and swells again.
+    pose: through('Death_A', [0, 0.02], [0.85, 0.08], [1.15, 0.34], [1.8, 0.24], [3.2, 0.27]),
+    shot: shot(-0.6, 0.08, 0.62),
+  },
+  schematic_vellum: {
+    line: 'Every line here ends at you.',
+    sound: 'entrance_compass',
+    // One full stroke without a pause, held at its far end.
+    pose: through('Attack', [0, 0.3], [0.84, 0.34], [1.15, 0.72], [1.55, 0.68], [3.2, 0.7]),
+    shot: shot(-0.72, 0.05, 0.62),
+  },
+  frost_monolith: {
+    line: 'Cracked once. Billed for it.',
+    sound: 'entrance_gold',
+    // Drops to one knee.
+    pose: through('Death_A', [0, 0], [0.88, 0.05], [1.15, 0.42], [1.4, 0.38], [3.2, 0.4]),
+    shot: shot(0.34, 0.1, 0.6),
+  },
+  // Sector V: torn coat over a frame
+  splintered_web: {
+    line: 'Mends the net. You tore it.',
+    sound: 'entrance_weaver',
+    // Crouched stride, then still.
+    pose: through('Run', [0, 0.6], [0.74, 0.66], [1.15, 0.98], [1.6, 0.92], [3.2, 0.95]),
+    shot: shot(-0.42, 0.05, 0.63),
+  },
+  astrolabe_abyss: {
+    line: 'Never quite where it stands.',
+    sound: 'entrance_parallax',
+    // Leans away and comes back past the middle.
+    pose: through('Hit_A', [0, 0.02], [0.86, 0.26], [1.15, 0.66], [1.6, 0.56], [3.2, 0.6]),
+    shot: shot(0.56, 0.06, 0.64),
+  },
+  synaptic_cortex: {
+    line: 'Had this thought before you did.',
+    sound: 'entrance_cortex',
+    // The blow runs backwards.
+    pose: through('Attack', [0, 0.8], [0.78, 0.7], [1.15, 0.45], [1.6, 0.5], [3.2, 0.48]),
+    shot: shot(-0.2, 0.06, 0.66),
+  },
+  wet_room_finale: {
+    line: 'Delighted that you could make it.',
+    sound: 'entrance_pale',
+    // A bow that ends abruptly.
+    pose: through('Death_A', [0, 0.0], [0.7, 0.3], [1.0, 0.28], [1.15, 0.02], [1.7, 0.1], [3.2, 0.06]),
+    shot: shot(0.12, 0.05, 0.68),
+  },
+};
+
+const entries = Object.entries(ROWS).map(([key, row]): [string, BossEntrance] => {
+  const ownBody = NAMED_BOSS_ARCHETYPES.includes(key);
+  const zone = (ownBody ? 'amber_dew' : key) as TilesetId;
+  return [
+    key,
+    { ...row, name: bossDisplayName(ownBody ? key : undefined, zone, key), body: BOSS_MODELS[zone] },
+  ];
+});
+const BY_KEY = new Map(entries);
+const BY_NAME = new Map(entries.map(([, e]) => [e.name, e]));
+
+export const bossEntrances: readonly BossEntrance[] = [...BY_KEY.values()];
+
+/** The entrance of a boss by the name the boss bar shows, or null outside the campaign. */
+export const entranceOf = (archetypeId: string | undefined, tilesetId: string | undefined) =>
+  BY_NAME.get(bossDisplayName(archetypeId, tilesetId, '')) ?? null;

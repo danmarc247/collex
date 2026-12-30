@@ -55,6 +55,19 @@ export interface FrameInfo {
   azimuth: number;
   /** The camera looks closely at something the hero stands in front of: the hero is not drawn. */
   closeUp?: boolean;
+  /** The boss that is being introduced, and how it stands. Everything else keeps still meanwhile. */
+  posing?: PosingBoss | null;
+}
+
+export interface PosingBoss {
+  readonly id: number;
+  /** Clip of its file and place in it, 0 to 1. */
+  readonly clip: string;
+  readonly share: number;
+  /** Where it turns to, radians. */
+  readonly facing: number;
+  /** 0 = as the fight has it, 1 = fully posed. */
+  readonly weight: number;
 }
 
 /** Read-only simulation queries supplied to feedback evaluation without coupling layers. */

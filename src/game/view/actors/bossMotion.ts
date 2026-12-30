@@ -151,6 +151,7 @@ export class BossMotion {
   private front: Track | null = null;
   private fade = 0;
   private frozen = false;
+  private posing: { track: Track; share: number; weight: number } | null = null;
 
   /** `leg`: length of the legs in metres, as drawn. */
   constructor(
@@ -194,16 +195,37 @@ export class BossMotion {
     this.follow({ ...DEAD, dead: steps });
   }
 
+  /** Lays a pose over the motion of the fight, which goes on from the same place afterwards. */
+  pose(over: Readonly<{ clip: string; share: number; weight: number }> | null): void {
+    const track = over && this.tracks.get(over.clip as BossClip);
+    this.posing = over && track ? { track, share: over.share, weight: over.weight } : null;
+  }
+
   update(dt: number): void {
-    if (this.frozen || !this.front) return;
+    const { posing } = this;
+    if ((this.frozen && !posing) || !this.front) return;
     const step = this.fade > 0 ? dt / this.fade : 1;
     let total = 0;
     for (const t of this.tracks.values()) {
       t.weight = clamp01(t.weight + (t === this.front ? step : -step));
       total += t.weight;
     }
-    for (const t of this.tracks.values()) t.action.setEffectiveWeight(t.weight / total);
-    this.mixer.update(dt);
+    if (!posing) {
+      for (const t of this.tracks.values()) t.action.setEffectiveWeight(t.weight / total);
+      this.mixer.update(dt);
+      return;
+    }
+    const { action, weight } = posing.track;
+    for (const t of this.tracks.values()) {
+      const own = (t.weight / total) * (1 - posing.weight);
+      t.action.setEffectiveWeight(t === posing.track ? own + posing.weight : own);
+    }
+    const before = action.time;
+    const at = Math.min(posing.share, 0.9999) * action.getClip().duration;
+    // A clip that shows already has one place for both, so it moves over instead of being mixed.
+    action.time = weight > 0 ? before + (at - before) * posing.weight : at;
+    this.mixer.update(0);
+    action.time = before;
   }
 
   dispose(): void {

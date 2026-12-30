@@ -84,6 +84,7 @@ export {
   corpseStep,
   getEnemyLiveState,
   getPlayerArmorShredSteps,
+  setEnemyLiveState,
   spawnEnemy,
 } from './combat';
 export { damageEnemy } from './combat/enemyDamage';

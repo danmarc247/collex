@@ -1,0 +1,51 @@
+/* Name of a boss during its entrance. It keeps to the lowest third of the picture, so the head stays free. */
+.boss-name {
+  --name-text: #f5f5f7;
+  --name-ground: 7, 8, 10;
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 45;
+  height: 34%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding: 0 6vw 6vh;
+  color: var(--name-text);
+  background: linear-gradient(
+    rgba(var(--name-ground), 0),
+    rgba(var(--name-ground), 0.62) 48%,
+    rgba(var(--name-ground), 0.86)
+  );
+  pointer-events: none;
+  visibility: hidden;
+}
+.boss-name-word {
+  position: relative;
+  font-family: var(--ui-font-display);
+  font-weight: 800;
+  /* As large as the longest name allows in one line; a letter is about 0.72 em wide. */
+  font-size: min(15vh, calc(88vw / (var(--letters) * 0.72)));
+  line-height: 1;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+}
+.boss-name-word > span {
+  position: absolute;
+  inset: 0;
+}
+.boss-name-word > .boss-name-size {
+  position: static;
+  opacity: 0;
+}
+.boss-name-word > .boss-name-ghost {
+  color: var(--name-accent);
+}
+.boss-name-line {
+  margin-top: 1.4vh;
+  font-family: var(--ui-font-mono);
+  font-weight: 600;
+  font-size: clamp(16px, calc(3vh * var(--hud-scale, 1)), max(16px, 5vh));
+  line-height: 1.25;
+}

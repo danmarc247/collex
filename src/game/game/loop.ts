@@ -31,6 +31,8 @@ export interface GameLoop {
 export function createLoop(deps: {
   sim: Sim;
   collapsing?(): boolean;
+  /** Play halts: no devices are read and no steps run. Commands wait for the next step. */
+  halted?(): boolean;
   menuInput?(now: number): void;
   flow: Flow;
   input: InputState;
@@ -181,9 +183,11 @@ export function createLoop(deps: {
 
     if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
     const playing = flow.state === 'playing' && !levels.rebuilding;
+    const halted = playing && Boolean(deps.halted?.());
     const pace = deps.pace?.();
-    const speed = playing && !deps.collapsing?.() ? (pace?.gameSpeed ?? 1) : 1;
-    if (playing) {
+    const speed = playing && !halted && !deps.collapsing?.() ? (pace?.gameSpeed ?? 1) : 1;
+    if (halted) deps.saving.played(elapsed);
+    else if (playing) {
       readDevices(dt);
       const waits = pace?.pausePanels && !deps.collapsing?.() && hud.panelOpen();
       if (!waits) advance(dt * speed);

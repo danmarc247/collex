@@ -11,6 +11,7 @@ const SECTOR2_BOSS_NAMES: Readonly<Record<string, string>> = Object.freeze({
   amber_hydra: 'AMBER MANIFOLD',
   amber_manifold: 'AMBER MANIFOLD',
 });
+export const NAMED_BOSS_ARCHETYPES: readonly string[] = Object.keys(SECTOR2_BOSS_NAMES);
 
 /** The boss's own name, else the boss of the zone, else `fallback` (a level outside the campaign). */
 export function bossDisplayName(

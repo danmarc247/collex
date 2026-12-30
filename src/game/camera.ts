@@ -58,6 +58,8 @@ export interface CameraFocusOverride {
   readonly azimuth: number;
   readonly pitch: number;
   readonly distance: number;
+  /** Already moves smoothly: the camera stands exactly here instead of following. */
+  readonly exact?: boolean;
 }
 
 export interface CameraRigOptions {
@@ -73,6 +75,8 @@ export interface CameraRig {
   readonly arrivalProgress: number;
   camera: THREE.PerspectiveCamera;
   readonly azimuth: number;
+  /** Where the camera stands now, in the terms of an override. */
+  readonly view: CameraFocusOverride;
   readonly testMode: boolean;
   readonly engineRig: EngineCameraRig;
   resize(aspect: number): void;
@@ -186,6 +190,9 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     get azimuth() {
       return azimuth;
     },
+    get view() {
+      return { x: center.x, y: lookAtY, z: center.z, azimuth, pitch, distance };
+    },
     get testMode() {
       return engineRig.testMode;
     },
@@ -269,7 +276,7 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
         tx += THREE.MathUtils.clamp(aim.x - focus.x, -12, 12) * CAMERA.aimLead;
         tz += THREE.MathUtils.clamp(aim.z - focus.z, -12, 12) * CAMERA.aimLead;
       }
-      if (engineRig.testMode) {
+      if (engineRig.testMode || focusOverride?.exact) {
         flybyT = 0;
         center.set(tx, 0, tz);
         lookAtY = ty;

@@ -345,6 +345,12 @@ export function createActorSync({
       if (a.bossVisual) {
         const { motion, watch } = a.bossVisual;
         motion.follow(watch.read(row, enemyAnimParams, frame.tick + alpha));
+        const posing = frame.posing?.id === ent ? frame.posing : null;
+        motion.pose(posing);
+        if (posing) {
+          const { rotation } = a.rig.root;
+          rotation.y = lerpAngle(rotation.y, posing.facing, posing.weight);
+        }
       }
     }
 

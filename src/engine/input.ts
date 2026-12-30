@@ -11,6 +11,7 @@ import {
 } from './bindings';
 import { captureControl, connectedPad, padMask } from './controlCapture';
 import { createMenuPad, type MenuAction } from './menuPad';
+import { anyButtonInMask, deadzoneScale } from './padMath';
 import { createViewportCache } from './viewportCache';
 
 export {
@@ -37,6 +38,8 @@ export interface InputState {
   capture: typeof captureControl;
   /** Held right now. */
   held(action: ActionName): boolean;
+  /** Forgets all that is held, on every device: it counts again once it is released and pressed anew. */
+  drain(): void;
   /** Went down since the last endFrame(). */
   pressed(action: ActionName): boolean;
   /** Pointer in normalized device coordinates, -1..1, y up. */
@@ -117,19 +120,6 @@ const CHORD = (1 << 4) | (1 << 6);
 const TAP_MS = 350;
 const EMPTY_AXES: readonly number[] = [];
 
-function deadzoneScale(x: number, y: number, dead: number): number {
-  const m = Math.hypot(x, y);
-  if (m < dead) return 0;
-  return Math.min(1, (m - dead) / (1 - dead)) / m;
-}
-
-function anyButtonInMask(buttons: readonly number[], mask: number): boolean {
-  for (let i = 0; i < buttons.length; i++) {
-    if (mask & (1 << (buttons[i] as number))) return true;
-  }
-  return false;
-}
-
 export function createInput(
   target: HTMLElement,
   bindings: Bindings = DEFAULT_BINDINGS,
@@ -151,6 +141,7 @@ export function createInput(
   const viewportCache = createViewportCache(target);
   let cancelCapture: (() => void) | undefined;
   let suppressedPad = 0;
+  let stickHeld = false;
   const menuPad = createMenuPad();
   const state: InputState = {
     capture(pad, done) {
@@ -263,8 +254,9 @@ export function createInput(
       const rs = deadzoneScale(rawRx, rawRy, 0.22);
       const rx = rawRx * rs;
       const ry = rawRy * rs;
-      p.moveX = lx;
-      p.moveY = ly === 0 ? 0 : -ly; // Stick up (-1) = screen forward (+1).
+      if (ls === 0) stickHeld = false;
+      p.moveX = stickHeld ? 0 : lx;
+      p.moveY = ly === 0 || stickHeld ? 0 : -ly; // Stick up (-1) = screen forward (+1).
       p.aimX = rx;
       p.aimY = ry === 0 ? 0 : -ry;
       const layout = gp.mapping === 'standard' ? padBindings : DEFAULT_PAD_BINDINGS;
@@ -307,8 +299,7 @@ export function createInput(
         Number(anyButtonInMask(layout.camRight, downMask)) -
         Number(anyButtonInMask(layout.camLeft, downMask));
       if (
-        Math.abs(lx) > 0.05 ||
-        Math.abs(ly) > 0.05 ||
+        Math.hypot(p.moveX, p.moveY) > 0.05 ||
         p.attack ||
         p.dodgePressed ||
         p.skillPressed[0] ||
@@ -335,6 +326,13 @@ export function createInput(
     },
     getBindings() {
       return mergeBindings(activeBindings);
+    },
+    drain() {
+      down.clear();
+      fresh.clear();
+      state.rightHeld = state.shiftHeld = false;
+      suppressedPad |= padMask();
+      stickHeld = true;
     },
     endFrame() {
       fresh.clear();

@@ -1,11 +1,13 @@
 import { debugViewAvailable } from './debugAccess';
 import { airReviews } from './reviewsAir';
-import { bossReviews } from './reviewsBosses';
+import { arsenalReviews } from './reviewsArsenal';
 import { combatReviews, outpost } from './reviewsCombat';
 import { crossfadeReviews } from './reviewsCrossfade';
+import { allBossReviews } from './reviewsEntrance';
 import { figureReviews } from './reviewsFigures';
 import { gritReviews } from './reviewsGrit';
 import { hazardReviews } from './reviewsHazards';
+import { heroReviews } from './reviewsHero';
 import { inkReviews } from './reviewsInk';
 import { lightReviews } from './reviewsLight';
 import { mediaReviews } from './reviewsMedia';
@@ -15,9 +17,11 @@ import { patternReviews } from './reviewsPatterns';
 import { pictureReviews } from './reviewsPictures';
 import { reactionReviews } from './reviewsReactions';
 import { screenReviews } from './reviewsScreens';
+import { serviceReviews } from './reviewsService';
 import { surfaceReviews } from './reviewsSurfaces';
 import { towerReviews } from './reviewsTowers';
 import { traceReviews } from './reviewsTraces';
+import { uncannyReviews } from './reviewsUncanny';
 import { wearReviews } from './reviewsWear';
 
 /** Only ready checks awaiting a decision belong here. IDs double as stable review links. */
@@ -30,7 +34,10 @@ export const reviews = [
   ...traceReviews,
   ...gritReviews,
   ...figureReviews,
-  ...bossReviews,
+  ...heroReviews,
+  ...arsenalReviews,
+  ...uncannyReviews,
+  ...allBossReviews,
   ...objectReviews,
   ...crossfadeReviews,
   ...reactionReviews,
@@ -40,6 +47,7 @@ export const reviews = [
   ...patternReviews,
   ...pictureReviews,
   ...screenReviews,
+  ...serviceReviews,
   {
     ...outpost,
     id: 'dialogue-room',
@@ -94,13 +102,6 @@ export const reviews = [
     seed: 3,
     room: 3,
     check: 'Move through the middle of Tenement room 3 and check cover and clear paths.',
-  },
-  {
-    ...outpost,
-    id: 'arrival',
-    issue: '#13',
-    zone: 'zone0_prologue',
-    check: 'Watch one orbit in three seconds and check when the HUD returns.',
   },
   {
     ...outpost,

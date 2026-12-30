@@ -417,7 +417,8 @@ export class AudioEngineCore implements AudioEngine {
     src.connect(voice.gain);
     this.graph.route(voice, bus);
     const wet = wetFor(att);
-    voice.gain.gain.value = clamp01(Number.isFinite(level) ? level : 0) * clamp01(att);
+    const over = name.startsWith('entrance_') ? T.entrance.level : 1;
+    voice.gain.gain.value = clamp01(Number.isFinite(level) ? level : 0) * clamp01(att) * over;
     voice.pan.pan.value = pan;
     voice.rev.gain.value = Math.min(1, def.reverb * wet);
     voice.del.gain.value = Math.min(1, def.delay * delayThrow * wet);

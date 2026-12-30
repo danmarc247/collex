@@ -20,9 +20,11 @@ import { createHudSync } from '../hudSync';
 import { createLootPresentation } from '../lootPresentation';
 import type { ViewContext } from '../view/types';
 import * as audioMix from './audioMix';
+import { bossEntrances } from './bossEntrance/wiring';
 import { takeStartRequest } from './characterSession';
 import { createHeroPosition } from './heroPosition';
 import { createHudFrame, interfaceDecay } from './hudFrame';
+import { idleHooks } from './idleHooks';
 import { createDebugIntent } from './intents/debug';
 import { createFlowIntents } from './intents/flow';
 import { createSettingsIntent } from './intents/settings';
@@ -270,11 +272,13 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const offPreview = bindVfxPreview(ctx, orbitalTransition, tension, focus, feedback, quarksFx);
   const setVolumes = () => audioMix.applyVolumes(audio, tension.musicDriver, settings.current);
   setVolumes();
+  audio?.setTier?.(quality.tier);
   const mixFor = audioMix.createAudioMix({
     sim,
     rumble: () => tension.state.audioHints.subBassRumble,
     inMenu: () => audioMix.menuOpen(hud.capturesInput(), flow.state),
     storyMood: storyMood.current,
+    entrance: () => entrance.running,
   });
   rig.snap(focus.x, focus.z);
 
@@ -323,7 +327,14 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });
 
-  const core = { sim, flow, terminal, playerInput, levels, steps, review: opts.review?.id };
+  const collapsing = () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined;
+  const entrance = bossEntrances(opts, {
+    ...{ sim, rig, input, audio },
+    settings: () => settings.current,
+    playing: () => playing() && levels.built && !levels.rebuilding && !autoplay.enabled && !collapsing(),
+    releaseControls: playerInput.release,
+  });
+  const core = { sim, flow, terminal, entrance, playerInput, levels, steps, review: opts.review?.id };
   const present = createPresent({
     ...core,
     steps: reactions?.wrap(steps) ?? steps,
@@ -345,7 +356,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     sound: audioMix.createSoundFrame({
       audio,
       rig,
-      reduceFlashing: () => settings.current.reduceFlashing,
+      settings: () => settings.current,
+      ...{ sim, view: ctx },
       mixFor,
       musicOnly: () => flow.state === 'title' || collapse.phase === 'prompt',
       score: (mix) =>
@@ -353,7 +365,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           mix,
           settings.current,
           flow.state === 'title',
-          Boolean(store.getState().conversation),
+          Boolean(store.getState().conversation) || entrance.running,
           collapse.refusalStep === undefined ? collapse.phase : 'running',
         ),
     }),
@@ -395,7 +407,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       const action = input.pollMenu(now);
       if (action) hud.menuAction(action);
     },
-    collapsing: () => collapse.phase !== 'idle' || collapse.refusalStep !== undefined,
+    collapsing,
+    halted: entrance.hold,
     input,
     hud,
     audio,
@@ -412,9 +425,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
 
   let started = false;
-  const noop = () => {};
-  const asyncNoop = async () => {};
-  const empty = () => ({}) as never;
   const hooks =
     testMode || import.meta.env.DEV
       ? (await import('./testHooks')).createTestHooks({
@@ -430,18 +440,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
           hero,
           hubAccess,
         })
-      : {
-          snapshot: () => ({ flow: flow.state }) as ReturnType<Game['snapshot']>,
-          step: noop,
-          frame: asyncNoop,
-          setActions: noop,
-          setCamera: asyncNoop,
-          bench: () => Promise.reject(new Error('bench unavailable')),
-          probe: empty,
-          prologueState: empty,
-          sector2State: empty,
-          sector3State: empty,
-        };
+      : idleHooks(flow);
   const game: Game = {
     ...hooks,
     save: persist,
@@ -471,7 +470,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       offPreview();
       autoplay.dispose();
       unwatchPage();
-      for (const d of [terminal, levels, titleSculpture, rig, standHint, input, notice, hud]) d?.dispose();
+      for (const d of [entrance, terminal, levels, titleSculpture, rig, standHint, input, notice, hud])
+        d?.dispose();
       canvas.classList.remove('talk-cursor');
       cursor.dispose();
       pipeline.dispose();

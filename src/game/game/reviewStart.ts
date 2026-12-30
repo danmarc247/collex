@@ -31,6 +31,7 @@ import { spotBeforeFault } from './reviewAir';
 import { prepareBossReview } from './reviewBosses';
 import { prepareComboReview } from './reviewCombos';
 import { prepareCrossfadeReview } from './reviewCrossfade';
+import { prepareEntranceReview } from './reviewEntrance';
 import { prepareFigureReview } from './reviewFigures';
 import { prepareInkReview, spotBesideLandmark } from './reviewInk';
 import { packTierRoles } from './reviewItems';
@@ -53,10 +54,12 @@ import {
   spotBeforeOperator,
 } from './reviewScenes';
 import { spotBeforeTerminal } from './reviewScreens';
+import { spotBesideService } from './reviewService';
 import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
 import { prepareTacticalReview } from './reviewTactical';
 import { spotAmongTowers } from './reviewTowers';
 import { prepareTraceReview } from './reviewTraces';
+import { packUncanny } from './reviewUncanny';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -158,6 +161,11 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'assign_skill', slot: 3, skillId: 'hydraulic_surge' },
     );
   }
+  if ('model' in review) {
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('Missing review inventory');
+    packUncanny(inv, review);
+  }
   if (review.id === 'loot-filter') {
     const inv = sim.world.get(Inventory);
     if (!inv) throw Error('Missing review inventory');
@@ -188,7 +196,14 @@ export function prepareReview(sim: Sim, review: Review) {
     packSectorRelics(inv, review.seed, review.level);
     actions.commands.push(...RELIC_REVIEW_FIGHT);
   }
-  if (review.id === 'floor-litter' || review.id === 'neon-pictures' || review.id.startsWith('objects-'))
+  if (
+    review.id === 'floor-litter' ||
+    review.id === 'noir-towers' ||
+    review.id === 'neon-pictures' ||
+    review.id === 'generated-media' ||
+    review.id.startsWith('objects-') ||
+    review.id.startsWith('service-')
+  )
     actions.commands.push({ type: 'clear_enemies' });
   if (review.id === 'white-boss-fight')
     actions.commands.push(
@@ -203,6 +218,8 @@ export function prepareReview(sim: Sim, review: Review) {
     review.id.startsWith('inspector-')
   )
     actions.commands.push({ type: 'god_mode', on: true });
+  if (/^(hero-play|arsenal-|air-|heavy-hits)/.test(review.id))
+    actions.commands.push({ type: 'clear_enemies' }, { type: 'god_mode', on: true });
   if (review.id === 'burst' || review.id.startsWith('floor-paint')) {
     actions.commands.push(
       { type: 'clear_enemies' },
@@ -223,7 +240,7 @@ export function prepareReview(sim: Sim, review: Review) {
   // A partner's Zone is loaded at the level of the review already.
   if (review.level > 1 && !review.id.startsWith('partner-'))
     actions.commands.push({ type: 'level_up', levels: review.level - 1 });
-  if (review.weapon !== 'halberd')
+  if (review.weapon !== 'halberd' && !('model' in review))
     actions.commands.push({ type: 'spawn_item', tier: 2, weaponClass: review.weapon, equip: true });
   // Zone 0 starts with no stims. The sandbox heal would grant a full stack.
   if (!('zone' in review)) actions.commands.push({ type: 'full_heal' });
@@ -247,6 +264,7 @@ export function prepareReview(sim: Sim, review: Review) {
   prepareTacticalReview(sim, review.id);
   prepareFigureReview(sim, review.id);
   prepareBossReview(sim, review.id);
+  prepareEntranceReview(sim, review.id);
   prepareReactionReview(sim, review, sim.world.get(Inventory));
   const spot =
     'point' in review
@@ -269,6 +287,7 @@ export function prepareReview(sim: Sim, review: Review) {
                   spotAmongObjects(sim, review.id) ??
                   spotBeforePicture(sim, review.id) ??
                   spotBeforeTerminal(sim, review.id) ??
+                  spotBesideService(sim, review.id) ??
                   spotBeforeFault(sim, review.id) ??
                   prepareOutpostReview(sim, review, sim.world.get(Inventory)));
   if (spot) {
