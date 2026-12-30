@@ -120,7 +120,8 @@ test.each([
     const level = createLevelView(ctx, sim);
     const actors = createActorsView(ctx, sim);
     await Promise.all([level.ready, actors.ready, actors.prepareBoss(sim), actors.prepare(sim)]);
-    const listed = await placeFiles(resolveTileset(sim.level).id, 'high');
+    const id = resolveTileset(sim.level).id;
+    const listed = [...(await placeFiles(id, 'high', 'title')), ...(await placeFiles(id, 'high'))];
     const files = requested();
     if (scene === 'hub') expect(files.length).toBeGreaterThan(5);
     expect(files.filter((f) => !listed.includes(f))).toEqual([]);

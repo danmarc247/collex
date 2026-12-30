@@ -93,18 +93,18 @@ export function spotBeforeIdlePack(sim: Sim): Spot {
 // --- Gear & item texts ---
 
 const PARADOX = [
-  ['weapon', 'overcapped_singularity'],
-  ['weapon', 'unbounded_impact'],
-  ['boots', 'redacted_velocity'],
-  ['chest', 'redacted_plating'],
+  ['weapon', 'telephoto_rifle'],
+  ['weapon', 'rebar_halberd'],
+  ['gloves', 'work_grips'],
+  ['chest', 'utility_coat'],
 ] as const;
 const RESIST = ['resist_burn', 'resist_poison', 'resist_shock'] as const;
 
 /** The bag holds one item per text to read: four paradox affixes and the three resistances. */
 export function packItemTexts(inv: InventoryState, seed: number, level: number): void {
   const rng = createRng(seed);
-  for (const [kind, guaranteedParadoxId] of PARADOX) {
-    const made = generateTier6ParadoxItem(rng, inv, { kind, level, friction: 60, guaranteedParadoxId });
+  for (const [kind, base] of PARADOX) {
+    const made = generateTier6ParadoxItem(rng, inv, { kind, level, friction: 60, base });
     if (made.ok) addItem(inv, made.item);
   }
   for (const id of RESIST) {

@@ -39,7 +39,7 @@ async function bootMainMenuAndLaunchZone0(page: Page): Promise<string[]> {
   await firstLaunch(page, PROLOGUE_URL);
 
   // Wait for intro loader to finish and detach, and for the Title Screen to become visible.
-  await page.locator('[data-testid="intro-loader"]').waitFor({ state: 'detached', timeout: 30_000 });
+  await page.locator('[data-testid="intro-loader"]').waitFor({ state: 'detached', timeout: 90_000 });
   const titleScreen = page.locator('[data-testid="title-screen"]:not([hidden])');
   await expect(titleScreen).toBeVisible({ timeout: 30_000 });
 

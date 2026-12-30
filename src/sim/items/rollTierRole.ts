@@ -2,9 +2,9 @@
 import { createRng, deriveSeed, type Rng } from '../core';
 import { AFFIX_BY_ID, affixCap } from './affixes';
 import type { AffixDef } from './affixTypes';
-import { affixPair, drawbacksOf, isLegalAffix } from './rarityRoles';
-import { AFFIX_PAIRS, DRAWBACKS, SKILL_CHANGES, UTILITY_SKILLS } from './tierRoles.data';
-import type { Affix, DrawbackId, Item, SkillChangeId } from './types';
+import { affixPair, isLegalAffix } from './rarityRoles';
+import { AFFIX_PAIRS, SKILL_CHANGES, UTILITY_SKILLS } from './tierRoles.data';
+import type { Affix, Item, SkillChangeId } from './types';
 
 /** Share of Tier 2 drops with a peak roll. */
 export const PEAK_CHANCE = 0.3;
@@ -58,6 +58,4 @@ export function rollTierRole(item: Item, makeAffix: MakeAffix): void {
   if (item.tier === 2) rollPeak(rng, item);
   else if (item.tier === 4) rollPair(rng, item, makeAffix);
   else if (item.tier === 5) rollSkillChange(rng, item);
-  else if (item.tier === 6 && drawbacksOf(item).length === 0)
-    item.drawback = rng.pick(Object.keys(DRAWBACKS) as DrawbackId[]);
 }

@@ -21,7 +21,7 @@ const setup = () => {
   return { scene, title, sim, shelf, level, fog, view };
 };
 
-test('a prepared place is out of the scene behind the title and comes back whole for the start', () => {
+test('Title appears without a level on screen while a prepared place is out of the scene behind the title and comes back whole for the start', () => {
   const { scene, title, sim, shelf, level, fog, view } = setup();
   expect(scene.children).toEqual([title]);
   expect(scene.fog).toBeNull();

@@ -90,15 +90,16 @@ export function transmission(
       const finish = () => {
         clearTimeout(timer);
         if (frame !== undefined) video.cancelVideoFrameCallback(frame);
-        video.removeEventListener('timeupdate', finish);
+        video.removeEventListener('loadeddata', finish);
         finishPicture = undefined;
         resolve();
       };
       finishPicture = finish;
       const timer = setTimeout(finish, OPEN_WAIT);
+      // A covered video may have decoded the frame long before it is presented.
+      video.addEventListener('loadeddata', finish, { once: true });
       if (typeof video.requestVideoFrameCallback === 'function')
         frame = video.requestVideoFrameCallback(finish);
-      else video.addEventListener('timeupdate', finish, { once: true });
     });
   video.addEventListener('playing', playing);
   video.addEventListener('error', fail);
@@ -106,6 +107,8 @@ export function transmission(
   return {
     /** Behind the loading screen: opens the film, puts it on the wall with its first picture and stops it there. */
     async open(): Promise<void> {
+      // Allow buffering to continue while the first picture is paused behind the loading screen.
+      video.preload = 'auto';
       wanted = true;
       sync();
       if (active) await picture();

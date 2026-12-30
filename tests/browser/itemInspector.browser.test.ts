@@ -79,6 +79,13 @@ test('Range contains the value on 1,000 seeded items selected in the live bag', 
         const pane = host.querySelector(`.ucs-compare-pane${id}`);
         if (!pane) throw new Error(`Missing comparison for ${item.id}`);
         const ranges = pane.querySelectorAll<HTMLElement>('[data-affix-range]');
+        if (item.tier === 6) {
+          expect(ranges).toHaveLength(0);
+          expect(pane.querySelectorAll('.tt-roll')).toHaveLength(0);
+          for (const affix of item.affixes) expect(pane.textContent).toContain(`${affixText(affix)} FIXED`);
+          seen += item.affixes.length;
+          continue;
+        }
         expect(ranges).toHaveLength(item.affixes.length);
         for (const [i, affix] of item.affixes.entries()) {
           const range = ranges[i];

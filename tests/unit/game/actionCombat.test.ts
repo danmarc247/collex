@@ -21,6 +21,11 @@ const hit: SimEvent = {
 };
 const empty = { streak: 0, streakSteps: 0 };
 describe('Action Combat', () => {
+  test('Streak below 3 stays hidden across consecutive kills', () => {
+    const feed = createActionCombat();
+    for (const streak of [1, 2])
+      expect(feed.read(streak, [], { streak, streakSteps: RATING.streakWindow })).toBeNull();
+  });
   test.each([
     [0, null],
     [2, null],

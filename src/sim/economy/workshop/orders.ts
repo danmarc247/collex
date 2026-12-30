@@ -3,7 +3,7 @@ import {
   AFFIX_BY_ID,
   type Affix,
   affixCap,
-  affixLimit,
+  BASE_BY_ID,
   craftSlotsLeft,
   flexibleAffixes,
   freezeReturns,
@@ -15,6 +15,7 @@ import {
   recomputeValue,
   rerollProgress,
   type StoredAffix,
+  scaledBaseStats,
   settleWorkshop,
 } from '../../items';
 import type { CurrencyCost } from '../outpostServices/ids';
@@ -92,8 +93,11 @@ function imprint(item: Item, order: Order<'imprint'>, stored: StoredAffix | unde
   const cost = imprintCost(item);
   if (item.tier === 1) {
     if (at >= 0) return 'duplicate_affix';
-    if (item.affixes.length >= affixLimit(item)) return 'no_craft_slot';
+    if (item.affixes.length > 0) return 'no_craft_slot';
     freezeReturns(item);
+    item.tier = 2;
+    const base = BASE_BY_ID.get(item.base);
+    if (base) item.stats = scaledBaseStats(base, item.level, 2);
     item.affixes.push(affix);
     recomputeValue(item);
   } else {
@@ -115,8 +119,15 @@ function protect(item: Item, order: Order<'protect'>, stored: StoredAffix | unde
 }
 
 function overclock(item: Item, stored: StoredAffix | undefined): Result {
+  if (item.tier === 1 || item.tier >= 5) return 'affix_fixed';
   if (item.overclock) return 'already_overclocked';
+  const at = flexibleAffixes(item).findLast((i) => !isShielded(item, i));
+  if (at === undefined) return 'affix_fixed';
+  freezeReturns(item);
   item.overclock = overclockFor(item);
+  item.affixes.splice(at, 1);
+  settleWorkshop(item);
+  recomputeValue(item);
   return { cost: overclockCost(), after: item, stored };
 }
 

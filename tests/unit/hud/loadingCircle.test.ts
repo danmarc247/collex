@@ -98,7 +98,7 @@ describe('glitches', () => {
   });
 
   // Scenario: Calm circle
-  test('with Reduce flashing the picture is never torn', () => {
+  test('Calm loader with Reduce flashing the picture is never torn', () => {
     for (const calm of [true, false]) {
       let copies = 0;
       let boxes = 0;

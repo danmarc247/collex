@@ -6,9 +6,9 @@ import type { EffectId, InventoryState } from './types';
 /** The price of an effect, for those that take something in return. */
 export const EFFECT_COST: Partial<Record<EffectId, string>> = {
   dead_channel: '30 % less damage per hit. The way back sets off no other relic.',
-  borrowed_skin: '2 affixes, not 3 or 4. No ailment on you, no decoy.',
+  borrowed_skin: '4 affixes. No ailment on you, no decoy.',
   negative_space: '6 energy per strike. Strikes you cannot pay for do not count.',
-  fault_memory: '2 affixes, not 3 or 4. No detonation, no repeat.',
+  fault_memory: '4 affixes. No detonation, no repeat.',
 };
 
 export interface RelicSwap {

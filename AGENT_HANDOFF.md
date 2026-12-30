@@ -6,6 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 30 December 2026 — integration after 9d89148a6
+
+The shared checkout is ahead of the published game. The 258 direct worker records include older passes over the same files. Use the current files and the final captures when an earlier report disagrees.
+
+- **Characters and equipment.** All 20 weapons and both upper-tier armour sets are enabled. The last rifle, baton and Legendary guard corrections are in the tree. The arsenal worker reported 96 unit passes and a browser pass. The final captures are under `review/2026-12-30/impossible-arsenal/final/`. The rebuilt arsenal paint mapping and the canister finish test supersede the earlier mast failure.
+- **World and combat.** The five station groups, furniture, sector figures, movement changes, 17 boss entrances and the Wraith are integrated. The Wraith's mask still catches strong glare under a lamp. See `review/2026-12-30/bosses/wraith/`. The eight browser suites that cover these areas passed 84 checks. The review limits changed in the shared tree. The empty-room brightness minimum for the Ochre Sovereign is now 34, other dark-floor bosses still use 40. Unlit metal allows a faint sheen, and repair sites allow 1,300 triangles within the same total scene limit.
+- **Entry and HUD.** The circle, entry cameras and wider map are in 9d89148a6. The streak review helper now lives in sim/systems. See `review/2026-12-30/combo-counter/` for the text-size and four-digit checks. The performance worker measured zero late requests and zero new game pipelines in four Zone 0 runs. The HUD warm-up removed the reveal spike in one follow-up walk. High still had three slow combat frames up to 38 ms. Shared rig, animations and K-04 files download once before the title. All zone download tests and late-model checks passed after the split. Cold start and the early combat hitch are tracked in Collex-sc6h and Collex-tulf.
+- **Equipment rules.** Collex-7rtt.1 and `openspec/changes/gear-affix-budgets/` cover all six tiers, saves and benches. The Press Badge has 12 base retention. Boss and finale health were retuned for lower damage. The old Artifact sockets are recovery-only. The new change contributes no gaps to the scenario trace. The arrival and loading changes now have verification tables too. The repository still has 213 gaps outside these three changes.
+
 ## Build 131, 30 December 2026 — paint, neon, menus, Sector I bodies, eight roadmap changes
 
 - **Story gate (Collex-lmg8):** service stations greet before they open, so chapters 2, 6, 7 and 14 start and the finale can be reached. `tests/unit/story/serviceChapters.test.ts` plays them with the real story. Keep that greeting.

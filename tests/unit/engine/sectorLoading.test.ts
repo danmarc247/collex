@@ -67,12 +67,18 @@ test('Production graph catches transitive eager and cross-sector roster dependen
 test('Title speculation warms shared rigs without fetching both a tutorial and a hub of artwork', async () => {
   const { placeFiles } = await import('../../../src/game/view/level/placeFiles');
   const { CHARACTERS, ANIMS } = await import('../../../src/engine/assets/manifest');
-  const expected = new Set([CHARACTERS.auditor.file, CHARACTERS.standin.file, ANIMS.medium?.file]);
+  const { HERO_FILES } = await import('../../../src/game/view/actors/heroFile');
+  const expected = new Set([
+    ...HERO_FILES,
+    CHARACTERS.auditor.file,
+    CHARACTERS.standin.file,
+    ANIMS.medium?.file,
+  ]);
   for (const id of ['corroded_noir', 'projection_sanctuary'] as const) {
     const title = await placeFiles(id, 'mid', 'title');
     const full = await placeFiles(id, 'mid');
     expect(new Set(title)).toEqual(expected);
-    expect(full).toEqual(expect.arrayContaining(title));
+    expect(full.filter((file) => title.includes(file))).toEqual([]);
     expect(full.length).toBeGreaterThan(title.length);
   }
 });

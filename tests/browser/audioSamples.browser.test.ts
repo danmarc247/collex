@@ -93,8 +93,11 @@ test('the comparison lists world enemy, machine, and weather cues and alternates
     button.click();
     await vi.waitFor(() => expect(samples.stats().decoded).toBeGreaterThanOrEqual(4));
     expect(button.textContent).toBe('NEW 1');
-    button.click();
-    await vi.waitFor(() => expect(button.textContent).toBe('OLD'));
+    // The recordings of another place are decoded only now: until then the button asks to try again.
+    await vi.waitFor(() => {
+      if (button.textContent === 'NEW 1') button.click();
+      expect(button.textContent).toBe('OLD');
+    });
 
     // World weather review candidate (old procedural layer vs new Ogg Opus loop)
     list.value = 'rain_metal';

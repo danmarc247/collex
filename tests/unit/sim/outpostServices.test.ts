@@ -347,12 +347,14 @@ describe('Outpost II–V crafting bench recipes and material conversions', () =>
     expect(forged.item?.tier).toBe(6);
     expect(forged.item?.affixes.some((a) => a.paradox)).toBe(true);
 
+    const before = structuredClone({ frame, currencies: inv.currencies });
     const reforged = executeOutpostRecipe(state, inv, 'hub_collapse', {
       recipeId: 'collapse_paradox_reforge',
       itemId: frame.id,
       friction: 80,
     });
-    expect(reforged.ok).toBe(true);
+    expect(reforged.reason).toBe('affix_fixed');
+    expect({ frame, currencies: inv.currencies }).toEqual(before);
     expect(frame.affixes.some((a) => a.paradox)).toBe(true);
   });
 });

@@ -18,16 +18,18 @@ Click once to select an item and keep its details visible. Compare the stat chan
 
 **Item Level** describes the item. **Unit Level** tracks your character's progress. Rarity is a separate six-tier scale.
 
-| Tier | Rarity |
-|---|---|
-| 1 | Common |
-| 2 | Uncommon |
-| 3 | Rare |
-| 4 | Epic |
-| 5 | Legendary |
-| 6 | Artifact |
+| Tier | Rarity | Affixes |
+|---|---|---|
+| 1 | Common · White | None. Armour gives only its base defence. |
+| 2 | Uncommon · Green | One. A peak roll can beat a Rare roll. |
+| 3 | Rare · Blue | Two. From item level 20, one in five rolls a third. |
+| 4 | Epic · Purple | Four, including a pair that works together. |
+| 5 | Legendary · Orange | One unique skill change and one ordinary affix. Item level 30 adds a second ordinary affix. |
+| 6 | Artifact · Red | Two fixed unique affixes. Their benefits and costs belong to the design. |
 
-An affix adds a property to an item. A lower-tier weapon with a useful skill or affix may suit your build better. Look for an Optic Lens or Cue Core socket on high-tier frames.
+The first imprint turns a Common item green. An overclock replaces an unprotected affix on green, blue or purple gear. Check the preview to see which property you will lose.
+
+Legendary frames accept an Optic Lens and a Cue Core. Remove both before turning a frame into an Artifact. Artifacts cannot be rerolled or socketed. If an old Artifact still holds gems, recover them at the Optics Bench. They no longer grant bonuses.
 
 ## Free up space
 

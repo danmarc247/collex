@@ -346,7 +346,8 @@ describe.each([
       };
       const far = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - (b[i] as number))));
       const start = pose();
-      if (kind === 'drone') expect(s.body(id)?.mesh.castShadow).toBe(false);
+      // The mesh may cast once, unseen, so that its shader is ready; no drone in the air does.
+      if (kind === 'drone') expect(Reflect.get(s.body(id) as object, 'shadowCount')).toBe(0);
       if (kind === 'drone') {
         // Its own parts, measured from its body: a drone that hangs still must not look like a dead model.
         const cord = () => {

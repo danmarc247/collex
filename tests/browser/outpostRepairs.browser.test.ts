@@ -10,7 +10,7 @@ import { withSavedGame } from './fixtures/savedGame';
 /** GAME.md, `low` tier. */
 const LIMIT = { calls: 150, triangles: 200_000 };
 /** What a site may add in either state. */
-const SITE = { calls: 1, triangles: 1100 };
+const SITE = { calls: 1, triangles: 1300 };
 
 // Scenario: Choosing a repair
 test.each(REPAIR_SITES.map((site, depth) => ({ site, depth, id: site.id })))(

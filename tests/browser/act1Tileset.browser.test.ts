@@ -239,7 +239,8 @@ describe('Sector I tilesets in Chromium (detail=true, forceWebGL)', () => {
       return [px[0], px[1], px[2]];
     };
 
-    view.update(sim, [], frame(1));
+    // The player is far away: close to them the walls in front go down to an edge.
+    view.update(sim, [], { ...frame(1), focus: { x: -60, z: -60 } });
     await raf();
 
     // Positive control: looking straight down at walkable Tile.FLOOR sees the crimson sphere (readback works).

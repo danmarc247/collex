@@ -83,21 +83,23 @@ test('the texts carry the numbers of the rules', () => {
 
 describe('affix slots as a price', () => {
   // Scenario: Two affixes
-  test.each(['borrowed_skin', 'fault_memory'] as const)('%s drops with exactly two, its pair first', (id) => {
-    expect(EFFECT_COST[id]).toContain(`${defOf(id).affixes} affixes`);
-    for (let seed = 1; seed <= 60; seed++) {
-      const relic = defOf(id);
-      const o = { kind: kindOf(relic.base), tier: 4, level: 24, relic } as const;
-      const whole = generateItem(createRng(seed), { nextId: 1 }, o);
-      const paid = made(id, seed);
-      expect(paid.affixes).toHaveLength(2);
-      expect(affixPair(paid)?.name).toBe(affixPair(whole)?.name);
-      expect(paid.value).toBeLessThan(whole.value);
-    }
-  });
+  test.each(['borrowed_skin', 'fault_memory'] as const)(
+    '%s drops with four affixes including its pair',
+    (id) => {
+      expect(EFFECT_COST[id]).toContain(`${defOf(id).affixes} affixes`);
+      for (let seed = 1; seed <= 60; seed++) {
+        const relic = defOf(id);
+        const o = { kind: kindOf(relic.base), tier: 4, level: 24, relic } as const;
+        const whole = generateItem(createRng(seed), { nextId: 1 }, o);
+        const paid = made(id, seed);
+        expect(paid.affixes).toHaveLength(4);
+        expect(affixPair(paid)?.name).toBe(affixPair(whole)?.name);
+        expect(paid.value).toBe(whole.value);
+      }
+    },
+  );
 
-  test('the others keep three or four', () => {
-    for (const id of ['dead_channel', 'negative_space'] as const)
-      expect(made(id).affixes.length).toBeGreaterThanOrEqual(3);
+  test('the others keep four', () => {
+    for (const id of ['dead_channel', 'negative_space'] as const) expect(made(id).affixes.length).toBe(4);
   });
 });

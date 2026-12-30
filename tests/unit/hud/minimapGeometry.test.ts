@@ -60,7 +60,7 @@ describe('minimap geometry', () => {
     expect(pings[0]?.dist).toBeCloseTo(30, 6);
   });
 
-  test('Zoom steps: + five times stops at 4, - five times returns to 1', () => {
+  test('First view of a place and Zoom steps: + five times stops at 4, - five times returns to 1', () => {
     let z = 0;
     const seen: number[] = [];
     for (let i = 0; i < 5; i++) {

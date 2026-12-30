@@ -1,0 +1,1 @@
+Use the existing first shift, then one short radio conversation per successful return. Remember the lesson and clear in the existing per-character story memory. A new level alone cannot enqueue several conversations. Keep travel and story interactions available.

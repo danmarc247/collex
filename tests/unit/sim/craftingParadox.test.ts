@@ -13,6 +13,8 @@ import {
   SocketCostSchema,
 } from '../../../src/sim/items/craftingParadox';
 import { generateItem, makeGem } from '../../../src/sim/items/generate';
+import { ItemSchema } from '../../../src/sim/items/itemSchema';
+import { itemEffects, sheet } from '../../../src/sim/items/stats';
 import { INVENTORY_CAPACITY, type InventoryState, ITEM_SLOTS } from '../../../src/sim/items/types';
 
 function makeInventory(
@@ -34,6 +36,24 @@ function makeInventory(
 }
 
 describe('Socket insertion, extraction, cost calculation, and locked-item protection', () => {
+  test('saved Artifact gems stay recoverable without granting a hidden bonus', () => {
+    const { inv, rng } = makeInventory(11, { scrip: 0, tape: 0, redactions: 0 });
+    const item = generateItem(rng, inv, { kind: 'chest', tier: 6, level: 25 });
+    const lens = makeGem(rng, inv, 'lens', 25, 3, 'lens_industrial_cyan');
+    const legacy = ItemSchema.parse({
+      ...item,
+      sockets: { lens, cue: null },
+      affixes: [...item.affixes, { id: 'flat_armor', stat: 'armor', value: 60, paradox: false }],
+    });
+    expect(legacy.affixes).toEqual(item.affixes);
+    inv.equipped.chest = legacy;
+    expect(sheet(inv.equipped)).toEqual(sheet({ ...inv.equipped, chest: item }));
+    expect(itemEffects(inv.equipped)).toEqual([]);
+    expect(insertSocketGem(inv, legacy.id, lens.id).ok).toBe(false);
+    expect(extractSocketGem(inv, legacy.id, 'lens').ok).toBe(true);
+    expect(inv.items).toEqual([expect.objectContaining(lens)]);
+    expect(legacy.sockets).toBeNull();
+  });
   test('calculates deterministic insert & extract costs scaling with tier, level, and replacement', () => {
     const { inv, rng } = makeInventory(15);
     const t5 = generateItem(rng, inv, { kind: 'chest', tier: 5, level: 10 });
@@ -251,7 +271,7 @@ describe('Tier 6 Paradox affix generation, friction gating', () => {
     });
   });
 
-  test('generates deterministic Tier 6 Paradox items with dual sockets when friction > 0', () => {
+  test('generates deterministic Tier 6 Paradox items without sockets when friction > 0', () => {
     const build = (seed: number) => {
       const { inv, rng } = makeInventory(seed);
       return generateTier6ParadoxItem(rng, inv, {
@@ -259,7 +279,7 @@ describe('Tier 6 Paradox affix generation, friction gating', () => {
         weaponClass: 'rifle',
         level: 25,
         friction: 60,
-        guaranteedParadoxId: 'overcapped_singularity',
+        base: 'telephoto_rifle',
       });
     };
 
@@ -270,7 +290,7 @@ describe('Tier 6 Paradox affix generation, friction gating', () => {
     if (a.ok && b.ok) {
       expect(a.item).toEqual(b.item);
       expect(a.item.tier).toBe(6);
-      expect(a.item.sockets).toEqual({ lens: null, cue: null });
+      expect(a.item.sockets).toBeNull();
       expect(a.paradoxAffixes.some((af) => af.id === 'overcapped_singularity' && af.paradox)).toBe(true);
     }
   });

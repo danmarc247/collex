@@ -265,7 +265,7 @@ describe('T2 itemization direct-stat guardrails', () => {
     }
   });
 
-  test('T4+ still rolls conditional affixes and T3/T5/T6 still include refund affixes', () => {
+  test('T4+ still rolls conditional affixes and T3 still includes refund affixes', () => {
     const rng = createRng(7744);
     const inv = { nextId: 1 };
 
@@ -276,7 +276,7 @@ describe('T2 itemization direct-stat guardrails', () => {
     }
     expect(t4Conditionals).toBeGreaterThan(0);
 
-    for (const tier of [3, 5, 6] as const) {
+    for (const tier of [3] as const) {
       const item = generateItem(rng, inv, { tier, level: 15 });
       expect(item.affixes.some((af) => AFFIX_BY_ID.get(af.id)?.group === 'refund')).toBe(true);
     }

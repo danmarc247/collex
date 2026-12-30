@@ -27,9 +27,7 @@ export function collapseBench(o: OutpostCtx): HTMLElement[] {
 }
 
 export function collapseServices(o: OutpostCtx, item: Item): HTMLElement[] {
-  if (item.tier === 5)
+  if (item.tier === 5 && !item.sockets?.lens && !item.sockets?.cue)
     return [recipeRow(o, { recipeId: 'collapse_paradox_imbue', itemId: item.id }, T.imbue, item)];
-  if (item.tier === 6)
-    return [recipeRow(o, { recipeId: 'collapse_paradox_reforge', itemId: item.id }, T.reforge, item)];
   return [];
 }

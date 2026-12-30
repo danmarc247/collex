@@ -4,6 +4,7 @@
  */
 import type { AudioEngine } from '../../engine/audio/api';
 import { resolveTileset } from '../../shared/tilesets';
+import { drawFirstFade } from './firstFade';
 import type { ViewFactory } from './modules';
 
 /** A slow device or line gets the rest during play instead of a loading screen that never ends. */
@@ -13,9 +14,11 @@ export interface ArrivalWork {
   readonly audio: Pick<AudioEngine, 'setScene' | 'ready'> | null;
   /** The figure of the character screen. */
   figure(): Promise<void>;
+  /** The drawing programs the browser needs when the HUD fades in. */
+  fade?(): Promise<void>;
 }
 
-export function arrivalWork({ audio, figure }: ArrivalWork): ViewFactory {
+export function arrivalWork({ audio, figure, fade = drawFirstFade }: ArrivalWork): ViewFactory {
   return async (_ctx, sim) => {
     const { theme, depth, lights } = sim.level;
     // The sounds depend on the place, and the scene is only set once all views stand.
@@ -25,7 +28,7 @@ export function arrivalWork({ audio, figure }: ArrivalWork): ViewFactory {
       timer = setTimeout(resolve, LONGEST);
     });
     // Whatever fails here is tried again where it is used.
-    await Promise.race([Promise.allSettled([audio?.ready?.(), figure()]), enough]);
+    await Promise.race([Promise.allSettled([audio?.ready?.(), figure(), fade()]), enough]);
     clearTimeout(timer);
     return { update() {}, dispose() {} };
   };

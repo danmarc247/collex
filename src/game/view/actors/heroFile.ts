@@ -23,6 +23,12 @@ export interface HeroFigure {
 const FILE: Readonly<Record<HeroLevel, string>> = { play: 'k04', portrait: 'k04_portrait' };
 const address = (file: string): string => `${import.meta.env.BASE_URL}assets/characters/hero/${file}`;
 
+/** What every place needs of the player, below `public/`. */
+export const HERO_FILES: readonly string[] = [
+  `${FILE.play}.glb`,
+  ...['color', 'orm', 'normal'].map((m) => `maps/${FILE.play}_${m}.webp`),
+].map((file) => `assets/characters/hero/${file}`);
+
 /** Decoded away from the main thread, so that a large map does not hold up a frame. */
 async function map(file: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture> {
   const loader = new THREE.ImageBitmapLoader().setOptions({

@@ -808,13 +808,15 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     const sim = makeSim({ scene: 'hub', seed: 19 });
     standAt(sim, 'dubbing');
 
-    const gear = generateItem(sim.rng.loot, inv(sim), { tier: 6, level: 8, kind: 'weapon' });
+    const gear = generateItem(sim.rng.loot, inv(sim), { tier: 5, level: 8, kind: 'weapon' });
+    const artifact = generateItem(sim.rng.loot, inv(sim), { tier: 6, level: 8, kind: 'weapon' });
+    inv(sim).items.push(artifact);
     inv(sim).items.push(gear);
-    const paradoxIdx = gear.affixes.findIndex((a) => a.paradox);
+    const paradoxIdx = artifact.affixes.findIndex((a) => a.paradox);
     expect(paradoxIdx).toBeGreaterThanOrEqual(0);
 
-    const order = (affix: number, op: 'reroll' | 'take' = 'reroll') => {
-      const o: WorkshopOrder = { op, itemId: gear.id, affix, choice: 0 };
+    const order = (affix: number, op: 'reroll' | 'take' = 'reroll', itemId = gear.id) => {
+      const o: WorkshopOrder = { op, itemId, affix, choice: 0 };
       const { token } = previewWorkshop(inv(sim), o);
       step(sim, actions({ commands: [{ type: 'workshop', order: o, token }] }));
     };
@@ -828,7 +830,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     expect(inv(sim).currencies.scrip).toBe(cost - 1);
 
     inv(sim).currencies.scrip = cost + 25;
-    order(paradoxIdx);
+    order(paradoxIdx, 'reroll', artifact.id);
     expect(inv(sim).currencies.scrip).toBe(cost + 25);
     order(free);
     expect(inv(sim).currencies.scrip).toBe(25);
@@ -837,7 +839,7 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     expect(inv(sim).currencies.scrip).toBe(25);
     expect(gear.affixes).toHaveLength(oldCount);
     expect(must(gear.affixes[free]).id).not.toBe(oldAffixId);
-    expect(must(gear.affixes[paradoxIdx]).paradox).toBe(true);
+    expect(must(artifact.affixes[paradoxIdx]).paradox).toBe(true);
 
     // Out-of-range affix spends nothing
     order(99);

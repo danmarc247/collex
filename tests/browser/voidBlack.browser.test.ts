@@ -31,6 +31,9 @@ test.each(['corroded_noir', 'ferrofluid_forge', 'splintered_web'])(
       const frame = { focus, alpha: 1, time: 1, tick: 60, dt: 1 / 60, azimuth: rig.azimuth };
       rig.update(focus, null, frame.dt, frame.time);
       level.update(sim, [], frame);
+      // The towers around the Zone are meant to be seen; between them nothing may show.
+      const towers = level.group.getObjectByName('towers');
+      if (towers) towers.visible = false;
       await new Promise(requestAnimationFrame);
       pipeline.render();
       const gl = renderer.domElement.getContext('webgl2');

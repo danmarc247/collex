@@ -50,25 +50,25 @@ export const BASES: readonly BaseDef[] = [
   w('leaky_floodlight', 'Floodlight', 'proptool', { damage: 11, splatterPct: 30 }, true),
   w('rigged_megaphone', 'Megaphone', 'proptool', { damage: 13, staggerPct: 35 }, true),
 
-  a('plastic_visor', 'Plastic Visor', 'head', { armor: 3, detection: 1 }),
-  a('ranging_optic', 'Targeting Visor', 'head', { armor: 2, critPct: 2, detection: 2 }),
-  a('safety_goggles', 'Safety Goggles', 'head', { armor: 4, detection: 1 }),
+  a('plastic_visor', 'Plastic Visor', 'head', { armor: 3 }),
+  a('ranging_optic', 'Targeting Visor', 'head', { armor: 2 }),
+  a('safety_goggles', 'Safety Goggles', 'head', { armor: 4 }),
 
-  a('utility_coat', 'Work Coat', 'chest', { armor: 8, retention: 20 }),
-  a('kevlar_rig', 'Kevlar Vest', 'chest', { armor: 12, retention: 10 }),
-  a('hivis_vest', 'Safety Vest', 'chest', { armor: 5, retention: 35 }),
+  a('utility_coat', 'Work Coat', 'chest', { armor: 8 }),
+  a('kevlar_rig', 'Kevlar Vest', 'chest', { armor: 12 }),
+  a('hivis_vest', 'Safety Vest', 'chest', { armor: 5 }),
 
-  a('work_grips', 'Work Gloves', 'gloves', { armor: 2, attackSpeedPct: 3 }),
-  a('rigging_gloves', 'Heavy Gloves', 'gloves', { armor: 3, splatterPct: 8 }),
-  a('foam_mitts', 'Padded Gloves', 'gloves', { armor: 1, attackSpeedPct: 5, splatterPct: 4 }),
+  a('work_grips', 'Work Gloves', 'gloves', { armor: 2 }),
+  a('rigging_gloves', 'Heavy Gloves', 'gloves', { armor: 3 }),
+  a('foam_mitts', 'Padded Gloves', 'gloves', { armor: 1 }),
 
-  a('rubber_treads', 'Rubber Boots', 'boots', { armor: 3, moveSpeedPct: 3 }),
-  a('steel_toe_treads', 'Steel-Toe Boots', 'boots', { armor: 5, moveSpeedPct: 1 }),
-  a('slurry_waders', 'Slurry Waders', 'boots', { armor: 4, dodgeDistancePct: 6 }),
+  a('rubber_treads', 'Rubber Boots', 'boots', { armor: 3 }),
+  a('steel_toe_treads', 'Steel-Toe Boots', 'boots', { armor: 5 }),
+  a('slurry_waders', 'Slurry Waders', 'boots', { armor: 4 }),
 
-  a('visitor_pass', 'Visitor Badge', 'lanyard', { armor: 1, scripPct: 3 }),
-  a('press_credentials', 'Press Badge', 'lanyard', { retention: 15, detection: 1 }),
-  a('unpaid_intern', 'Intern Badge', 'lanyard', { retention: 10, scripPct: 5, caffeine: 5 }),
+  a('visitor_pass', 'Visitor Badge', 'lanyard', { armor: 1 }),
+  a('press_credentials', 'Press Badge', 'lanyard', { retention: 12 }),
+  a('unpaid_intern', 'Intern Badge', 'lanyard', { retention: 10 }),
 ];
 
 export const BASE_BY_ID: ReadonlyMap<string, BaseDef> = new Map(BASES.map((b) => [b.id, b]));

@@ -9,6 +9,7 @@ import {
   computeValue,
   describeItem,
   generateItem,
+  paradoxSpec,
   rerollAffix,
   starterInventory,
 } from '../../../src/sim/items';
@@ -215,7 +216,7 @@ describe('affix rolls', () => {
       for (const a of generateItem(rng, bag, { tier, level: 20, kind: 'gloves' }).affixes) seen.add(a.id);
     }
     expect(seen.size).toBeGreaterThan(5);
-    for (const id of seen) expect(AFFIX_BY_ID.get(id)?.kinds, id).toContain('gloves');
+    for (const id of seen) expect((AFFIX_BY_ID.get(id) ?? paradoxSpec(id))?.kinds, id).toContain('gloves');
     expect(seen).not.toContain('flat_damage');
     expect(seen).not.toContain('retention');
   });
@@ -241,9 +242,8 @@ describe('affix rolls', () => {
     const it = generateItem(createRng(2), bag, { tier: 6, level: 20, kind: 'weapon' });
     const at = it.affixes.findIndex((a) => a.paradox);
     const before = it.affixes[at]?.id;
-    it.value = -1;
-    expect(rerollAffix(createRng(9), it, at)).toBe(true);
-    expect(it.affixes[at]?.id).not.toBe(before);
+    expect(rerollAffix(createRng(9), it, at)).toBe(false);
+    expect(it.affixes[at]?.id).toBe(before);
     expect(it.affixes[at]?.paradox).toBe(true);
     expect(it.value).toBe(computeValue(it));
 
@@ -322,7 +322,9 @@ describe('base stats, equipment and worth', () => {
     bag.currencies.scrip = 1e6;
     const frame = generateItem(createRng(4), bag, { tier: 5, level: 10, kind: 'chest' });
     bag.items.push(frame, blank({ id: 903, kind: 'lens' }));
-    const order = { op: 'overclock', itemId: frame.id } as const;
+    const rare = generateItem(createRng(7), bag, { tier: 3, level: 10, kind: 'chest' });
+    bag.items.push(rare);
+    const order = { op: 'overclock', itemId: rare.id } as const;
     bag.currencies.redactions = 1;
     const forced = () => ({ type: 'workshop', order, token: previewWorkshop(bag, order).token }) as const;
     const commands = [
@@ -334,6 +336,7 @@ describe('base stats, equipment and worth', () => {
       const cmd = typeof given === 'function' ? given() : given;
       expect(applyEconomyCommand(cmd, ctx(sim, near)), cmd.type).toBe(true);
       expect(frame.value, cmd.type).toBe(computeValue(frame));
+      expect(rare.value).toBe(computeValue(rare));
     }
   });
 

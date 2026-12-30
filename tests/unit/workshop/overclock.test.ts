@@ -22,6 +22,7 @@ describe('overclock', () => {
     const sim = atTerminal();
     const item = gear(inv(sim), 'chest', 3);
     const order = { op: 'overclock', itemId: item.id } as const;
+    const count = item.affixes.length;
     const shown = must(previewWorkshop(inv(sim), order).after?.overclock);
     const keys = inv(sim).currencies.redactions;
     expect(send(sim, order)).toEqual(['reroll']);
@@ -32,6 +33,8 @@ describe('overclock', () => {
     const again = makeSim({ save: must(parseSave(JSON.parse(JSON.stringify(toSave(sim))))) });
     const loaded = must(inv(again).items.find((i) => i.id === item.id));
     expect(loaded.overclock).toBe(shown);
+    expect(loaded.affixes).toHaveLength(count - 1);
+    expect(loaded.affixes).toEqual(item.affixes);
     expect(drawbacksOf(loaded)).toContain(OVERCLOCKS[shown].down.text);
     expect(describeItem(loaded).lines.join('\n')).toContain(OVERCLOCKS[shown].text);
   });

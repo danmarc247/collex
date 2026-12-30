@@ -961,8 +961,7 @@ describe('Section 4: Item scaling, calibration, stat sheet, and damage pipeline'
     expect(checkTiers(baton, 5, 'damage')).toEqual([15, 20, 29, 36]);
     expect(checkTiers(baton, 20, 'damage')).toEqual([40, 53, 75, 93]);
 
-    expect(checkTiers(coat, 1, 'retention')).toEqual([20, 26, 38, 47]);
-    expect(checkTiers(coat, 10, 'retention')).toEqual([52, 69, 99, 123]);
+    expect(scaledBaseStats(coat, 10, 1)).toEqual({ armor: 21 });
 
     // Fixed stats do not scale.
     expect(scaledBaseStats(halberd, 50, 6).attackSpeedPct).toBe(-25);

@@ -11,6 +11,7 @@ import { findSectorForTileset, importSectorChunk } from '../../sectors/registry'
 import { arsenalFiles } from '../actors/arsenal/maps';
 import { bossMapFiles } from '../actors/bossMaps';
 import { bossSpecForTileset } from '../actors/bossModels';
+import { HERO_FILES } from '../actors/heroFile';
 import { crewFiles } from '../actors/hubNpcView/crewMaps';
 import { kitsOfZone, TEXTURED_KITS } from '../actors/kits/table';
 import { LIBRARY_FILE } from '../actors/skin/library';
@@ -41,12 +42,14 @@ export async function placeFiles(
   tier: TierName,
   phase: 'title' | 'level' = 'level',
 ): Promise<string[]> {
-  // Before character selection either the tutorial or a saved outpost can win.
-  // Warm the player, common skeleton and stand-in first. Never fetch both sets of scenery.
+  // The rig, clips and player stay resident across every transition.
   if (phase === 'title') {
-    const { auditor, standin } = CHARACTERS;
-    const animation = ANIMS[auditor.anim];
-    return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
+    const shared = [
+      ...HERO_FILES,
+      ...Object.values(CHARACTERS).map((c) => c.file),
+      ...Object.values(ANIMS).map((a) => a.file),
+    ];
+    return [...new Set(shared.map(sitePath))];
   }
   const tileset = TILESETS[id];
   const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp', ...arsenalFiles(tier)];
@@ -56,8 +59,6 @@ export async function placeFiles(
     (s) => s.hub === id || s.zones.some((zone) => zone === id) || s.finale === id,
   );
   if (sectorIndex >= 0) files.push(...sampleFiles(`sector-${(sectorIndex + 1) as 1 | 2 | 3 | 4 | 5}`));
-  for (const c of Object.values(CHARACTERS)) files.push(c.file);
-  for (const a of Object.values(ANIMS)) files.push(a.file);
   const useKtx2 = shouldUseKtx2Textures();
   const surfacePath = (p: string): string => (useKtx2 ? (toKtx2Path(p) ?? p) : p);
   for (const id of Object.values(KIT_DETAILS)) files.push(surfacePath(SURFACES[id].color));
@@ -86,7 +87,11 @@ export async function placeFiles(
     for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
   }
   const kits = new Set(Object.values(kitsOfZone(id) ?? {}));
-  for (const kit of kits) files.push(`assets/enemies/${TIER[tier].detail ? 'parts' : 'crowd'}/${kit}.glb`);
+  // The simple bodies stand in the distance on every tier.
+  for (const kit of kits) {
+    files.push(`assets/enemies/crowd/${kit}.glb`);
+    if (TIER[tier].detail) files.push(`assets/enemies/parts/${kit}.glb`);
+  }
   const textured = TIER[tier].detail ? [...kits].filter((kit) => TEXTURED_KITS.has(kit)) : [];
   if (textured.length) files.push(LIBRARY_FILE, ...textured.flatMap(skinFiles));
   if (kits.has('ferrofluid_hound') || kits.has('void_fracture_hound')) {

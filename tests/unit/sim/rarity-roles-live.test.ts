@@ -86,7 +86,7 @@ test('a level 30 player has a legal use for a Common, an Uncommon and a Rare dro
   );
   const gear = items.filter((i) => i.level === 30);
   const base = must(gear.find((i) => i.tier === 1));
-  expect(craftSlots(base)).toBeGreaterThan(craftSlots(must(gear.find((i) => i.tier === 3))));
+  expect(craftSlots(base)).toBe(1);
   expect(legalAffixes(base).length).toBeGreaterThan(craftSlots(base));
 
   const donors = gear.filter((i) => peakRollOf(i));
@@ -104,7 +104,7 @@ test('a level 30 player has a legal use for a Common, an Uncommon and a Rare dro
     expect(isLegalAffix({ ...rare, kind: donor.kind, weaponClass: donor.weaponClass }, peak.id)).toBe(true);
     expect(tierRole(donor)?.tag).toBe('PEAK ROLL');
   }
-  expect(tierRole(base)?.text).toContain('2 craft slots');
+  expect(tierRole(base)?.text).toContain('Imprint one affix');
 });
 
 // Scenario: Upper tier tradeoffs in play
@@ -169,7 +169,7 @@ describe('Artifact: the drawback counts while it is worn', () => {
 });
 
 describe('Saves', () => {
-  test('a save from before the roles keeps every stat, affix and value, and gains no role', () => {
+  test('old equipment retains its identity and calibration under the new budgets', () => {
     const save = must(parseSave(structuredClone(oldSave)));
     const before = [...oldSave.inventory.items, ...Object.values(oldSave.inventory.equipped)].filter(Boolean);
     const after = [...save.inventory.items, ...Object.values(save.inventory.equipped)].filter(
@@ -179,18 +179,22 @@ describe('Saves', () => {
     expect(after.length).toBeGreaterThanOrEqual(36);
     after.forEach((item, i) => {
       const old = must(before[i]) as unknown as Item;
-      expect(item.stats).toEqual(old.stats);
-      expect(item.affixes).toEqual(old.affixes);
-      expect([item.value, item.calibration, item.effects]).toEqual([old.value, old.calibration, old.effects]);
-      expect(item.skillChange).toBeUndefined();
-      expect(item.drawback).toBeUndefined();
-      expect(peakRollOf(item)).toBeUndefined();
+      expect([item.id, item.base, item.level, item.calibration, item.tier]).toEqual([
+        old.id,
+        old.base,
+        old.level,
+        old.calibration,
+        old.tier,
+      ]);
+      if (['lens', 'cue', 'prop'].includes(item.kind)) return;
+      expect(item.affixes.length).toBeLessThanOrEqual([0, 0, 1, 3, 4, 2, 2][item.tier] ?? 0);
+      if (item.tier === 6) expect(item.affixes.every((a) => a.paradox)).toBe(true);
     });
     const artifact = must(after.find((i) => i.tier === 6));
-    expect(tierRole(artifact)?.text).toContain('None on file');
+    expect(tierRole(artifact)?.tag).toBe('FIXED AFFIXES');
   });
 
-  test('roles survive a round trip, and a damaged one is dropped without losing the item', () => {
+  test('roles survive a round trip, and a damaged Legendary role is deterministically repaired', () => {
     const sim = level30();
     const legendary = make(sim, 5, 'boots');
     const artifact = make(sim, 6, 'chest');
@@ -206,6 +210,7 @@ describe('Saves', () => {
     }
     const damaged = items().filter((i) => i.id === legendary.id || i.id === artifact.id);
     expect(damaged).toHaveLength(2);
-    for (const i of damaged) expect([i.skillChange, i.drawback]).toEqual([undefined, undefined]);
+    expect(damaged.find((i) => i.id === legendary.id)?.skillChange).toEqual(legendary.skillChange);
+    expect(damaged.find((i) => i.id === artifact.id)?.drawback).toBeUndefined();
   });
 });

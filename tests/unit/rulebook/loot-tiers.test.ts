@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
 import { applyEconomyCommand, type EconomyCtx } from '../../../src/sim/economy';
+import { PARADOX_AFFIX_CATALOG } from '../../../src/sim/items/craftingParadox/paradoxAffixes.data';
 import { RELICS } from '../../../src/sim/items/flavor';
 import {
   AFFIX_BY_ID,
@@ -22,6 +23,7 @@ import {
   TIER_NAMES,
   tierWeights,
 } from '../../../src/sim/items/index';
+import { paradoxSpec } from '../../../src/sim/items/paradoxDownsides';
 import { AFFIX_COUNT, DROP_TABLE, TIER_STAT_MULT, TIER_VALUE } from '../../../src/sim/items/tuning';
 import type { InventoryState, Item, Tier } from '../../../src/sim/items/types';
 import type { EnemyKind } from '../../../src/sim/level/schema';
@@ -149,7 +151,7 @@ describe('Six tiers and their shape', () => {
       5: 0xff8a1f,
       6: 0xff2442,
     });
-    expect(AFFIX_COUNT).toEqual({ 1: [0, 0], 2: [1, 2], 3: [3, 4], 4: [3, 4], 5: [4, 5], 6: [5, 6] });
+    expect(AFFIX_COUNT).toEqual({ 1: [0, 0], 2: [1, 1], 3: [2, 3], 4: [4, 4], 5: [1, 2], 6: [2, 2] });
     expect(TIER_STAT_MULT).toEqual({ 1: 1, 2: 1.14, 3: 1.32, 4: 1.56, 5: 1.88, 6: 2.35 });
     expect(TIER_VALUE).toEqual({ 1: 8, 2: 20, 3: 60, 4: 220, 5: 600, 6: 1500 });
   });
@@ -160,9 +162,9 @@ describe('Six tiers and their shape', () => {
     }
   });
 
-  test('Tier 2 has 1-2 direct (flat/plain) affixes and no conditionals: 200 items generated', () => {
+  test('Tier 2 has one direct (flat/plain) affix and no conditionals: 200 items generated', () => {
     for (const it of genItems(200, { tier: 2, level: 1 }, 102)) {
-      expect([1, 2]).toContain(it.affixes.length);
+      expect(it.affixes).toHaveLength(1);
       const groups = it.affixes.map((a) => groupOf(a.id));
       expect(groups.filter((g) => g === 'conditional')).toHaveLength(0);
       expect(groups.every((g) => g === 'flat' || g === 'plain')).toBe(true);
@@ -171,7 +173,7 @@ describe('Six tiers and their shape', () => {
 
   test('Tier 3 has a refund: 200 items generated', () => {
     for (const it of genItems(200, { tier: 3, level: 1 }, 103)) {
-      expect([3, 4]).toContain(it.affixes.length);
+      expect(it.affixes).toHaveLength(2);
       expect(it.affixes.some((a) => REFUND_IDS.includes(a.id))).toBe(true);
     }
   });
@@ -179,16 +181,16 @@ describe('Six tiers and their shape', () => {
   test('Tier 4 carries a relic rule: 200 items generated', () => {
     const relicNames = RELICS.map((r) => r.name);
     for (const it of genItems(200, { tier: 4, level: 1 }, 104)) {
-      expect([3, 4]).toContain(it.affixes.length);
+      expect(it.affixes).toHaveLength(4);
       expect(it.effects).toHaveLength(1);
       expect(relicNames).toContain(it.name);
     }
   });
 
-  test('Tiers 5 and 6 have sockets: tier 5 and tier 6 items generated', () => {
+  test('Only tier 5 has sockets: tier 5 and tier 6 items generated', () => {
     for (const tier of [5, 6] as const) {
       for (const it of genItems(100, { tier, level: 1 }, 110 + tier)) {
-        expect(it.sockets).toEqual({ lens: null, cue: null });
+        expect(it.sockets).toEqual(tier === 5 ? { lens: null, cue: null } : null);
       }
     }
     for (const tier of [1, 2, 3, 4] as const) {
@@ -202,7 +204,7 @@ describe('Six tiers and their shape', () => {
         const ids = it.affixes.map((a) => a.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const a of it.affixes) {
-          const def = AFFIX_BY_ID.get(a.id);
+          const def = a.paradox ? paradoxSpec(a.id) : AFFIX_BY_ID.get(a.id);
           expect(def, a.id).toBeDefined();
           expect(def?.kinds).toContain(it.kind);
           if (def?.classes) expect(def.classes).toContain(it.weaponClass);
@@ -277,17 +279,10 @@ describe('Affix groups and roll ranges', () => {
     expectRange(valuesOf(items, 'speed_after_dodge'), 4, 9);
   });
 
-  test('Value of a plain item: level 1 tier 3 with 3 affixes and calibration 0 is 82', () => {
-    const rng = createRng(12);
-    const inv = freshInv();
-    let found: Item | undefined;
-    for (let i = 0; i < 200 && !found; i++) {
-      const it = generateItem(rng, inv, { tier: 3, level: 1, kind: 'chest' });
-      if (it.affixes.length === 3) found = it;
-    }
-    expect(found, 'a tier 3 item with 3 affixes').toBeDefined();
-    expect(found?.calibration).toBe(0);
-    expect(found?.value).toBe(82);
+  test('Value of a plain item: two affixes at level one', () => {
+    const item = generateItem(createRng(12), freshInv(), { tier: 3, level: 1, kind: 'chest' });
+    expect(item.affixes).toHaveLength(2);
+    expect(item.value).toBe(74);
   });
 
   test('Gems and brick: lens gem and cue core of tier 3 are worth 42, the prop brick is worth 0', () => {
@@ -594,14 +589,14 @@ describe('Item kinds, bases and exotics', () => {
     }
   });
 
-  test('Armour bases: armour, retention and caffeine of every head, chest, glove, boot and lanyard base', () => {
+  test('Armour bases: primary defence of every head, chest, glove, boot and lanyard base', () => {
     const expected: [string, Record<string, number>][] = [
       ['plastic_visor', { armor: 3 }],
       ['ranging_optic', { armor: 2 }],
       ['safety_goggles', { armor: 4 }],
-      ['utility_coat', { armor: 8, retention: 20 }],
-      ['kevlar_rig', { armor: 12, retention: 10 }],
-      ['hivis_vest', { armor: 5, retention: 35 }],
+      ['utility_coat', { armor: 8 }],
+      ['kevlar_rig', { armor: 12 }],
+      ['hivis_vest', { armor: 5 }],
       ['work_grips', { armor: 2 }],
       ['rigging_gloves', { armor: 3 }],
       ['foam_mitts', { armor: 1 }],
@@ -609,11 +604,11 @@ describe('Item kinds, bases and exotics', () => {
       ['steel_toe_treads', { armor: 5 }],
       ['slurry_waders', { armor: 4 }],
       ['visitor_pass', { armor: 1 }],
-      ['press_credentials', { retention: 15 }],
-      ['unpaid_intern', { retention: 10, caffeine: 5 }],
+      ['press_credentials', { retention: 12 }],
+      ['unpaid_intern', { retention: 10 }],
     ];
     for (const [id, stats] of expected) {
-      expect(scaledBaseStats(baseOf(id), 1, 1), id).toMatchObject(stats);
+      expect(scaledBaseStats(baseOf(id), 1, 1), id).toEqual(stats);
     }
   });
 
@@ -727,35 +722,19 @@ describe('Tier 6 paradox rules', () => {
       ...genItems(2000, { tier: 6, level: 1, kind: 'lanyard' }, 607),
     ]);
 
-  test('Paradox count: 1 or 2 paradox affixes and 5 or 6 affixes in total, over 200 tier 6 items', () => {
-    for (const it of genItems(200, { tier: 6, level: 1 }, 610)) {
-      const paradox = it.affixes.filter((a) => a.paradox).length;
-      expect([1, 2]).toContain(paradox);
-      expect([5, 6]).toContain(it.affixes.length);
+  test('Paradox count: exactly two fixed affixes', () => {
+    for (const it of paradoxSample()) {
+      expect(it.affixes.length).toBe(2);
+      expect(it.affixes.every((a) => a.paradox)).toBe(true);
     }
   });
-
-  test('Paradox ranges at level 1: splatter, damage, crit damage, crit still, attack speed, retention, armour and leech', () => {
-    const items = paradoxSample();
-    expectRange(valuesOf(items, 'paradox_splatter'), 160, 280);
-    expectRange(valuesOf(items, 'paradox_damage'), 24, 42);
-    expectRange(valuesOf(items, 'paradox_crit_damage'), 50, 88, 1);
-    expectRange(valuesOf(items, 'paradox_still'), 120, 210);
-    expectRange(valuesOf(items, 'paradox_attack_speed'), 20, 35);
-    expectRange(valuesOf(items, 'paradox_retention'), 40, 70);
-    expectRange(valuesOf(items, 'paradox_armor'), 8, 14);
-    expectRange(valuesOf(items, 'paradox_leech'), 6, 11, 1);
+  test('Paradox ranges at level 1: every design uses its fixed catalog values', () => {
+    for (const spec of PARADOX_AFFIX_CATALOG)
+      expect(new Set(valuesOf(paradoxSample(), spec.id))).toEqual(new Set([spec.max]));
   });
-
-  test('Paradox ranges at level 1: move speed 18 to 32', () => {
-    expectRange(valuesOf(paradoxSample(), 'paradox_move'), 18, 32, 1);
-  });
-
-  test('Paradox beats the ordinary cap: a level 1 paradox damage roll is 24 to 42, the ordinary maximum is 12', () => {
-    const values = valuesOf(paradoxSample(), 'paradox_damage');
-    expect(AFFIX_BY_ID.get('pct_damage')?.max).toBe(12);
-    expect(values.every((v) => v > 12)).toBe(true);
-    expectRange(values, 24, 42);
+  test('Paradox beats the ordinary cap', () => {
+    const damage = valuesOf(paradoxSample(), 'entropy_surge');
+    expect(Math.min(...damage)).toBeGreaterThan(AFFIX_BY_ID.get('pct_damage')?.max ?? Infinity);
   });
 
   test('Ordinary affixes stay capped: level 1 non-paradox flat damage affixes never exceed 5', () => {
@@ -770,19 +749,13 @@ describe('Tier 6 paradox rules', () => {
     expect(Math.max(...peaks)).toBe(6);
   });
 
-  test('Paradox survives a reroll: a rerolled paradox affix is another paradox affix', () => {
+  test('Paradox survives a reroll: the bench cannot alter either unique', () => {
     const rng = createRng(SEED);
-    const inv = freshInv();
-    let rerolled = 0;
-    for (let n = 0; n < 300; n++) {
-      const it = generateItem(rng, inv, { tier: 6, level: 1 });
-      const idx = it.affixes.findIndex((a) => a.paradox);
-      if (idx < 0 || !rerollAffix(rng, it, idx)) continue;
-      rerolled++;
-      expect(it.affixes[idx]?.paradox).toBe(true);
-      expect(groupOf(it.affixes[idx]?.id ?? '')).toBe('paradox');
+    for (const item of genItems(200, { tier: 6, level: 1 }, 613)) {
+      const before = structuredClone(item);
+      for (const i of [0, 1]) expect(rerollAffix(rng, item, i)).toBe(false);
+      expect(item).toEqual(before);
     }
-    expect(rerolled).toBeGreaterThan(50);
   });
 });
 
@@ -878,13 +851,15 @@ describe('Pickup, scatter and bag limits', () => {
     const sim = refSim();
     const rng = createRng(SEED);
     const i = inv(sim);
-    i.equipped.head = generateItem(rng, i, { tier: 1, level: 1, kind: 'head', base: 'ranging_optic' });
+    i.equipped.head = generateItem(rng, i, { tier: 2, level: 1, kind: 'head', base: 'ranging_optic' });
     i.equipped.lanyard = generateItem(rng, i, {
-      tier: 1,
+      tier: 2,
       level: 1,
       kind: 'lanyard',
       base: 'press_credentials',
     });
+    i.equipped.head.affixes = [{ id: 'detection', stat: 'detection', value: 2, paradox: false }];
+    i.equipped.lanyard.affixes = [{ id: 'detection', stat: 'detection', value: 1, paradox: false }];
     refreshStats(sim);
     expect(sim.p.stats.detection).toBe(3);
     const scrip0 = i.currencies.scrip;

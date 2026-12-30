@@ -56,3 +56,18 @@ test('a missing tutorial chunk leaves the other title prefetch available', async
   expect(fetchFile.mock.calls.map(([url]) => url)).toEqual(['/hub.glb']);
   downloads.dispose();
 });
+
+test('startup downloads the shared rig once alongside the possible starting places', async () => {
+  const list = vi.fn(async (place: string, _tier: string, phase?: string) =>
+    phase === 'title' ? ['player.glb'] : [`${place}.glb`],
+  );
+  const fetchFile = vi.fn(async (_url: string) => new Response('ok'));
+  const downloads = createPlaceDownloads(list, 'mid', { base: '/game/', fetchFile });
+  await downloads.prepare(sim, false, (step) => {
+    if (step === 'models') downloads.pause();
+  });
+  const urls = fetchFile.mock.calls.map(([url]) => url);
+  expect(urls.filter((url) => url === '/game/player.glb')).toHaveLength(1);
+  expect(urls.length).toBeGreaterThan(1);
+  downloads.dispose();
+});

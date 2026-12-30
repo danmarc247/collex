@@ -52,7 +52,7 @@ test('fifteen distinct gear designs survive saves, bind on equip and release on 
       syncGrantedSkills(loadout, equipped);
     }
     expect(loadout.slots[0]).toMatchObject({ skillId: d.action, sourceItemId: item.id });
-    if (d.effect) expect(itemEffects(equipped)).toContain(d.effect);
+    expect(itemEffects(equipped)).toEqual([]);
     syncGrantedSkills(loadout, {});
     expect(loadout.slots[0].skillId).toBeNull();
   }

@@ -147,7 +147,7 @@ describe('workshop panel', () => {
     await userEvent.keyboard('{Enter}');
     expect(text('workshop-preview')).toMatch(/COST.*1.*Cipher Key/);
     expect(text('workshop-preview')).toContain('Outpost IV');
-    expect(must('workshop-preview').querySelectorAll('.is-loss')).toHaveLength(2);
+    expect(must('workshop-preview').querySelectorAll('.is-loss')).toHaveLength(3);
     for (let i = 0; i < 30 && (document.activeElement as HTMLElement).dataset.key !== 'ws:confirm'; i++)
       await userEvent.keyboard('{Tab}');
     await userEvent.keyboard('{Enter}');

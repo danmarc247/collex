@@ -14,8 +14,8 @@ beforeAll(async () => {
 afterAll(() => renderer.dispose());
 
 /** The foundry has floor enough for every steam vent. Instances of each weather and air layer of a level built on `tier`; 0 where the layer is absent. */
-async function layers(tier: TierName) {
-  const sim = createSim({ scene: 'foundry', seed: 7 });
+async function layers(tier: TierName, scene: 'foundry' | 'hub' = 'foundry') {
+  const sim = createSim({ scene, seed: 7 });
   const ctx: ViewContext = {
     renderer,
     scene: new THREE.Scene(),
@@ -51,5 +51,7 @@ test('Minimal is bare', async () => {
 });
 
 test('Ultra is full', async () => {
-  expect(await layers('ultra')).toEqual({ splashes: 580, motes: 90, vents: 12, litter: 84, rain: 650 });
+  // Sparks fly in the foundry; the rain falls in Outpost-04.
+  expect(await layers('ultra')).toEqual({ splashes: 0, motes: 90, vents: 12, litter: 84, rain: 0 });
+  expect(await layers('ultra', 'hub')).toMatchObject({ splashes: 580, rain: 650 });
 });

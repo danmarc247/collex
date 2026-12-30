@@ -4,8 +4,7 @@ import type { Rng } from '../../core';
 import { affixPool } from '../affixes';
 import type { AffixDef } from '../affixTypes';
 import { type GenOptions, generateItem } from '../generate';
-import { drawbacksOf } from '../rarityRoles';
-import { recomputeValue } from '../stats';
+
 import { clampLevel, levelScale, PARADOX_COUNT, PARADOX_FACTOR } from '../tuning';
 import type { Affix, InventoryState, Item, ItemSlot, StatKey, WeaponClass } from '../types';
 import { PARADOX_AFFIX_BY_ID, PARADOX_AFFIX_CATALOG } from './paradoxAffixes.data';
@@ -95,8 +94,6 @@ export function generateParadoxAffixes(rng: Rng, opts: GenerateParadoxAffixesOpt
 
 export interface GenerateTier6ParadoxItemOptions extends Omit<GenOptions, 'tier'> {
   readonly friction: number;
-  readonly paradoxCount?: number;
-  readonly guaranteedParadoxId?: string;
 }
 
 export type GenerateTier6ParadoxItemResult =
@@ -111,8 +108,7 @@ export type GenerateTier6ParadoxItemResult =
     };
 
 /**
- * Generates a Tier 6 Unredacted Paradox item gated on `friction > 0`, equipped with dual
- * sockets (`{ lens: null, cue: null }`) and friction-scaled Paradox affixes.
+ * Friction unlocks the forge. The design determines both affixes.
  */
 export function generateTier6ParadoxItem(
   rng: Rng,
@@ -134,42 +130,5 @@ export function generateTier6ParadoxItem(
     return { ok: true, item, paradoxAffixes: [] };
   }
 
-  const nonParadox = item.affixes.filter((a) => !a.paradox);
-  const generatedParadox = generateParadoxAffixes(rng, {
-    kind: item.kind,
-    weaponClass: item.weaponClass,
-    level: item.level,
-    friction,
-    count: opts.paradoxCount,
-  });
-
-  if (opts.guaranteedParadoxId && !generatedParadox.some((a) => a.id === opts.guaranteedParadoxId)) {
-    const spec = PARADOX_AFFIX_BY_ID.get(opts.guaranteedParadoxId);
-    if (spec && spec.minFriction <= friction) {
-      const value = Math.max(
-        1,
-        Math.round(spec.max * levelScale(item.level, spec.perLevel) * paradoxFrictionScale(friction)),
-      );
-      const forced = createParadoxAffix(spec.id, value, spec.stat);
-      if (generatedParadox.length > 0) {
-        generatedParadox[0] = forced;
-      } else {
-        generatedParadox.push(forced);
-      }
-    }
-  }
-
-  item.affixes = [...generatedParadox, ...nonParadox];
-  if (item.sockets === null) {
-    item.sockets = { lens: null, cue: null };
-  }
-  // These affixes state a price of their own.
-  if (drawbacksOf({ ...item, drawback: undefined }).length > 0) delete item.drawback;
-  recomputeValue(item);
-
-  return {
-    ok: true,
-    item,
-    paradoxAffixes: generatedParadox,
-  };
+  return { ok: true, item, paradoxAffixes: item.affixes };
 }

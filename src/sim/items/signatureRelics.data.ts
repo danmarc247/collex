@@ -140,7 +140,7 @@ export const SIGNATURE_RELICS: readonly SignatureRelicDef[] = [
     name: 'Contagious Decoy Coat',
     base: 'utility_coat',
     effect: 'borrowed_skin',
-    affixes: 2,
+    affixes: 4,
     flavor: 'Made to your measurements by something that had only seen you ill.',
   },
   {
@@ -157,7 +157,7 @@ export const SIGNATURE_RELICS: readonly SignatureRelicDef[] = [
     name: 'Second Blast Badge',
     base: 'visitor_pass',
     effect: 'fault_memory',
-    affixes: 2,
+    affixes: 4,
     flavor: 'Logs every failure once. Replays it to make sure it was understood.',
   },
 ];

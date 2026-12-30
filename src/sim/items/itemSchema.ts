@@ -13,6 +13,7 @@ import {
   STAT_KEYS,
   WEAPON_CLASSES,
 } from './types';
+import { upgradeGear } from './upgradeGear';
 import { REJECTS_BEFORE_CHOICE } from './workshopRules';
 
 export const DEFAULT_ITEM_LOCKED = false;
@@ -179,7 +180,8 @@ export const ItemSchema: z.ZodType<SavedItem> = z
       item.kind === 'lens' || item.kind === 'cue' || item.kind === 'prop' ? item.sockets === null : true,
     { error: 'non-gear items cannot have sockets' },
   )
-  .transform(protectLockedItem);
+  .transform(protectLockedItem)
+  .transform(upgradeGear);
 
 function resolveItemWithDefaults(item: SavedItem, depth: number): ResolvedSavedItem {
   return {

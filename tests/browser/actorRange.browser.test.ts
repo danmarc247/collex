@@ -169,11 +169,12 @@ test('between build and release distance a figure is kept but not drawn', async 
   const view = createActorsView(ctx, sim);
   await view.ready;
   try {
+    const heroSkeletons = skinnedIn(scene);
     spawnEnemy(world, 10, 0);
     view.update(sim, [], frame(0, 0));
     expect(view.debug().enemies).toBe(1);
     expect(bodiesIn(scene)).toBe(1);
-    expect(skinnedIn(scene)).toBe(0);
+    expect(skinnedIn(scene)).toBe(heroSkeletons);
 
     // 45 m away: hidden (beyond 42 m) but within release (48 m): kept, not drawn.
     view.update(sim, [], frame(-35, 0));
@@ -189,7 +190,7 @@ test('between build and release distance a figure is kept but not drawn', async 
     // 54 m away: released (beyond 48 m).
     view.update(sim, [], frame(-44, 0));
     expect(view.debug().enemies).toBe(0);
-    expect(skinnedIn(scene)).toBe(0);
+    expect(skinnedIn(scene)).toBe(heroSkeletons);
   } finally {
     view.dispose();
     world.destroy();

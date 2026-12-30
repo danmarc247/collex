@@ -74,7 +74,7 @@ describe('transfer', () => {
     expect(extract(artifact.id, 99)).toBe('invalid_affix');
   });
 
-  test('a Common takes two imprints and is worth no more afterwards; other gear takes one', () => {
+  test('a Common turns green on its first imprint and is worth no more afterwards; other gear takes one', () => {
     const bag = richBag();
     const base = gear(bag, 'boots', 1);
     const returns = [base.value, scrapValue(base)];
@@ -83,7 +83,8 @@ describe('transfer', () => {
       confirm(bag, { op: 'extract', itemId: donor.id, affix: 0, replace: true });
       confirm(bag, { op: 'imprint', itemId: base.id, affix: -1 });
     }
-    expect(base.affixes.map((a) => a.id)).toEqual(['flat_armor', 'flat_move_speed']);
+    expect(base.affixes.map((a) => a.id)).toEqual(['flat_armor']);
+    expect(base.tier).toBe(2);
     expect(craftSlotsLeft(base)).toBe(0);
     expect(bag.workshop?.stored?.id).toBe('retention');
     expect([base.value, scrapValue(base)]).toEqual(returns);
@@ -127,7 +128,9 @@ describe('transfer', () => {
     expect(imprint(gear(bag, 'head', 3).id, 0)).toBe('wrong_kind');
     bag.workshop = { orders: 0, stored: { ...stored, id: 'pct_damage' } };
     expect(imprint(boots.id, 0)).toBe('affix_not_legal');
-    const epic = gear(bag, 'boots', 5, { seed: 4 });
+    const epic = gear(bag, 'boots', 4, {
+      affixes: ['flat_armor', 'retention', 'dodge_distance', 'flat_move_speed'],
+    });
     bag.workshop = { orders: 0, stored };
     expect(imprint(epic.id, 0)).toBe('affix_fixed');
   });

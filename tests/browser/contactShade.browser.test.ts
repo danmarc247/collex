@@ -134,7 +134,7 @@ test('the shade stays on its place while the camera moves', async () => {
   }
 });
 
-test('metal reflects ambient light on dark floors without a colour added by hand', async () => {
+test('metal reflects ambient light on dark floors and stays nearly black without it', async () => {
   const makeFieldSphere = () => {
     const geo = new THREE.SphereGeometry(1.1, 32, 16);
     const n = geo.attributes.position?.count ?? 0;
@@ -190,8 +190,9 @@ test('metal reflects ambient light on dark floors without a colour added by hand
     pieceDark: dark(PIECE_AT),
     pieceLit: lit(PIECE_AT),
   });
-  // Without light, prop metal is pure black (no hand-added emissive bounce).
-  expect(Math.max(...dark(FIELD_AT))).toBeLessThanOrEqual(1);
+  // Without light, metal keeps only a faint cold sheen; the light of the room does the rest.
+  expect(Math.max(...dark(FIELD_AT))).toBeLessThan(18);
+  expect(green(lit(FIELD_AT))).toBeGreaterThan(green(dark(FIELD_AT)) * 3);
   // With only the noir hemisphere fill (0.62), r188 specular ambient light visibly lights metal.
   expect(green(lit(FIELD_AT))).toBeGreaterThan(25);
   expect(green(lit(PIECE_AT))).toBeGreaterThan(25);

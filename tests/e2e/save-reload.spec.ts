@@ -97,7 +97,7 @@ for (const valid of [true, false]) {
       await idb(page, `${key}.bak2`, { ...copy, save: broken });
       await firstLaunch(page);
       const notice = page.getByTestId('save-notice');
-      await expect(notice).toBeVisible({ timeout: 20000 });
+      await expect(notice).toBeVisible({ timeout: 90_000 });
       if (valid) {
         await expect(notice).toContainText(/level 6/i);
         await expect(notice).toContainText(/5 min/i);

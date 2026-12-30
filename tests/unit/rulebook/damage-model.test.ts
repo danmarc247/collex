@@ -204,15 +204,15 @@ describe('Requirement: Item base stats scale with level and tier', () => {
       base: string;
       kind: ItemSlot;
       level: number;
-      stat: 'damage' | 'retention';
+      stat: 'damage' | 'armor';
       values: number[];
     }[] = [
       { base: 'rebar_halberd', kind: 'weapon', level: 1, stat: 'damage', values: [24, 32, 45, 56] },
-      { base: 'utility_coat', kind: 'chest', level: 1, stat: 'retention', values: [20, 26, 38, 47] },
+      { base: 'utility_coat', kind: 'chest', level: 1, stat: 'armor', values: [8, 11, 15, 19] },
       { base: 'rebar_halberd', kind: 'weapon', level: 5, stat: 'damage', values: [41, 54, 78, 97] },
       { base: 'shock_baton', kind: 'weapon', level: 5, stat: 'damage', values: [15, 20, 29, 36] },
       { base: 'rebar_halberd', kind: 'weapon', level: 10, stat: 'damage', values: [63, 83, 118, 148] },
-      { base: 'utility_coat', kind: 'chest', level: 10, stat: 'retention', values: [52, 69, 99, 123] },
+      { base: 'utility_coat', kind: 'chest', level: 10, stat: 'armor', values: [21, 28, 39, 49] },
       { base: 'rebar_halberd', kind: 'weapon', level: 20, stat: 'damage', values: [106, 140, 199, 249] },
       { base: 'shock_baton', kind: 'weapon', level: 20, stat: 'damage', values: [40, 53, 75, 93] },
     ];
@@ -292,7 +292,10 @@ describe('Requirement: Calibration raises base stats', () => {
     coat.calibration = 10;
     const c = calibratedStats(coat);
     expect(c.armor).toBeCloseTo(12.8, 6);
-    expect(c.retention).toBeCloseTo(32.0, 6);
+    expect(c.retention).toBeUndefined();
+    const badge = plainItem(sim, 'press_credentials', 'lanyard', 1, 1);
+    badge.calibration = 10;
+    expect(calibratedStats(badge).retention).toBeCloseTo(19.2, 6);
   });
 });
 
@@ -313,21 +316,21 @@ describe('Requirement: The stat sheet', () => {
     const s = sheet(inv(sim).equipped);
     expect(s.damage).toBe(24);
     expect(s.armor).toBe(14);
-    expect(s.retention).toBe(20);
-    expect(s.detection).toBe(1);
-    expect(s.moveSpeedPct).toBe(3);
+    expect(s.retention ?? 0).toBe(0);
+    expect(s.detection ?? 0).toBe(0);
+    expect(s.moveSpeedPct ?? 0).toBe(0);
     expect(s.attackSpeedPct).toBe(-25);
     expect(s.splatterPct).toBe(10);
-    expect(must(player(sim).get(Health)).max).toBe(120);
+    expect(must(player(sim).get(Health)).max).toBe(100);
   });
 
-  test('Health rises with retention: maximum health rises to 120 without free heal', () => {
+  test('Health rises with retention: maximum health rises to 112 without free heal', () => {
     const sim = fresh();
     bareHands(sim);
     player(sim).set(Health, { hp: 100, max: 100 });
-    wear(sim, plainItem(sim, 'utility_coat', 'chest', 1, 1));
+    wear(sim, plainItem(sim, 'press_credentials', 'lanyard', 1, 1));
     const h = must(player(sim).get(Health));
-    expect(h.max).toBe(120);
+    expect(h.max).toBe(112);
     expect(h.hp).toBe(100);
   });
 

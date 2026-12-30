@@ -154,7 +154,7 @@ export interface Item {
   affixes: Affix[];
   /** Rule rewrites: relic effects, or the effect of a lens gem or cue core. */
   effects: EffectId[];
-  /** Tier 5 and 6 Rig Frames: socketed lens gem and cue core. */
+  /** Legendary Rig Frames and legacy Artifacts with gems to recover: socketed lens gem and cue core. */
   sockets: { lens: Item | null; cue: Item | null } | null;
   /** Rig Calibration Level, 0..15. */
   calibration: number;

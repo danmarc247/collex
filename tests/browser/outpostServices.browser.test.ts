@@ -290,7 +290,7 @@ test('Outpost IV: keys, a module and the step to Tier 5, opened by the second st
   expect(returns(), 'the first improvement fixes the returns').toBe(limits);
 });
 
-test('Outpost V: at zero ENTROPY the bench explains how to earn it, then imbues, forges and reforges', () => {
+test('Outpost V: at zero ENTROPY the bench explains how to earn it, then imbues and forges fixed Artifacts', () => {
   arrive(4);
   standing(4, 2);
   bag().items.push(generateItem(sim.rng.loot, bag(), { kind: 'chest', level: 20, tier: 5 }));
@@ -311,7 +311,8 @@ test('Outpost V: at zero ENTROPY the bench explains how to earn it, then imbues,
   expect(press('outpost-collapse_paradox_imbue')).toMatchObject({ action: 'craft', hubId: 'hub_collapse' });
   expect(item.tier).toBe(6);
   bench(4, item.id);
-  expect(press('outpost-collapse_paradox_reforge')).toMatchObject({ action: 'craft' });
+  expect(byId('outpost-collapse_paradox_reforge')).toBeNull();
+  expect(item.affixes.every((a) => a.paradox)).toBe(true);
   bench(4, item.id);
   expect(press('outpost-collapse_paradox_forge')).toMatchObject({ action: 'craft' });
   expect(newest().tier).toBe(6);

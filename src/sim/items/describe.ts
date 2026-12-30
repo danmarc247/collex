@@ -52,14 +52,25 @@ export function describeItem(item: Item): {
     const base = calibratedStats(item);
     for (const k of STAT_KEYS) {
       const v = base[k];
-      if (v !== undefined) lines.push(k === 'damage' ? `${round(v)} Damage` : statLine(k, v));
+      if (v === undefined) continue;
+      if (
+        (k === 'armor' || k === 'retention') &&
+        item.kind !== 'weapon' &&
+        item.kind !== 'lens' &&
+        item.kind !== 'cue'
+      ) {
+        lines.push(`${round(v)} Base ${STAT_LABEL[k]}`);
+      } else lines.push(k === 'damage' ? `${round(v)} Damage` : statLine(k, v));
     }
   }
   const affixesFrom = lines.length;
   for (const af of item.affixes) lines.push(affixText(af));
   for (const e of item.effects) lines.push(EFFECT_TEXT[e] ?? e);
   if (item.calibration > 0) lines.push(STRINGS.calibration.replace('{n}', String(item.calibration)));
-  if (item.sockets) {
+  if (item.tier === 6 && item.sockets) {
+    for (const gem of [item.sockets.lens, item.sockets.cue])
+      if (gem) lines.push(`${gem.name} · Inactive. Recover at the Optics Bench.`);
+  } else if (item.sockets) {
     lines.push(STRINGS.lensSocket.replace('{v}', item.sockets.lens?.name ?? STRINGS.empty));
     lines.push(STRINGS.cueSocket.replace('{v}', item.sockets.cue?.name ?? STRINGS.empty));
     for (const gem of [item.sockets.lens, item.sockets.cue]) {

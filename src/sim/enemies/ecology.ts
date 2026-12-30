@@ -277,7 +277,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'filigree_elite',
     'MONOLITH ARBITER',
-    10,
+    8,
   ),
   ferrofluid_forge: buildEcology(
     'ferrofluid_forge',
@@ -286,7 +286,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'COPPER-OXIDE PRIME',
-    10,
+    9,
   ),
   amber_dew: buildEcology(
     'amber_dew',
@@ -350,7 +350,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'voronoi_construct',
     'GOLD-VEINED MONOLITH',
-    24,
+    22,
   ),
   // Sector V — Signal Collapse
   splintered_web: buildEcology(
@@ -360,7 +360,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'sheared_humanoid',
     'filigree_elite',
     'SPLINTERED WEAVER',
-    25,
+    23,
   ),
   astrolabe_abyss: buildEcology(
     'astrolabe_abyss',
@@ -369,7 +369,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'medusa_tracked',
     'CELESTIAL PARALLAX',
-    27,
+    24,
   ),
   synaptic_cortex: buildEcology(
     'synaptic_cortex',
@@ -378,7 +378,7 @@ export const TILESET_ECOLOGIES: Record<string, TilesetEcology> = {
     'medusa_tracked',
     'voronoi_construct',
     'CORTEX NODE ZERO',
-    29,
+    25,
   ),
   wet_room_finale: buildEcology(
     'wet_room_finale',

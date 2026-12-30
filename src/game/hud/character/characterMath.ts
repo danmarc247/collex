@@ -15,6 +15,7 @@ import {
   levelScale,
   MAX_LEVEL,
   PARADOX_FACTOR,
+  paradoxSpec,
   peakCap,
   STAT_KEYS,
   type StatKey,
@@ -85,6 +86,8 @@ export interface AffixRange {
 
 /** Lowest and highest roll of an affix at an item level, from the affix table and the sim's scaling. */
 export function affixRange(affix: Affix, level: number): AffixRange {
+  if (affix.paradox && paradoxSpec(affix.id))
+    return { min: affix.value, max: affix.value, t: 1, paradox: true, known: true };
   const def = AFFIXES.find((d) => d.id === affix.id);
   if (!def) return { min: affix.value, max: affix.value, t: 1, paradox: affix.paradox, known: false };
   const scale = levelScale(level, def.perLevel);

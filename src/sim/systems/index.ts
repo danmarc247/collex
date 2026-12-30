@@ -94,6 +94,7 @@ export type { DamageCause, DamageSource } from './damageCause';
 export { type KillingBlow, readDamageHistory, readKillingBlow } from './damageHistory';
 export { UNOWNED_MARK } from './deathBlasts';
 export { observedDeathCost } from './deathPenalty';
+export { startKillChain } from './debugStreak';
 export type { Volley } from './draftingVolley';
 export { enemyStep, initializeLiveEnemies } from './enemies';
 export { type EnemyColumns, readEnemyInto } from './enemies/columns';

@@ -27,11 +27,13 @@ export {
   maxEligibleTierForLevel,
 } from './dynamicRarityScaling';
 export { EFFECT_TEXT, RELICS } from './flavor';
+export { normalRange } from './gearBudget';
 export type { GenOptions, IdSource } from './generate';
 export {
   ensureGearAction,
   generateItem,
   grantTierRole,
+  imbueArtifact,
   makeAffix,
   makeGem,
   makePropBrick,
@@ -61,7 +63,7 @@ export {
   withItemDefaults,
 } from './itemSchema';
 export { OVERCLOCKS, type OverclockDef, overclockOf } from './overclocks.data';
-export { type CombatDownsides, combatDownsides, noDownsides } from './paradoxDownsides';
+export { type CombatDownsides, combatDownsides, noDownsides, paradoxSpec } from './paradoxDownsides';
 export {
   BOSS_MILESTONE_IDS,
   type BossMilestoneId,

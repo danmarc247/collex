@@ -45,7 +45,7 @@ export function gallerySockets(o: OutpostCtx, frame: Item): HTMLElement[] {
   const { c, at } = o;
   const out: HTMLElement[] = [];
   const gem = pickedGem(o);
-  if (gem && isGem(gem)) {
+  if (frame.tier !== 6 && gem && isGem(gem)) {
     const seated = frame.sockets[gem.kind as 'lens' | 'cue'];
     const recipeId = 'gallery_socket_assemble';
     out.push(

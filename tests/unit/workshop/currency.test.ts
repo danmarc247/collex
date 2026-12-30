@@ -28,7 +28,6 @@ const RECIPES = [
   'bleach_affix_scrub',
   'bleach_frame_ascend',
   'collapse_paradox_imbue',
-  'collapse_paradox_reforge',
 ] as const;
 
 type Move =

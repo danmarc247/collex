@@ -68,9 +68,9 @@ test('the card of each rarity says first what it is good for', () => {
     expect(first?.scrollWidth).toBeLessThanOrEqual((first?.clientWidth ?? 0) + 1);
     return first?.textContent?.split(' · ')[0];
   });
-  expect(roles[0]).toBe('CRAFT BASE');
+  expect(roles[0]).toBe('COMMON');
   expect(['PEAK ROLL', 'DONOR']).toContain(roles[1]);
-  expect(roles.slice(2)).toEqual(['FLEXIBLE', 'PAIR', 'SKILL CHANGE', 'DRAWBACK']);
+  expect(roles.slice(2)).toEqual(['FLEXIBLE', 'PAIR', 'UNIQUE SKILL CHANGE', 'FIXED AFFIXES']);
 });
 
 // Scenario: Drawback and loss on the card

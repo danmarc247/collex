@@ -31,30 +31,29 @@ const make = (n: number, opts: GenOptions, seed = 5): Item[] => {
 const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6];
 
 describe('Existing drops stay where they are', () => {
-  test('the loot stream, tiers, stats, skills and values are those from before the roles', () => {
-    // Moved once since: a Tier 4 note now says "her goggles" (LORE.md 10.2). With the old word the old hashes return.
+  test('the revised stream is stable across seeds', () => {
     expect([7, 11, 23].map(dropFingerprint)).toEqual([
-      '008d8b928e4f825c',
-      '6a1d366c08bd259e',
-      '89d90129216021c7',
+      'b4ab2feaa7c8b69d',
+      '72851f6d56479d95',
+      '7f89e7c12e1d31ba',
     ]);
   });
 });
 
 describe('Tier 1: a base for the bench', () => {
-  test('it has no affix, two craft slots and accepts everything a Rare can carry freely', () => {
+  test('it has no affix, one craft slot and accepts everything an Uncommon can carry freely', () => {
     for (const item of make(100, { tier: 1, level: 30 })) {
       expect(item.affixes).toEqual([]);
-      expect(craftSlots(item)).toBe(2);
+      expect(craftSlots(item)).toBe(1);
       const kind = item.kind as 'head';
-      for (const def of affixPool(kind, item.weaponClass, 3)) expect(isLegalAffix(item, def.id)).toBe(true);
+      for (const def of affixPool(kind, item.weaponClass, 2)) expect(isLegalAffix(item, def.id)).toBe(true);
       expect(legalAffixes(item).some((d) => d.group === 'conditional' || d.group === 'paradox')).toBe(false);
     }
   });
 
-  test('every other gear has one craft slot, a lens and the brick have none', () => {
+  test('Artifacts, lenses and bricks have no imprint slots', () => {
     for (const tier of TIERS.slice(1))
-      for (const item of make(5, { tier, level: 9 })) expect(craftSlots(item)).toBe(1);
+      for (const item of make(5, { tier, level: 9 })) expect(craftSlots(item)).toBe(tier === 6 ? 0 : 1);
     for (const kind of ['lens', 'prop'] as const) {
       const [item] = make(1, { kind, level: 9 });
       expect(item && craftSlots(item)).toBe(0);
@@ -93,7 +92,7 @@ describe('Tier 3 to 5: flexible, paired, changed', () => {
     const most = (tier: Tier) =>
       Math.max(...make(400, { tier, level: 30 }).map((it) => flexibleAffixes(it).length));
     const rare = most(3);
-    expect(rare).toBe(4);
+    expect(rare).toBe(3);
     for (const tier of [1, 2, 4, 5, 6] as const) expect(most(tier)).toBeLessThan(rare);
     for (const it of make(50, { tier: 3, level: 9 }))
       expect(flexibleAffixes(it)).toHaveLength(it.affixes.length);

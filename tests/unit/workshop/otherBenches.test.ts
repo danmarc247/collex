@@ -27,11 +27,11 @@ describe('fixed and protected affixes', () => {
   // Scenario: Scrubbing a fixed affix
   test('the scrub refuses them and costs nothing', () => {
     const bag = richBag();
-    const legendary = gear(bag, 'boots', 5);
-    const fixed = legendary.affixes.findIndex((_, i) => !flexibleAffixes(legendary).includes(i));
-    const free = must(flexibleAffixes(legendary)[0]);
+    const paired = gear(bag, 'boots', 4);
+    const fixed = paired.affixes.findIndex((_, i) => !flexibleAffixes(paired).includes(i));
+    const free = must(flexibleAffixes(paired)[0]);
     const scrub = (affixIndex: number) =>
-      craft(bag, { recipeId: 'bleach_affix_scrub', itemId: legendary.id, affixIndex });
+      craft(bag, { recipeId: 'bleach_affix_scrub', itemId: paired.id, affixIndex });
     const purse = { ...bag.currencies };
     expect(scrub(fixed).reason).toBe('affix_fixed');
     expect(bag.currencies).toEqual(purse);

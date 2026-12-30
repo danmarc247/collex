@@ -114,7 +114,7 @@ export function sheet(equipped: InventoryState['equipped'], conditions?: StatCon
     if (forced) add(out, forced.stat, forced.value);
     const price = overclockSheetDownside(item);
     if (price) add(out, price.stat, price.value);
-    if (item.sockets) {
+    if (item.tier !== 6 && item.sockets) {
       for (const gem of [item.sockets.lens, item.sockets.cue]) {
         if (!gem) continue;
         for (const k of STAT_KEYS) {
@@ -151,7 +151,7 @@ export function itemEffects(equipped: InventoryState['equipped']): EffectId[] {
     const item = equipped[slot];
     if (!item) continue;
     push(item.effects);
-    if (item.sockets) {
+    if (item.tier !== 6 && item.sockets) {
       if (item.sockets.lens) push(item.sockets.lens.effects);
       if (item.sockets.cue) push(item.sockets.cue.effects);
     }
@@ -168,7 +168,8 @@ function marketValue(item: Item) {
   const base = TIER_VALUE[item.tier] * levelScale(item.level, VALUE_GROWTH);
   if (item.kind === 'lens' || item.kind === 'cue') return Math.max(1, Math.round(base * GEM_VALUE_FACTOR));
   const mult =
-    linear(1, VALUE_PER_AFFIX, item.affixes.length) * linear(1, VALUE_PER_CALIBRATION, item.calibration);
+    linear(1, VALUE_PER_AFFIX, item.affixes.length + Number(!!item.overclock)) *
+    linear(1, VALUE_PER_CALIBRATION, item.calibration);
   return Math.max(1, Math.round(base * mult));
 }
 

@@ -1,6 +1,6 @@
 /** Review jumps for the kill counter: a running chain and a crowd that falls to single blows. */
 import { toughenEnemies } from '../../sim/debugLastingSkills';
-import { startKillChain } from '../../sim/debugStreak';
+import { startKillChain } from '../../sim/systems';
 import { type Command, noActions } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
 import type { Review } from '../contracts/reviews';

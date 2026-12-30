@@ -34,8 +34,8 @@ function resistItem(affixId: string): Item {
 }
 
 describe('ailment resistances on gear', () => {
-  it('about one in five pieces of tier 2 and higher armour carries exactly one resistance', () => {
-    for (const tier of [2, 3, 4, 5, 6] as const) {
+  it('about one in five pieces of tier 2 to 5 armour carries exactly one resistance', () => {
+    for (const tier of [2, 3, 4, 5] as const) {
       const armour = drops(20 + tier, 3000, tier).filter((it) => it.kind !== 'weapon');
       const counts = armour.map((it) => it.affixes.filter((a) => isResist(a.id)).length);
       expect(Math.max(...counts)).toBe(1);
@@ -47,7 +47,11 @@ describe('ailment resistances on gear', () => {
   });
 
   it('weapons and tier 1 gear never carry one', () => {
-    const none = [...drops(3, 1500, 1), ...drops(4, 3000).filter((it) => it.kind === 'weapon')];
+    const none = [
+      ...drops(3, 1500, 6),
+      ...drops(3, 1500, 1),
+      ...drops(4, 3000).filter((it) => it.kind === 'weapon'),
+    ];
     expect(none.some((it) => it.affixes.some((a) => isResist(a.id)))).toBe(false);
   });
 

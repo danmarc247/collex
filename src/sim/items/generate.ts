@@ -1,5 +1,5 @@
-import type { Rng, SkillId } from '../core';
-import { applyActionGear } from './actionGear';
+import { createRng, deriveSeed, type Rng, type SkillId } from '../core';
+import { ACTION_GEAR, applyActionGear } from './actionGear';
 import { affixPool } from './affixes';
 import type { AffixDef, AffixGroup } from './affixTypes';
 import { BASE_BY_ID, type BaseDef, basesFor, GEMS, type GemDef, PROP_BRICK_BASE } from './bases';
@@ -16,13 +16,13 @@ import {
   T6_PREFIXES,
   TELLS,
 } from './flavor';
+import { artifactAffixes, fixArtifact, normalRange } from './gearBudget';
 import { peakRollOf } from './rarityRoles';
 import { withResistance } from './resistRoll';
 import { rollTierRole } from './rollTierRole';
 import { computeValue } from './stats';
 import { rollTier } from './tier';
 import {
-  AFFIX_COUNT,
   clampLevel,
   EXOTIC_WEIGHT,
   KIND_WEIGHTS,
@@ -195,8 +195,25 @@ function pickDistinct(rng: Rng, pool: AffixDef[], count: number, taken: Set<stri
   return out;
 }
 
-function rollAffixes(rng: Rng, kind: ItemSlot, wc: WeaponClass | null, tier: Tier, level: number): Affix[] {
-  const [lo, hi] = AFFIX_COUNT[tier];
+// Keep the campaign loot stream stable: candidate draws also determine later
+// bases, skill grants and drop tiers. Selection uses only the item's own seed.
+const CANDIDATES: Record<Tier, [number, number]> = {
+  1: [0, 0],
+  2: [1, 2],
+  3: [3, 4],
+  4: [3, 4],
+  5: [4, 5],
+  6: [5, 6],
+};
+
+function rollCandidates(
+  rng: Rng,
+  kind: ItemSlot,
+  wc: WeaponClass | null,
+  tier: Tier,
+  level: number,
+): Affix[] {
+  const [lo, hi] = CANDIDATES[tier];
   const count = rng.int(lo, hi);
   const taken = new Set<string>();
   const defs: AffixDef[] = [];
@@ -354,7 +371,18 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
     base = pickBase(rng, kind, tier, opts);
   }
 
-  const rolled = rollAffixes(rng, kind, base.weaponClass, tier, level);
+  const candidates = rollCandidates(rng, kind, base.weaponClass, tier, level);
+  const own = createRng(
+    deriveSeed(id, `gear:${base.id}:${level}:${candidates.map((a) => a.value).join(',')}`),
+  );
+  const [lo, hi] = normalRange(tier, level);
+  const count = lo < hi && own.chance(0.2) ? hi : lo;
+  const rolled =
+    tier === 6 ? artifactAffixes(base.id, level) : candidates.slice(tier === 5 ? 1 : 0).slice(0, count);
+  if (tier === 4 && rolled.length < count) {
+    const choices = affixPool(kind, base.weaponClass, tier).filter((d) => !rolled.some((a) => a.id === d.id));
+    rolled.push(makeAffix(own, own.pick(choices), level));
+  }
   const affixes = withResistance({ id, base: base.id, kind, tier, level, affixes: rolled }, makeAffix);
   let name: string;
   let flavor: string;
@@ -398,18 +426,33 @@ export function generateItem(rng: Rng, inv: IdSource, opts: GenOptions): Item {
     stats: scaledBaseStats(base, level, tier),
     affixes,
     effects: relic ? [relic.effect] : [],
-    sockets: tier >= 5 ? { lens: null, cue: null } : null,
+    sockets: tier === 5 ? { lens: null, cue: null } : null,
     calibration: 0,
     flavor,
     value: 0,
     grantedSkills: rollGrantedSkills(rng, kind, base.weaponClass, tier),
   };
+  if (tier === 6) item.grantedSkills = [];
   if (tier === 3 && !item.grantedSkills?.length) item.reserveAction = true;
   ensureGearAction(item, base);
   applyActionGear(item);
+
   rollTierRole(item, makeAffix);
   item.value = computeValue(item);
   return item;
+}
+
+export function imbueArtifact(item: Item): void {
+  const base = BASE_BY_ID.get(item.base);
+  if (!base || item.tier !== 6) return;
+  fixArtifact(item);
+  item.grantedSkills = [];
+  ensureGearAction(item, base);
+  const design = ACTION_GEAR.find((d) => d.tier === 6 && d.base === item.base);
+  if (design) {
+    item.name = design.name;
+    item.grantedSkills = [design.action];
+  } else item.name = base.name;
 }
 
 /** What a bench calls after it raised the tier of an item: the item gets the role a drop of that tier has. */
@@ -424,6 +467,7 @@ export function grantTierRole(item: Item): void {
  * Returns false when no alternative exists or the index is out of range.
  */
 export function rerollAffix(rng: Rng, item: Item, index: number): boolean {
+  if (item.tier === 6 || item.tier === 1) return false;
   const old = item.affixes[index];
   if (!old || !(ITEM_SLOTS as readonly string[]).includes(item.kind)) return false;
   const kind = item.kind as ItemSlot;

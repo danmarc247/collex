@@ -44,7 +44,8 @@ export function itemLines(item: Item): HTMLElement {
     if (affix) {
       if (isShielded(item, i - affixesFrom)) li.append(h('span', { class: 'tt-range', text: ' PROTECTED' }));
       const range = affixRange(affix, item.level);
-      if (range.known) {
+      if (item.tier === 6) li.append(h('span', { class: 'tt-range', text: ' FIXED' }));
+      else if (range.known) {
         const shown = `${fmtNum(range.min)}–${fmtNum(range.max)}`;
         li.append(h('span', { class: 'tt-range', 'data-affix-range': affix.id, text: ` [${shown}]` }));
         // The same as a picture: how far the roll is from the lowest to the highest value.

@@ -1,7 +1,8 @@
 /** Starts a chain of kills in the middle, for the review jumps of the kill counter. */
-import { run, type SimInternal } from './systems/internal';
-import type { Sim } from './world/sim';
-import { Run } from './world/traits';
+
+import type { Sim } from '../world/sim';
+import { Run } from '../world/traits';
+import { run, type SimInternal } from './internal';
 
 /** The next kill counts on from `kills`. The chain waits `steps` for it. */
 export function startKillChain(sim: Sim, kills: number, steps: number): void {

@@ -86,9 +86,9 @@ export function calculateSocketExtractCost(
 ): SocketCost {
   const lv = clampLevel(frame.level);
   const gemLv = clampLevel(gem.level);
-  const tierMult = frame.tier >= 6 ? 1.5 : 1;
+  if (frame.tier === 6) return { scrip: 0, tape: 0, redactions: 0 };
   return {
-    scrip: Math.max(1, Math.round((30 + lv * 6 + gemLv * 3 + gem.tier * 10) * tierMult)),
+    scrip: Math.max(1, Math.round(30 + lv * 6 + gemLv * 3 + gem.tier * 10)),
     tape: Math.max(1, Math.floor(3 + frame.tier + Math.floor(gemLv / 4))),
     redactions: 0,
   };
@@ -119,7 +119,7 @@ export function insertSocketGem(
 ): SocketInsertResult {
   const frame = findOwned(inv, frameId);
   if (!frame) return { ok: false, reason: 'frame_not_found', cost: null };
-  if (!isGearSlot(frame.kind) || frame.sockets === null) {
+  if (frame.tier === 6 || !isGearSlot(frame.kind) || frame.sockets === null) {
     return { ok: false, reason: 'no_sockets', cost: null };
   }
   if (isItemLockedForCrafting(frame)) {
@@ -206,6 +206,7 @@ export function extractSocketGem(
   if (opts.payCost !== false) {
     spendSocketCost(inv.currencies, cost);
   }
+  if (frame.tier === 6 && !frame.sockets.lens && !frame.sockets.cue) frame.sockets = null;
   recomputeValue(frame);
 
   return {

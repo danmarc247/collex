@@ -52,7 +52,11 @@ test('everything of the first place is loaded before the title, and the start fe
   expect(title, 'GAME.md: boot and title').toBeLessThan(TITLE_DOWNLOAD_BUDGET_BYTES);
   const beforeTitle = await page.evaluate(() => performance.getEntriesByName('roster-visible')[0]?.startTime);
   expect(beforeTitle).toBeGreaterThan(0);
-  const images = async () => (await levelFiles(page)).filter((f) => f.kind === 'img');
+  // A file that is asked for again comes from the store of the browser; only new paths count.
+  const images = async () => {
+    const files = (await levelFiles(page)).filter((f) => /\.(webp|png|jpg|ktx2)$/.test(f.path));
+    return [...new Map(files.map((f) => [f.path, f])).values()];
+  };
   const ready = (await images()).filter((image) => image.start < (beforeTitle ?? 0));
   expect(ready.length, 'the first place is unpacked before the title').toBeGreaterThan(0);
 

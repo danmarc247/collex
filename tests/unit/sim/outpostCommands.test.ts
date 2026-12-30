@@ -126,7 +126,6 @@ describe('Shared command coverage', () => {
         return [
           { recipeId: 'collapse_paradox_imbue', itemId: id(5) },
           { recipeId: 'collapse_paradox_forge' },
-          { recipeId: 'collapse_paradox_reforge', itemId: id(6) },
         ];
     }
   }
@@ -140,7 +139,11 @@ describe('Shared command coverage', () => {
 
   test.each(HUBS)('%s: every recipe and the restock work and answer with their outpost', (hub) => {
     const { sim, orders } = ready(hub);
-    expect(orders).toHaveLength(Object.values(OUTPOST_RECIPE_CATALOG).filter((r) => r.hubId === hub).length);
+    expect(orders).toHaveLength(
+      Object.values(OUTPOST_RECIPE_CATALOG).filter(
+        (r) => r.hubId === hub && r.id !== 'collapse_paradox_reforge',
+      ).length,
+    );
     for (const order of orders)
       expect(use(sim, order), JSON.stringify(order)).toMatchObject({ action: 'craft', hubId: hub });
     expect(use(sim, { type: 'outpost_restock', hubId: hub })).toMatchObject({
@@ -302,13 +305,10 @@ describe('Paradox forge', () => {
     expect(made.value).toBeLessThanOrEqual(spent / 2);
   });
 
-  test('reforging and imbuing never raise what an item returns', () => {
+  test('imbuing never raises what an item returns', () => {
     const sim = atOutpost(HUB_DEPTH[hub]);
     sim.world.set(Run, { ...runState(sim), friction: 60 });
-    for (const [tier, recipeId] of [
-      [5, 'collapse_paradox_imbue'],
-      [6, 'collapse_paradox_reforge'],
-    ] as const)
+    for (const [tier, recipeId] of [[5, 'collapse_paradox_imbue']] as const)
       for (let i = 0; i < 6; i++) {
         const item = give(sim, tier);
         const before = [item.value, scrapValue(item)] as const;

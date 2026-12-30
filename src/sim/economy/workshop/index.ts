@@ -58,8 +58,8 @@ export function commitWorkshop(inv: InventoryState, order: WorkshopOrder, token:
   return item;
 }
 
-function applyWork(item: Item, { affixes, value, resale, workshop, overclock }: Item): void {
-  Object.assign(item, { affixes, value });
+function applyWork(item: Item, { tier, stats, affixes, value, resale, workshop, overclock }: Item): void {
+  Object.assign(item, { tier, stats, affixes, value });
   if (resale) item.resale = resale;
   if (workshop) item.workshop = workshop;
   if (overclock) item.overclock = overclock;

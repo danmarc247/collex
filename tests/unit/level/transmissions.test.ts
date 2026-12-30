@@ -88,3 +88,22 @@ test('blocked playback releases the loading screen without waiting for a picture
     vi.useRealTimers();
   }
 });
+
+test('a decoded picture can warm the wall before the browser presents a video frame', async () => {
+  vi.useFakeTimers();
+  const wall = film();
+  try {
+    let done = false;
+    const opening = wall.open().then(() => {
+      done = true;
+    });
+    video.dispatchEvent(new Event('loadeddata'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+    await opening;
+    expect(Reflect.get(video, 'preload')).toBe('auto');
+  } finally {
+    wall.dispose();
+    vi.useRealTimers();
+  }
+});

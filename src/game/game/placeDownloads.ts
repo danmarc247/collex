@@ -215,7 +215,10 @@ export function createPlaceDownloads(
         timer = setTimeout(() => resolve('late'), PREPARE_LIMIT_MS);
       });
       const load = async (): Promise<'done'> => {
-        const lists = await Promise.allSettled(places.map((id) => placeFiles(id, tier, 'level')));
+        const lists = await Promise.allSettled([
+          placeFiles(place, tier, 'title'),
+          ...places.map((id) => placeFiles(id, tier, 'level')),
+        ]);
         const wanted = lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : []));
         report('files', 0);
         await files.fetchNow(wanted, (share) => report('files', share));

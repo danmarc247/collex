@@ -8,7 +8,7 @@ export const itemReviews = [
     issue: 'Collex-h2sh.2',
     level: 30,
     check:
-      'You wear an Epic chest piece and carry one of each rarity. Open the bag and click them in turn. The first line says what the rarity is for: a craft base, a roll no Rare reaches, free affixes, a pair, a changed skill, a drawback. On the Artifact, read DRAWBACK and LOST before you equip it. Judge whether a line is unclear or too long.',
+      'You wear an Epic chest piece and carry one of each rarity. Open the bag and click them in turn. The first line says what the rarity is for: base stats, a possible peak roll, replaceable affixes, a pair, a unique skill change, fixed affixes. On the Artifact, read DRAWBACK and LOST before you equip it. Judge whether a line is unclear or too long.',
   },
   {
     ...outpost,

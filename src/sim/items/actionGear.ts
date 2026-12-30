@@ -1,12 +1,11 @@
 import type { SkillId } from '../core';
-import type { EffectId, Item } from './types';
+import type { Item } from './types';
 
 interface ActionGear {
   tier: 3 | 5 | 6;
   base: string;
   name: string;
   action: SkillId;
-  effect?: EffectId;
   story: string;
 }
 
@@ -52,7 +51,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'safety_goggles',
     name: 'Void Goggles',
     action: 'void_shutter',
-    effect: 'cut_to_black',
     story: 'One copy for Records. One for the dark.',
   },
   {
@@ -60,7 +58,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'kevlar_rig',
     name: 'Cryo Vest',
     action: 'cryo_vent',
-    effect: 'second_take',
     story: 'The cold keeps a spare body on hand.',
   },
   {
@@ -68,7 +65,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'rigging_gloves',
     name: 'Breach Gloves',
     action: 'pneumatic_breach',
-    effect: 'static_debt',
     story: 'First they hear the compressors. Then they read the demands.',
   },
   {
@@ -76,7 +72,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'slurry_waders',
     name: 'Blue Trail Waders',
     action: 'hydraulic_surge',
-    effect: 'industrial_cyan',
     story: 'The night crew painted an escape route all the way home.',
   },
   {
@@ -84,7 +79,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'visitor_pass',
     name: 'Decoy Scanner Badge',
     action: 'telemetry_ping',
-    effect: 'cardboard_decoy',
     story: 'Admits one employee and one convincing fold of cardboard.',
   },
   {
@@ -92,7 +86,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'plastic_visor',
     name: 'Varga\u2019s Sniper Visor',
     action: 'rail_overwatch',
-    effect: 'sodium_overdrive',
     story: 'Every address on the route has the same bullet hole.',
   },
   {
@@ -100,7 +93,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'utility_coat',
     name: 'Marrow\u2019s White Coat',
     action: 'rig_overclock',
-    effect: 'monochrome_bleach',
     story: 'No trace of a struggle. Full marks on the inspection.',
   },
   {
@@ -108,7 +100,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'foam_mitts',
     name: 'Kray\u2019s Triple Strike Gloves',
     action: 'arc_discharge',
-    effect: 'chromatic_shearing',
     story: 'Knock once and wait for the other two hands.',
   },
   {
@@ -116,7 +107,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'rubber_treads',
     name: '04:04 Sleepwalker Boots',
     action: 'hydraulic_surge',
-    effect: 'missed_mark',
     story: 'The footprints stop. The person who followed them does too.',
   },
   {
@@ -124,7 +114,6 @@ export const ACTION_GEAR: readonly ActionGear[] = [
     base: 'unpaid_intern',
     name: 'Brandt\u2019s Payroll Badge',
     action: 'rebar_sweep',
-    effect: 'budget_cut',
     story: 'Five names disappear. The next department comes back on paper.',
   },
 ];
@@ -138,5 +127,4 @@ export function applyActionGear(item: Item): void {
   item.name = design.name;
   item.flavor = `${design.story} ${item.flavor}`;
   item.grantedSkills = [design.action];
-  if (design.effect) item.effects = [design.effect];
 }

@@ -81,10 +81,17 @@ export function orderLines(
     }
     case 'overclock': {
       const def = OVERCLOCKS[overclockFor(item)];
+      const removed = item.affixes.find(
+        (a) => preview.after && !preview.after.affixes.some((next) => next.id === a.id),
+      );
       const cue = s.stock.supervisor[0]?.price ?? redactionPriceFor(item.level);
       return {
         gain: [T.gains.overclock(def.name, def.text)],
-        loss: [def.down.text, T.losses.key(cue, DECLASSIFY_GAIN.scrip, DECLASSIFY_GAIN.tape)],
+        loss: [
+          ...(removed ? [T.losses.module(affixText(removed))] : []),
+          def.down.text,
+          T.losses.key(cue, DECLASSIFY_GAIN.scrip, DECLASSIFY_GAIN.tape),
+        ],
       };
     }
     case 'reroll':

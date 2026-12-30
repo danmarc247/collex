@@ -23,14 +23,14 @@ function isValidSkillId(id: string): id is SkillId {
 }
 
 describe('Live grantedSkills generation on items and starter gear', () => {
-  test('generateItem stamps deterministic, unique SKILL_DEFS skills on weapons scaled by tier (1 on T1-T2, up to 2/3/4 on T3/T4/T5-T6)', () => {
+  test('generateItem stamps deterministic, unique SKILL_DEFS skills on weapons scaled by tier (1 on T1-T2, up to 2/3/4 on T3/T4/T5, one fixed on T6)', () => {
     const expectedCaps: Record<Tier, { min: number; max: number }> = {
       1: { min: 1, max: 1 },
       2: { min: 1, max: 1 },
       3: { min: 1, max: 2 },
       4: { min: 1, max: 3 },
       5: { min: 1, max: 4 },
-      6: { min: 1, max: 4 },
+      6: { min: 1, max: 1 },
     };
 
     for (const tier of [1, 2, 3, 4, 5, 6] as const) {
@@ -133,7 +133,7 @@ describe('Live grantedSkills generation on items and starter gear', () => {
     }
   });
 
-  test('K-04 can cast starter slot [1] immediately in step() and equip T5-T6 weapons to fill [1]-[4]', () => {
+  test('K-04 can cast starter slot [1] immediately in step() and equip T5 weapons to fill [1]-[4]', () => {
     const sim = refSim(19);
     invulnerable(sim);
     placePlayer(sim, 12, 12);
@@ -162,11 +162,11 @@ describe('Live grantedSkills generation on items and starter gear', () => {
     expect(sawHit).toBe(true);
     expect(!sim.world.has(foe) || hpOf(foe) < startHp).toBe(true);
 
-    // Equip a rolled Tier 6 weapon carrying 4 skills and confirm slots [1]-[4] populate.
+    // Equip a rolled Tier 5 weapon carrying 4 skills and confirm slots [1]-[4] populate.
     const i = inv(sim);
-    let fourSkillWeapon = generateItem(sim.rng.loot, i, { tier: 6, level: 25, kind: 'weapon' });
+    let fourSkillWeapon = generateItem(sim.rng.loot, i, { tier: 5, level: 25, kind: 'weapon' });
     for (let tries = 0; tries < 20 && (fourSkillWeapon.grantedSkills?.length ?? 0) < 4; tries++) {
-      fourSkillWeapon = generateItem(sim.rng.loot, i, { tier: 6, level: 25, kind: 'weapon' });
+      fourSkillWeapon = generateItem(sim.rng.loot, i, { tier: 5, level: 25, kind: 'weapon' });
     }
     expect(fourSkillWeapon.grantedSkills).toHaveLength(4);
     i.items.push(fourSkillWeapon);

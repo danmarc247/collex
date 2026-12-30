@@ -128,6 +128,7 @@ describe('the downside applies while the item is worn', () => {
   test('an item saved before the fix gets its downside too', () => {
     const sim = bare();
     const saved = JSON.parse(JSON.stringify(wear(sim, 'chest', 'redacted_plating', 12)));
+    saved.tier = 6;
     const item = ItemSchema.parse(saved);
     expect(sheet({ ...inv(sim).equipped, chest: item }).moveSpeedPct).toBe(-10);
   });

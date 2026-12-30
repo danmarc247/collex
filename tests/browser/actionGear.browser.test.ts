@@ -7,6 +7,9 @@ test('inspector separates bindable actions from passive socket effects', () => {
   const rng = createRng(7),
     inv = { nextId: 1 };
   const gear = generateItem(rng, inv, { kind: 'boots', base: 'slurry_waders', level: 24, tier: 5 });
+  expect(itemLines(gear).textContent).not.toContain('Speed Paint Lens');
+  if (!gear.sockets) throw Error('Missing Legendary sockets');
+  gear.sockets.lens = makeGem(rng, inv, 'lens', 24, 3, 'lens_industrial_cyan');
   const text = itemLines(gear).textContent;
   expect(text).toContain('Hydraulic Surge');
   expect(text).toContain('Speed Paint Lens');

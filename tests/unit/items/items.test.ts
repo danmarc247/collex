@@ -23,6 +23,7 @@ import {
   unequip,
 } from '../../../src/sim/items';
 import { BASES, GEMS } from '../../../src/sim/items/bases';
+import { paradoxSpec } from '../../../src/sim/items/paradoxDownsides';
 import { levelScale } from '../../../src/sim/items/tuning';
 import {
   INVENTORY_CAPACITY,
@@ -78,7 +79,7 @@ describe('seeded item generation', () => {
         const paradox = it.affixes.filter((a) => a.paradox).length;
         if (tier === 1) expect(conditional).toBe(0);
         if (tier === 2) expect(conditional).toBe(0);
-        if (tier >= 5) {
+        if (tier === 5) {
           expect(it.sockets).toEqual({ lens: null, cue: null });
         } else {
           expect(it.sockets).toBeNull();
@@ -103,7 +104,7 @@ describe('seeded item generation', () => {
     }
   });
 
-  test('affix counts grow with tier and tier 3 carries leech or cooldown', () => {
+  test('affix counts match rarity and tier 3 carries leech or cooldown', () => {
     const rng = createRng(11);
     const counts: Record<number, number[]> = {};
     for (let i = 0; i < 200; i++) {
@@ -120,24 +121,24 @@ describe('seeded item generation', () => {
         const ids = it.affixes.map((a) => a.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const a of it.affixes)
-          assert(AFFIX_BY_ID.has(a.id), 'every affix on a generated item must be a known affix');
+          assert(
+            a.paradox ? paradoxSpec(a.id) : AFFIX_BY_ID.has(a.id),
+            'every affix on a generated item must be a known affix',
+          );
       }
     }
-    const mean = (xs: number[] = []) => xs.reduce((s, x) => s + x, 0) / xs.length;
-    expect(mean(counts[1])).toBeLessThan(mean(counts[3]));
-    expect(mean(counts[3])).toBeGreaterThan(2.9);
-    expect(mean(counts[6])).toBeGreaterThan(3.9);
+    for (const tier of TIERS) expect(new Set(counts[tier])).toEqual(new Set([[0, 0, 1, 2, 4, 1, 2][tier]]));
   });
 
-  test('paradox affixes exceed the normal cap', () => {
+  test('paradox affixes have fixed values at each level', () => {
     const rng = createRng(5);
     for (let i = 0; i < 100; i++) {
       const level = 1 + (i % 25);
       const it = generateItem(rng, freshInv(), { tier: 6, level });
       for (const a of it.affixes.filter((x) => x.paradox)) {
-        const def = AFFIX_BY_ID.get(a.id);
+        const def = paradoxSpec(a.id);
         expect(def).toBeDefined();
-        expect(a.value).toBeGreaterThan(Math.round((def?.max ?? 0) * levelScale(level, def?.perLevel)));
+        expect(a.value).toBe(Math.round((def?.max ?? 0) * levelScale(level, def?.perLevel)));
       }
     }
   });
@@ -330,14 +331,11 @@ describe('equipment and stats', () => {
     const rng = createRng(1);
     const inv = freshInv();
     const chest = generateItem(rng, inv, { tier: 1, level: 5, kind: 'chest', base: 'hivis_vest' });
-    const retention = chest.stats.retention ?? 0;
-    expect(retention).toBeGreaterThan(0);
-    const before = sheet(inv.equipped).retention ?? 0;
+    expect(chest.stats.retention).toBeUndefined();
+    const before = sheet(inv.equipped).armor ?? 0;
     addItem(inv, chest);
     equip(inv, chest.id);
-    const after = sheet(inv.equipped).retention ?? 0;
-    const affixRet = chest.affixes.filter((a) => a.stat === 'retention').reduce((s, a) => s + a.value, 0);
-    expect(after - before).toBe(retention + affixRet);
+    expect((sheet(inv.equipped).armor ?? 0) - before).toBe(chest.stats.armor);
   });
 
   test('calibration raises damage and armor by 6 percent per level', () => {
@@ -407,6 +405,10 @@ describe('reroll and describe', () => {
       const it = generateItem(rng, freshInv(), { tier: (3 + (i % 4 === 3 ? 3 : 0)) as Tier, level: 6 });
       const n = it.affixes.length;
       const old = it.affixes[0]?.id;
+      if (it.tier === 6) {
+        expect(rerollAffix(rng, it, 0)).toBe(false);
+        continue;
+      }
       assert(rerollAffix(rng, it, 0), 'rerolling an affix on any generated item must succeed');
       expect(it.affixes).toHaveLength(n);
       expect(it.affixes[0]?.id).not.toBe(old);

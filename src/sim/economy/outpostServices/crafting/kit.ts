@@ -2,7 +2,6 @@
 
 import { createRng, deriveSeed, type Rng } from '../../../core';
 import {
-  AFFIX_COUNT,
   affixPool,
   BASE_BY_ID,
   ensureGearAction,
@@ -11,6 +10,7 @@ import {
   type Item,
   type ItemSlot,
   levelScale,
+  normalRange,
   scaledBaseStats,
   type Tier,
 } from '../../../items';
@@ -94,7 +94,14 @@ export function craftRngFor(
 export function fillAffixesToTier(rng: Rng, item: Item, targetTier: Tier): void {
   if (!(ITEM_SLOTS as readonly string[]).includes(item.kind)) return;
   const slot = item.kind as ItemSlot;
-  const targetCount = AFFIX_COUNT[targetTier][0];
+  const targetCount = normalRange(targetTier, item.level)[0] - Number(!!item.overclock && targetTier < 5);
+  if (targetTier === 5) {
+    item.affixes = item.affixes.slice(0, targetCount);
+    item.effects = [];
+    delete item.overclock;
+    delete item.workshop;
+    delete item.reserveAction;
+  }
   const taken = new Set(item.affixes.map((a) => a.id));
   const pool = affixPool(slot, item.weaponClass, targetTier).filter((d) => !taken.has(d.id));
   while (item.affixes.length < targetCount && pool.length > 0) {

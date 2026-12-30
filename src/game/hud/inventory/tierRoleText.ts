@@ -2,7 +2,6 @@
 import {
   affixPair,
   affixText,
-  craftSlotsLeft,
   drawbacksOf,
   EFFECT_TEXT,
   flexibleAffixes,
@@ -38,20 +37,14 @@ export function skillChangeText(item: Item): string | null {
   return `${SKILL_DEFS[own.skill].name}: ${parts.join(', ')}`;
 }
 
-function craftBaseText(left: number, affixes: number): string {
-  if (left === 0) return 'Both craft slots used.';
-  const slots = `${left} craft slot${left === 1 ? '' : 's'}${affixes > 0 ? ' left' : ''}.`;
-  return affixes > 0 ? slots : `${slots} Nothing on it, so nothing in the way.`;
-}
-
 /** The role line of the item card, or null for lenses, cues and the brick. */
 export function tierRole(item: Item): TierRole | null {
   if (!(ITEM_SLOTS as readonly string[]).includes(item.kind)) return null;
   switch (item.tier) {
     case 1:
       return {
-        tag: 'CRAFT BASE',
-        text: craftBaseText(craftSlotsLeft(item), item.affixes.length),
+        tag: 'COMMON',
+        text: 'Base stats only. Imprint one affix to make it Uncommon.',
       };
     case 2: {
       const peak = peakRollOf(item);
@@ -60,7 +53,7 @@ export function tierRole(item: Item): TierRole | null {
         : { tag: 'DONOR', text: 'Uncommons can roll above any Rare. This one did not.' };
     }
     case 3:
-      return { tag: 'FLEXIBLE', text: `${flexibleAffixes(item).length} affixes, none of them fixed.` };
+      return { tag: 'FLEXIBLE', text: `${flexibleAffixes(item).length} replaceable affixes.` };
     case 4: {
       const pair = affixPair(item);
       return pair
@@ -68,10 +61,10 @@ export function tierRole(item: Item): TierRole | null {
         : { tag: 'PAIR', text: 'None. Its affixes do not know each other.' };
     }
     case 5:
-      return { tag: 'SKILL CHANGE', text: skillChangeText(item) ?? 'None on file.' };
+      return { tag: 'UNIQUE SKILL CHANGE', text: skillChangeText(item) ?? 'None on file.' };
     case 6:
       return {
-        tag: 'DRAWBACK',
+        tag: 'FIXED AFFIXES',
         text: drawbacksOf(item).join(', ') || 'None on file. Issued before the policy.',
       };
   }

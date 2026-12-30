@@ -440,11 +440,26 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     expect(windowListeners.get('resize')?.size ?? 0).toBe(0);
   });
 
-  test('the circle opened by the first script goes on, and is taken away where none is wanted', () => {
+  test('Fast load in a background tab dismisses once even without animation frames', async () => {
+    vi.useFakeTimers();
+    const { doc } = installDom();
+    const dismissed = vi.fn();
+    const intro = startIntroLoader(true, dismissed);
+    intro.finish();
+    expect(dismissed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(dismissed).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(doc.querySelectorAll('.intro-loader')).toHaveLength(0);
+    intro.dispose();
+  });
+
+  test('Start state: the circle opened by the first script goes on, and is taken away where none is wanted', () => {
     vi.useFakeTimers();
     const { doc } = installDom();
     openIntroEarly();
     const first = doc.querySelector('.intro-loader');
+    expect(first?.querySelector('.intro-loader-stage')?.textContent).toBe(BOOT_TEXT.code);
     const loader = startIntroLoader(true);
     expect(doc.querySelectorAll('.intro-loader')).toEqual([first]);
     loader.dispose();
