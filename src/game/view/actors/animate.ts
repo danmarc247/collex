@@ -245,7 +245,10 @@ export function animateEnemy(rig: CharacterRig, s: EnemyAnimInput, mem: EnemyAni
       return 1;
     }
     case 'frozen':
-      return 0;
+      if (s.steps >= 0) return 0;
+      // Held before its first step, for a line-up: it stands at rest, not in the pose of the bare model.
+      rig.play(set.idle, BLEND.base, 0.94 + 0.12 * s.seed);
+      return 1;
     case 'dead':
       animateDeath(rig, s.steps, s.seed, s.style);
       return 1;

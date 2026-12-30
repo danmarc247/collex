@@ -11,6 +11,7 @@ import { gritReviews } from './reviewsGrit';
 import { hazardReviews } from './reviewsHazards';
 import { heroReviews } from './reviewsHero';
 import { inkReviews } from './reviewsInk';
+import { landmarkReviews } from './reviewsLandmarks';
 import { lightReviews } from './reviewsLight';
 import { lowWallReviews } from './reviewsLowWalls';
 import { mediaReviews } from './reviewsMedia';
@@ -46,6 +47,7 @@ export const reviews = [
   ...uncannyReviews,
   ...allBossReviews,
   ...objectReviews,
+  ...landmarkReviews,
   ...crossfadeReviews,
   ...reactionReviews,
   ...motionReviews,

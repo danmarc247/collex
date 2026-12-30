@@ -20,4 +20,13 @@ export const motionReviews = [
     check:
       'Six Proxy Frames attack. You cannot die. Judge their walk, the step into the blow, the light hits, the hard hits and the deaths, and that no two of them move alike. Strike with the hammer: the blow lands when it reaches them. Dash through them.',
   },
+  {
+    ...outpost,
+    id: 'motion-duel',
+    issue: 'hero-motion',
+    level: 5,
+    look: 'corroded_noir',
+    check:
+      'One Proxy Frame comes at you in the open. You cannot die; it falls to the third blow. Judge its walk: hips and shoulders turn against each other and it sags on each step. Strike three times: it folds at the knees first, kneels, and only then its upper body drops. Run round with the hammer: its head stays clear of your body from every side.',
+  },
 ] as const;

@@ -6,6 +6,33 @@ import { Enemy, Health, Player, Position } from './world/traits';
 
 const RING = { distance: 7, ally: 1.5, places: 32 } as const;
 
+/** Where the four stand from the hero, in metres: a row on the side away from the camera. */
+const ROW = [
+  [-4.2, 1.6],
+  [-3.8, -1.4],
+  [0.8, -3.4],
+  [1.8, -6],
+] as const;
+/** They hold their pose for half an hour. */
+const STILL = -30 * 60 * 60;
+
+/** The four support enemies alone in a row beside the hero. Nobody moves, so that only the outlines count. */
+export function lineUpSupport(simIn: Sim): void {
+  const sim = simIn as SimInternal;
+  for (const e of [...sim.world.query(Enemy)]) e.destroy();
+  const hero = sim.world.queryFirst(Player, Position)?.get(Position);
+  if (!hero) throw Error('Missing review hero');
+  SUPPORT_ROLES.forEach((role, i) => {
+    const [x, z] = ROW[i] as (typeof ROW)[number];
+    // Half turned to the camera, which looks from +x and +z.
+    const own = { pack: 700 + i, elite: false, level: 5, awake: true, angle: Math.PI / 4 };
+    const e = spawnEnemy(sim, SUPPORT_KIND, hero.x + x, hero.z + z, own);
+    setSupportRole(sim, e, role);
+    const enemy = e.get(Enemy);
+    if (enemy) e.set(Enemy, { ...enemy, state: 'frozen', stateSteps: STILL });
+  });
+}
+
 /** One of each support enemy round the hero, asleep, each with a stand-in at half health behind it. */
 export function placeSupportReview(simIn: Sim): void {
   const sim = simIn as SimInternal;

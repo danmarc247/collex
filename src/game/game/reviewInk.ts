@@ -10,9 +10,9 @@ import { resolveLandmarkPlacement } from '../view/level/stations/landmarkAnchor'
 /** Metres between the hero and the landmark: both in the picture, neither hides the other. */
 const AWAY = [2.6, 3.2, 2.1] as const;
 
-/** Where the hero of the jump stands; undefined for other reviews. */
+/** Where the hero of the jump stands; undefined for other reviews. The jumps to the centrepieces use it as well. */
 export function spotBesideLandmark(sim: Sim, id: Review['id']) {
-  if (id !== 'ink-line') return;
+  if (id !== 'ink-line' && !id.startsWith('landmark-')) return;
   const landmark = resolveLandmarkPlacement(sim.level);
   if (!landmark) throw Error('Missing review landmark');
   const spots = AWAY.flatMap((far) =>

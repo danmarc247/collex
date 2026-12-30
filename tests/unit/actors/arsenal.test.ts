@@ -89,7 +89,7 @@ const MACHINES = {
   carrier: [1512, 749, 150],
   turret: [1536, 629, 1395],
   repairer: [2846, 482, -46],
-  caller: [2330, 591, 117],
+  caller: [2640, 412, -150],
 } as const;
 
 test.each(Object.entries(MACHINES))(

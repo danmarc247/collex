@@ -2,7 +2,7 @@ import { createRng, hexToWorld } from '../../sim/core';
 import { askReviewInspector, spotBeforeInspector } from '../../sim/debugInspectors';
 import { askReviewPartner, stagePartnerReview } from '../../sim/debugPartners';
 import { signReviewReplay, stageReplayReview } from '../../sim/debugReplays';
-import { placeSupportReview } from '../../sim/debugSupportRoles';
+import { lineUpSupport, placeSupportReview } from '../../sim/debugSupportRoles';
 import { debugTravel } from '../../sim/debugTravel';
 import { ACT5_RELIC_CATALOG } from '../../sim/enemies';
 import { ACTION_GEAR, addItem, BASE_BY_ID, BASES, equip, generateItem, makeGem } from '../../sim/items';
@@ -28,7 +28,7 @@ import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
 import { spotBeforeFault } from './reviewAir';
-import { carriedReviewFight, layFloorReview } from './reviewArsenal';
+import { carriedReviewFight, layFloorReview, spotBeforeExhibit } from './reviewArsenal';
 import { prepareBossReview } from './reviewBosses';
 import { prepareComboReview } from './reviewCombos';
 import { prepareCrossfadeReview } from './reviewCrossfade';
@@ -38,7 +38,7 @@ import { prepareInkReview, spotBesideLandmark } from './reviewInk';
 import { packTierRoles } from './reviewItems';
 import { spotBesideLitter } from './reviewLitter';
 import { prepareLowWallReview, spotBehindWall } from './reviewLowWalls';
-import { prepareMotionReview } from './reviewMotion';
+import { prepareMotionReview, spotInTheOpen } from './reviewMotion';
 import { spotAmongObjects } from './reviewObjects';
 import { prepareOutpostReview } from './reviewOutpost';
 import { spotBeforePeople } from './reviewPeople';
@@ -205,6 +205,7 @@ export function prepareReview(sim: Sim, review: Review) {
     review.id === 'neon-pictures' ||
     review.id === 'generated-media' ||
     review.id.startsWith('objects-') ||
+    review.id.startsWith('landmark-') ||
     review.id.startsWith('service-')
   )
     actions.commands.push({ type: 'clear_enemies' });
@@ -221,7 +222,7 @@ export function prepareReview(sim: Sim, review: Review) {
     review.id.startsWith('inspector-')
   )
     actions.commands.push({ type: 'god_mode', on: true });
-  if (/^(hero-play|arsenal-|air-|heavy-hits)/.test(review.id))
+  if (/^(hero-play|arsenal-|air-|heavy-hits|motion-(hero|duel|fight))/.test(review.id))
     actions.commands.push({ type: 'clear_enemies' }, { type: 'god_mode', on: true });
   if (review.id === 'burst' || review.id.startsWith('floor-paint')) {
     actions.commands.push(
@@ -290,6 +291,8 @@ export function prepareReview(sim: Sim, review: Review) {
                   spotBeforePeople(sim, review.id) ??
                   spotBesideLandmark(sim, review.id) ??
                   spotAmongObjects(sim, review.id) ??
+                  spotInTheOpen(sim, review.id) ??
+                  spotBeforeExhibit(sim, review.id) ??
                   spotBeforePicture(sim, review.id) ??
                   spotBeforeTerminal(sim, review.id) ??
                   spotBesideService(sim, review.id) ??
@@ -300,6 +303,7 @@ export function prepareReview(sim: Sim, review: Review) {
     hero?.set(Position, spot);
     hero?.set(PrevPosition, spot);
   }
+  if (review.id === 'arsenal-support') lineUpSupport(sim);
   prepareInkReview(sim, review.id);
   layUncanny(sim, sim.world.get(Inventory), review);
   layFloorReview(sim, sim.world.get(Inventory), review);

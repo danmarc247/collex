@@ -13,6 +13,9 @@ const lamps =
 
 const trap = { ...service, level: 14, look: 'triptych_monolith' } as const;
 
+const centre = { ...service, level: 14 } as const;
+const gear = { ...centre, look: 'cyanotype_vault' } as const;
+
 /** Stations, lamps and devices from the parts kit. Part of `reviews`. */
 export const serviceReviews = [
   { ...service, id: 'service-exit', look: 'corroded_noir', check: lift },
@@ -77,4 +80,38 @@ export const serviceReviews = [
   { ...service, id: 'service-lamp-three', depth: 2, check: lamps },
   { ...service, id: 'service-lamp-four', depth: 3, check: lamps },
   { ...service, id: 'service-lamp-five', depth: 4, check: lamps },
+  {
+    ...centre,
+    id: 'service-centre-forge',
+    look: 'ferrofluid_forge',
+    check:
+      'The centrepiece of the Ferrofluid Forge stands beside you: liquid metal that burst its shell and froze in the middle of the jump. The metal must catch the light first, then the torn shell and the copper lines.',
+  },
+  {
+    ...centre,
+    id: 'service-centre-prism',
+    look: 'polarized_prism',
+    check:
+      'The mast of the Polarized Prism stands beside you: dark crystal slabs, split and shifted, in a machine frame. Judge the breaks and the few edges that split the light into red and teal.',
+  },
+  {
+    ...centre,
+    id: 'service-centre-vault',
+    look: 'cyanotype_vault',
+    seed: 8,
+    check:
+      'The air gate of the Cyanotype Vault stands beside you: an opened turbine column, a vented slab and one large intake that has stopped. Judge the outline from the normal distance, then zoom in on blades and slats.',
+  },
+  {
+    ...gear,
+    id: 'service-locker',
+    seed: 10,
+    check: 'A row of lockers stands beside you: bent doors in two layers, vents, a hose on the side.',
+  },
+  {
+    ...gear,
+    id: 'service-cart',
+    seed: 8,
+    check: 'A loaded cart stands beside you: worn deck, ribbed drum or gas bottles, bent handle.',
+  },
 ] as const;

@@ -29,4 +29,13 @@ export const heroReviews = [
     check:
       'You cannot die. The same figure on the white floor. Zoom out: helmet and greaves must not melt into the floor.',
   },
+  {
+    ...outpost,
+    id: 'motion-glint',
+    issue: 'hero-fidelity',
+    level: 8,
+    look: 'corroded_noir',
+    check:
+      'You are alone between the light bars. Run past them and turn. Helmet, shoulder shells, forearm, knee plates and boot shafts are polished: each lamp draws one clean streak that travels over them. Cloth, webbing and hoses stay matt. Nothing polished may turn black away from the lamps.',
+  },
 ] as const;

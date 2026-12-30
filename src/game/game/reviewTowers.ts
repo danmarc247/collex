@@ -43,7 +43,7 @@ function bestPlace(level: Level, score: (at: Spot) => number): Spot {
 
 /** Between the bars before the gate, or before the great mass. null for other reviews. */
 export function spotAmongTowers(sim: Sim, id: Review['id']): Spot | null {
-  if (id !== 'noir-gate' && id !== 'noir-towers') return null;
+  if (id !== 'noir-gate' && id !== 'noir-towers' && id !== 'motion-glint') return null;
   const { level } = sim;
   const row = TOWER_ROWS.corroded_noir;
   if (id === 'noir-towers') {

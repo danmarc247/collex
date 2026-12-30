@@ -18,7 +18,7 @@ const boxes = JSON.parse(readFileSync('scripts/blender/kit/footprints.json', 'ut
   { box: number[]; lit?: number[] }
 >;
 const REBUILT =
-  /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|(locker|cart|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth)[01]$)/;
+  /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|(locker|cart|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth|crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$)/;
 /** Millimetres by which a part is slimmer than before: a dent on the fire drum, the hidden back of three panels. */
 const THINNER: Record<string, number> = {
   fixture_barrel_fire: 20,
@@ -75,6 +75,23 @@ describe('Rebuilt equipment parts', () => {
     for (const name of far) {
       expect(triangles(name), name).toBeLessThanOrEqual(132);
       expect(triangles(name), name).toBeLessThan(triangles(name.replace('economy_', '')));
+    }
+  });
+
+  // Scenario: Same outline far away
+  test('street objects of the low tier keep their outline and their light far away', () => {
+    const street = names.filter((name) =>
+      /^(crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$/.test(name),
+    );
+    expect(street).toHaveLength(14);
+    for (const name of street) {
+      const [near, far] = [box(name), box(`economy_${name}`)];
+      for (const axis of [0, 1, 2]) {
+        const size = (b: number[]) => must(b[axis + 3]) - must(b[axis]);
+        expect(size(far) / size(near), `${name}, axis ${axis}`).toBeGreaterThan(0.8);
+        expect(size(far) / size(near), `${name}, axis ${axis}`).toBeLessThan(1.05);
+      }
+      expect(lit(`economy_${name}`), name).toBe(lit(name));
     }
   });
 

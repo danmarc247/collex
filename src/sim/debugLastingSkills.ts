@@ -7,9 +7,9 @@ import { Enemy, Health, Inventory } from './world/traits';
 
 const TOUGH = 4000;
 
-/** Enemies survive a long look. */
-export function toughenEnemies(sim: Sim): void {
-  for (const enemy of [...sim.world.query(Enemy, Health)]) enemy.set(Health, { hp: TOUGH, max: TOUGH });
+/** Enemies survive a long look, or just as many hits as `hp` holds. */
+export function toughenEnemies(sim: Sim, hp = TOUGH): void {
+  for (const enemy of [...sim.world.query(Enemy, Health)]) enemy.set(Health, { hp, max: hp });
 }
 
 /** The next hit takes the boss into its second phase, which starts with a moment of immunity. */

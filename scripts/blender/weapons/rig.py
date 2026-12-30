@@ -1,4 +1,4 @@
-"""Machines of the support enemies: a wall of plate, a gun on three legs, a collector with an antenna, a pair of horns.
+"""Machines of the support enemies: a wall of plate, a gun on three legs, a collector with an antenna, a stack of slats that opens like gills.
 
 Feet on y 0, front towards +z. Larger than a hand weapon, so all details are larger too."""
 from bench import *
@@ -109,27 +109,39 @@ def repairer(b, plug):
 
 def caller(b, plug):
     b.solver = "MANIFOLD"
-    b.loft("shell", [(990, 0, -268, 150, 80, 3.6), (1040, 0, -268, 200, 108, 4), (1360, 0, -268, 206, 112, 4.2), (1452, 0, -262, 150, 76, 3.8)], 8, 3, axis="y", bevel=8, cuts=[c for i in range(6) for c in b.cutter(lambda: b.box("rubber", (0, 1080 + i * 48, -384), (280, 20, 80), 3, (.25, 0, 0)))])
-    b.loft("frame", [(1430, 0, -262, 70, 60, 3.4), (1640, 0, -250, 58, 52, 3.2), (1800, 0, -236, 84, 78, 3.4), (1900, 0, -224, 110, 100, 3.4)], 8, 3, axis="y", bevel=6)
-    # Two horns that open like flowers of sheet metal; the left one is crushed.
-    for s in (1, -1):
-        at = (0, 1983, -221)
-        rows = [(30, 92), (150, 84), (250, 104), (400, 186), (520, 286), (591, 338), (574, 322), (440, 192), (280, 92), (250, 40)]
-        if s < 0:  # crushed: shorter and narrower than the other
-            rows = [(h if h < 300 else 300 + (h - 300) * .62, r if h < 300 else r * .84) for h, r in rows]
-        b.lathe("bone" if s > 0 else "plate", at, [(s * h, r) for h, r in rows], 14, axis="x")
-        if b.hi:
-            for i in range(10):
-                a = tau * i / 10
-                b.tube("steel", [(s * h, at[1] + r * cos(a), at[2] + r * sin(a)) for h, r in (((150, 88), (260, 112), (400, 191), (560, 316)) if s > 0 else ((150, 88), (260, 112), (350, 160), (450, 264)))], 7, 4)
-        b.lathe("rubber", at, [(s * 330, 118), (s * 268, 70)], 10, axis="x")
-        b.lathe("ember", at, [(s * 262, 66), (s * 300, 58), (s * 330, 22)], 8, axis="x")
-        for h, r in ((60, 108), (200, 100)):
-            b.lathe("frame", at, [(s * (h - 20), r - 14), (s * (h - 10), r), (s * (h + 10), r), (s * (h + 20), r - 14)], 9, axis="x", bevel=4)
-        b.tube("rubber", [(s * 130, 1400, -250), (s * 290, 1560, -310), (s * 290, 1760, -290), (s * 190, 1900, -210)], 27, 5, 6, ribbed=22)
-    b.lathe("steel", (0, 1983, 0), [(-112, 80), (-60, 74), (-40, 40)], 9, axis="z", bevel=5)
-    b.box("seam", (0, 1300, -152), (150, 16, 14), 2)
-    b.torn((-470, 2160, -221), (-1, .4, 0), 14)
+    # A small pack, and out of it a tall stack of cracked slats round a dark gap. The game spreads the stack while it calls.
+    b.loft("shell", [(990, 0, -268, 120, 80, 3.6), (1040, 0, -268, 168, 108, 4), (1300, 0, -268, 176, 112, 4.2), (1400, 0, -262, 130, 80, 3.8)], 8, 3, axis="y", bevel=8, cuts=[c for i in range(5) for c in b.cutter(lambda: b.box("rubber", (0, 1080 + i * 48, -384), (240, 20, 80), 3, (.25, 0, 0)))])
+    b.loft("rib", [(1360, 0, -262, 60, 46, 3.6), (1700, 4, -240, 44, 50, 3.6), (2140, -4, -220, 40, 44, 3.6), (2430, 4, -210, 24, 30, 3.6)], 6, 3, axis="y")
+    # side, inner edge at the foot, foot, top, width, how far it leans out, depth, paint. The tops never line up.
+    slats = [(1, 16, 1420, 2640, 128, 4, -180, "bone"), (1, 96, 1380, 2390, 126, 18, -226, "plate"), (1, 178, 1340, 2520, 120, 34, -272, "bone"), (1, 256, 1400, 2130, 104, 52, -318, "plate"),
+             (-1, 16, 1420, 2500, 128, 2, -184, "plate"), (-1, 96, 1380, 2060, 126, 12, -230, "bone"), (-1, 178, 1340, 2590, 120, 30, -276, "plate"), (-1, 256, 1400, 1960, 104, 44, -322, "bone")]
+    for n, (s, x, foot, top, wide, out, z, paint) in enumerate(slats):
+        broken = n == 5  # snapped off half way
+        h, at = top - foot, lambda t, u: s * (x + out * t * t + wide * u)  # noqa: B023,E731
+        slope = (54, -70, 38, -46, -62, 0, 48, -40)[n]  # every top is cut at another slant
+        edge = [(at(0, .06), foot), (at(0, .94), foot - 22), (at(.5, 1), foot + h * .5)]
+        edge += [(at(.9, 1), top - 96), (at(.95, .7), top - 20), (at(.9, .5), top - 130), (at(1, .16), top)] if broken else [(at(1, 1), top - max(slope, 0)), (at(1, .3), top + min(slope, 0) * .4), (at(1, .02), top + min(slope, 0))]
+        edge += [(at(.5, 0), foot + h * .5)]
+        cuts = []
+        for k in range(int(h * .66 / 52)):  # fine resonator grooves, front and back
+            t = .1 + k * 52 / h
+            for front in (z + 22, z - 22):
+                cuts += b.groove(sorted([(at(t, .2), foot + h * t), (at(t, .82), foot + h * t + 7)]), front, 12, 6 + k % 3)
+        t = (.82, .84, .8, .84, .86, .6, .83, .8)[n]  # one crack through each slat
+        cuts += b.cutter(lambda: b.plate("rubber", [(at(t, 1.2), foot + h * t - 30), (at(t, .74), foot + h * t - 22), (at(t, .5), foot + h * t + 16), (at(t, .3), foot + h * t + 2), (at(t, .52), foot + h * t + 34), (at(t, .76), foot + h * t - 6), (at(t, 1.2), foot + h * t - 12)][::s], z - 60, z + 60, edge=1))  # noqa: B023
+        b.plate(paint, edge[::s], z - 20, z + 20, edge=11, cuts=cuts)
+        b.screw((at(.05, .5), foot + h * .05, z + 20), 11)
+        if broken:
+            b.torn((at(1, .3), top - 60, z), (-.3, 1, 0), 9)
+    # Two clamps hold the slats, the upper one sits askew.
+    b.box("frame", (0, 1462, -246), (690, 62, 186), 8, taper=.94)
+    b.box("frame", (-6, 1700, -246), (730, 34, 180), 6, (0, 0, .05))
+    # The gap lights up between them: one slit, broken, the upper part out of line.
+    b.box("seam", (0, 1920, -166), (26, 300, 16), 2)
+    b.box("seam", (7, 2180, -166), (22, 160, 16), 2, (0, 0, -.09))
+    b.box("glass", (4, 2350, -168), (20, 130, 14), 2)
+    b.tube("ember", [(150, 1200, -200), (270, 1290, -190), (260, 1420, -210), (180, 1500, -190)], 15, 4, 5, ribbed=14)
+    b.tube("rubber", [(-150, 1130, -210), (-300, 1260, -200), (-316, 1480, -220), (-236, 1640, -200)], 20, 4, 5, ribbed=18)
 
 
 MODELS = {"support-carrier": carrier, "support-turret": turret, "support-repairer": repairer, "support-caller": caller}
