@@ -150,7 +150,8 @@
     "zone-points-of-interest",
     "zone-weather",
     "critical-hit-glitch",
-    "asset-renewal"
+    "asset-renewal",
+    "boss-entrance"
   ],
   "P3": [
     "animated-mesh-lines-telegraphs",
