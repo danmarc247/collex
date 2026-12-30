@@ -75,22 +75,32 @@ def slab(b, plug=None):
     skeleton_stock(b, 14)
     left_hand(b, 4, 252, 20)
     b.loft("shell", [(-96, 56, 0, 20, 20, 3), (-50, 48, 0, 34, 36, 3.8), (60, 44, 0, 36, 42, 4.2), (220, 40, 0, 30, 38, 4), (330, 36, 0, 22, 26, 3.6)], 10, 5, bevel=1.5, cuts=[c for s in (46, -46) for c in b.groove([(-60, 34), (40, 40), (70, 66), (210, 60)], s)])
-    b.tube("rib", [(300, 34, 0), (420, 22, 0), (560, 20, 0), (700, 34, 0)], lambda t: 17 - 9 * t, 6, 6, ribbed=12)
-    # Cradle: uneven claws that reach around the slab without holding it.
-    for i, (x, h) in enumerate(((20, 128), (120, 176), (236, 150), (368, 190), (500, 128), (640, 150))):
-        k = 1 - i * .07
+    b.field("rib", lambda p: smin(limb(p, [(280, 34, 0), (400, 22, 0), (560, 18, 0), (720, 30, 0), (800, 46, 0)], [22, 19, 15, 10, 3], 12), limb(p, [(260, 20, 16), (380, 2, 14), (500, 6, -10), (610, 18, -8)], [9, 11, 9, 3], 10), 10) + np.sin(p[..., 0] * .24) * 2 + noise(p, .08) * 1.8, (240, -24, -40), (812, 74, 40), 2.2, 420)
+    # Cradle: angular clamps, no two alike, that reach around the slab and keep a finger's breadth away from it.
+    for i, (x, h, k) in enumerate(((36, 226, 1.12), (232, 176, 1.02), (420, 262, 1), (660, 158, .92))):
         for s in (1, -1):
-            if (i, s) == (4, 1):
+            if (i, s) == (2, 1):
                 continue
-            b.tube("steel" if i % 2 else "rib", [(x, 34, s * 14), (x + 10, 48, s * 50 * k), (x + 26, h * .55, s * 58 * k), (x + 34, h, s * 42 * k)], lambda t: (11 - 7 * t) * k, 5, 5)
-    with b.moving((540, 152, 0), (0, 1, 0), "drift", .6, 9):
-        end = b.torn_edge((1046, 92), (1022, 262), 16, 9, 12)
-        frost = b.cutter(lambda: [b.box("rubber", (150 + i * 62, 246 - (i % 3) * 14, 0), (30 + (i % 4) * 9, 5, 100), 0) for i in range(13)])
-        b.shard("gloss", [(70, 118), (112, 92), (1046, 92), *end, (1022, 262), (330, 262), (290, 240), (96, 240), (62, 206)], 54, 9, cuts=frost)
-        b.shard("bone", [(60, 262), (92, 244, 4), (284, 244, 4), (322, 266, 6), (470, 266), (440, 282, 8), (190, 288, 14)], 40, 8)
+            p = [Vector(v) for v in ((x, 34, s * 16), (x + 14, 52, s * 60 * k), (x + 30, h * .7, s * 64 * k), (x + 52, h, s * 50 * k))]
+            for n, (u, v) in enumerate(zip(p, p[1:])):
+                b.beam(("iron", "shell", "bone")[n], u, v, (52, 62, 46)[n] * k, (22, 19, 16)[n], (0, 0, 1) if n else (0, 1, 0), 2.5, (1, 1, .55)[n])
+            b.screw((x + 22, 84, s * 71 * k), 6, "z", s)
+    with b.moving((540, 170, 0), (0, 1, 0), "drift", .6, 9):
+        # The slab: polished on its flanks, cracked at the muzzle, with one window that shows its inside.
+        end = b.torn_edge((1046, 88), (1012, 300), 20, 9, 12)
+        t = 31
+        window = [c for s in (1, -1) for c in b.trench((520, 196, s * t), (930, 196, s * t), (0, 0, s), 62, 12)]
+        window += [c for s in (1, -1) for c in b.nicks((120, 90, s * t), (1040, 90, s * t), (0, 0, s), 9, 10, 5 + s)]
+        b.shard("polish", [(70, 126), (116, 88), (1046, 88), *end, (1012, 300), (352, 300), (306, 268), (104, 268), (58, 226)], t * 2, 10, cuts=window)
+        b.shard("bone", [(56, 292), (92, 274, 4), (296, 274, 4), (344, 306, 6), (520, 306), (484, 326, 8), (200, 324, 14)], 46, 8)
+        b.shard("gloss", [(560, 306), (900, 306), (930, 324), (610, 322)], 36, 5)
         for s in (1, -1):
-            b.box(b.light, (640, 118, s * 27), (640, 5, 3), 0)
-            b.box("steel", (890, 178, s * 28), (190, 60, 5), 2, cuts=b.slots(812, 178, 9, 20, (8, 44, 40), s * 28, .4))
+            b.works((524, 196, s * t), (926, 196, s * t), (0, 0, s), 56, 11, 21 + s, sink=12)
+            b.box(b.light, (650, 112, s * (t + .5)), (690, 8, 3), 0)
+            b.box(b.light, (725, 160, s * (t - 5)), (400, 4, 6), 0)
+            b.box("gloss", (230, 184, s * (t + 1)), (220, 92, 5), 2, cuts=b.slots(150, 184, 9, 18, (6, 70, 40), s * t, .4))
+        # What broke off the muzzle.
+        b.rows("gloss", (1010, 1050, 306, 334, -20, 20), 2, 14, 5, 6)
 
 
 @model("rifle_arch", "rifle", 6, "teal",

@@ -34,6 +34,8 @@ PAINTS = {
     "bone": (0x87929C, "ceramic", .36, .1, 0),
     "rib": (0x222227, "sinew", .4, .45, 0),
     "rubber": (0x111214, "rubber", .82, .03, 0),
+    # Polished plates: smooth and without a tile, so that the lamps of a corridor run over them in movement.
+    "polish": (0x5C6064, None, .2, .95, 0),
     "liquid": (0x8B9096, None, .14, 1, 0),
     "glass": (0x0A1426, None, .07, .6, 0),
     "ember": (0xA84656, None, .35, .1, 1.5),

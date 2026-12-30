@@ -69,67 +69,59 @@ def shadow(b, plug=None):
             b.tube("rubber", [(-14, 104, z * 1.4), (-32, 190, z * 1.9), (-41, 300, z * 1.7), (-44, 420, z * 1.9), (-30, 470, z * 2)], 4.4, 5, 8, ribbed=8)
         b.torn((-30, 470, 26), (.3, 1, .3), 5)
         b.torn((-30, 470, -26), (.2, 1, -.4), 5)
-        # The shadow: one long hooked blade, cut into slabs that have slipped. Its near edge is lit where it left the club.
-        near = [(150, 44), (236, 38), (318, 46), (400, 36), (486, 44), (566, 38), (640, 52), (712, 92)]
-        far = [(150, 66), (236, 104), (318, 118), (400, 150), (486, 138), (566, 176), (640, 162), (712, 128)]
-        slip = (0, 9, -5, 16, 3, -9, 12)
+        # The shadow: a black mass, larger than the club, whose far side stutters: every few finger widths the outline has
+        # jumped to another place. Its near edge is lit where it left the club, and rows have come off its far side.
+        blocks = (  # near edge at the bottom and top, half thickness, then steps from the bottom: height, how far they reach
+            ((46, 140), (40, 312), 19, "gloss", ((26, 96), (17, 172), (40, 118), (12, 238), (31, 150), (46, 92))),
+            ((62, 322), (46, 560), 29, "polish", ((20, 150), (52, 212), (15, 306), (38, 236), (22, 128), (56, 258), (35, 176))),
+            ((40, 570), (74, 716), 22, "gloss", ((36, 142), (14, 270), (30, 196), (25, 98), (41, 164))),
+        )
+        swept = lambda x, y: (x, y - .62 * (x - 46))  # rows lean back to the hand, or the steps would look like houses
         with b.moving((-100, 420, 0), (1, 0, 0), "drift", .5, 11):
-            for i in range(7):
-                (y0, a0), (y1, a1), (_, c0), (_, c1) = near[i], near[i + 1], far[i], far[i + 1]
-                d, t = slip[i], 26 - 2 * i
-                hook = [(c1 + 4, y1 - 22), (c1 + (30, 54, 24, 78, 30, 66, 20)[i], y0 - (8, 26, 4, 40, 10, 34, 0)[i]), (c0 + 2, y0 + 16)]
-                line = [(x + d, y) for x, y in [(a0, y0 + 4), (a1, y1 - 4), *hook, (c0 - 8, y0 + 4)]]
-                cuts = [c for s in (1, -1) for c in b.trench((a0 + d + 20, y0 + 20, s * t), (a1 + d + 24, y1 - 20, s * t), (0, 0, s), 15, 7)]
-                b.plate("gloss" if i % 3 else "void", line, -t, t, edge=8, both=True, cuts=cuts)
+            for i, (n0, n1, t, paint, steps) in enumerate(blocks):
+                scale, y, far = (n1[1] - n0[1]) / sum(h for h, _ in steps), n0[1], []
+                for h, x in steps:
+                    x = 46 + (x - 46) * .78
+                    far += [swept(x, y), swept(x - 34, y + h * scale)]
+                    y += h * scale
+                y0, y1 = n0[1] + 18, n1[1] - 18
+                cuts = [c for s in (1, -1) for c in b.trench((n0[0] + 28, y0, s * t), (n1[0] + 28, y1, s * t), (0, 0, s), 22, 8)]
+                b.plate(paint, [n0, *far, n1], -t, t, edge=(4, 6, 4)[i], both=True, cuts=cuts)
                 for s in (1, -1):
-                    b.works((a0 + d + 20, y0 + 22, s * t), (a1 + d + 24, y1 - 22, s * t), (0, 0, s), 13, 5, 70 + i * 2 + s, ("gloss", "iron", "rib"), sink=7)
-                    b.beam("iron", (c0 + d - 14, y0 + 16, s * t), (c1 + d - 16, y1 - 18, s * t), 5, 12, (1, 0, 0), 1)
-                b.beam(b.light, (a0 + d - 2, y0 + 7, 0), (a1 + d - 2, y1 - 7, 0), t * .9, 9, (1, 0, 0), 0)
-                # The hook is lit along its outer edge, or black would vanish on a black floor.
-                b.beam(b.light, (line[2][0] - 1, line[2][1] - 2, 0), (line[3][0] - 3, line[3][1] + 12, 0), t * .7, 7, (1, 0, 0), 0, .4)
-
-
-@model("baton_helix", "baton", 6, "ice",
-       "Two bars wind around a middle that is missing and pass through each other at every turn. Three blunt stakes wait ahead.",
-       ["Two bars pass through one another at each turn", "They wind around an axis that does not exist and are held by nothing", "The stakes hang in the air before the end"])
-def helix(b, plug=None):
-    handle(b)
-    b.field("rib", lambda p: smin(limb(p, [(0, 100, 0), (8, 140, 0), (40, 176, 0)], [20, 16, 4], 10), limb(p, [(0, 100, 0), (-10, 146, 4), (-36, 164, 8)], [20, 15, 4], 10), 10) + noise(p, .11) * 1.4, (-60, 74, -30), (64, 196, 30), 1.6, 200)
-    for k, (paint, second, way) in enumerate((("shell", "bone", 1), ("gloss", "steel", -1))):
-        with b.moving((0, 340, 0), (0, 1, 0), "turn", .55 * way):
-            def at(t, r=0.0):
-                a = t * 7.4 * way + k * pi
-                q = 25 + 22 * t + r
-                return Vector((cos(a) * q, 172 + t * 372, sin(a) * q))
-            n = 20
-            for i in range(n):
-                if (k, i) in ((0, 14), (1, 6)):
-                    continue
-                t0, t1 = i / n, (i + 1.04) / n
-                out = at((t0 + t1) / 2, 10) - at((t0 + t1) / 2)
-                b.beam(paint if i % 4 else "rib", at(t0), at(t1), 36 - 8 * t0, 24 - 4 * t0, out, 2)
-                if i % 3 == 1:
-                    b.beam(second, at(t0, 18), at(t1, 22), 40 - 10 * t0, 11, out, 2, .7)
-            b.tube(b.light, [at(j / 10, -14) for j in range(1, 10)], 2.6, 3, 9)
-    with b.moving((0, 610, 0), (0, 1, 0), "turn", -.9):
-        for i in range(3):
-            a = tau * i / 3
-            low, long = (548, 574, 560)[i], (118, 92, 70)[i]
-            with b.placed((cos(a) * 30, low, sin(a) * 30), spin((0, 1, 0), -a * 57.3)):
-                b.loft(("gloss", "bone", "shell")[i], [(0, 0, 0, 7, 8, 5), (12, 0, 0, 13, 15, 5), (long - 14, -3, 0, 11, 13, 5), (long, -5, 0, 4, 11, 5)], 6, 3, axis="y", bevel=.8)
-    b.tube(b.light, [(0, 572, 0), (0, 640, 0)], lambda t: 5 * (1 - .7 * t), 4, 2)
+                    b.works((n0[0] + 28, y0 + 2, s * t), (n1[0] + 28, y1 - 2, s * t), (0, 0, s), 19, 7, 70 + i * 2 + s, ("gloss", "iron", "rib"), sink=8)
+                b.beam(b.light, (n0[0] - 2, n0[1] + 4, 0), (n1[0] - 2, n1[1] - 4, 0), t * .9, 9, (1, 0, 0), 0)
+                for k in ((1, 4), (2, 5), (1, 2))[i]:
+                    (x, a), (z, c) = far[2 * k], far[2 * k + 1]
+                    b.beam(b.light, (x, a + 4, 0), (z, c - 2, 0), t * 1.1, 6, (1, 0, 0), 0)
+            for x, y, w, h in ((292, 263, 40, 12), (356, 378, 52, 15), (322, 398, 30, 9), (316, 492, 34, 18), (330, 624, 58, 12), (262, 676, 30, 20)):
+                b.box("void" if w > 42 else "gloss", (*swept(46 + (x - 46) * .78, y), 0), (w * .85, h, 24), 2, (0, 0, -.55))
 
 
 @model("baton_cage", "baton", 6, "sodium",
-       "A cube of bars whose far edges pass in front of the near ones. Something black stands inside it.",
-       ["The far bars of the cube cross in front of the near ones", "A black slab stands in the cube without support", "One corner has come off in rows and stays where it is"])
+       "A cube of girders whose far edges pass in front of the near ones. A black thing stands inside it and glows at its cracks.",
+       ["The far girders of the cube cross in front of the near ones", "A black block stands in the cube without support", "One corner has come off in rows and stays where it is"])
 def cage(b, plug=None):
     handle(b)
-    b.loft("shell", [(106, 0, 0, 17, 17, 2.6), (170, 0, 0, 17, 15, 4), (246, 0, 0, 22, 19, 5), (290, 0, 0, 36, 30, 5), (318, 0, 0, 22, 22, 3)], 8, 4, axis="y", bevel=1.2, cuts=b.cutter(lambda: [b.box("rubber", (0, 140 + i * 13, 18), (50, 4, 9), 0) for i in range(8)]))
-    b.plate("bone", [(20, 200), (40, 220, 6), (50, 288, 8), (30, 304)], -17, 17, edge=5, both=True)
-    b.tube("rubber", [(16, 112, -8), (30, 170, -16), (24, 240, -20), (30, 300, -12)], 5, 4, 6, ribbed=6)
-    c = Vector((0, 476, 0))
-    e, w = 78, 25
+    # Neck: a hard stem in a grown cup that reaches for the cube and does not touch it.
+    b.loft("iron", [(106, 0, 0, 17, 17, 2.6), (170, 0, 0, 18, 16, 4), (240, 0, 0, 24, 21, 5), (286, 0, 0, 30, 27, 5), (302, 0, 0, 18, 18, 3)], 8, 4, axis="y", bevel=1.2)
+    for z in (1, -1):
+        b.works((0, 124, z * 17), (0, 268, z * 25), (0, 0, z), 20, 6, 31 + z)
+    arms = [[(18, 150, 0), (44, 236, 8), (74, 300, 16), (86, 356, 22)], [(-16, 170, 6), (-46, 250, 12), (-70, 300, 4), (-92, 338, -8)], [(4, 160, -16), (10, 250, -44), (-6, 312, -66), (6, 360, -78)], [(-4, 180, 16), (-12, 260, 42), (12, 306, 58), (20, 334, 64)]]
+    b.field("rib", lambda p: smin(smin(limb(p, arms[0], [9, 16, 10, 3], 10), limb(p, arms[1], [8, 15, 10, 3], 10), 12), smin(limb(p, arms[2], [8, 14, 9, 3], 10), limb(p, arms[3], [7, 12, 8, 3], 10), 12), 12) + noise(p, .1) * 1.8 + np.sin(p[..., 1] * .3) * 1.2, (-110, 130, -95), (105, 375, 85), 1.8, 620)
+    b.plate("polish", [(20, 176), (46, 206, 8), (58, 286, 8), (36, 300), (26, 250)], -15, 15, edge=5, both=True)
+    c, e, w = Vector((0, 516, 0)), 88, 31
+
+    def girder(p, q, paint, seed, up=(.3, .5, .8)):
+        """Square girder: smooth on two sides, machinery sunk into the other two."""
+        d = (q - p).normalized()
+        u = (Vector(up) - d * d.dot(Vector(up))).normalized()
+        cuts = [x for f in (u, -u) for x in b.trench(p + d * 18 + f * w / 2, q - d * 18 + f * w / 2, f, w * .5, 6)]
+        v = d.cross(u)
+        cuts += [x for s in (1, -1) for x in b.nicks(p + (u + v * s) * w / 2, q + (u + v * s) * w / 2, u, 5, 6, seed)]
+        b.beam(paint, p - d * w * .5, q + d * w * .5, w, w, up, 4, cuts=cuts)
+        for k, f in enumerate((u, -u)):
+            b.works(p + d * 20 + f * w / 2, q - d * 20 + f * w / 2, f, w * .44, 5, seed + k, sink=6)
+
     with b.moving(c, (0, 1, 0), "turn", .4):
         with b.placed(c, spin((1, 0, 0), 24) @ spin((0, 0, 1), 38)):
             P = lambda x, y, z: Vector((x * e, y * e, z * e))
@@ -137,16 +129,15 @@ def cage(b, plug=None):
                      ((-1, -1, -1), (1, -1, -1)), ((1, 1, -1), (-1, 1, -1)), ((-1, 1, -1), (-1, -1, -1)),
                      ((-1, -1, 1), (-1, -1, -1)), ((1, -1, 1), (1, -1, -1)), ((-1, 1, 1), (-1, 1, -1))]
             for i, (p, q) in enumerate(edges):
-                p, q = P(*p), P(*q)
-                d = (q - p).normalized()
-                b.beam(("shell", "gloss", "shell", "bone", "shell", "gloss", "shell", "shell", "bone")[i], p - d * w * .5, q + d * w * .5, w, w, (.3, .5, .8), 3)
-            # The contradiction: an edge of the back that stands before the front.
-            b.beam("bone", P(1, 1.16, -1.1), P(1, -1.1, 1.42), w, w, (1, 0, 0), 3)
-            b.beam("gloss", P(-1.1, 1, 1.4), P(1.2, 1, .3), w, w, (0, 1, 0), 3)
-            for p, q in (((-1, -.7, .84), (-1, .7, .84)), ((-.7, -.84, -1), (.7, -.84, -1))):
-                b.beam(b.light, P(*p), P(*q), 4, 4, (1, 0, 0), 0)
+                girder(P(*p), P(*q), ("shell", "polish", "shell", "bone", "gloss", "polish", "shell", "gloss", "bone")[i], 100 + i * 3)
+            # The contradiction: edges of the back that stand before the front.
+            girder(P(1, 1.16, -1.1), P(1, -1.1, 1.46), "bone", 140, (1, 0, 0))
+            girder(P(-1.1, 1, 1.46), P(1.2, 1, .3), "polish", 150, (0, 1, 0))
+    # What stands inside: a cracked block, lit from its cracks.
     with b.moving(c, (.3, 1, 0), "turn", -.7):
-        b.rows("void", (-26, 26, 424, 530, -26, 26), 5, 9, 1.2, 3)
+        b.box(b.light, tuple(c), (40, 92, 40), 0)
+        for k, (x, y, z, sx, sy, sz) in enumerate(((-15, -31, 13, 32, 44, 30), (17, -26, 14, 30, 54, 26), (-14, -28, -17, 30, 50, 30), (16, -32, -16, 28, 42, 30), (-17, 24, 14, 30, 60, 28), (15, 32, 16, 32, 56, 26), (-14, 31, -16, 32, 54, 28), (18, 22, -15, 28, 58, 32))):
+            b.box("void" if k % 3 else "gloss", (x * 1.12, c.y + y * 1.06, z * 1.12), (sx, sy, sz), 3, (0, 0, (.04, -.05)[k % 2]))
     with b.moving(c, (1, 0, 0), "drift", .6, 12):
-        b.rows("shell", (70, 124, 540, 612, -22, 22), 5, 20, 4, 14, lit=(2,))
-        b.rows("bone", (-134, -98, 380, 424, -16, 16), 3, 14, 4, 15)
+        b.rows("shell", (92, 152, 592, 676, -28, 28), 6, 24, 4, 14, lit=(2,))
+        b.rows("bone", (-160, -112, 410, 460, -20, 20), 4, 18, 4, 15)

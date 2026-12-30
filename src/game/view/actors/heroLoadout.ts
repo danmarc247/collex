@@ -89,10 +89,12 @@ export function createHeroLoadout(hero: HeroJoints) {
   const tintVertices = Uint8Array.from({ length: colors.count }, (_, i) =>
     Number(colors.getX(i) === 1 && colors.getY(i) === 1 && colors.getZ(i) === 1),
   );
-  function sync(next: ChassisProfileId, equipped?: Equipment | null) {
+  /** `own`: slots that draw an armour model of their own, so the standard piece stays away. */
+  function sync(next: ChassisProfileId, equipped?: Equipment | null, own?: ReadonlySet<ItemSlot>) {
     let changed = profile !== next;
     for (let i = 0; i < slots.length; i++) {
-      const tier = equipped?.[slots[i] as Slot]?.tier ?? 0;
+      const slot = slots[i] as Slot;
+      const tier = own?.has(slot) ? 0 : (equipped?.[slot]?.tier ?? 0);
       if (tiers[i] !== tier) {
         tiers[i] = tier;
         changed = true;

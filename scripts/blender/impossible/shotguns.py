@@ -56,29 +56,34 @@ def gape(b, plug=None):
     stock_hand(b)
     left_hand(b, 8)
     shoulder(b, 10)
-    b.loft("rib", [(150, 58, 0, 34, 34, 3), (230, 60, 0, 24, 24, 2.6), (330, 64, 0, 30, 30, 2.6), (372, 66, 0, 16, 16, 2.4)], 8, 4)
-    for k in range(5):
-        b.loft("rib", [(212 + k * 30, 62, 0, 20, 20, 2.4), (222 + k * 30, 62, 0, 32, 32, 2.6), (232 + k * 30, 62, 0, 20, 20, 2.4)], 8, 2)
-    c = Vector((0, 72, 0))
-    # Square frames, one behind the other: small and deep inside, wide at the mouth.
+    # Throat: grown around the barrel, with hoses that end before the first frame.
+    b.field("rib", lambda p: smin(limb(p, [(140, 58, 0), (230, 62, 0), (330, 68, 0), (378, 70, 0)], [36, 25, 32, 14], 18), smin(limb(p, [(170, 30, 30), (260, 26, 42), (350, 36, 56), (398, 42, 66)], [10, 12, 9, 3], 10), limb(p, [(170, 86, -28), (270, 104, -38), (360, 116, -48), (404, 122, -58)], [10, 12, 9, 3], 10), 10), 12) + np.sin(p[..., 0] * .26) * 2 + noise(p, .08) * 2, (110, -6, -76), (412, 140, 76), 2, 560)
+    b.lathe(b.light, (0, 70, 0), [(376, 20), (392, 17), (396, 4)], 8)
+    # Square frames, one behind the other: small and deep inside, wide at the mouth. Their inner faces are polished.
     with b.moving((520, 72, 0), (1, 0, 0), "sway", .4, .35):
         for i in range(5):
-            x, r = 404 + i * 54, 34 + i * 25
-            t = 10 + i * 2.2
-            paint = ("gloss", "shell", "gloss", "shell", "bone")[i]
+            x, r, t, deep = 412 + i * 55, 36 + i * 29, 11 + i * 2.6, 36 + i * 5
             with b.placed((x, 72 + (0, 5, -8, 12, 0)[i], (0, -4, 9, -6, 4)[i]), spin((1, 0, 0), i * 9) @ spin((0, 0, 1), (0, 5, -6, 9, -4)[i])):
                 for k in range(4):
-                    if (i, k) == (3, 1):
+                    if (i, k) in ((3, 1), (4, 3)):
                         continue
+                    paint = ("gloss", "shell", "polish", "shell", "bone")[(i + (k == 2) * 3) % 5]
                     with b.placed((0, 0, 0), spin((1, 0, 0), 90 * k)):
-                        b.beam(paint, (0, -r, r), (0, r, r), t, 32 + i * 5 - k * 3, (1, 0, 0), 3)
-                if i in (0, 2):
-                    for k in (0, 2):
-                        with b.placed((0, 0, 0), spin((1, 0, 0), 90 * k)):
-                            b.box(b.light, (0, 0, r - t * .55), (8, r * 1.2, 3), 0)
-        # Broken corners at the mouth.
-        for k, (y, z) in enumerate(((1, 1), (-1, -1))):
-            b.beam("bone", (610, 72 + y * 122, z * 96), (694, 72 + y * 158, z * 128), 26, 34, (0, 1, 0), 4, .4)
+                        out = r + t / 2
+                        cuts = b.trench((0, -r * .74, out), (0, r * .74, out), (0, 0, 1), deep * .5, t * .45)
+                        cuts += [c for s in (1, -1) for c in b.nicks((s * deep / 2, -r, out), (s * deep / 2, r, out), (0, 0, 1), 5, 7, 60 + i * 5 + k)]
+                        over = ((4, 30), (38, 0), (0, 14), (22, 56))[(k + i) % 4]
+                        b.beam(paint, (0, -r - over[0] * (.4 + i * .22), r), (0, r + over[1] * (.4 + i * .22), r), t * (1, 1.5, .8, 1.2)[(k + i) % 4], deep * (1, .7, 1.25, .85)[k], (1, 0, 0), 3, cuts=cuts)
+                        b.works((0, -r * .72, out), (0, r * .72, out), (0, 0, 1), deep * .44, 6, 80 + i * 5 + k, sink=t * .45)
+                        if (i + k) % 2:
+                            b.box("polish", (4, 0, r - t * .62), (deep * .7, r * 1.5, 4), 1.4)
+                        elif i:
+                            b.box(b.light, (deep * .2, 0, r - t * .6), (6, r * 1.3, 3), 0)
+        # Two corners of the mouth have torn off outwards.
+        for y, z, paint in ((1, 1, "bone"), (-1, -1, "polish")):
+            for a, c, w in ((0, .55, 34), (.62, .84, 27), (.92, 1, 18)):
+                p, q = Vector((612, 72 + y * 136, z * 112)), Vector((702, 72 + y * 176, z * 146))
+                b.beam(paint, p.lerp(q, a), p.lerp(q, c), w, w * .85, (0, 1, 0), 3, .8)
 
 
 @model("shotgun_absence", "shotgun", 6, "pale",
