@@ -409,7 +409,7 @@ export {
   shareStory,
   skipTutorial,
 } from './sessionState';
-export { sheetCritChance, sheetCritMult, sheetWeaponDamage, skillCooldownSteps } from './sheetNumbers';
+export * from './sheetNumbers';
 export {
   applySkillLoadoutSave,
   assignSkillToSlot,

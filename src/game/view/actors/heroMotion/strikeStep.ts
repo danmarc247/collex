@@ -1,6 +1,6 @@
 /** The step at which a running attack lands. The snapshot holds only the length of the whole attack. */
 import type { WeaponClass } from '../../../../sim/items';
-import { attackPhaseSteps } from '../../../../sim/systems/sheetNumbers';
+import { attackPhaseSteps } from '../../../../sim/systems';
 import { WEAPONS } from '../../../../sim/tuning';
 
 type Phases = readonly [windup: number, active: number, recover: number];

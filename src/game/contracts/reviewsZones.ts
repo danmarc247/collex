@@ -1,0 +1,110 @@
+import { outpost } from './reviewsCombat';
+
+/** Lights, hazards and sizes, Zone by Zone. Part of `reviews`. */
+export const zoneReviews = [
+  {
+    ...outpost,
+    id: 'flicker',
+    issue: 'Collex-v3ni.9',
+    check: 'Watch the outpost lights for distracting changes in brightness.',
+  },
+  {
+    ...outpost,
+    id: 'foundry',
+    issue: 'Collex-ljlz.10',
+    scene: 'foundry',
+    level: 8,
+    weapon: 'rifle',
+    check: 'Fight through Sodium Lightbox and judge how much time you have to evade hits.',
+  },
+  {
+    ...outpost,
+    id: 'vanguard',
+    issue: 'Collex-l1p7.4',
+    profile: 'vanguard_breacher',
+    check: 'Open inventory and remove armor to check the red shoulder guard.',
+  },
+  {
+    ...outpost,
+    id: 'arc',
+    issue: 'Collex-l1p7.4',
+    profile: 'arc_technician',
+    weapon: 'baton',
+    check: 'Check the blue capacitors with and without the baton equipped.',
+  },
+  {
+    ...outpost,
+    id: 'optic',
+    issue: 'Collex-l1p7.4',
+    profile: 'optic_marksman',
+    weapon: 'rifle',
+    check: 'Check the amber sight and rifle as you turn.',
+  },
+  {
+    ...outpost,
+    id: 'sizes',
+    issue: 'Collex-8zjd',
+    check:
+      'Open Pause, Settings, Skills and a station. Check padding, width and button height at your screen size.',
+  },
+  {
+    ...outpost,
+    id: 'colors',
+    issue: 'Collex-zyyb',
+    check:
+      'Open Settings, Options, and switch the UI skin. Compare the bag, a station and the skills in both skins.',
+  },
+  {
+    ...outpost,
+    id: 'light-prism',
+    issue: 'Collex-zopz',
+    level: 16,
+    weapon: 'rifle',
+    look: 'polarized_prism',
+    check: 'In Polarized Prism, judge the ruby light and check that attack warnings stand out.',
+  },
+  {
+    ...outpost,
+    id: 'light-triptych',
+    issue: 'Collex-zopz',
+    level: 14,
+    weapon: 'rifle',
+    look: 'triptych_monolith',
+    check: 'In Triptych Monolith, judge the darker floor and the white light.',
+  },
+  {
+    ...outpost,
+    id: 'light-bloom',
+    issue: 'Collex-zopz',
+    level: 12,
+    weapon: 'rifle',
+    look: 'bloom_gallery',
+    check: 'In Bloom Gallery, judge the lilac light that replaces magenta.',
+  },
+  {
+    ...outpost,
+    id: 'light-cortex',
+    issue: 'Collex-zopz',
+    level: 24,
+    weapon: 'rifle',
+    look: 'synaptic_cortex',
+    check: 'In Synaptic Cortex, judge the neutral light on the dark floor.',
+  },
+  {
+    ...outpost,
+    id: 'light-collapse',
+    issue: 'Collex-zopz',
+    level: 24,
+    weapon: 'rifle',
+    depth: 4,
+    check: 'In Outpost V, judge the neutral light on the dark floor.',
+  },
+  {
+    ...outpost,
+    id: 'calm-lights',
+    issue: 'Collex-ax23',
+    depth: 1,
+    check:
+      'In Outpost II, look at the hologram signs, the screens and the diorama: they glow without a nervous flicker. Switch Reduce flashing on: their light stands still at once. Then press TRIGGER COLLAPSE SEQ in the console: with the setting on, the full-screen pattern stands still; with it off, it moves slowly.',
+  },
+] as const;
