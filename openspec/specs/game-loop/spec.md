@@ -75,7 +75,7 @@ The order matters for these rules:
 | A kill this step already shows in the Compliance meter this step | enemy and projectile systems call the kill hook before rating timers run |
 | A drop spawned this step cannot be picked up this step | pickups run after kills but a drop needs 20 steps of age |
 | A command that changes equipment takes effect in this step's player system | commands run first and mark stats dirty, then stats refresh before the player system |
-| The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs last and can use it one step later at the earliest |
+| The exit opens in the step the last guard dies | the kill hook opens the exit; interact runs after combat, so a held interact input at the exit can use it in the same step |
 
 ### Requirement: Order of the closing systems
 After pickups, every `step()` SHALL run the remaining systems in this order: survival passives, stims, player ailments, rating timers, nearest station, Sector progress, interact, proving bay, prologue, bounties, Sector I record.

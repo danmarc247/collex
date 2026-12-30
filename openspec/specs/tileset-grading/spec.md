@@ -2,7 +2,7 @@
 
 ## Purpose
 
-One colour grade per tileset, how it is computed and how it fades between levels. The grades are for reviews and test previews: regular play keeps the neutral grade (owner, 2026-12-23).
+One colour grade per tileset, how it is computed and how it fades between levels. Regular play has used the grades at a restrained blend since 2026-12-25; the full grades are for reviews and test previews.
 
 ## Requirements
 
@@ -188,7 +188,7 @@ The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic node
 - **WHEN** hub_bleach (0.20) and wet_room_finale (0.34) are graded
 - **THEN** the corner pixel of a flat mid grey frame is darker by 20 per cent and 34 per cent respectively, within 0.02
 
-### Requirement: Regular play uses the neutral grade
+### Requirement: Regular play uses a restrained grade
 In regular play (`!testMode`) the game SHALL apply the active tileset's colour grade at a restrained blend (`0.65` toward the tileset record) and SHALL disable grading when `?grade=0` is present. A review SHALL use the full tileset grade only when it asks for it (`graded`).
 
 #### Scenario: Regular play

@@ -50,7 +50,7 @@ When ailments are active in the simulation, the renderer SHALL project read-only
 - **THEN** `summarizeAilments(sim)` before and after rendering is deeply identical
 
 ### Requirement: Blending of several ailments
-Several ailments SHALL blend into each other over time, the one with the most stacks first, with total emissive clamped to `<= 1.6`.
+Several ailments SHALL blend into each other over time, the one with the most stacks first, with total emissive clamped to `<= 1.6`. The hero material SHALL clamp the ailment part it draws to `<= 0.92`.
 
 #### Scenario: Several ailments blend
 - **WHEN** several ailments are active
