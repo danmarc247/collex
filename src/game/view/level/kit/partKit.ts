@@ -17,4 +17,4 @@ export const FX = {
 } as const;
 
 /** Detail texture ids read by the kit materials. */
-export const DETAIL = { NONE: 0, RUST: 1, PLYWOOD: 2, PLASTIC: 3 } as const;
+export const DETAIL = { NONE: 0, RUST: 1, PLASTIC: 3 } as const;

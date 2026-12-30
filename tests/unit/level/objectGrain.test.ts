@@ -73,6 +73,20 @@ describe('Objects share one finish', () => {
     expect(Math.max(...wearOf(gradeObject(plate(0.15, [0.42, 0.62, 0.06]))))).toBe(0);
   });
 
+  // Scenario: Lit edges
+  test('a few of the long worn edges shine, never most of them', async () => {
+    let lit = 0;
+    for (const [file, uses] of objectUses()) {
+      if (uses.length === 0 || !file.startsWith('props/')) continue;
+      const wear = wearOf(gradeObject(await readFinishes(file)));
+      const worn = wear.filter((w) => w >= 1).length;
+      const shining = wear.filter((w) => w === 2).length;
+      expect(shining / worn, file).toBeLessThan(0.34);
+      if (shining) lit++;
+    }
+    expect(lit).toBeGreaterThan(20);
+  });
+
   test('taking the colours of a Zone keeps grain and wear', () => {
     for (const zone of ['corroded_noir', 'white_void'] as const) {
       const g = gradeObject(plate(0.02, [0.42, 0.62, 0.06]));

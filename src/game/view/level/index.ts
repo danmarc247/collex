@@ -266,6 +266,7 @@ export function createLevelView(
     const [loaded, details] = await Promise.all([
       Promise.all(ids.map((id) => loadSurface(id))),
       loadKitDetails(),
+      tier.detail ? loadGrain() : null,
     ]);
     if (disposed) return;
     const maps = new Map<SurfaceId, SurfaceMaps>();
@@ -296,16 +297,12 @@ export function createLevelView(
     if (disposed || !tier.detail) return [];
     const present = new Set<PropKind>(level.props.map((p) => p.kind));
     const needed = specs.filter(([kind]) => present.has(kind) && !fieldFurniture.has(kind));
-    const [models] = await Promise.all([
-      Promise.all(
-        needed.map(async ([kind, name, height]) => ({
-          kind,
-          template: await loadPropModel(name, height, scope),
-        })),
-      ),
-      loadGrain(),
-    ]);
-    return models;
+    return Promise.all(
+      needed.map(async ([kind, name, height]) => ({
+        kind,
+        template: await loadPropModel(name, height, scope),
+      })),
+    );
   };
 
   const build = async () => {

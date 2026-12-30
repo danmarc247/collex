@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { DETAIL, FX } from '../kit/partKit';
 import { chromaOf, lightnessOf } from './colour';
-import { ZONE_PALETTES, type ZonePalette } from './zonePalettes';
+import type { ZonePalette } from './zonePalettes';
 
 /** Colours that mean something and are the same in every Zone. */
 export const SIGNAL = { explosive: 0xc4182f } as const;
@@ -15,13 +15,6 @@ export const SIGNAL = { explosive: 0xc4182f } as const;
 /** `housing` keeps the head of a lamp dark; its stand is metal or painted. `explosive` keeps the body of a barrel in the warning red.
  * `hazard` keeps whatever glows as it is, and so does `dark`: hardware in ink that has to stand out on white. */
 export type HarmonyRole = 'furniture' | 'housing' | 'explosive' | 'hazard' | 'dark';
-
-/** Wood stands in the workshops of Sector II only; elsewhere the same thing is made of painted steel. */
-const WOODEN: ReadonlySet<ZonePalette> = new Set(
-  (['hub_foundry', 'sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const).map(
-    (id) => ZONE_PALETTES[id],
-  ),
-);
 
 /** Shares of the area. More ink than this turns into the second colour, larger painted parts into metal. */
 const INK_MOST = 0.16;
@@ -171,9 +164,6 @@ export function recolour(
   const lamp = new THREE.Color(palette.light);
   const lampPeak = Math.max(lamp.r, lamp.g, lamp.b);
   const detail = geometry.getAttribute('aMat');
-  if (detail && !WOODEN.has(palette))
-    for (let i = 0; i < detail.count; i++)
-      if (detail.getX(i) === DETAIL.PLYWOOD) detail.setX(i, DETAIL.PLASTIC);
   const standing = palette.pale ? 'metal' : 'second';
   let stand = -Infinity;
   if (role === 'housing') {

@@ -3,7 +3,7 @@
  *
  * Reads the per-vertex attributes written by PartKit: colour, aSurf (emissive, roughness,
  * metalness, effect id), aMat (detail texture id) and box-projected uvs. Detail sets (rust,
- * plywood, plastic) modulate the vertex colour with their scanned variation, normalised so the
+ * plastic) modulate the vertex colour with their scanned variation, normalised so the
  * vertex colour stays the mean. Animated effects (CRT screens, blinking LEDs, the exit ring,
  * beacons) run on the shared light clock.
  */
@@ -29,6 +29,7 @@ import { type FloatNode, hash11, hash12, type Vec3Node } from '../../../../engin
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { measureMeanColor } from '../../../../engine/materials';
 import { brushedAlloy } from '../../actors/alloy';
+import { wornPaint } from '../harmony/objectWear';
 import type { ZonePalette } from '../harmony/zonePalettes';
 import { zoneWear } from '../harmony/zoneWear';
 import { metalBounce } from '../props/fieldSurface';
@@ -40,7 +41,6 @@ type KitDetail = Pick<SurfaceMaps, 'color' | 'tile'>;
 
 export interface KitDetailMaps {
   rust: KitDetail;
-  plywood: KitDetail;
   plastic: KitDetail;
 }
 
@@ -114,18 +114,18 @@ export function createKitMaterial(
   const uvm = uv();
 
   const dRust = normalisedDetail(maps.rust, uvm);
-  const dPly = normalisedDetail(maps.plywood, uvm);
   const dPla = normalisedDetail(maps.plastic, uvm);
   const detail = vec3(1, 1, 1)
     .add(dRust.sub(1).mul(is(m, DETAIL.RUST).mul(0.8)))
-    .add(dPly.sub(1).mul(is(m, DETAIL.PLYWOOD).mul(0.75)))
     .add(dPla.sub(1).mul(is(m, DETAIL.PLASTIC).mul(0.5)));
 
   const fx = kitEffects(surf.w, u);
   const color = mix(base, fx.tint, fx.tintMix);
   // The scanned plastic would leave dark blots on white.
   const enamel = color.mul(palette?.pale ? mix(vec3(1, 1, 1), detail, 0.35) : detail);
-  mat.colorNode = vec4(zoneWear(mat, 1.13, 0.74, palette)(enamel), 1);
+  // The kit counts two units per metre.
+  const aged = wornPaint(uvm.mul(0.5), palette);
+  mat.colorNode = vec4(zoneWear(mat, 1.13, 0.74, palette)(aged(enamel)), 1);
   const grain = brushedAlloy(mat);
   const rough = grain ? surf.y.add(grain.mul(surf.z)) : surf.y;
   mat.roughnessNode = rough.mul(mix(float(1), detail.x.mul(0.3).add(0.7), step(0.5, m))).clamp(0.03, 1);

@@ -54,63 +54,6 @@ for v in [0,1]:
     block(ochre,-292,728,481,189,102,12)
     ribs(ink,-362,728,490,17,94,6,5,34,-.24)
     refit('dumpster',v)
-    begin('telescreen'+str(v))
-    block(iron,0,41,0,619,82,512,13)
-    for x in [-146,146]:pin(ink,x,787,0,42,1543)
-    screen(0,1674,0,1300,836,ice if v else tin)
-    for i in range(17):block(ink,0,1674+(i-8)*42,96,1231,5,4)
-    for j in range(4):hose(grip,[(j*41,1503,-79),(j*51,1062,-131),(j*29,788-j*33,-107),(-134,696,-20)],11)
-    if v:
-        block(iron,0,1631,126,42,822,41,5,.3)
-        block(iron,-390,1561,118,39,727,46,4,-.17)
-    else:bezel(0,2181,32,89,lens)
-    begin('pipe'+str(v))
-    turned('Manifold',bronze,0,450,0,[(-1020,135),(-795,162),(801,162),(1020,135)],'x',16)
-    for x in [-980,-535,0,535,980]:
-        pin(ink,x,450,0,201,57,'x',14)
-        for j in range(8):pin(tin,x,450+173*sin(j*pi/4),173*cos(j*pi/4),11,81,'x',6)
-        if abs(x)==535:
-            block(iron,x,144,0,91,288,404,17)
-            block(ink,x,26,0,171,52,527,9)
-    pin(tin,0,695,0,43,196)
-    if v:dial(0,788,50,128)
-    else:
-        for j in range(3):block(red,0,795,0,33,278,27,0,j*pi/3)
-        pin(ink,0,795,0,38,72,'z')
-    begin('cable_spool'+str(v))
-    for z in [-308,308]:
-        pin(timber if v else iron,0,550,z,550,48,'z',24)
-        pin(ink,0,550,z,156,76,'z')
-        pin(brass,0,550,z,81,98,'z')
-        for j in range(8):
-            a=pi*j/4
-            block(ink,327*cos(a),550+327*sin(a),z,350,37,62,0,a)
-    for j in range(13):pin(grip if j!=10 or v else bronze,0,550,-264+j*44,396+6*sin(j*3),40,'z',16)
-    hose(ink,[(244,266,122),(417,133,91),(604,31,117),(771,31,226),(825,31,379)],28,8)
-    if v:pin(tin,827,44,432,47,114,'z')
-    begin('plywood_flat'+str(v))
-    for x in [-800,0,800]:
-        block(timber,x,1200,0,798,2400,47)
-        block(cement,x,1196,27,791,2392,13)
-        block(bronze,x,1195,-53,48,2390,64)
-        hose(iron,[(x,1712,-48),(x,58,-798),(x,47,-46)],33,6)
-        block(ink,x,55,-716,226,109,312,17)
-    for y in [76,1081,2322]:block(iron,0,y,-96,2400,45,46)
-    for i in range(4+v):
-        block(grip,106*i-449,1575-i*228,37,11,292,5,0,(-.65 if i%2 else .26))
-    if v:ribs(ink,481,482,45,34,820,18,11,54)
-    begin('scaffold'+str(v))
-    for x,z in corners(1000,500):
-        pin(iron,x,1097,z,32,2194,'y',7)
-        for h in [76,877,1881]:pin(brass,x,h,z,51,92,'y',8)
-        block(ink,x,13,z,148,26,148)
-    for y in [909,1903]:
-        for i in range(6):block(timber,0,y,i*164-411,2020,53,157,6)
-    for s in [-1,1]:
-        block(iron,0,964,s*545,2630,48,51,0,s*.71)
-    if v:module(497,1934,-41,588,327,424,slate)
-    else:
-        for j in range(8):pin(tin,-974,146+238*j,0,21,943,'z',7)
     begin('floodlight_stand'+str(v))
     for j in range(3):
         a=j*2*pi/3+.1
@@ -124,25 +67,6 @@ for v in [0,1]:
         bezel(x,2144,89,158-54*v,amber if v else bone)
         block(ink,x,2314-52*v,134,321-105*v,25,218)
     hose(grip,[(283,2135,-40),(364,1834,-55),(295,1521,-57),(34,1261,0)],13)
-    begin('camera_post'+str(v))
-    block(ink,0,41,0,441,82,434,16)
-    pin(iron,0,1123,0,52,2241)
-    module(0,126,34,224,385,141,slate)
-    for j in range(1+v):
-        y=2341-319*j
-        pin(ink,0,y,133,49,278,'z')
-        block(bone,0,y,329,264,213,335,19)
-        block(slate,0,y+115,395,302,22,491)
-        bezel(0,y,511,84,lens)
-        pin(amber,105,y+69,502,9,13,'z',6)
-        hose(grip,[(0,y-57,303),(0,y-167,263),(0,y-191,119),(0,y-101,24)],13)
-    begin('rubble'+str(v))
-    for i in range(13+v*3):
-        a=i*2.39+v
-        x,z=129*i**.5*cos(a),129*i**.5*sin(a)
-        h=287-14*i
-        panel('Fracture',cement if i%4 else iron,x,h*.43,z,[(-108,-h*.35),(-76,-h*.43),(117,-h*.35),(74,h*.49),(-51,h*.76)],127,6,.23*sin(a))
-    for x in [-98,0,98]:hose(bronze,[(x,58,-81),(x+179,383,101),(x+133,433+53*v,154)],10)
     begin('ac_unit'+str(v))
     block(iron,0,406,0,965,782,574,22)
     block(bone if v else slate,0,414,295,982,763,44,9)
@@ -155,21 +79,3 @@ for v in [0,1]:
     ribs(ink,222,411,327,13,645,23,9,26)
     if v:
         for i in range(3):hose(bronze,[(427,600-i*98,95),(552,607-i*103,142),(561,151-i*34,114),(402,91,45)],19)
-    begin('booth'+str(v))
-    for x,z in corners(780,780):
-        block(iron,x,1110,z,85,2220,87,11)
-        block(tin,x,1420,z,93,61,98)
-    for y in [71,2223]:block(ink,0,y,0,1700,142,1700,22)
-    for x in [-784,784]:
-        block(face,x,527,0,63,832,1510)
-        block(lens,x,1527,0,33,1163,1510)
-        block(iron,x,949,0,112,71,1573)
-    block(ink,0,1166,-767,1513,2131,83)
-    block(bone,0,923,-394,1512,55,601,12)
-    screen(0,1420,-588,974,502,tin)
-    console(0,985,-286,624)
-    block(iron,0,2058,771,1524,208,109,11)
-    block(ice,0,2011,833,1286,12,17)
-    if v:
-        for i in range(9):block(slate,0,1911-i*81,776,1494,75,47,7,-.02*i)
-    else:ribs(tin,-642,2105,831,12,54,9,22,16)

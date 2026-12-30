@@ -18,7 +18,7 @@ const boxes = JSON.parse(readFileSync('scripts/blender/kit/footprints.json', 'ut
   { box: number[]; lit?: number[] }
 >;
 const REBUILT =
-  /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_)/;
+  /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|(locker|cart|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth)[01]$)/;
 /** Millimetres by which a part is slimmer than before: a dent on the fire drum, the hidden back of three panels. */
 const THINNER: Record<string, number> = {
   fixture_barrel_fire: 20,

@@ -1,16 +1,14 @@
 /** Material is black, grey or cold slate outside Sector II (surface-harmony: Objects keep to the colours of their Zone). */
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { recolour } from '../../../src/game/view/level/harmony/finishes';
+import { KIT_DETAILS } from '../../../src/engine/assets/kitDetails';
 import { ZONE_PALETTES } from '../../../src/game/view/level/harmony/zonePalettes';
 import { wearTones } from '../../../src/game/view/level/harmony/zoneWear';
 import { DETAIL } from '../../../src/game/view/level/kit/partKit';
 import { castKit } from '../../../src/game/view/level/props/propBuilders';
 
-const SECTOR_TWO = ['hub_foundry', 'sodium_lightbox', 'ferrofluid_forge', 'amber_dew'] as const;
-const woodIn = (id: keyof typeof ZONE_PALETTES): number => {
-  const drum = castKit('cable_spool0', 0, true);
-  recolour(drum, ZONE_PALETTES[id]);
-  return [...drum.getAttribute('aMat').array].filter((m) => m === DETAIL.PLYWOOD).length;
+const kit = JSON.parse(readFileSync('src/game/view/actors/foundry.kit', 'utf8')) as {
+  models: Record<string, unknown[]>;
 };
 
 describe('cold material', () => {
@@ -26,10 +24,17 @@ describe('cold material', () => {
   });
 
   // Scenario: Wood stays in Sector II
-  test('a cable drum shows wood grain in Sector II only', () => {
-    for (const id of Object.keys(ZONE_PALETTES) as (keyof typeof ZONE_PALETTES)[]) {
-      if ((SECTOR_TWO as readonly string[]).includes(id)) expect(woodIn(id), id).toBeGreaterThan(0);
-      else expect(woodIn(id), id).toBe(0);
+  test('street gear is steel, concrete and rubber: no detail of wood is left in any Zone', () => {
+    const paints = new Set(
+      ['cable_spool0', 'cable_spool1', 'plywood_flat0', 'plywood_flat1', 'scaffold0', 'scaffold1'].flatMap(
+        (name) => (kit.models[name] as [number, string][]).map(([, finish]) => finish),
+      ),
+    );
+    expect(paints.has('Formwork')).toBe(false);
+    for (const name of ['cable_spool0', 'plywood_flat0']) {
+      const kinds = new Set(castKit(name, 0).getAttribute('aMat').array);
+      expect([...kinds].filter((k) => !(Object.values(DETAIL) as number[]).includes(k))).toEqual([]);
     }
+    expect(Object.keys(KIT_DETAILS)).not.toContain('plywood');
   });
 });

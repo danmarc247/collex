@@ -35,7 +35,6 @@ vi.mock('../../../src/engine/assets/loader', () => {
   return {
     loadKitDetails: vi.fn(async () => ({
       rust: makeSurface(),
-      plywood: makeSurface(),
       plastic: makeSurface(),
     })),
     activateLevelAssets: vi.fn(),

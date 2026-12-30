@@ -251,12 +251,8 @@ function loadDetail(id: SurfaceId): Promise<KitDetail> {
 }
 
 export async function loadKitDetails() {
-  const [rust, plywood, plastic] = await Promise.all([
-    loadDetail(KIT_DETAILS.rust),
-    loadDetail(KIT_DETAILS.plywood),
-    loadDetail(KIT_DETAILS.plastic),
-  ]);
-  return { rust, plywood, plastic };
+  const [rust, plastic] = await Promise.all([loadDetail(KIT_DETAILS.rust), loadDetail(KIT_DETAILS.plastic)]);
+  return { rust, plastic };
 }
 
 /** Warm the shared rigs and kit colours. The level selects its own complete floor and wall sets. */

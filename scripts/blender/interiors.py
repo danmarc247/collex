@@ -46,25 +46,6 @@ for v in [0,1]:
         for i in range(4):block(face,0,614+78*i,-184,438,70,55,9)
     block(ochre,166,852,-148,21,66,7)
     refit('chair',v)
-    begin('office_chair'+str(v))
-    for j in range(5):
-        a=j*2*pi/5
-        x,z=259*cos(a),259*sin(a)
-        pin(grip,x,44,z,42,38,'z',8)
-        # Extruded radial foot with a narrow neck at the wheel.
-        part('Spoke',iron,(0,88,0),[(r*cos(a)-q*sin(a),h,r*sin(a)+q*cos(a)) for q in [-17,17] for r,h in [(0,-16),(261,-36),(261,-6),(0,43)]],skin(4,2))
-    pin(ink,0,221,0,52,312)
-    pin(tin,0,382,0,32,97)
-    block(ink,0,445,0,444,75,438,22)
-    block(face,0,498,0,462,68,446,24)
-    block(iron,0,709,-224,114,588,47,10)
-    for i in range(3+v):
-        block(ink,0,597+i*105,-174,423-21*i,96,98,19)
-    for x in [-213,213]:
-        block(tin,x,566,0,25,241,51)
-        block(grip,x,688,0,63,38,298,11)
-    if v:block(face,0,1047,-162,275,114,108,22)
-    refit('office_chair',v)
     begin('table'+str(v))
     for x,z in corners(620,314):
         block(iron,x,370,z,51,720,55,5)
@@ -86,34 +67,6 @@ for v in [0,1]:
             pin(bronze,x,868,98,54,166)
             pin(tin,x,959,98,55,22)
     refit('table',v)
-    begin('locker'+str(v))
-    block(ink,0,920,0,1470,1840,487,15)
-    for j in range(3):
-        x=j*482-482
-        block(face if j!=1 else iron,x,928,248,467,1768,47,11)
-        for k in range(5):block(grip,x,1510+k*48,274,310,17,12)
-        block(ink,x+153,932,287,68,270,29,9)
-        block(tin,x+153,932,303,23,174,23)
-        block(paper,x-84,1329,276,184,93,6)
-        ribs(ink,x-143,1336,282,9,43,5,8,16)
-        if v:
-            block(grip,x,752,279,462,22,13)
-            for k in range(3):block(grip,x,165+k*57,277,265,14,11)
-        else:block(ochre,x,1165,275,459,56,8)
-    refit('locker',v)
-    begin('cart'+str(v))
-    for x,z in corners(480,270):pin(grip,x,111,z,103,63,'z',12)
-    block(iron,0,247,0,1192,109,682,12)
-    for z in [-280,280]:block(tin,544,616,z,36,759,37,6,-.12)
-    block(ink,590,995,0,66,52,605,8)
-    module(-183,301,0,699,345,562,face)
-    if v:module(-183,649,0,550,246,446,ochre)
-    else:
-        for z in [-144,144]:
-            pin(bronze,326,542,z,114,463)
-            pin(iron,326,801,z,94,58)
-            pin(ochre,326,848,z,61,41)
-    refit('cart',v)
     begin('crate'+str(v))
     module(0,8,0,892,755,861,face if v else ochre)
     for x,z in corners(399,397):

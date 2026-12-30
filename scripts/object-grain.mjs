@@ -54,6 +54,6 @@ async function row(name, index) {
 const rows = await Promise.all(LAYERS.map(row));
 await sharp({ create: { width: SIZE * 2, height: SIZE * LAYERS.length, channels: 3, background: '#808080' } })
   .composite(rows)
-  .webp({ quality: 82, smartSubsample: true, effort: 5 })
+  .webp({ quality: 70, smartSubsample: true, effort: 5 })
   .toFile(out);
 console.log(`${out}: ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);

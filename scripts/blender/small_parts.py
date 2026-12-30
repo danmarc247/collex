@@ -1,5 +1,4 @@
-"""Small-scale salvage, pickup containers, inspection fittings and lock indicators."""
-band=paint('Band','ffffff',.47,.12,1.4)
+"""Small-scale salvage, inspection fittings and lock indicators."""
 begin('detail_debris')
 for a,x,y,z,w,d,m in [(.41,-141,14,79,437,68,brass),(-.58,151,15,-97,371,64,bronze),(1.2,-34,24,-177,211,97,iron),(.85,221,11,166,224,86,ink),(-1.35,-232,9,-45,162,94,iron),(2.14,18,23,199,314,63,bone)]:
     radial(m,a,x*cos(a)-z*sin(a),y,x*sin(a)+z*cos(a),w,18,d)
@@ -31,25 +30,3 @@ hose(brass,[(140,-24,0)]+[(140*cos(i*pi/10),140*sin(i*pi/10),0) for i in range(1
 begin('detail_prize')
 turned('Spindle',amber,0,0,0,[(-200,6),(-16,171),(17,171),(199,6)],'y',5)
 for a in stations(5):radial(brass,a,0,0,155,48,42,37)
-begin('detail_scrip')
-for i,a in enumerate([.31,-.23,.56]):radial(brass,a,0,i*14,0,206,12,109)
-radial(amber,.56,22,36,0,43,4,105)
-for x in [-71,-57,-43]:radial(ink,.56,x,36,0,6,3,78)
-begin('detail_stim')
-turned('Ampoule',red,0,0,0,[(-88,37),(-71,51),(58,51),(76,33),(89,31)],'x',8)
-pin(signal,0,0,0,52,31,'x',8)
-pin(tin,68,0,0,47,13,'x',8)
-begin('detail_tape')
-for y,r,h,m in [(-24,101,15,iron),(0,82,41,grip),(23,101,12,tin),(31,72,8,ice),(35,52,9,iron),(37,31,9,ink)]:
-    pin(m,0,y,0,r,h,'y',10)
-begin('detail_redaction')
-block(grip,0,0,0,344,50,91,9)
-block(signal,0,26,0,308,9,49)
-for s in [-1,1]:block(tin,s*162,19,0,18,23,97)
-begin('detail_item')
-block(grip,0,0,0,339,239,276,24)
-block(band,0,0,0,349,246,51)
-block(band,0,0,0,49,246,284)
-for s in [-1,1]:
-    block(iron,107*s,119,0,116,20,257)
-    block(tin,s*108,85,138,39,49,13)

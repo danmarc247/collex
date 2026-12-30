@@ -370,7 +370,9 @@ test.each([true, false])('the prologue requests only sampled kit maps (KTX2 %s)'
   expect(bytes).toBeLessThan(6_000_000);
   expect(textures.filter((path) => path.includes('/concrete_wall_'))).toEqual([]);
   const ext = enabled ? 'ktx2' : 'webp';
-  for (const id of ['rust', 'plywood', 'plastic_dark']) {
+  // No wood is left on objects, so its picture is not fetched.
+  expect(textures.filter((path) => path.includes('/plywood_'))).toEqual([]);
+  for (const id of ['rust', 'plastic_dark']) {
     const prefix = `assets/textures/${id}_`;
     expect(textures.filter((path) => path.startsWith(prefix))).toEqual([`${prefix}color.${ext}`]);
   }

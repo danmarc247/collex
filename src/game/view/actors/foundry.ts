@@ -19,7 +19,7 @@ const meshes = kit.meshes.map(([coordinates, topology, soft]) => {
   if (!indices) throw new Error(`Missing Blender topology ${topology}`);
   return { coordinates, indices, soft: soft === 1 };
 });
-const flags: Record<string, number> = { Band: 1, Filament: 1, Nucleus: 2, Alarm: 3, Fume: 4 };
+const flags: Record<string, number> = { Filament: 1, Nucleus: 2, Alarm: 3, Fume: 4 };
 
 export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry {
   const model = kit.models[key];

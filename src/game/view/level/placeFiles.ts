@@ -16,6 +16,7 @@ import { LIBRARY_FILE } from '../actors/skin/library';
 import { skinFiles } from '../actors/skin/maps';
 import { exhibitFile } from './exhibitFiles';
 import { GRAIN_FILE } from './harmony/objectGrain';
+import { WEAR_FILE } from './harmony/objectWear';
 import { patternFileForZone } from './harmony/patternDetail';
 import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
@@ -45,12 +46,7 @@ export async function placeFiles(
     return [auditor.file, ...(animation ? [animation.file] : []), standin.file].map(sitePath);
   }
   const tileset = TILESETS[id];
-  const files: string[] = [
-    'assets/field/press.webp',
-    'assets/field/alloy.webp',
-    GRAIN_FILE,
-    ...arsenalFiles(tier),
-  ];
+  const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp', ...arsenalFiles(tier)];
   const patternFile = patternFileForZone(id);
   if (patternFile) files.push(patternFile);
   const sectorIndex = SECTORS.findIndex(
@@ -71,7 +67,7 @@ export async function placeFiles(
   if (mural) files.push(mural);
   if (plate) files.push(plate);
   if (TIER[tier].detail) {
-    files.push(...towerFiles(id));
+    files.push(GRAIN_FILE, WEAR_FILE, ...towerFiles(id));
     const portrait = exhibitFile(id, tier === 'mid');
     if (portrait) files.push(portrait);
     const sector = findSectorForTileset(id);

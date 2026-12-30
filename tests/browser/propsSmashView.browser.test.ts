@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { SurfaceMaps } from '../../src/engine/assets/loader';
 import { QUALITY } from '../../src/engine/quality';
-import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
+import { createDropMaterial, createEnemyArsenalMaterial } from '../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { CameraBasis } from '../../src/game/view/fx/shared';
 import { createKitMaterial } from '../../src/game/view/level/kit/kitMaterial';
@@ -115,10 +115,10 @@ async function renderFrame(): Promise<void> {
 
 describe('propsSmashView', () => {
   test('dispatches wood, metal, and electronic propBreak VFX with cyan quarks pop and floor scuff decal', async () => {
-    const propMaterial = createPropMaterial();
+    const propMaterial = createEnemyArsenalMaterial();
     const tinted: THREE.Material[] = [];
     const fx = new Fx(QUALITY.mid, propMaterial, (t) => {
-      const m = createPropMaterial(t);
+      const m = createDropMaterial(t);
       tinted.push(m);
       return m;
     });
@@ -186,11 +186,7 @@ describe('propsSmashView', () => {
     // Warm up renderer baseline (standard lit mesh + point light + DataTexture path).
     const warmMaps = makeDummyMaps();
     const warmUni = createLevelUniforms();
-    const warmMat = createKitMaterial(
-      'warm-kit',
-      { rust: warmMaps.maps, plywood: warmMaps.maps, plastic: warmMaps.maps },
-      warmUni,
-    );
+    const warmMat = createKitMaterial('warm-kit', { rust: warmMaps.maps, plastic: warmMaps.maps }, warmUni);
     const warmLight = new THREE.PointLight(0xffffff, 1, 5);
     const warmProps = createProps(makePropLevel(5), warmMat);
     for (const m of warmProps.meshes) scene.add(m);
@@ -211,7 +207,7 @@ describe('propsSmashView', () => {
       const uniforms = createLevelUniforms();
       const kitMat = createKitMaterial(
         `test-kit-${cycle}`,
-        { rust: dummy.maps, plywood: dummy.maps, plastic: dummy.maps },
+        { rust: dummy.maps, plastic: dummy.maps },
         uniforms,
       );
       const level = makePropLevel(270);
@@ -262,10 +258,10 @@ describe('propsSmashView', () => {
       expect(renderer.info.render.drawCalls).toBeLessThanOrEqual(callsBeforeBreak);
 
       // Also exercise Fx propBreak + render in the same cycle for combined leak coverage.
-      const propMaterial = createPropMaterial();
+      const propMaterial = createEnemyArsenalMaterial();
       const tinted: THREE.Material[] = [];
       const fx = new Fx(QUALITY.low, propMaterial, (t) => {
-        const m = createPropMaterial(t);
+        const m = createDropMaterial(t);
         tinted.push(m);
         return m;
       });

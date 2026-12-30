@@ -1,9 +1,10 @@
-"""Model the location-specific castings. Run with -- landmarks, -- props or -- objects."""
+"""Model the location-specific castings. Run with -- landmarks or -- objects."""
 import sys
 from pathlib import Path
 exec(Path(__file__).with_name('workshop.py').read_text())
 exec(Path(__file__).with_name('soft.py').read_text())
 exec(Path(__file__).with_name('occlusion.py').read_text())
+exec(Path(__file__).with_name('print_marks.py').read_text())
 batch=sys.argv[-1]
 concrete=paint('Precast','655f59',.85,.04)
 pearl=paint('Paper','dddedd',.63,.19)
@@ -54,7 +55,9 @@ bpy.context.view_layer.update()
 output={}
 for i,(key,objects) in enumerate(models.items()):
     layers={}
-    for o,sh in zip(objects,shade(objects)):
+    shades=shade(objects)
+    marks=printed(key,objects,shades) if batch=='objects' else {}
+    for o,sh in zip(objects,shades):
         mat=o.material_slots[0].material
         label,bone_name=groups[o]
         vertices=layers.setdefault(label,[])
@@ -63,10 +66,11 @@ for i,(key,objects) in enumerate(models.items()):
         for t in o.data.loop_triangles:
             n=basis.transposed()@o.matrix_world.to_3x3()@t.normal
             axis=max(range(3),key=lambda k:abs(n[k]))
+            mark=marks.get((o,t.polygon_index))
             for v in t.vertices:
                 p=basis.transposed()@(o.matrix_world@o.data.vertices[v].co)-Vector((2*i,0,0))
                 ao=1-.048*int(sh[v],16)
-                uv=(p.z if axis==0 else p.x,p.z if axis==1 else p.y)
+                uv=mark(basis.transposed()@(o.matrix_world@o.data.vertices[v].co)) if mark else (p.z if axis==0 else p.x,p.z if axis==1 else p.y)
                 row=[*[round(x,5) for x in p],list(mats).index(mat.name),round(ao,3),*[round(x,5) for x in uv],bone_name]
                 vertices.append(row+[round(x,3) for x in basis.transposed()@o.matrix_world.to_3x3()@soft(t,v)] if soft else row)
     output[key]=layers

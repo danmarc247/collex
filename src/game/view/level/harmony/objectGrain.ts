@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import { layersOf } from '../../actors/skin/library';
 import { piecesOf } from '../../ink/pieces';
 import { lightnessOf } from './colour';
+import { readWear } from './objectWear';
 
 export const GRAIN_FILE = 'assets/field/grain.webp';
 /** Layer of the sheet; hoses without a grade read as rubber. */
@@ -30,7 +31,10 @@ function grainOf(rough: number, metal: number, lightness: number): number {
   return GRAIN.painted;
 }
 
-/** 1 on every corner of a narrow face between larger ones, 0 elsewhere. */
+/** One worn edge in so many shines in the colour of the lamps, and only a long one: metres. */
+const LIT = { every: 6, long: 0.22 } as const;
+
+/** 1 on every corner of a narrow face between larger ones, 2 where that edge is lit, 0 elsewhere. */
 function wornEdges(geometry: THREE.BufferGeometry): Float32Array {
   const at = geometry.getAttribute('position');
   const { index } = geometry;
@@ -98,15 +102,23 @@ function wornEdges(geometry: THREE.BufferGeometry): Float32Array {
     if (list.some((e) => e.length > long * 0.8 && (size[e.other] as number) > area * EDGE.larger))
       worn.add(own);
   }
+  const lit = new Set(
+    [...worn]
+      .filter((face) => (longest[face] as number) > LIT.long)
+      .sort((p, q) => (longest[q] as number) - (longest[p] as number) || p - q)
+      .filter((_, rank) => rank % LIT.every === LIT.every - 1),
+  );
   const out = new Float32Array(at.count);
-  for (let t = 0; t < count; t++) if (worn.has(faceOf(t))) for (let k = 0; k < 3; k++) out[corner(t, k)] = 1;
+  for (const pass of [worn, lit])
+    for (let t = 0; t < count; t++)
+      if (pass.has(faceOf(t))) for (let k = 0; k < 3; k++) out[corner(t, k)] = pass === lit ? 2 : 1;
   return out;
 }
 
 /**
  * Widens `aPbr` to roughness, metal, layer of the grain plus one, and one minus the wear: a corner without
- * the last two numbers reads as (…, 0, 1), which is no grain and no wear. Call it before `recolour`, which
- * changes the finishes. The geometry must belong to the caller.
+ * the last two numbers reads as (…, 0, 1), which is no grain and no wear. A wear of 2 is a lit edge. Call it
+ * before `recolour`, which changes the finishes. The geometry must belong to the caller.
  */
 export function gradeObject<T extends THREE.BufferGeometry>(geometry: T): T {
   const finish = geometry.getAttribute('aPbr');
@@ -158,8 +170,8 @@ async function read(): Promise<THREE.DataArrayTexture> {
 
 /** Reads the sheet once for the whole game. Without it objects keep their plain finishes; the next call tries again. */
 export function loadGrain(): Promise<void> {
-  loading ??= read().then(
-    (map) => {
+  loading ??= Promise.all([read(), readWear()]).then(
+    ([map]) => {
       sheet = map;
     },
     (error: unknown) => {

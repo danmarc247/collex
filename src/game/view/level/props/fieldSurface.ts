@@ -19,6 +19,7 @@ import * as THREE from 'three/webgpu';
 import type { FloatNode, Vec3Node } from '../../../../engine/fx';
 import { brushedAlloy } from '../../actors/alloy';
 import { GRAIN, grainSheet } from '../harmony/objectGrain';
+import { objectWear } from '../harmony/objectWear';
 import type { ZonePalette } from '../harmony/zonePalettes';
 import { zoneWear } from '../harmony/zoneWear';
 
@@ -33,6 +34,10 @@ const LOOK = {
   blotch: { plain: 0.53, grained: 0.34 },
   /** Bare edge: share of the metal of the Zone, its roughness, and what the edge of a white Zone is mixed from. */
   edge: { most: 0.85, rough: 0.34, paleInk: 0.5 },
+  /** Paint of a dark Zone is this much brighter, so that chips and dirt have something to stand against. */
+  bright: 1.2,
+  /** Light on the few edges that shine, as a share of the lamps of the Zone. */
+  lit: 0.42,
 } as const;
 
 // Broad, low-intensity reflection from the upper left. Facets catch it without outlining the object.
@@ -66,9 +71,20 @@ export function fieldSurface(name: string, palette?: ZonePalette) {
   const value = tile.z.sub(0.5).mul(2).mul(grained) as unknown as FloatNode;
   m.normalNode = normalMap(vec3(mix(vec2(0.5), tile.xy, grained), 1), vec2(LOOK.relief));
 
-  const edge = finish.w.oneMinus();
+  // A wear of 2 is a lit edge. Only its own narrow face reaches that value on every corner.
+  const wear = finish.w.oneMinus();
+  const edge = wear.min(1);
+  const lit = smoothstep(1.72, 1.96, wear);
+  const worn = objectWear(uv(), palette);
   // Paint holds on in patches: the grain breaks the bright line.
-  const bare = smoothstep(0.3, 0.62, edge.mul(0.78).add(value.mul(0.42)))
+  const bare = smoothstep(
+    0.3,
+    0.62,
+    edge
+      .mul(0.78)
+      .add(value.mul(0.42))
+      .add(worn ? worn.chips.mul(0.4) : 0),
+  )
     .mul(edge)
     .mul(LOOK.edge.most) as unknown as FloatNode;
   // Rubber and concrete show no metal: their edges only turn paler.
@@ -80,12 +96,18 @@ export function fieldSurface(name: string, palette?: ZonePalette) {
   const steel = palette.pale ? mix(metal, ink, LOOK.edge.paleInk) : metal;
   const rubbed = mix(base.mul(1.7).add(0.012), steel, metallic) as unknown as Vec3Node;
 
-  const paint = base.mul(value.mul(LOOK.value).add(1).max(0.2));
+  const plain = base
+    .mul(palette.pale ? 1 : LOOK.bright)
+    .mul(value.mul(LOOK.value).add(1).max(0.2)) as unknown as Vec3Node;
+  const paint = worn ? mix(plain, worn.paint(plain), grained) : plain;
   const aged = zoneWear(m, 1.21, LOOK.blotch.grained, palette);
   m.colorNode = vec4(aged(mix(paint, rubbed, bare) as unknown as Vec3Node), 1);
   const shine = mix(finish.y, float(palette.pale ? 0.4 : 0.85), bare.mul(metallic)) as unknown as FloatNode;
-  m.emissiveNode = light.add(metalBounce().mul(shine));
-  const rough = finish.x.add(tile.w.sub(0.5).mul(LOOK.rough).mul(grained));
+  const lamp = uniform(new THREE.Vector3().setFromColor(new THREE.Color(palette.light)));
+  const glint = palette.pale ? vec3(0) : lamp.mul(lit).mul(LOOK.lit);
+  m.emissiveNode = light.add(metalBounce().mul(shine)).add(glint);
+  const dull = worn ? worn.grime.mul(0.22) : float(0);
+  const rough = finish.x.add(tile.w.sub(0.5).mul(LOOK.rough).add(dull).mul(grained));
   m.roughnessNode = mix(rough, float(LOOK.edge.rough), bare.mul(metallic)).clamp(0.08, 0.97);
   m.metalnessNode = shine;
   return m;
