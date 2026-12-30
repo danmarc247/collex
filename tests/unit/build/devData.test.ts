@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, type Plugin, type ResolvedConfig } from 'vite';
@@ -227,6 +236,24 @@ test('plugin hooks are no-ops during serve or non-writing builds', async () => {
     expect(collect).toHaveBeenCalledOnce();
     expect(dryBuild.emitFile).toHaveBeenCalledOnce();
     expect(existsSync(join(outDir, 'favicon.svg'))).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a linked assets folder becomes real files, so later build steps cannot write into its source', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'collex-linked-'));
+  const outDir = join(root, 'dist');
+  const source = join(root, 'elsewhere');
+  try {
+    writeFixture(join(source, 'body.glb'), 'source');
+    mkdirSync(join(root, 'public'), { recursive: true });
+    symlinkSync(source, join(root, 'public/assets'));
+
+    await runBuildHooks(devDataPlugin(), makeResolvedConfig({ root, outDir }), { dir: outDir });
+    expect(lstatSync(join(outDir, 'assets')).isSymbolicLink()).toBe(false);
+    writeFileSync(join(outDir, 'assets/body.glb'), 'packed');
+    expect(readFileSync(join(source, 'body.glb'), 'utf8')).toBe('source');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

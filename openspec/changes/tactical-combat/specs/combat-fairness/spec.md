@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Minimum warning
-Every enemy attack that can take more than 8 % of maximum health of a character at the enemy's level without armour SHALL show its marker for at least 30 steps before damage; other attacks SHALL warn for at least 18 steps. Every damaging strike of an elite SHALL warn for at least 39 steps. A damaging pool SHALL show its true radius the whole time it is active. The burn aura of an enemy SHALL show its true radius while the player is inside it or at most 2 m from its rim, so that a crowd does not cover the floor.
+An enemy attack that can take more than 8 % of the maximum health of an unarmoured character at the enemy's level SHALL show its marker for at least 30 steps before damage, any other attack for at least 18, and every damaging strike of an elite for at least 39. A damaging pool SHALL always show its true radius. A burn aura SHALL show its true radius while the player is inside it or at most 2 m from its rim, so that a crowd does not cover the floor.
 
 #### Scenario: Roster check
 - **WHEN** every attack of every reachable enemy kind is triggered in a test

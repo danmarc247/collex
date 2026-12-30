@@ -208,7 +208,12 @@ export function devDataPlugin(collectSnapshot = collectAll) {
       }
       if (!config.publicDir || !existsSync(config.publicDir)) return;
       const blocked = new Set(excluded.map((path) => join(config.publicDir, path)));
-      cpSync(config.publicDir, out, { recursive: true, filter: (path) => !blocked.has(path) });
+      // Follows links: a linked assets folder would let the build write into its source.
+      cpSync(config.publicDir, out, {
+        recursive: true,
+        dereference: true,
+        filter: (path) => !blocked.has(path),
+      });
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

@@ -122,7 +122,8 @@ Debug SHALL offer a labelled one-click slot 1 replacement and immediate access t
 
 ### Requirement: Template characters can finish the Zone of their level
 Every template character of the Debug console SHALL be able to finish the hardest campaign Zone whose level
-is not above its own, and the level 30 templates the finale, using only actions a player has.
+is not above its own, and the level 30 templates the finale, using only actions a player has. The level 1
+templates carry no gear and SHALL do so with the Rebar Hammer that every new character owns.
 
 #### Scenario: A template finishes its Zone
 - **WHEN** a scripted player enters the Zone of its level with an unchanged template character

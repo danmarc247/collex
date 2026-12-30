@@ -14,6 +14,8 @@ This file holds what the tracking systems do not: the verified state of the chec
 - **Figures:** Sector I is rebuilt, Sectors II to V, finale and Outpost people are open (`art-direction-overhaul` 1.4 to 1.7). The method is in `scripts/blender/README.md`.
 - **Next look work:** `grit-and-line` (Collex-pmil). The owner likes the tilesets: keep them distinct, their heavy improvement is a later step.
 - **Pictures for the owner come from the graphics card.** Windows Brave, headless, over WebGPU at ultra takes about 20 s per picture. The software renderer hides real faults, such as a hit that turned the hero into a white cut-out.
+- **First floor is fair (Collex-6ift):** 48 of 51 new characters, with or without the prologue, clear Corroded Noir at the first try. The level 1 debug build is naked on purpose; do not judge the start of the game with it.
+- **Builds from an export:** `public/assets` may be a link there. `scripts/vite-devdata.mjs` copies the files behind it; before, such a build wrote into the source folder.
 - **Archive order:** `rarity-roles` before `bench-preview`.
 
 ## Build 123, 30 December 2026 — equipment and installations

@@ -124,7 +124,9 @@ Sixteen scripted characters (four weapons, seeds 1, 2, 3 and 7) played the prolo
 | Shotgun, no skills | 123 / 0 / 0.7 | 151 / 0 / 0.9 | 154 / 0 / 0.9 |
 | Rifle, no skills | 101 / 0 / 0.1 | 121 / 0 / 0.2 | 125 / 0 / 0.2 |
 
-Known cost: with campaign gear a halberd without any skill needs about 213 s, above the 180 s goal, which it already missed at 2.5. A rifle with skills stays at 55 s, below 60 s. The fixture passes in both cases. The fixture gives the same seconds with stagger recovery and the dodge refund in the tree (2026-12-30, 09:40). The table above was measured before both, so task 1.5 measures the campaign gear again.
+Known cost: with campaign gear a halberd without any skill needs about 213 s, above the 180 s goal, which it already missed at 2.5. A rifle with skills stays at 55 s, below 60 s. The fixture passes in both cases. The fixture gives the same seconds with stagger recovery and the dodge refund in the tree (2026-12-30, 09:40). The table above was measured before both, so task 1.5 measured the campaign gear again.
+
+Measured again on build 131, 30 December 2026: nine characters per weapon played prologue and zone, then three arena fights each with their own gear and five stims. Median seconds / deaths / median health bars lost: hammer 82 / 1 / 1.8, shotgun 94 / 0 / 0.7, rifle 61 / 0 / 0.2 with skills; hammer 211 / 2 / 2.0, shotgun 134 / 0 / 0.7, rifle 141 / 0 / 0.2 without. In the zone itself the fights took 100, 117 and 71 seconds. Boss health 3.0 stays. The hammer without any skill stays above 180 s.
 
 ## Who sees the prompt
 
