@@ -28,6 +28,8 @@ export interface StanceSheet {
   readonly rate: PerPart;
   /** With each step the hips go over the foot that carries: to the side, and degrees they tip. */
   readonly weight: readonly [number, number];
+  /** The same for walking, where it differs, and skeleton units the hips sag as a foot lands. */
+  readonly tread?: readonly [number, number, number];
   /** Share of the wind-up in which it gets into its coil; then it holds dead still. */
   readonly coiled: number;
   readonly twitch: Twitch;

@@ -286,20 +286,23 @@ export class Stance {
       return;
     }
     const { step } = sheet;
+    const [over, tilts, sags] = sheet.tread ?? [sheet.weight[0], sheet.weight[1], 0];
     const turn = step[0];
     const rolls = step[1];
     const swing = step[3];
     const chest = this.swings('chest') * side;
     // The hips go over the foot that carries and drop on the other side.
     const carries = this.steps.carries * side;
-    add(p, AT.aside, sheet.weight[0] * tempo.walk.weight * carries);
-    add(p, AT.hipsR, sheet.weight[1] * tempo.walk.weight * carries);
+    add(p, AT.aside, over * tempo.walk.weight * carries);
+    add(p, AT.hipsR, tilts * tempo.walk.weight * carries);
     add(p, AT.hipsY, -turn * 0.5 * this.swings('hips') * side);
     // The shoulder on the side of the leg that is behind comes ahead, a moment after the hips.
     add(p, AT.spineR, rolls * 0.5 * this.swings('spine') * side);
     add(p, AT.chestY, turn * chest);
     add(p, AT.chestR, rolls * chest);
+    // The foot comes down and the body goes on down for a moment.
     add(p, AT.chestP, step[2] * this.steps.impact);
+    add(p, AT.sink, sags * this.steps.impact);
     const upper = swing * (this.swings('upper') * side);
     const fore = swing * 1.25 * (this.swings('fore') * side);
     add(p, AT.ruZ, upper);

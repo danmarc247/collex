@@ -138,6 +138,11 @@ const gait = (t, length, height, duty, phases, snap = false) =>
     ]),
   );
 
+/** Share of the attack clip at which the game ends the wind-up and the blow (animate.ts, IMPACT_DEFAULT). */
+const IMPACT = 0.4;
+const GATHERED = IMPACT * 0.94;
+const LANDS = IMPACT + (1 - IMPACT) * 0.55;
+
 /** Clip name to [seconds, pose at t in 0..1]. */
 const CLIPS = {
   Hound_Asleep: [
@@ -179,31 +184,38 @@ const CLIPS = {
   Hound_Run: [
     0.45,
     (t) => ({
-      hip: 0.43 + 0.045 * sin(t * TAU),
-      pitch: 84 + 7 * cos(t * TAU),
-      arch: 13 * sin(t * TAU + 0.6),
-      look: 4,
+      // The back carries the gallop: round while all four are under the body, hollow while they reach out. The front
+      // goes down over the forelegs, the rear over the hind legs; the head stays level.
+      hip: 0.44 + 0.05 * cos((t - 0.15) * TAU),
+      z: 0.04 * cos((t - 0.8) * TAU),
+      pitch: 84 + 8 * cos((t - 0.1) * TAU),
+      arch: 4 + 24 * cos((t - 0.4) * TAU),
+      look: 4 + 5 * cos((t - 0.2) * TAU),
       feet: gait(t, 0.52, 0.15, 0.19, [0, 0.12, 0.5, 0.6], true),
     }),
   ],
-  /** Crouch, spring with both forelegs out, land. */
+  /**
+   * Gathers on its hind legs and waits, springs long with a hollow back, and takes the landing on its forelegs: chest
+   * down, rear still coming. The game holds `GATHERED` until the blow, is at `LANDS` when the blow is over.
+   */
   Hound_Pounce: [
     0.8,
     (t) => {
-      const air = keys(t, [0, 0], [0.34, 0], [0.52, 1], [0.74, 0], [1, 0]);
-      const crouch = keys(t, [0, 0], [0.3, 1], [0.46, 0], [0.74, 0.55], [1, 0]);
-      const paws = keys(t, [0, 0], [0.34, -0.06], [0.52, 0.36], [0.74, 0.14], [1, 0]);
+      const [g, up, l] = [GATHERED, GATHERED + (LANDS - GATHERED) * 0.45, LANDS];
+      const crouch = keys(t, [0, 0], [g * 0.6, 0.9], [g, 1], [up, 0], [1, 0]);
+      const air = keys(t, [0, 0], [g, 0], [up, 1], [l, 0], [1, 0]);
+      const load = keys(t, [0, 0], [up, 0], [l, 0.55], [l + (1 - l) * 0.35, 1], [1, 0]);
       return {
-        hip: 0.46 - 0.15 * crouch + 0.2 * air,
-        z: -0.08 * crouch + 0.12 * air,
-        pitch: 84 - 26 * air + 6 * crouch,
-        look: 8 - 14 * air,
-        arch: 8 * crouch - 8 * air,
+        hip: 0.46 - 0.17 * crouch + 0.2 * air + 0.05 * load,
+        z: -0.17 * crouch + 0.14 * air + 0.08 * load,
+        pitch: 84 + 4 * crouch - 16 * air + 20 * load,
+        look: 6 - 12 * crouch - 10 * air + 16 * load,
+        arch: 22 * crouch - 20 * air + 10 * load,
         feet: {
-          'fore.l': [paws, 0.34 * air],
-          'fore.r': [paws * 0.9, 0.28 * air],
-          'hind.l': [-0.14 * air, 0.12 * air],
-          'hind.r': [-0.18 * air, 0.1 * air],
+          'fore.l': [0.1 * crouch + 0.4 * air + 0.2 * load, 0.3 * air],
+          'fore.r': [0.04 * crouch + 0.34 * air + 0.12 * load, 0.24 * air],
+          'hind.l': [0.06 * crouch - 0.3 * air + 0.02 * load, 0.16 * air + 0.05 * load],
+          'hind.r': [-0.02 * crouch - 0.36 * air - 0.06 * load, 0.12 * air],
         },
       };
     },

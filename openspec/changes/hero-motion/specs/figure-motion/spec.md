@@ -31,6 +31,13 @@ A foot of K-04 that stands SHALL stay in its place in the world. Both hands SHAL
 - **WHEN** K-04 stands, runs, turns, stops or strikes with the hammer
 - **THEN** each hand is within 5 cm of its place on the shaft
 
+### Requirement: The hammer reads while running
+While K-04 runs, the head of its hammer SHALL lie against the floor on the picture of the play camera and never in front of the body, whichever way K-04 runs.
+
+#### Scenario: Hammer clear of the body
+- **WHEN** K-04 runs in any of eight directions
+- **THEN** the middle of the hammer's head is at least 10 cm beside the outline of body and legs on the picture
+
 ### Requirement: Weight
 Starting, stopping and turning SHALL show in the whole body: it leans into a start, sits back in a stop, and the hammer arrives after the chest.
 
@@ -66,3 +73,25 @@ The standin SHALL step into its blow. A light hit SHALL turn its chest by at lea
 #### Scenario: No two alike
 - **WHEN** two standins with different seeds walk the same way
 - **THEN** their steps differ in length or speed, and a third with the seed of the first moves exactly like it
+
+### Requirement: The standin falls and walks with its weight
+A standin that a blade kills SHALL give way at the knees first, stay on them for a moment, and only then drop its upper body. When it walks, its shoulders SHALL turn against its hips and its hips SHALL sag as a foot lands.
+
+#### Scenario: Knees before the upper body
+- **WHEN** a hammer kills a standin, from any side
+- **THEN** both knees are down within 16 steps with the chest still up, and the chest reaches the floor at least 6 steps later and within 0.6 seconds of the blow
+
+#### Scenario: Hips against shoulders
+- **WHEN** a standin walks
+- **THEN** its chest turns against its hips by at least 45 degrees from one step to the other, and its hips go down and up by at least 3 % of its height
+
+### Requirement: The hound moves with its back
+The hound SHALL bend and stretch its back in the gallop with a steady head, gather low and back before the pounce, and take the landing on its forelegs.
+
+#### Scenario: Spine in the gallop
+- **WHEN** the hound gallops
+- **THEN** its back bends by at least 30 degrees between gathered and stretched, and its head stays within 30 cm of height
+
+#### Scenario: Gather and land
+- **WHEN** the hound pounces
+- **THEN** its hips are a quarter lower and farther back at the end of the wind-up, and after the flight its chest dips while its hips are still up

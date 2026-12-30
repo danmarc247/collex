@@ -33,7 +33,8 @@ const guard: PoseSpec = {
 };
 export const IDLE: Pose = poseOf(guard);
 
-/** Low and long, the hammer dragged along behind the left shoulder. */
+/** Low and long, the hammer level at the left hip and out to the side: from the camera of play its head lies against the
+ * floor at every heading, never against the dark body. */
 export const RUN: Pose = poseOf(
   {
     sink: 0.1,
@@ -47,11 +48,11 @@ export const RUN: Pose = poseOf(
     chestR: -2,
     headP: 6,
     headY: 0,
-    gripY: 44,
-    gripD: 0.34,
-    gripH: 1.02,
-    shaftY: 158,
-    shaftP: 14,
+    gripY: 80,
+    gripD: 0.4,
+    gripH: 0.82,
+    shaftY: 112,
+    shaftP: 0,
     shaftR: 160,
   },
   IDLE,

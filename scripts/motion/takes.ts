@@ -135,51 +135,55 @@ const enemy =
     };
   };
 
-/** The hound, on its own clips. */
-const hound = (acts: readonly Act[]) => async () => {
-  const [{ scene }, own] = await Promise.all([
-    file('characters/rig_medium.glb'),
-    file('characters/anim_hound.glb'),
-  ]);
-  const rig = new CharacterRig(prepareRig({ scene, clips: own.animations, height: 2.17 } as never, 'runner'));
-  const { height, size } = { height: 1.7, size: 1 };
-  rig.root.scale.setScalar(figureScale('runner', size));
-  const reacts = new Reactions(rig, 'runner', 0.3, false, () => false);
-  rig.afterUpdate = layered(rig, null, reacts);
-  const show = await parts('void_fracture_hound', rig);
-  const s: EnemyAnimInput = {
-    kind: 'runner',
-    state: 'chase',
-    steps: 0,
-    awake: true,
-    speed: 0,
-    attack: 0,
-    windup: 0,
-    staggerSteps: 20,
-    seed: 0.3,
-    figureHeight: height,
-    time: 0,
-    gait: HOUND_GAIT,
-    style: HOUND_STYLE,
+/** A hound, on its own clips. */
+const hound =
+  (acts: readonly Act[], body = 'void_fracture_hound') =>
+  async () => {
+    const [{ scene }, own] = await Promise.all([
+      file('characters/rig_medium.glb'),
+      file('characters/anim_hound.glb'),
+    ]);
+    const rig = new CharacterRig(
+      prepareRig({ scene, clips: own.animations, height: 2.17 } as never, 'runner'),
+    );
+    const { height, size } = { height: 1.7, size: 1 };
+    rig.root.scale.setScalar(figureScale('runner', size));
+    const reacts = new Reactions(rig, 'runner', 0.3, false, () => false);
+    rig.afterUpdate = layered(rig, null, reacts);
+    const show = await parts(body, rig);
+    const s: EnemyAnimInput = {
+      kind: 'runner',
+      state: 'chase',
+      steps: 0,
+      awake: true,
+      speed: 0,
+      attack: 0,
+      windup: 0,
+      staggerSteps: 20,
+      seed: 0.3,
+      figureHeight: height,
+      time: 0,
+      gait: HOUND_GAIT,
+      style: HOUND_STYLE,
+    };
+    const mem = { asleepClip: 'Hound_Asleep', wasAsleep: false, wakeT0: -1 };
+    let z = 0;
+    return (i: number): Shot => {
+      const act = [...acts].reverse().find(([from]) => from <= i) as Act;
+      s.state = act[1];
+      s.steps = i - act[0];
+      s.speed = act[2] ?? 0;
+      s.time = i / 60;
+      // The lunge covers its reach in the active steps.
+      z += s.state === 'strike' ? 3.6 / 8 / 60 : s.speed / 60;
+      if (s.state === 'dead') animateDeath(rig, s.steps, s.seed, HOUND_STYLE);
+      else rig.speedNow = animateEnemy(rig, s, mem);
+      rig.root.position.set(0, 0, z);
+      rig.update(1 / 60, 1);
+      rig.root.updateMatrixWorld(true);
+      return { bodies: show, x: 0, z };
+    };
   };
-  const mem = { asleepClip: 'Hound_Asleep', wasAsleep: false, wakeT0: -1 };
-  let z = 0;
-  return (i: number): Shot => {
-    const act = [...acts].reverse().find(([from]) => from <= i) as Act;
-    s.state = act[1];
-    s.steps = i - act[0];
-    s.speed = act[2] ?? 0;
-    s.time = i / 60;
-    // The lunge covers its reach in the active steps.
-    z += s.state === 'strike' ? 3.6 / 8 / 60 : s.speed / 60;
-    if (s.state === 'dead') animateDeath(rig, s.steps, s.seed, HOUND_STYLE);
-    else rig.speedNow = animateEnemy(rig, s, mem);
-    rig.root.position.set(0, 0, z);
-    rig.update(1 / 60, 1);
-    rig.root.updateMatrixWorld(true);
-    return { bodies: show, x: 0, z };
-  };
-};
 
 const boss = (name: string, signs: (i: number) => Partial<BossSigns>) => async () => {
   const { scene, animations } = await file(`bosses/${name}.glb`);
@@ -336,6 +340,11 @@ export const TAKES: Readonly<Record<string, Take>> = {
       [58, 'recover'],
       [82, 'chase', 0],
     ]),
+  },
+  'hound-ferro-run': {
+    steps: 120,
+    strip: [40, 84],
+    make: hound([[0, 'chase', 5.4]], 'ferrofluid_hound'),
   },
   'hound-hit-death': {
     steps: 130,

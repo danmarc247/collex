@@ -137,7 +137,7 @@ export class Reactions {
     } else if (this.fall === 'cut') way.far = Math.min(SPUN, Math.max(0, free + BODY - 0.5));
     const side = Math.abs(b.left) > 0.2 ? (b.left < 0 ? 1 : -1) : this.seed < 0.5 ? 1 : -1;
     this.dying ??= new Dying(this.rig.mesh.skeleton);
-    this.dying.begin(this.fall, side, this.seed, calm);
+    this.dying.begin(this.fall, side, this.seed, calm, this.role);
   }
 
   /** Once a frame while it is a corpse. A body whose death nobody saw folds. Returns true when it lies still. */

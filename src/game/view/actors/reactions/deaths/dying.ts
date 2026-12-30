@@ -4,7 +4,7 @@ import { FOOT } from '../../stance/footwork';
 import { AT, blank, mix, type Pose } from '../../stance/pose';
 import { PoseSolver } from '../../stance/solver';
 import type { Fall } from './pick';
-import { type Key, TRACKS, type Track } from './tracks';
+import { type Key, type Track, trackOf } from './tracks';
 
 const EASE: Readonly<Record<Key['how'], (k: number) => number>> = {
   snap: (k) => 1 - (1 - k) ** 3,
@@ -51,8 +51,8 @@ export class Dying {
   }
 
   /** `side` 1: it turns to its left. */
-  begin(fall: Fall, side: 1 | -1, seed: number, calm: boolean): void {
-    this.track = TRACKS[fall];
+  begin(fall: Fall, side: 1 | -1, seed: number, calm: boolean, role = ''): void {
+    this.track = trackOf(fall, role);
     this.side = side;
     // Arms of the tables are written right and left; a mirrored fall swaps them.
     this.heavy = side > 0 ? -1 : 1;
