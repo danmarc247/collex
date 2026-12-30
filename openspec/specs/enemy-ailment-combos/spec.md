@@ -33,7 +33,7 @@ When an enemy elemental buildup gauge reaches `100%`, the simulation SHALL activ
 - **THEN** its movement and action speed are reduced by `50%`
 
 ### Requirement: Cross-Elemental Combo Detonations
-The simulation SHALL detect interacting status pairs on enemy entities and trigger deterministic cross-elemental combo detonations: Burn + Shock $\rightarrow$ Overload blast; Poison + Burn $\rightarrow$ Volatile Slag cloud; Cryo + Impact $\rightarrow$ Shatter burst. Combos SHALL be locked in Sector I until character level 7; from Sector II on they work at every level.
+The simulation SHALL detect interacting status pairs on enemy entities and trigger deterministic cross-elemental combo detonations: Burn + Shock $\rightarrow$ Overload blast; Poison + Burn $\rightarrow$ Volatile Slag cloud; Cryo + Impact $\rightarrow$ Shatter burst. Combos SHALL be locked in Sector I until character level 3; from Sector II on they work at every level.
 
 #### Scenario: Applying shock to a burning enemy triggers an Overload blast that deals AoE damage to nearby entities
 - **GIVEN** an enemy entity with an active `burn` status
@@ -51,8 +51,8 @@ The simulation SHALL detect interacting status pairs on enemy entities and trigg
 - **THEN** a Shatter burst event is emitted, dealing bonus damage scaled to enemy health
 
 #### Scenario: Locked at the start
-- **WHEN** a level 6 character sets off a pair of ailments in Sector I, and then the same pair in Sector II
-- **THEN** there is no combo in Sector I and there is one in Sector II; at level 7 there is one in both
+- **WHEN** a level 2 character sets off a pair of ailments in Sector I, and then the same pair in Sector II
+- **THEN** there is no combo in Sector I and there is one in Sector II; at level 3 there is one in both
 
 ### Requirement: Weapons and Skills Build Up Ailments
 Weapon hits, skills and the static burst SHALL build up ailments on real enemies by the same table the training range uses. Active ailments SHALL run in every simulation step and end by themselves.

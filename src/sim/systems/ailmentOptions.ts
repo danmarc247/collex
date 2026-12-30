@@ -2,7 +2,7 @@
 export interface ApplyEnemyAilmentOptions {
   /**
    * When `false`, ailment buildup and activation still apply normally,
-   * while cross-ailment combo detonations are suppressed (e.g. Sector 1 / Lv 1–6 gate).
+   * while cross-ailment combo detonations are suppressed (e.g. Sector I before the combo unlock).
    * Defaults to `true`.
    */
   allowCombo?: boolean;

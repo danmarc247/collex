@@ -21,11 +21,11 @@ function setRunContext(
 
 // Scenario: Locked at the start
 describe('live combat cross-ailment combo gating & detonation', () => {
-  it('gates areAilmentCombosUnlocked to Unit Level >= 7 or Sector 2+ combat zones', () => {
-    expect(AILMENT_COMBO_UNLOCK_LEVEL).toBe(7);
+  it('gates areAilmentCombosUnlocked to Unit Level >= 3 or Sector 2+ combat zones', () => {
+    expect(AILMENT_COMBO_UNLOCK_LEVEL).toBe(3);
 
-    // Locked at Lv 1–6 in Sector 1 and non-Sector-2 scenes.
-    for (let lv = 1; lv <= 6; lv++) {
+    // Locked at Lv 1–2 in Sector 1 and non-Sector-2 scenes.
+    for (let lv = 1; lv <= 2; lv++) {
       expect(areAilmentCombosUnlocked(lv, 'tenement', 'corroded_noir')).toBe(false);
       expect(areAilmentCombosUnlocked(lv, 'tenement', 'subdeck_media')).toBe(false);
       expect(areAilmentCombosUnlocked(lv, 'tenement', 'cyanotype_vault')).toBe(false);
@@ -34,12 +34,12 @@ describe('live combat cross-ailment combo gating & detonation', () => {
       expect(areAilmentCombosUnlocked(lv)).toBe(false);
     }
 
-    // Unlocked at Lv 7+ everywhere.
-    expect(areAilmentCombosUnlocked(7, 'tenement', 'corroded_noir')).toBe(true);
+    // Unlocked at Lv 3+ everywhere.
+    expect(areAilmentCombosUnlocked(3, 'tenement', 'corroded_noir')).toBe(true);
     expect(areAilmentCombosUnlocked(12, 'hub')).toBe(true);
-    expect(areAilmentCombosUnlocked(7)).toBe(true);
+    expect(areAilmentCombosUnlocked(3)).toBe(true);
 
-    // Unlocked in Sector 2+ scenes or tilesets even at Lv 1–6.
+    // Unlocked in Sector 2+ scenes or tilesets even at Lv 1–2.
     expect(areAilmentCombosUnlocked(1, 'foundry', 'sodium_lightbox')).toBe(true);
     expect(areAilmentCombosUnlocked(4, 'foundry')).toBe(true);
     expect(areAilmentCombosUnlocked(2, undefined, 'sodium_lightbox')).toBe(true);
@@ -48,16 +48,16 @@ describe('live combat cross-ailment combo gating & detonation', () => {
     expect(areAilmentCombosUnlocked(1, 'stacks')).toBe(true);
   });
 
-  it('keeps cross-ailment combos locked at Lv 1–6 in Sector 1 (tenement / corroded_noir)', () => {
+  it('keeps cross-ailment combos locked at Lv 1–2 in Sector 1 (tenement / corroded_noir)', () => {
     const sim = makeSim({ seed: 7, scene: 'tenement' });
-    setRunContext(sim, 6, 'tenement');
+    setRunContext(sim, 2, 'tenement');
 
     const host = spawn(sim, 'enforcer', 10, 10);
     const nearby = spawn(sim, 'enforcer', 12, 10);
     host.set(Health, { hp: 300, max: 300 });
     nearby.set(Health, { hp: 300, max: 300 });
 
-    // Prime with burn, then apply shock via live combat hit in corroded_noir at Lv 6.
+    // Prime with burn, then apply shock via live combat hit in corroded_noir at Lv 2.
     damageEnemy(sim, host, 10, {
       dirX: 1,
       dirZ: 0,
@@ -90,7 +90,7 @@ describe('live combat cross-ailment combo gating & detonation', () => {
     expect(sim.events.some((ev) => (ev as { type: string }).type === 'ailmentCombo')).toBe(false);
     expect(sim.events.some((ev) => ev.type === 'explosion')).toBe(false);
 
-    // Cryo + heavy impact also stays locked at Lv 6 in Sector 1.
+    // Cryo + heavy impact also stays locked at Lv 2 in Sector 1.
     const cryoTarget = spawn(sim, 'enforcer', 15, 10);
     cryoTarget.set(Health, { hp: 300, max: 300 });
     applyCombatAilmentToEnemy(sim, cryoTarget, 'cryo', 100, { tilesetId: 'corroded_noir' });
@@ -108,9 +108,23 @@ describe('live combat cross-ailment combo gating & detonation', () => {
     expect(sim.events.some((ev) => ev.type === 'explosion')).toBe(false);
   });
 
-  it('detonates cross-ailment combos at Lv 7+ even in Sector 1', () => {
+  it('unlocks Volatile Slag mid-floor when the player reaches level 3', () => {
     const sim = makeSim({ seed: 7, scene: 'tenement' });
-    setRunContext(sim, 7, 'tenement');
+    const opts = { tilesetId: 'corroded_noir' };
+    for (const level of [2, 3]) {
+      setRunContext(sim, level, 'tenement');
+      const target = spawn(sim, 'enforcer', 10 * level, 10);
+      sim.events.length = 0;
+      applyCombatAilmentToEnemy(sim, target, 'poison', 100, opts);
+      const result = applyCombatAilmentToEnemy(sim, target, 'burn', 100, opts);
+      expect(result.combo?.combo).toBe(level === 3 ? 'volatile_slag' : undefined);
+      expect(sim.events.filter((ev) => ev.type === 'slagCloudSpawn')).toHaveLength(level === 3 ? 1 : 0);
+    }
+  });
+
+  it('detonates cross-ailment combos at Lv 3+ even in Sector 1', () => {
+    const sim = makeSim({ seed: 7, scene: 'tenement' });
+    setRunContext(sim, 3, 'tenement');
     for (const enemy of [...sim.world.query(Enemy)]) enemy.destroy();
 
     const def = COMBO_DETONATION_DEFS.overload;

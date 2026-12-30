@@ -9,3 +9,9 @@ This is a design check only. The feature remains on the roadmap. Replace this ro
 ## Runtime acceptance
 
 Verify damage caps, cooldown carryover, item persistence and absence of universal upgrades.
+
+## ARPG proposal coverage
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Signature effects in play | Design check in `tests/unit/workflow/arpgRoadmap.test.ts` | Collex-8lff.6 | Proposal consistency passed 2026-12-30. Runtime work remains open. |

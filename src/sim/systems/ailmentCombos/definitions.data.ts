@@ -3,7 +3,7 @@ import type { ComboDetonationDef, ComboDetonationId, EnemyAilmentDef, EnemyAilme
 export const SHATTER_IMPACT_THRESHOLD = 20;
 
 /** Minimum Unit Level that unlocks cross-ailment combo detonations in any zone. */
-export const AILMENT_COMBO_UNLOCK_LEVEL = 7;
+export const AILMENT_COMBO_UNLOCK_LEVEL = 3;
 
 export const ENEMY_AILMENT_DEFS: Readonly<Record<EnemyAilmentId, EnemyAilmentDef>> = {
   burn: {

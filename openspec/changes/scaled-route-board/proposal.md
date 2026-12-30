@@ -6,6 +6,8 @@ Offer a single-button replay and an optional side-room variation once scaling un
 
 ## What Changes
 
+Offer three optional contracts from the first scaled replay, with targeted rewards and horizontal unlocks.
+
 Returning to the gate at level 27 should allow any cleared zone to be replayed immediately and keep level 30 as the finale requirement.
 
 ## Capabilities

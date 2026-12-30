@@ -21,7 +21,7 @@ export function resolveCombatTilesetId(sim: SimInternal, override?: string): str
 
 /**
  * Applies elemental ailment buildup to a living hostile in live combat.
- * Cross-ailment combo detonations are gated to Sector 2+ (Unit Level >= 7 or Sector 2+ combat zones)
+ * Cross-ailment combo detonations use the shared level or sector gate
  * and guarded by `!opts?.secondary` so detonations never recurse infinitely.
  */
 export function applyCombatAilmentToEnemy(

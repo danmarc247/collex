@@ -6,6 +6,8 @@ Audit the current signature relics. Explore one conversion of a skill or ailment
 
 ## What Changes
 
+Prototype four skill-changing relics and expose costs before equipping.
+
 Comparing a conversion against a calibrated weapon should show both the gained interaction and the displaced effect before committing.
 
 ## Capabilities

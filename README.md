@@ -1,6 +1,6 @@
 # Collex
 
-**Build 129** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
+**Build 130** · [Play in the browser](https://danmarc247.github.io/collex/) (see [`src/build.ts`](src/build.ts) · [`DESIGN.md`](DESIGN.md) · [`MOOD.md`](MOOD.md) · [`GAMEDESIGN.md`](GAMEDESIGN.md) · [`ASSETS_GALLERY.md`](ASSETS_GALLERY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md))
 
 **Collex** is a local, single-player, top-down science-fiction action RPG for the browser, built on Three.js WebGPU + TSL.
 
@@ -13,6 +13,7 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 ## Core Gameplay Loop
 
 - **Fast Top-Down Action Combat:** Push into compact hexagonal Zones (across 6 distinct procedural macro-topologies: Maze, Prairie, Cave, Courtyard, Spoke-Ring, and Catwalk Islands), read enemy telegraphs, dodge-roll through packs, chain three-hit weapon combos, and leave bioluminescent residue across the floor. It stays for good unless **Settings** makes it wear off after 60 or 300 seconds.
+- **Ailment combos** unlock at level 3 in Sector I and at any level from Sector II onward. Shock a burning enemy for Overload, ignite a poisoned enemy for Volatile Slag, or land a heavy hit on a frozen enemy for Shatter.
 - **Rating vs. Entropy:**
   - **Action Combat** shows one count and a fading timer beside the fight. Chain, Surge, Rupture and Blackout mark 3, 6, 10 and 15 kills. Wreckage counts broken props and Backfire marks environmental kills. These callouts grant no bonuses. Combat text and motion settings control them.
   - **Input timing** keeps brief attack taps and remembers one aimed skill in the last eight simulation steps of recovery or recharge. A new swing, dodge, hit or binding change cancels a queued skill.

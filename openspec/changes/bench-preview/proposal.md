@@ -6,6 +6,8 @@ Use existing salvage to preview a single bounded affix exchange. Protect locked 
 
 ## What Changes
 
+Extend the reversible preview with extraction, imprint, lock, overclock and a reroll guarantee.
+
 Cancelling a preview should leave the item, random stream and wallet unchanged.
 
 ## Capabilities

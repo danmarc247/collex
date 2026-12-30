@@ -19,8 +19,8 @@ const SECTOR2_PLUS_TILESETS: ReadonlySet<string> = new Set([
 
 /**
  * Deterministic progression gate for cross-ailment combo detonations.
- * Returns `true` when Unit Level >= 7 or when fighting in a Sector 2+ combat zone
- * (`foundry`, `stacks`, or a Sector 2+ tileset); returns `false` for Lv 1–6 in Sector 1.
+ * Returns `true` when Unit Level >= 3 or when fighting in a Sector 2+ combat zone
+ * (`foundry`, `stacks`, or a Sector 2+ tileset); returns `false` for Lv 1–2 in Sector 1.
  */
 export function areAilmentCombosUnlocked(level: number, sceneId?: string, tilesetId?: string): boolean {
   if (Number.isFinite(level) && level >= AILMENT_COMBO_UNLOCK_LEVEL) return true;
