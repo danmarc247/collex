@@ -323,7 +323,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });
 
-  const core = { sim, flow, terminal, playerInput, levels, steps };
+  const core = { sim, flow, terminal, playerInput, levels, steps, review: opts.review?.id };
   const present = createPresent({
     ...core,
     steps: reactions?.wrap(steps) ?? steps,
@@ -334,7 +334,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     rig,
     settings,
     testMode,
-    review: opts.review?.id,
     hero,
     feedback,
     hud,

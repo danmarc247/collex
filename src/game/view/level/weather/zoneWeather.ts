@@ -10,7 +10,7 @@ import type { TilesetId } from '../tilesets';
 import { TIER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { createArcs } from './arcs';
-import type { FaultPlace } from './faultPlaces';
+import { type FaultPlace, faultPlaces } from './faultPlaces';
 import { createRain, type WeatherPart } from './rain';
 import { createSparks } from './sparks';
 import { createSplashes } from './splashes';
@@ -57,3 +57,13 @@ export function createZoneWeather(
       : NO_AIR;
   return { weather, steam };
 }
+
+/** The same for a built level: `sites` are its damaged pipes, its flickering lamps are added. */
+export const createLevelWeather = (
+  tileset: TilesetId,
+  level: Level,
+  mask: THREE.DataTexture,
+  u: LevelUniforms,
+  quality: Quality,
+  sites: Parameters<typeof faultPlaces>[1],
+): ZoneAir => createZoneWeather(tileset, level, mask, u, quality, faultPlaces(level.lights, sites));
