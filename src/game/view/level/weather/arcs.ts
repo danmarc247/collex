@@ -59,8 +59,12 @@ export function createArcs(places: readonly FaultPlace[], u: LevelUniforms, colo
   const along = vec3(cos(a.z), 0, sin(a.z).negate());
   const foot = vec3(a.x, part.z, a.y).add(out.mul(0.3));
   const strike = mod(slot, float(512));
+  const chance = (k: typeof part.x) => hash22(vec2(k.mul(91.7).add(a.x.mul(13.1)), strike)).sub(0.5);
   const pointAt = (k: typeof part.x) => {
-    const r = hash22(vec2(k.mul(91.7).add(a.x.mul(13.1)), strike)).sub(0.5);
+    // A few large bends, with small jags on every segment.
+    const bend = k.mul(FAULTS.bends);
+    const wide = mix(chance(floor(bend)), chance(floor(bend).add(1)), fract(bend));
+    const r = wide.add(chance(k.add(7)).mul(FAULTS.jag));
     const loose = sin(k.mul(Math.PI)).mul(FAULTS.kink);
     return foot
       .add(along.mul(k.sub(0.5).mul(FAULTS.span)))
@@ -69,7 +73,9 @@ export function createArcs(places: readonly FaultPlace[], u: LevelUniforms, colo
   };
   const from = pointAt(part.x);
   const reach = pointAt(part.x.add(1 / FAULTS.segments)).sub(from);
-  const bolt = axisBillboard(from, normalize(reach), corner, float(FAULTS.width), length(reach));
+  // Thick in the middle, a hair at both ends.
+  const thick = sin(part.x.mul(Math.PI)).mul(0.75).add(0.25).mul(FAULTS.width);
+  const bolt = axisBillboard(from, normalize(reach), corner, thick, length(reach));
   const halo = sphericalBillboard(
     foot.sub(vec3(0, 0.25, 0)),
     vec2(corner.x, corner.y.sub(0.5)),

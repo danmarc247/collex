@@ -14,12 +14,15 @@ export const FAULTS = {
   decay: 0.42,
   /** Metres: two places closer than this can be on one screen. */
   reach: 34,
-  segments: 9,
+  segments: 18,
+  /** Large bends of a discharge, and the share of the small jags on each segment. */
+  bends: 5,
+  jag: 0.35,
   /** Metres: length along the wall, height above the floor, sideways throw of the kinks. */
   span: 1.7,
   height: 1.55,
   kink: 0.6,
-  width: 0.075,
+  width: 0.06,
   arcGain: 5,
   haloSize: 2.6,
   haloGain: 0.42,
