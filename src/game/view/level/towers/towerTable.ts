@@ -8,6 +8,9 @@ export const TOWER_FILE = 'assets/towers/parts.glb';
 
 export const TOWER_PARTS = ['decks', 'strokes', 'slab', 'duct', 'stump'] as const;
 export type TowerPart = (typeof TOWER_PARTS)[number];
+/** The two halves of the great mass. */
+export const MASS_PARTS = ['massleft', 'massright'] as const;
+export type PartName = TowerPart | (typeof MASS_PARTS)[number];
 
 export interface TowerRow {
   /** How often a part is chosen. */
@@ -22,7 +25,7 @@ export interface TowerRow {
   readonly reach: number;
   /** Light on the towers. The walls of the room have 1. */
   readonly light: number;
-  /** Factor on the size of the one great mass (17 m wide, 34 m high). 0: none. */
+  /** Factor on the size of the one great mass (17 m wide, 34 m high, in two halves). 0: none. */
   readonly mass: number;
   /** Bars of light on both sides of the way to the gate. */
   readonly bars: {
@@ -44,7 +47,7 @@ export const TOWER_ROWS: Readonly<Partial<Record<TilesetId, TowerRow>>> = {
     width: [2, 7],
     tall: [0.8, 1.7],
     reach: 13,
-    light: 0.55,
+    light: 1.5,
     mass: 1,
     bars: { hue: 'light', height: 1.7, step: 2.4, aside: 2.5, from: 3, pairs: 6 },
   },

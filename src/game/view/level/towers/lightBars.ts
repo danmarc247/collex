@@ -1,6 +1,6 @@
 /** Bars of light in pairs at equal distances on both sides of the straight way to the gate. */
 import type { LevelLight } from '../../../../shared/worldVocab';
-import type { Level } from '../../../../sim/level';
+import { clearOfWalls, type Level } from '../../../../sim/level';
 import type { ZonePalette } from '../harmony/zonePalettes';
 import { type Disc, isOpen } from '../roots/sites';
 import type { TowerRow } from './towerTable';
@@ -17,6 +17,8 @@ const DIRECTIONS = 48;
 /** Metres around a bar without wall or furniture, and pairs without which there are none at all. */
 const FREE = 0.55;
 const LEAST = 2;
+/** Height in metres from which the first camera sees a bar past the walls. */
+const SHOWN = 0.5;
 
 export function placeBars(level: Level, row: TowerRow, taken: readonly Disc[]): LightBar[] {
   const spec = row.bars;
@@ -46,7 +48,7 @@ export function placeBars(level: Level, row: TowerRow, taken: readonly Disc[]): 
         yaw,
       }));
       // A pair is whole or not there. The others keep their places.
-      if (two.every((b) => free(b.x, b.z))) bars.push(...two);
+      if (two.every((b) => free(b.x, b.z) && clearOfWalls(level, b, SHOWN))) bars.push(...two);
     }
     if (bars.length > best.length) best = bars;
   }
@@ -63,7 +65,7 @@ export function barLamps(bars: readonly LightBar[], row: TowerRow, palette: Zone
     y: spec.height * 0.6,
     z,
     color: palette[spec.hue],
-    intensity: 1.1,
+    intensity: 0.8,
     radius: 3,
     flicker: 'steady',
     rot: 0,

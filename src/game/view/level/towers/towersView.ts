@@ -14,16 +14,15 @@ import type { LevelUniforms } from '../uniforms';
 import { placeTowers, type Tower } from './placeTowers';
 import { floorBehind, floorOf, sightCut } from './sightLine';
 import { createTowerMaterial, MOST_TOWERS } from './towerMaterial';
-import { TOWER_FILE, TOWER_PARTS, TOWER_ROWS, type TowerPart } from './towerTable';
+import { MASS_PARTS, type PartName, TOWER_FILE, TOWER_PARTS, TOWER_ROWS } from './towerTable';
 
-export type PartName = TowerPart | 'mass';
 export type PartShapes = Readonly<Record<PartName, THREE.BufferGeometry>>;
-const NAMES: readonly PartName[] = [...TOWER_PARTS, 'mass'];
+const NAMES: readonly PartName[] = [...TOWER_PARTS, ...MASS_PARTS];
 
 export interface TowersPart {
   readonly mesh: THREE.Mesh;
   readonly towers: readonly Tower[];
-  update(eye: THREE.Vector3): void;
+  update(eye: THREE.Vector3, focus: { readonly x: number; readonly z: number }): void;
   dispose(): void;
 }
 
@@ -123,9 +122,9 @@ export function createTowers(
   return {
     mesh,
     towers,
-    update(eye) {
+    update(eye, focus) {
       for (let k = 0; k < towers.length; k++)
-        cuts[k] = sightCut(towers[k] as Tower, behind[k] as Float32Array, eye);
+        cuts[k] = sightCut(towers[k] as Tower, behind[k] as Float32Array, eye, focus);
     },
     dispose() {
       geometry.dispose();

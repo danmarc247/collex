@@ -280,7 +280,7 @@ export function createLevelView(
     await monoliths.prepare(get(wallSurfaceFor(tileset)));
     if (disposed) return;
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
-    walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles);
+    walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles, mask);
     if (finaleHall) {
       for (const mat of walls.materials) finaleHall.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
     }
@@ -422,7 +422,7 @@ export function createLevelView(
         chunk.mesh.layers.mask = frustum.intersectsBox(chunk.bounds) ? chunk.mask : 0;
       fixtures.setLevels(levels, frustum);
       glow.update(levels, pool.weights, frustum, camera.position);
-      monoliths.update(camera.position);
+      monoliths.update(camera.position, frame.focus);
       for (let i = 0; i < air.length; i++) air[i]?.update(levels);
       key.follow(frame.focus.x, frame.focus.z, frame.dt, isHub);
       props?.cull(ctx.camera, frame.focus.x, frame.focus.z, shadowReach, frustum);

@@ -5,18 +5,23 @@ import { uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { CAMERA } from '../../../../src/game/camera';
+import { spotAmongTowers } from '../../../../src/game/game/reviewTowers';
+import { createFloorMask } from '../../../../src/game/view/level/floor/floorMask';
 import { ZONE_PALETTES } from '../../../../src/game/view/level/harmony/zonePalettes';
+import { createGlowDecals } from '../../../../src/game/view/level/lights/glowDecals';
 import { keepClear } from '../../../../src/game/view/level/litter/keepClear';
 import type { ZoneTileset } from '../../../../src/game/view/level/litter/litterTable.data';
 import { type Disc, isOpen } from '../../../../src/game/view/level/roots/sites';
+import { createMonoliths } from '../../../../src/game/view/level/towers';
 import { barLamps, placeBars } from '../../../../src/game/view/level/towers/lightBars';
 import { sightCut } from '../../../../src/game/view/level/towers/sightLine';
 import { MOST_TOWERS } from '../../../../src/game/view/level/towers/towerMaterial';
 import { createTowers, type PartShapes, partShapes } from '../../../../src/game/view/level/towers/towersView';
 import { TOWER_FILE, TOWER_ROWS } from '../../../../src/game/view/level/towers/towerTable';
+import { createLevelUniforms } from '../../../../src/game/view/level/uniforms';
 import { hexToWorld } from '../../../../src/sim/core';
 import { destroySim } from '../../../../src/sim/create';
-import { type Level, Tile } from '../../../../src/sim/level';
+import { clearOfWalls, type Level, Tile } from '../../../../src/sim/level';
 import { zoneSim } from '../litter/zoneSims';
 
 const uniforms = { focus: uniform(new THREE.Vector3()) } as never;
@@ -84,13 +89,13 @@ describe.each(Object.keys(TOWER_ROWS) as ZoneTileset[])('%s', (id) => {
     destroySim(sim);
   });
 
-  test('one mass is far larger than the boss and stands near the gate', () => {
+  test('one mass, in two halves side by side, is far larger than the boss and stands near the gate', () => {
     const sim = zoneSim(id);
     const view = createTowers(sim.level, id, parts, uniforms);
-    const mass = view?.towers.filter((t) => t.part === 'mass') ?? [];
-    expect(mass).toHaveLength(1);
+    const mass = view?.towers.filter((t) => t.part.startsWith('mass')) ?? [];
+    expect(mass.map((t) => t.part)).toEqual(['massleft', 'massright']);
     const box = new THREE.Box3().setFromBufferAttribute(
-      parts.mass.getAttribute('position') as THREE.BufferAttribute,
+      parts.massleft.getAttribute('position') as THREE.BufferAttribute,
     );
     expect(box.max.y * (mass[0]?.tall ?? 0)).toBeGreaterThan(BOSS * 5);
     const { exit } = sim.level;
@@ -123,7 +128,7 @@ describe.each(Object.keys(TOWER_ROWS) as ZoneTileset[])('%s', (id) => {
             Math.sin(pitch) * distance,
             player.z + Math.cos(azimuth) * flat,
           );
-          view.update(eye);
+          view.update(eye, player);
           view.towers.forEach((tower, i) => {
             const top = cuts[i] as number;
             highest = Math.max(highest, top);
@@ -167,9 +172,50 @@ describe.each(Object.keys(TOWER_ROWS) as ZoneTileset[])('%s', (id) => {
   });
 });
 
+// Scenario: Wet ground repeats the bars
+test.each(Object.keys(TOWER_ROWS) as ZoneTileset[])(
+  '%s: the ground repeats every bar with the glow and streaks it has, and no light is added',
+  (id) => {
+    const sim = zoneSim(id);
+    const group = new THREE.Group();
+    const part = createMonoliths(group, sim, id, uniforms, true);
+    expect(part.lamps.length).toBeGreaterThanOrEqual(4);
+    const lights = [...sim.level.lights, ...part.lamps];
+    const mask = createFloorMask(sim.level);
+    const glow = createGlowDecals({ ...sim.level, lights }, mask, createLevelUniforms(), true, false);
+    // Still one draw call for all pools and one for all streaks, now with the bars in them.
+    expect(glow.meshes.map((m) => m.name)).toEqual(['glow-pools', 'glow-streaks']);
+    for (const mesh of glow.meshes) expect(mesh.geometry.index?.count).toBe(lights.length * 6);
+    glow.update(new Float32Array(sim.level.lights.length).fill(1), new Float32Array(0));
+    for (const mesh of glow.meshes) {
+      const level = mesh.geometry.getAttribute('aLevel');
+      for (let i = sim.level.lights.length; i < lights.length; i++) expect(level.getX(i * 4)).toBe(1);
+    }
+    group.traverse((o) => expect((o as THREE.Light).isLight).not.toBe(true));
+    expect(group.children.map((o) => o.name)).toEqual(['light-bars']);
+    const none = createMonoliths(new THREE.Group(), sim, id, uniforms, false);
+    expect(none.lamps).toEqual([]);
+    for (const p of [part, none]) p.dispose();
+    glow.dispose();
+    mask.dispose();
+    destroySim(sim);
+  },
+);
+
 test('a tower with ground right behind it stays below the wall, one with nothing behind it does not', () => {
   const post = { x: 0, z: 0, radius: 2 };
   const eye = { x: 0, y: 12, z: 10 };
-  expect(sightCut(post, new Float32Array(48).fill(3), eye)).toBeLessThan(2);
-  expect(sightCut(post, new Float32Array(48).fill(70), eye)).toBeGreaterThan(9);
+  expect(sightCut(post, new Float32Array(48).fill(3), eye, { x: 0, z: 0 })).toBeLessThan(2);
+  expect(sightCut(post, new Float32Array(48).fill(70), eye, { x: 0, z: 0 })).toBeGreaterThan(9);
 });
+
+test.each(['noir-gate', 'noir-towers'] as const)(
+  'the jump %s puts the hero where no wall hides the ground',
+  (id) => {
+    const sim = zoneSim('corroded_noir');
+    const at = spotAmongTowers(sim, id);
+    if (!at) throw Error('No place');
+    expect(clearOfWalls(sim.level, at, 0.3)).toBe(true);
+    destroySim(sim);
+  },
+);

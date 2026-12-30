@@ -1,4 +1,4 @@
-"""Tower parts that rise from the dark around a Zone: stacked decks, broken strokes, slab, duct, stump and one great mass.
+"""Tower parts that rise from the dark around a Zone: stacked decks, broken strokes, slab, duct, stump and the two halves of one great mass.
 
 Metres, Z up. Every part stands on the origin. From the checkout root:
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/towers.py
@@ -61,14 +61,18 @@ while z < 12.2:
     z += thick + p.rnd.choice((.16, .28, .5, 1.1))
 for side, z in ((1, 4.4), (-1, 7.3)):
     p.block(side * 1.7, -side * .7, z, .9, 1.3, 1.5, .3)
-p.block(1.37, .5, 5.1, .06, 1.5, .07, 1, 1)
+for i in range(9):
+    a = p.rnd.choice((-1, 1)) * p.rnd.uniform(1.5, 1.95)
+    b = p.rnd.uniform(-1.7, 1.7)
+    x, y = (a, b) if i % 2 else (b, a)
+    p.block(x, y, 0, p.rnd.uniform(.08, .2), p.rnd.uniform(.08, .2), p.rnd.uniform(5, 12.5), p.rnd.uniform(.3, .85))
 p.done()
 
 # Upright strokes, torn at the top.
 p = Part('strokes', 23)
-for i in range(19):
-    w, d = p.rnd.uniform(.16, .75), p.rnd.uniform(.16, .6)
-    x, y = p.rnd.uniform(-1.6, 1.6), p.rnd.uniform(-1.6, 1.6)
+for i in range(30):
+    w, d = p.rnd.uniform(.09, .3) * (2.4 if i % 5 == 0 else 1), p.rnd.uniform(.09, .28) * (2.4 if i % 5 == 0 else 1)
+    x, y = p.rnd.uniform(-1.75, 1.75), p.rnd.uniform(-1.75, 1.75)
     h = p.rnd.uniform(4.2, 13) * (1 - .12 * max(abs(x), abs(y)))
     p.block(x, y, 0, w, d, h, p.rnd.uniform(.18, .8), 0, (p.rnd.uniform(-.7, .7), p.rnd.uniform(0, .5)))
 for z in (3.7, 5.9, 8.2):
@@ -107,29 +111,28 @@ for i in range(7):
 p.block(0, 0, 0, 2.2, 2.2, 3.6, .2)
 p.done()
 
-# The mass of a Zone, 16 m wide and 34 m high: two smooth halves with one crack of light, decks on both flanks.
-p = Part('mass', 3)
-p.block(-3.3, 0, 0, 5.6, 7, 34, .44)
-p.block(3.5, .5, 0, 5.4, 6, 31, .38)
-p.block(.1, .3, 0, 1.2, 4.6, 33, .06)
-for y in (-2.02, 2.62):
-    for x in (-.22, .42):
-        p.block(x, y, 3.2, .09, .05, 27, 1, 1)
-for z in (4.6, 8.2, 11.8, 19, 26.2):
-    p.block(-3.3, 0, z, 5.68, 7.08, .09, .12)
-    p.block(3.5, .5, z + 1.2, 5.48, 6.08, .09, .12)
-for side in (-1, 1):
+# The mass of a Zone in two halves of 8.6 m that stand side by side, 34 m high: smooth slabs, decks on the outer flank and
+# one crack of light between them. Each half ends on its own where it would hide the ground.
+for name, side, seed, tone, high in (('massleft', -1, 3, .5, 34), ('massright', 1, 8, .42, 31)):
+    p = Part(name, seed)
+    p.block(-side * 1.6, 0, 0, 5, 7, high, tone)
+    p.block(-side * 4.25, 0, 0, .3, 6.2, high - 1, .05)
+    if side < 0:
+        for y in (-3.2, 3.2):
+            p.block(4.4, y, 3.2, .16, .12, 27, 1, 1)
+    for z in (4.4, 5.9, 8.2, 11.8, 19, 26.2):
+        p.block(-side * 1.6, 0, z + .6 * (side + 1), 5.08, 7.08, .1, .1)
+    p.block(side * 2.2, 0, 0, 2.8, 3.4, high - 7, .2)
     z = 3.3
-    while z < 24:
+    while z < high - 8:
         thick = p.rnd.choice((.16, .22, .55, 1.2))
-        w = p.rnd.uniform(1.4, 2.9)
-        p.block(side * (6 + w / 2), p.rnd.uniform(-1.2, 1.2), z, w, p.rnd.uniform(3, 6), thick, p.rnd.uniform(.4, .8))
+        w = p.rnd.uniform(1.6, 3.2)
+        p.block(side * (.9 + w / 2), p.rnd.uniform(-1.2, 1.2), z, w, p.rnd.uniform(3.6, 6), thick, p.rnd.uniform(.45, .85))
         z += thick + p.rnd.choice((.3, .5, .9, 1.7))
-    p.block(side * 6.8, 0, 0, 1.6, 2.8, 25, .16)
-for i in range(12):
-    x = p.rnd.uniform(-6, 6)
-    p.block(x, p.rnd.choice((-3.7, 3.7)), 0, p.rnd.uniform(.15, .5), .4, p.rnd.uniform(5, 16), p.rnd.uniform(.2, .7), 0, (p.rnd.uniform(-.5, .5), 0))
-p.done()
+    for i in range(8):
+        x = p.rnd.uniform(-3.6, 3.6)
+        p.block(x, p.rnd.choice((-3.62, 3.62)), 0, p.rnd.uniform(.15, .5), .26, p.rnd.uniform(5, 16), p.rnd.uniform(.25, .75), 0, (p.rnd.uniform(-.5, .5), 0))
+    p.done()
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_materials='NONE', export_texcoords=False,

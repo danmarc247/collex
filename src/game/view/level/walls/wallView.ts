@@ -26,9 +26,17 @@ export function createWalls(
   detail: boolean,
   tileset?: TilesetSpec,
   chunkTiles?: number,
+  /** World map of the floor (`createFloorMask`). With it, faces whose foot is hidden go black. */
+  floorMask?: THREE.DataTexture,
 ): WallPart {
   const chunks = buildSplitWallChunks(level, tileset, chunkTiles);
-  const sideMat = createWallMaterial(maps, detail, tileset);
+  const sideMat = createWallMaterial(
+    maps,
+    detail,
+    tileset,
+    undefined,
+    floorMask && { mask: floorMask, level },
+  );
   const capMat = createWallCapMaterial(tileset);
   const meshes: THREE.Mesh[] = [];
   let firstSide: THREE.Mesh | null = null;

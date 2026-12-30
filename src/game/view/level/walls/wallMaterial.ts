@@ -22,7 +22,6 @@ import {
   mix,
   mod,
   mx_noise_float,
-  normalGeometry,
   normalMap,
   output,
   positionWorld,
@@ -43,7 +42,8 @@ import {
   createVoronoiCracksNode,
 } from '../../../../engine/materials/tslTextures';
 import { HEX_R } from '../../../../sim/core';
-import { getPuddleNoiseLut } from '../floor/floorMask';
+import type { Level } from '../../../../sim/level';
+import { getPuddleNoiseLut, sampleFloorMask } from '../floor/floorMask';
 import { applyWallPattern } from '../harmony/patternDetail';
 import { WEAR_BALANCE } from '../harmony/wearBalance';
 import { SURFACE_WEAR } from '../harmony/wearTable';
@@ -64,8 +64,29 @@ const revSmooth = (lo: number, hi: number, x: FloatNode): FloatNode => float(1).
 /** Chevrons on the crystal walls: lowest point and height in metres, colour of the point, strength. */
 const CHEVRON = { from: 1.4, height: 1.35, tip: 0xffb347, light: 0.5 } as const;
 
-/** Cosine between a wall face and the direction to the camera: black below the first, fully lit from the second. */
-const EDGE_ON = { black: 0.2, full: 0.5 } as const;
+/** The floor of the level, as the walls need it. */
+export interface WallFoot {
+  readonly mask: THREE.DataTexture;
+  readonly level: Pick<Level, 'w' | 'h'>;
+}
+
+/** Where there has to be floor before a face: shares of the way on which a wall 3.2 m high hides what lies behind it. */
+const FOOT = { shares: [0.2, 0.45, 0.7, 0.95], wall: 3.2, most: 2.7 } as const;
+
+/**
+ * 1 where the camera sees a wall face down to its foot, 0 where the black top of the next wall hides it. Lit, the
+ * rest of such a face looks like a loose splinter lying on that top, so it goes black with it.
+ */
+function footInSight({ mask, level }: WallFoot): FloatNode {
+  const towards = cameraPosition.xz.sub(positionWorld.xz);
+  const long = towards.length();
+  const hides = long.mul(FOOT.wall).div(cameraPosition.y.max(1)).min(FOOT.most);
+  const step = towards.div(long.max(0.001)).mul(hides);
+  let open: FloatNode = float(1);
+  for (const share of FOOT.shares)
+    open = min(open, sampleFloorMask(mask, level, positionWorld.xz.add(step.mul(share))).r) as FloatNode;
+  return smoothstep(0.35, 0.8, open) as unknown as FloatNode;
+}
 
 /** Unlit solid ceiling-cap material: `#000000` (or high-key `bgColor` in Sector IV `whiteMode`). */
 export function createWallCapMaterial(tileset?: TilesetSpec): THREE.MeshBasicNodeMaterial {
@@ -85,6 +106,7 @@ export function createWallMaterial(
   detail: boolean,
   tileset?: TilesetSpec,
   testMode?: boolean,
+  foot?: WallFoot,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `walls-${tileset?.id ?? 'default'}`;
@@ -286,13 +308,6 @@ export function createWallMaterial(
   // Crystal colours its reflections; without that the lamp paints its walls grey.
   mat.metalnessNode = orm.b.mul(wallMode === 'prism_crystal' ? 0.9 : 0.24);
   mat.aoNode = orm.r.max(float(0.2));
-  // A face seen almost from its edge is only a sliver between two black tops. Lit, it looks like a loose
-  // splinter lying on them, so it goes black with them.
-  if (inTestMode) mat.outputNode = output;
-  else {
-    const towards = cameraPosition.xz.sub(positionWorld.xz).normalize();
-    const turned = smoothstep(EDGE_ON.black, EDGE_ON.full, normalGeometry.xz.dot(towards));
-    mat.outputNode = vec4(output.rgb.mul(turned), output.a);
-  }
+  mat.outputNode = foot && !inTestMode ? vec4(output.rgb.mul(footInSight(foot)), output.a) : output;
   return mat;
 }

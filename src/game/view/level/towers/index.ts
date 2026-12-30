@@ -17,7 +17,7 @@ export interface Monoliths {
   readonly lamps: readonly LevelLight[];
   /** Loads the parts and adds the towers. `maps` is the concrete of the walls. */
   prepare(maps: Pick<SurfaceMaps, 'color' | 'tile'>): Promise<void>;
-  update(eye: THREE.Vector3): void;
+  update(eye: THREE.Vector3, focus: { readonly x: number; readonly z: number }): void;
   dispose(): void;
 }
 
@@ -45,7 +45,7 @@ export function createMonoliths(
       towers = createTowers(sim.level, tileset, parts, uniforms, maps);
       if (towers) group.add(towers.mesh);
     },
-    update: (eye) => towers?.update(eye),
+    update: (eye, focus) => towers?.update(eye, focus),
     dispose() {
       disposed = true;
       bars?.dispose();

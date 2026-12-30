@@ -1,10 +1,12 @@
 /** Where the hero stands for the jumps to towers and light bars. */
 import { hexToWorld, worldToHex } from '../../sim/core';
-import { cellIndex, type Level, Tile } from '../../sim/level';
+import { cellIndex, clearOfWalls, type Level, Tile } from '../../sim/level';
 import type { Sim } from '../../sim/world/sim';
 import type { Review } from '../contracts/reviews';
 import { keepClear } from '../view/level/litter/keepClear';
 import { placeBars } from '../view/level/towers/lightBars';
+import { placeMass } from '../view/level/towers/placeTowers';
+import { floorOf } from '../view/level/towers/sightLine';
 import { TOWER_ROWS } from '../view/level/towers/towerTable';
 
 interface Spot {
@@ -14,15 +16,20 @@ interface Spot {
 
 /** Metres of floor around the hero. */
 const ROOM = 2;
+/** Metres above the ground from which no wall may hide the hero in the play view. */
+const SHOWN = 0.3;
+/** Metres from the middle of the great mass along each axis. */
+const BEFORE = 5;
 
 function roomy(level: Level, { x, z }: Spot): boolean {
+  if (!clearOfWalls(level, { x, z }, SHOWN)) return false;
   return [0, 1, 2, 3, 4, 5, 6, 7].every((k) => {
     const at = worldToHex(x + Math.sin((k * Math.PI) / 4) * ROOM, z + Math.cos((k * Math.PI) / 4) * ROOM);
     return level.tiles[cellIndex(level, at.col, at.row)] === Tile.FLOOR;
   });
 }
 
-/** The roomy place that scores highest. */
+/** The roomy place in plain view that scores highest. */
 function bestPlace(level: Level, score: (at: Spot) => number): Spot {
   let best: Spot | null = null;
   for (let row = 2; row < level.h - 2; row++)
@@ -34,12 +41,18 @@ function bestPlace(level: Level, score: (at: Spot) => number): Spot {
   return best;
 }
 
-/** Between the bars before the gate, or at the right-hand rim of the Zone. null for other reviews. */
+/** Between the bars before the gate, or before the great mass. null for other reviews. */
 export function spotAmongTowers(sim: Sim, id: Review['id']): Spot | null {
   if (id !== 'noir-gate' && id !== 'noir-towers') return null;
   const { level } = sim;
-  if (id === 'noir-towers') return bestPlace(level, ({ x, z }) => x - z);
   const row = TOWER_ROWS.corroded_noir;
+  if (id === 'noir-towers') {
+    const [left, right] = placeMass(level, floorOf(level), row?.mass ?? 0);
+    if (!left || !right) return null;
+    // The camera looks along -x and -z, so the mass stands in the upper half of the picture.
+    const before = { x: (left.x + right.x) / 2 + BEFORE, z: (left.z + right.z) / 2 + BEFORE };
+    return bestPlace(level, ({ x, z }) => -Math.hypot(x - before.x, z - before.z));
+  }
   const bars = row ? placeBars(level, row, keepClear(sim)) : [];
   const n = Math.max(1, bars.length);
   const mid = bars.length

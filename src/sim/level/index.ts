@@ -23,6 +23,7 @@ export { FINALE_PLACE, placeName } from './place';
 export { routeRooms } from './placement';
 export { denserPacks } from './placement/denserPacks';
 export { placeSideRoom } from './placement/sideRoom';
+export { clearOfWalls } from './playView';
 export { isAmbush, openingHostiles, placePointOfInterest } from './pointsOfInterest';
 export { POINT } from './pointsOfInterest.data';
 export {

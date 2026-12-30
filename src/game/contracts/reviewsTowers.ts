@@ -9,7 +9,7 @@ export const towerReviews = [
     level: 8,
     look: 'corroded_noir',
     check:
-      'You stand before the gate of Corroded Noir. White bars stand in pairs on both sides of the way and lead to it; behind it rises one mass far larger than any boss, with a crack of light. Judge whether you know at once where to go, whether wet ground repeats the bars, and whether they could be mistaken for an attack warning.',
+      'You stand before the gate of Corroded Noir. White bars stand in pairs on both sides of the way and lead to it; wet ground beside them shines. Judge whether you know at once where to go, and whether they could be mistaken for an attack warning.',
   },
   {
     ...outpost,
@@ -18,6 +18,6 @@ export const towerReviews = [
     level: 8,
     look: 'corroded_noir',
     check:
-      'You stand at the rim of Corroded Noir. Walk along the wall, turn the camera once round and zoom out. Towers of stacked decks, torn strokes and slabs rise out of the black. Judge whether you feel small, whether black stays black, and whether a tower ever hides the ground, you or an enemy.',
+      'You stand at the rim of Corroded Noir before the great mass. Walk along the wall, turn the camera once round and zoom out. Towers of stacked decks, torn strokes and slabs rise out of the black. Judge whether you feel small, whether black stays black, and whether a tower ever hides the ground, you or an enemy.',
   },
 ] as const;

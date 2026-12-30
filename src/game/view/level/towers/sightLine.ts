@@ -81,11 +81,18 @@ function behindAt(behind: Float32Array, turn: number): number {
   return a + (b - a) * (turn - k);
 }
 
-/** Height in metres at which the tower ends for a camera at this place. */
+/**
+ * Ground farther from the camera than this multiple of the distance to the player lies at the upper edge of the
+ * picture or outside. Towers may stand before it: they never come between the camera and the player there.
+ */
+const PICTURE = [2.1, 2.5] as const;
+
+/** Height in metres at which the tower ends for a camera at this place that looks at `focus`. */
 export function sightCut(
   post: Post,
   behind: Float32Array,
   eye: { readonly x: number; readonly y: number; readonly z: number },
+  focus: { readonly x: number; readonly z: number },
 ): number {
   const dx = post.x - eye.x;
   const dz = post.z - eye.z;
@@ -96,5 +103,10 @@ export function sightCut(
   let floor = Math.min(behindAt(behind, turn - wide), behindAt(behind, turn + wide));
   for (let k = Math.ceil(turn - wide); k <= turn + wide; k++)
     floor = Math.min(floor, behind[((k % DIRECTIONS) + DIRECTIONS) % DIRECTIONS] as number);
-  return SIGHT + ((eye.y - SIGHT) * Math.max(0, floor - post.radius)) / (away + floor);
+  const cut = SIGHT + ((eye.y - SIGHT) * Math.max(0, floor - post.radius)) / (away + floor);
+  const flat = Math.max(1, Math.hypot(focus.x - eye.x, focus.z - eye.z));
+  // A camera right above has its player less than the width of the tower away from it.
+  const edge = Math.max(flat * PICTURE[0], flat + 2 * post.radius);
+  const out = Math.min(1, Math.max(0, (away + floor - edge) / (flat * (PICTURE[1] - PICTURE[0]))));
+  return cut + Math.max(0, eye.y - cut) * out;
 }
