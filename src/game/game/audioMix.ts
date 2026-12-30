@@ -13,6 +13,7 @@ import type { CollapseOptions } from '../collapse';
 import type { Settings } from '../contracts/hudState';
 import type { AirSound } from '../view/level/weather/airSound';
 import type { ViewContext } from '../view/types';
+import { drawnSteps } from './drawnSteps';
 import type { Point } from './targets';
 import { GAME } from './tuning.data';
 
@@ -221,7 +222,7 @@ export function createSoundFrame(deps: {
   /** For walls between the hero and a sound. */
   sim?: Sim;
   /** The view tells what starts in this picture of steam, sparks and short circuits. */
-  view?: Pick<ViewContext, 'airSounds'>;
+  view?: Pick<ViewContext, 'airSounds' | 'footfalls'>;
   mixFor(hero: Point): AudioMix;
   score?(mix: AudioMix, dt: number): void;
   /** The title and the prompt after the Collapse: music, but no sounds of the place. */
@@ -232,6 +233,7 @@ export function createSoundFrame(deps: {
   if (deps.sim) listener.blocked = wallBetween(deps.sim, listener);
   const air: AirSound[] = [];
   if (audio && deps.view) deps.view.airSounds = air;
+  const heard = audio && deps.sim && deps.view ? drawnSteps(deps.sim, deps.view) : null;
   return (events, hero, tick, dt) => {
     if (!audio) return;
     listener.x = hero.x;
@@ -243,11 +245,12 @@ export function createSoundFrame(deps: {
     listener.reducedMotion = reducedMotion;
     const mix = deps.mixFor(hero);
     if (!deps.musicOnly?.()) {
-      audio.handle(events, listener);
+      audio.handle(heard?.(events) ?? events, listener);
       for (const s of air) audio.spot?.(s.name, s.x, s.z, listener);
       audio.update(listener, mix, dt);
     }
     air.length = 0;
+    if (deps.view?.footfalls) deps.view.footfalls.length = 0;
     deps.score?.(mix, dt);
   };
 }

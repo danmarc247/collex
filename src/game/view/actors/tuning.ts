@@ -107,7 +107,7 @@ export const IMPACT_DEFAULT = 0.4;
 export const DEATH_SPEED = 1.15;
 
 /** Hit flash on a struck actor: starts at 1 and fades over this many seconds. */
-export const FLASH_TIME = 0.12;
+export const FLASH_TIME = 0.1;
 /** Procedural flinch on hits that do not stagger: lean (radians) and recovery time. */
 export const FLINCH = { lean: 0.22, time: 0.16 } as const;
 /** Corpses dissolve into grey foam over their last this-many steps. */

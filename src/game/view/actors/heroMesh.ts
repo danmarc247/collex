@@ -187,7 +187,6 @@ export function createHeroMaterial(
   m.colorNode = hitSurface(
     paint.mul(float(1).sub(glow.min(1).mul(0.6)), streak.shade) as unknown as V,
     flash,
-    0.16,
   );
   m.roughnessNode = rough;
   m.metalnessNode = metal;
@@ -206,7 +205,7 @@ export function createHeroMaterial(
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
     calm,
     streak.light.mul(open),
-    hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V, flash),
+    hitLight(paint, flash),
   );
   inked(m, 'apart');
   return m;

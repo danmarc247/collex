@@ -26,22 +26,29 @@ test.each([
   ['motion-hero', 0],
   ['motion-duel', 1],
   ['motion-fight', 6],
+  ['motion-boss', 1],
+  ['motion-baton', 0],
+  ['motion-shotgun', 0],
+  ['motion-rifle', 0],
 ] as const)('%s has %i attackers', (id, count) => {
   const sim = jump(id);
   expect([...sim.world.query(Enemy)].length).toBe(count);
   destroySim(sim);
 });
 
-test.each(['motion-hero', 'motion-duel'])('%s stands in the open, away from lamps and furniture', (id) => {
-  const sim = jump(id);
-  const at = sim.world.queryFirst(Player, Position)?.get(Position);
-  if (!at) throw Error('no hero');
-  for (const t of [...sim.level.props, ...sim.level.lights])
-    expect(Math.hypot(t.x - at.x, t.z - at.z)).toBeGreaterThan(3);
-  const { exit } = sim.level;
-  expect(Math.hypot(exit.x - at.x, exit.z - at.z)).toBeGreaterThan(12);
-  destroySim(sim);
-});
+test.each(['motion-hero', 'motion-duel', 'motion-boss', 'motion-baton', 'motion-shotgun', 'motion-rifle'])(
+  '%s stands in the open, away from lamps and furniture',
+  (id) => {
+    const sim = jump(id);
+    const at = sim.world.queryFirst(Player, Position)?.get(Position);
+    if (!at) throw Error('no hero');
+    for (const t of [...sim.level.props, ...sim.level.lights])
+      expect(Math.hypot(t.x - at.x, t.z - at.z)).toBeGreaterThan(3);
+    const { exit } = sim.level;
+    expect(Math.hypot(exit.x - at.x, exit.z - at.z)).toBeGreaterThan(12);
+    destroySim(sim);
+  },
+);
 
 test('the enemy of the duel falls to the third blow', () => {
   const sim = jump('motion-duel');

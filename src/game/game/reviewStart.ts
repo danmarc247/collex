@@ -222,7 +222,9 @@ export function prepareReview(sim: Sim, review: Review) {
     review.id.startsWith('inspector-')
   )
     actions.commands.push({ type: 'god_mode', on: true });
-  if (/^(hero-play|arsenal-|air-|heavy-hits|motion-(hero|duel|fight))/.test(review.id))
+  if (
+    /^(hero-play|arsenal-|air-|heavy-hits|motion-(hero|duel|fight|boss|baton|shotgun|rifle))/.test(review.id)
+  )
     actions.commands.push({ type: 'clear_enemies' }, { type: 'god_mode', on: true });
   if (review.id === 'burst' || review.id.startsWith('floor-paint')) {
     actions.commands.push(

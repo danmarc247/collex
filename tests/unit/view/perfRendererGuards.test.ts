@@ -428,9 +428,9 @@ describe('P0.5 & P1.1 & P1.3 & P1.8 — Shader branching, inline rgbShift, Joint
   });
 
   test('JointedBatch caches texel(3) once and FigureBatches caches resolved part handles + shadow prefix', () => {
-    const jbSrc = src('src/game/view/actors/jointedBatch.ts');
-    expect(jbSrc).toContain('const t3 = texel(3)');
-    expect(jbSrc).not.toContain('texel(3).w');
+    const materialSrc = src('src/game/view/actors/jointedMaterial.ts');
+    expect(materialSrc).toContain('const t3 = texel(3)');
+    expect(materialSrc).not.toContain('texel(3).w');
 
     const batches = new FigureBatches();
     const geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);

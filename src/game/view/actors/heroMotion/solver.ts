@@ -5,9 +5,9 @@
 import * as THREE from 'three/webgpu';
 import type { HeroBoneName } from '../hero-rig';
 import { HERO_BODY } from '../tuning';
-import { WEAPON_GRIP } from '../weapons';
 import { FOOT } from './feet';
 import { AT, type Pose } from './pose';
+import type { Hold } from './style';
 
 const V = () => new THREE.Vector3();
 const Q = () => new THREE.Quaternion();
@@ -35,6 +35,7 @@ const _along = V();
 const _palm = V();
 const _shaft = V();
 const _face = V();
+const _up = V();
 const _grip = V();
 const _foot = V();
 const _tilt = Q();
@@ -82,8 +83,6 @@ export interface HeroBones {
 
 /** Times a wrist is turned towards its forearm. */
 const TRIES = 3;
-/** Metres along the shaft from the right hand to the left one. */
-const APART = WEAPON_GRIP.halberd?.dist ?? 0.36;
 /** Moves `what` so that `held`, which it carries, is no farther from `from` than `most`. */
 const pull = (what: THREE.Vector3, held: THREE.Vector3, from: THREE.Vector3, most: number, share: number) => {
   const far = held.distanceTo(from);
@@ -167,10 +166,10 @@ export class HeroSolver {
   }
 
   /**
-   * `feet` as `Footing.out`. `own`: the pose holds torso and weapon by itself; otherwise it is added to the torso of the
-   * clip, whose arms stay. `share`: weight against the clip.
+   * `feet` as `Footing.out`. `own`: how the pose holds the weapon; without it the pose is added to the torso of the clip,
+   * whose arms stay. `share`: weight against the clip.
    */
-  write(p: Pose, feet: Float64Array, lift: number, own: boolean, share: number): void {
+  write(p: Pose, feet: Float64Array, lift: number, own: Hold | null, share: number): void {
     const { bones } = this.hero;
     const { to, at, rest, parent, base } = this;
     const written = own ? this.arms : null;
@@ -201,7 +200,7 @@ export class HeroSolver {
     this.reach(feet);
     for (let k = 0; k < 2; k++) this.leg(k as 0 | 1, feet, (p[AT.hipsY] as number) + spin);
     for (let n = 1; n < this.torso.length; n++) this.hang(this.torso[n]?.[0] as number);
-    if (own) this.weapon(p, spin);
+    if (own) this.weapon(p, spin, own);
 
     const all = own ? 2 : 1;
     for (let list = 0; list < all; list++)
@@ -320,7 +319,7 @@ export class HeroSolver {
       .addScaledVector(_lower, b);
   }
 
-  private weapon(p: Pose, spin: number): void {
+  private weapon(p: Pose, spin: number, { gun, apart }: Hold): void {
     const middle = this.at[1] as THREE.Vector3;
     const yaw = ((p[AT.gripY] as number) + spin) * RAD;
     const far = p[AT.gripD] as number;
@@ -334,31 +333,40 @@ export class HeroSolver {
     _face.set(Math.cos(y), 0, -Math.sin(y)).multiplyScalar(Math.cos(r));
     _face.addScaledVector(_c.set(Math.sin(y) * Math.sin(e), -ce, Math.cos(y) * Math.sin(e)), Math.sin(r));
     const firm = p[AT.holds] as number;
-    this.within(firm);
-    this.hold(this.hands[0], _grip, _shaft);
+    this.within(firm, apart);
+    // A gun is held by a handle that stands on its barrel.
+    if (gun)
+      _up
+        .set(-Math.sin(y) * Math.sin(e), ce, -Math.cos(y) * Math.sin(e))
+        .multiplyScalar(Math.cos(r))
+        .addScaledVector(_c.set(Math.cos(y), 0, -Math.sin(y)), Math.sin(r));
+    this.hold(this.hands[0], _grip, gun ? _up : _shaft);
     // The hammer turns in the hand: its face goes ahead whatever the wrist can do.
     const slot = this.to[this.hands[0].slot] as THREE.Quaternion;
-    basis(slot, _face, _shaft);
-    if (firm <= 0) return;
+    if (gun) basis(slot, _shaft, _up);
+    else basis(slot, _face, _shaft);
     const left = this.hands[1];
-    _goal.copy(_grip).addScaledVector(_shaft, APART);
+    _goal.copy(_grip).addScaledVector(_shaft, apart);
     if (firm < 1) {
-      // The free arm trails behind.
-      _hand.set(0.42, 0.95, -0.3).applyAxisAngle(UP, yaw * 0.3);
-      _goal.lerp(_hand.add(_c.set(middle.x, 0, middle.z)), 1 - firm);
+      const free = ((p[AT.freeY] as number) + spin) * RAD;
+      const out = p[AT.freeD] as number;
+      _hand.set(middle.x + Math.sin(free) * out, p[AT.freeH] as number, middle.z + Math.cos(free) * out);
+      _goal.lerp(_hand, 1 - firm);
+      // A fist with the thumb up.
+      _shaft.lerp(UP, 1 - firm).normalize();
     }
     this.hold(left, _goal, _shaft);
   }
 
   /** `_grip` from the place of the left hand to that of the right one, brought where both arms reach their hold. */
-  private within(firm: number): void {
+  private within(firm: number, apart: number): void {
     const [right, left] = this.hands;
     this.hang(right.arm.upper);
     this.hang(left.arm.upper);
     const reach = (h: Hand) => h.arm.a + h.arm.b + h.out * 0.6;
-    _grip.addScaledVector(_shaft, -APART);
+    _grip.addScaledVector(_shaft, -apart);
     for (let n = 0; n < 8; n++) {
-      _goal.copy(_grip).addScaledVector(_shaft, APART);
+      _goal.copy(_grip).addScaledVector(_shaft, apart);
       pull(_grip, _goal, this.at[left.arm.upper] as THREE.Vector3, reach(left), firm);
       pull(_grip, _goal.copy(_grip), this.at[right.arm.upper] as THREE.Vector3, reach(right), 1);
     }

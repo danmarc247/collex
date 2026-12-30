@@ -261,6 +261,7 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
     rig.root.scale.setScalar(model.height / body.spec.targetHeight);
     const boss = createBossFigure(template, rig, 1, false);
     cleanup.push(() => boss.dispose());
+    if (boss.motion.weight) boss.motion.weight.floorRuns = model.speed;
     showBoss = (act, steps) => boss.motion.follow(bossSigns(act, steps, model.speed));
   }
   const role = body.type === 'kit' || body.type === 'chassis' ? body.kind : null;

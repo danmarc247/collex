@@ -17,7 +17,7 @@ import { freezeStaticSubtree } from '../../../engine/freezeStatic';
 import { PROVING_BAY_CONSTANTS, type ProvingBaySnapshot, type ProvingMode } from '../../../sim/systems';
 
 export const MAX_PROVING_DUMMIES = 3;
-export const PROVING_DUMMY_HIT_FLASH_COLOR = 0xfff2cf;
+export const PROVING_DUMMY_HIT_FLASH_COLOR = 0xb4c4d4;
 /** Maximum horizontal distance (m) from camera focus within which proving dummies cast shadows. */
 export const PROVING_DUMMY_SHADOW_RANGE_M = 20;
 const PROVING_DUMMY_SHADOW_RANGE_SQ = PROVING_DUMMY_SHADOW_RANGE_M * PROVING_DUMMY_SHADOW_RANGE_M;

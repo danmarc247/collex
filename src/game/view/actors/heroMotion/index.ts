@@ -1,16 +1,18 @@
 /**
  * How K-04 moves: feet that stay where they stand, weight that arrives late, a hammer that both hands hold, and blows that
  * land on the step of the simulation. The state comes from the simulation and is only read; the first change shows in the
- * very next picture. Other weapons keep the arms of their clips. openspec: hero-motion.
+ * very next picture. Every weapon has its own arms (arms.ts); with bare hands they stay those of the clip. openspec: hero-motion.
  */
 import type { PlayerAnimInput } from '../animate';
+import { STYLES } from './arms';
 import { type Course, type Feet, feetAt, follow, phaseAt } from './course';
 import { Footing, type Ground, STANDS as SLOW } from './feet';
 import { AT, blank, nearest, type PerPart, type Pose, poseOf, SIZE } from './pose';
 import { type HeroBones, HeroSolver } from './solver';
 import { PoseSpring, Spring } from './spring';
 import { phasesOf } from './strikeStep';
-import { DASH, DASH_FEET, HAMMER, HURT, IDLE, RUN, STANDS, WHIRL_FEET } from './table';
+import type { Style } from './style';
+import { DASH_FEET, HAMMER, IDLE, STANDS, WHIRL_FEET } from './table';
 import type { HeroTrail } from './trail';
 
 export type HeroSigns = Pick<
@@ -31,6 +33,8 @@ const THROWN = 3;
 const LETS_GO = 4;
 /** Seconds in which it gives the body to the clip of its death. */
 const FALLS = 0.07;
+/** The arc of the hammer in front of the body: degrees it catches up and rises, metres up and out. */
+const ROUND = { back: 14, up: 24, high: 0.16, out: 0.08 } as const;
 const DEG = 180 / Math.PI;
 const TAU = Math.PI * 2;
 const clamp = (x: number, most: number) => Math.min(most, Math.max(-most, x));
@@ -47,11 +51,6 @@ const PLAIN_HURT = poseOf({
   headP: 16,
   headY: 10,
 });
-/** The kick of a shot, on the torso of the clip. */
-const KICK = { shotgun: [-15, -0.11, 7], rifle: [-9, -0.06, 5] } as Readonly<
-  Partial<Record<PlayerAnimInput['weapon'], readonly [number, number, number]>>
->;
-
 export class HeroMotion {
   readonly feet = new Footing();
   /** The pose without what trails, the one the state began with, and the one that is drawn. */
@@ -76,13 +75,12 @@ export class HeroMotion {
   };
   /** Antennas, hoses and pack, when there is a body to bend. */
   trail: HeroTrail | null = null;
-  private own = true;
+  private own: Style | null = STYLES.halberd;
   private share = 1;
   private clock = 0;
   private facing = Number.NaN;
   private wasX = 0;
   private wasZ = 0;
-  private fired = false;
   /** What hangs back when the body turns, brakes or sets off: turn of pelvis, chest, head, shaft; lean; place; dip. */
   private readonly late = {
     hips: new Spring(24, 0.8),
@@ -109,17 +107,17 @@ export class HeroMotion {
   /** The attack it plays by itself, or null when the clip does. */
   get course(): Course | null {
     const { state, combo } = this.signs;
-    return this.own && state === 'attack' ? (HAMMER[clampCombo(combo)] as Course) : null;
+    return this.own && state === 'attack' ? this.own.blows[clampCombo(combo)] : null;
   }
 
   /** Once a frame, before `write`. */
   read(s: Readonly<HeroSigns>): void {
     const now = this.signs;
-    const own = s.weapon === 'halberd' && !s.unarmed;
+    const own = s.unarmed ? null : STYLES[s.weapon];
     const anew = s.state !== now.state || s.combo !== now.combo || s.steps < now.steps - 0.5;
     if (own !== this.own) {
       this.own = own;
-      this.held.set(own ? IDLE : PLAIN);
+      this.held.set(own?.idle ?? PLAIN);
       this.spring.still();
     }
     Object.assign(now, s);
@@ -127,8 +125,7 @@ export class HeroMotion {
     // After a whirl it looks the way it did before.
     const turns = 360 * Math.round((this.held[AT.spin] as number) / 360);
     this.held[AT.spin] = (this.held[AT.spin] as number) - turns;
-    this.fired = false;
-    if (own) nearest(this.held, this.course?.poses[0] ?? (s.state === 'dodge' ? DASH : IDLE));
+    if (own) nearest(this.held, this.course?.poses[0] ?? (s.state === 'dodge' ? own.dash : own.idle));
     this.began.set(this.held);
   }
 
@@ -158,6 +155,14 @@ export class HeroMotion {
       add(drawn, AT.headY, late.head.value);
       add(drawn, AT.gripY, late.chest.value * loose);
       add(drawn, AT.shaftY, late.shaft.value * loose);
+      if (this.own === STYLES.halberd) {
+        // Left behind by a turn to the left it would hide behind the body: it goes round in front of it, up and out.
+        const round = Math.min(1, Math.max(0, -late.shaft.value - 12) / 40) * loose * Math.min(1, speed / 3);
+        add(drawn, AT.shaftY, ROUND.back * round);
+        add(drawn, AT.shaftP, ROUND.up * round);
+        add(drawn, AT.gripH, ROUND.high * round);
+        add(drawn, AT.gripD, ROUND.out * round);
+      }
       add(drawn, AT.shaftP, late.tips.value * loose);
       add(drawn, AT.hipsP, late.pitch.value * 0.35 * body);
       add(drawn, AT.spineP, late.pitch.value * 0.75 * body);
@@ -171,7 +176,7 @@ export class HeroMotion {
       add(drawn, AT.sink, late.dip.value);
       if (speed < SLOW && signs.state === 'idle') this.breathes(drawn);
     }
-    this.solver.write(drawn, this.feet.out, this.feet.bob, this.own, this.share);
+    this.solver.write(drawn, this.feet.out, this.feet.bob, this.own?.hold ?? null, this.share);
     this.trail?.update(dt, calm);
   };
 
@@ -241,24 +246,17 @@ export class HeroMotion {
       this.spring.still();
     };
     if (state === 'dodge') {
-      thrown(own ? DASH : PLAIN_DASH, THROWN + 1);
+      thrown(own?.dash ?? PLAIN_DASH, THROWN + 1);
       return;
     }
     if (state === 'hit' && steps < LETS_GO) {
-      thrown(own ? HURT : PLAIN_HURT, THROWN);
+      thrown(own?.hurt ?? PLAIN_HURT, THROWN);
       return;
     }
-    const [stands, runs] = own ? [IDLE, RUN] : [PLAIN, PLAIN_RUN];
+    const [stands, runs] = own ? [own.idle, own.run] : [PLAIN, PLAIN_RUN];
     const k = Math.min(1, speed / FAST);
     for (let i = 0; i < SIZE; i++)
       goal[i] = (stands[i] as number) + ((runs[i] as number) - (stands[i] as number)) * k;
-    const kick = KICK[signs.weapon];
-    if (state === 'attack' && kick && !this.fired && steps >= this.phases()[0]) {
-      this.fired = true;
-      this.late.pitch.speed += kick[0] * 13;
-      this.late.ahead.speed += kick[1] * 17;
-      this.late.roll.speed += kick[2] * 13;
-    }
     this.spring.to(held, goal, dt, speed > SLOW ? STARTS : SETTLES, calm ? CALM : DAMP);
   }
 
@@ -269,7 +267,8 @@ export class HeroMotion {
       feet.hang(dt, signs, DASH_FEET, 0, 1);
       return;
     }
-    let homes: Feet = STANDS;
+    const stands = this.own?.stands ?? STANDS;
+    let homes: Feet = stands;
     let quick = state === 'hit' ? 1 : 0;
     if (course) {
       const at = phaseAt(steps, ...this.phases());
@@ -278,7 +277,7 @@ export class HeroMotion {
         feet.hang(dt, signs, WHIRL_FEET, (spin / DEG) % TAU, 1);
         return;
       }
-      homes = feetAt(course, at) ?? STANDS;
+      homes = feetAt(course, at) ?? stands;
       quick = at < 2.4 ? 1 : 0;
     }
     feet.update(dt, signs, homes, quick);

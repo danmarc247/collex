@@ -55,6 +55,9 @@ interface SyncDependencies {
   lifecycle: Pick<ActorLifecycle, 'release' | 'newActor' | 'setWeapon' | 'syncBossVisual'>;
 }
 
+/** A step of the player shorter than this (m) makes no sound. */
+const HEARD = 0.25;
+
 export function createActorSync({
   worn,
   ctx,
@@ -178,6 +181,9 @@ export function createActorSync({
         a.heroLean = new HeroLean();
         a.heroMotion = new HeroMotion(a.heroVisual.skeleton, () => ctx.reducedMotion);
         a.heroMotion.trail = new HeroTrail(a.heroVisual.mesh.geometry, a.heroVisual.skeleton);
+        a.heroMotion.feet.onLand = (foot, x, z, far) => {
+          if (far > HEARD) ctx.footfalls?.push({ foot, x, z });
+        };
         a.heroVisual.skeleton.motion = a.heroMotion.write;
         actors.set(ent, a);
       }

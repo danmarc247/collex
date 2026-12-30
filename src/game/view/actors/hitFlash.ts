@@ -10,8 +10,6 @@ export const HIT_FLASH = {
   gap: 1 / 3,
   /** Figures lit at the same time. */
   most: 6,
-  /** Light added at the start of a flash, linear RGB: warm, never white. */
-  color: [0.85, 0.42, 0.12],
 } as const;
 
 export class HitFlashes {

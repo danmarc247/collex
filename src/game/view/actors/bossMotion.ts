@@ -149,6 +149,15 @@ interface Track {
 }
 
 /** Plays the clips of one boss figure. */
+/** What bossWeight/ lays over the clips: told the signs, then asked around each update of the mixer. */
+export interface WeightLayer {
+  /** Metres per second at which the floor runs back under a figure that walks on the spot: in a pane that shows it. */
+  floorRuns: number;
+  follow(signs: Readonly<BossSigns>): void;
+  restore(): void;
+  update(dt: number, gait: { readonly phase: number; readonly duty: number } | null, lent: number): void;
+}
+
 export class BossMotion {
   private readonly mixer: THREE.AnimationMixer;
   private readonly tracks = new Map<BossClip, Track>();
@@ -157,6 +166,9 @@ export class BossMotion {
   private frozen = false;
   private posing: Readonly<{ parts: readonly PosePart[]; weight: number }> | null = null;
   private readonly halves = new Map<string, THREE.AnimationAction>();
+
+  /** Lays weight and planted feet over the clips. */
+  weight: WeightLayer | null = null;
 
   /** `leg`: length of the legs in metres, as drawn. */
   constructor(
@@ -179,6 +191,7 @@ export class BossMotion {
   follow(signs: Readonly<BossSigns>): void {
     this.frozen = signs.state === 'frozen' && signs.dead < 0;
     if (this.frozen) return;
+    this.weight?.follow(signs);
     const pose = bossPose(signs, this.leg);
     const track = this.tracks.get(pose.clip);
     if (!track) return;
@@ -227,7 +240,18 @@ export class BossMotion {
         if (action) action.time = Math.min(part.share, 0.9999) * action.getClip().duration;
       }
     // The fight stands still during a pose.
+    this.weight?.restore();
     this.mixer.update(posing ? 0 : dt);
+    this.weight?.update(dt, this.gait(), posing?.weight ?? 0);
+  }
+
+  /** Where in its double step it is, while it walks or runs. */
+  private gait() {
+    const { front } = this;
+    const run = front === this.tracks.get('Run');
+    if (!front || (!run && front !== this.tracks.get('Walk'))) return null;
+    const { action } = front;
+    return { phase: action.time / action.getClip().duration, duty: (run ? M.run : M.walk).duty };
   }
 
   /** The part of a clip that moves one half of the body. Made at the first pose. */

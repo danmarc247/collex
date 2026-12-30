@@ -171,6 +171,7 @@ export {
 export { lateTravel, sector1Travel, sector2Travel, sector3Travel } from './flow/sectorTravel';
 export { ensureSector1State, setSector1Progress } from './flowState';
 export { getSector1FloorDescent } from './flowZone';
+export { floorAt } from './footfalls';
 export { ACT2_FOUNDRY_ZONE_IDS } from './foundry/constants';
 export { CLEATS, CLEATS_ID, COOLANT, COOLANT_ID, OUTPOST2_CONSUMABLES } from './foundry/consumables';
 export { alignHeatSink } from './foundry/cooling';

@@ -28,25 +28,56 @@ const BODY = [
 /** Metres from the hand to the middle of the hammer's head. */
 const HEAD = 1.1;
 
+/** Metres on the picture from a point of the hammer to the edge of the body; below 0 it is hidden or in front. */
+const clear = (p: Awaited<ReturnType<typeof heroPuppet>>, along = HEAD) => {
+  const head = onPicture(p.weapon(along));
+  return Math.min(
+    ...BODY.map(([from, to, thick]) => {
+      const limb = new THREE.Line3(onPicture(p.at(from)), onPicture(p.at(to)));
+      return limb.closestPointToPoint(head, true, new THREE.Vector3()).distanceTo(head) - thick;
+    }),
+  );
+};
+const way = (heading: number) => {
+  const a = (heading * Math.PI) / 180;
+  return { x: Math.sin(a), z: Math.cos(a) };
+};
+const VIEW = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+
 describe('The hammer reads while running', () => {
   // Scenario: Hammer clear of the body
   it.each([0, 45, 90, 135, 180, 225, 270, 315])(
     'heading %i: the head of the hammer lies beside the body on the picture',
     async (heading) => {
       const p = await heroPuppet();
-      const a = (heading * Math.PI) / 180;
-      const keys = { x: Math.sin(a), z: Math.cos(a) };
+      const keys = way(heading);
       p.hold(keys, 60);
       let least = Number.POSITIVE_INFINITY;
       p.hold(keys, 40, () => {
-        const head = onPicture(p.weapon(HEAD));
-        for (const [from, to, thick] of BODY) {
-          const limb = new THREE.Line3(onPicture(p.at(from)), onPicture(p.at(to)));
-          const near = limb.closestPointToPoint(head, true, new THREE.Vector3());
-          least = Math.min(least, near.distanceTo(head) - thick);
-        }
+        least = Math.min(least, clear(p));
       });
       expect(least).toBeGreaterThan(0.1);
     },
   );
+
+  // Scenario: A sharp turn to the left
+  it('it goes round in front of the body in a turn to the left', async () => {
+    let most = 0;
+    for (const turn of [90, 180])
+      for (let heading = 0; heading < 360; heading += 45) {
+        const p = await heroPuppet();
+        p.hold(way(heading), 60);
+        let row = 0;
+        p.hold(way(heading + turn), 40, () => {
+          const chest = p.at('chest');
+          let hidden = 0;
+          for (let along = 0.3; along <= 1.2; along += 0.15)
+            if (p.weapon(along).sub(chest).dot(VIEW) < 0 && clear(p, along) < 0) hidden++;
+          row = hidden > 2 ? row + 1 : 0;
+          most = Math.max(most, row);
+        });
+      }
+    // It was up to six pictures, a tenth of a second.
+    expect(most).toBeLessThanOrEqual(2);
+  });
 });

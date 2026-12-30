@@ -88,6 +88,8 @@ export class Footing {
   going = 0;
   /** Set for the frame in which a foot comes down. */
   landed = false;
+  /** Told in that frame, right foot first: which, where, and how far it stepped (m). */
+  onLand: ((foot: 'r' | 'l', x: number, z: number, far: number) => void) | null = null;
   private readonly feet = [foot(), foot()] as const;
   private fresh = true;
   private moves = false;
@@ -228,7 +230,7 @@ export class Footing {
           // Down: it stays where it is.
           f.swings = false;
           f.up = 0;
-          this.landed = true;
+          this.lands(f, i);
         }
         const u = p / share;
         f.turn =
@@ -287,9 +289,14 @@ export class Footing {
       if (f.way >= 1) {
         f.swings = false;
         f.up = 0;
-        this.landed = true;
+        this.lands(f, i);
       }
     }
+  }
+
+  private lands(f: Foot, i: number): void {
+    this.landed = true;
+    this.onLand?.(i ? 'l' : 'r', f.x, f.z, Math.hypot(f.x - f.fromX, f.z - f.fromZ));
   }
 
   private tell(at: Readonly<Ground>): void {

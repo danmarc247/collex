@@ -27,8 +27,17 @@ export interface ViewContext {
   combatText?: boolean;
   /** Steam, sparks and short circuits that start in this picture. The sound of the frame empties it. */
   airSounds?: AirSound[];
+  /** Feet of the player that came down since the last picture (hero-motion). The sound of the frame empties it. */
+  footfalls?: Footfall[];
   /** Effects the Debug menu asks for. */
   effectPreview?: import('./actors/effectPreview').EffectPreview;
+}
+
+/** A foot of the player that came down. */
+export interface Footfall {
+  readonly foot: 'l' | 'r';
+  readonly x: number;
+  readonly z: number;
 }
 
 /** A view module: built for one level, updated once per rendered frame, disposed on level change. */

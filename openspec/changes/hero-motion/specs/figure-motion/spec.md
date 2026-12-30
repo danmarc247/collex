@@ -13,6 +13,32 @@ The hammer of K-04 SHALL be at its farthest reach ahead of the body on the step 
 - **WHEN** K-04 strikes any of the three blows of the hammer, at normal or raised attack speed
 - **THEN** the head of the hammer points at the target on the step of the damage, and is behind or above the body half a wind-up earlier
 
+### Requirement: Every weapon has its own body
+The baton, the light, the shotgun and the rifle SHALL each have their own poses for standing, running, dashing, being hit and striking. A blow of the baton or the light SHALL reach its target, and a gun SHALL point at it, on the step on which the simulation deals the damage or lets the shot go. Both hands SHALL hold a gun.
+
+#### Scenario: Contact of the stick on the step of the damage
+- **WHEN** K-04 strikes any of the three blows of the baton, at normal or raised attack speed
+- **THEN** the stick is in front of K-04 on the step of the damage and was behind or above it in the wind-up
+
+#### Scenario: On the target when the shot leaves
+- **WHEN** K-04 fires the rifle or the shotgun
+- **THEN** the barrel points within 6 degrees of the target on the step of the shot and is thrown up right after it
+
+#### Scenario: Left hand on the fore-grip
+- **WHEN** K-04 stands, runs, turns, stops or fires with a gun
+- **THEN** the left hand is within 7 cm of the fore-grip
+
+#### Scenario: Every weapon has its own stance
+- **WHEN** K-04 stands with the hammer, the baton, the shotgun or the rifle
+- **THEN** the hands are at different places for each of them
+
+### Requirement: Footsteps on the feet one sees
+The sound of a footstep of K-04 SHALL be heard when a drawn foot comes down, with the sound of the floor it comes down on. The step events of the simulation SHALL stay as they are.
+
+#### Scenario: A sound for every foot that lands
+- **WHEN** K-04 walks or runs
+- **THEN** every landing of a foot gives one sound, left and right in turn, and standing still gives none
+
 ### Requirement: No input delay
 An attack and a dash SHALL change the pose in the first frame of their state.
 
@@ -37,6 +63,10 @@ While K-04 runs, the head of its hammer SHALL lie against the floor on the pictu
 #### Scenario: Hammer clear of the body
 - **WHEN** K-04 runs in any of eight directions
 - **THEN** the middle of the hammer's head is at least 10 cm beside the outline of body and legs on the picture
+
+#### Scenario: A sharp turn to the left
+- **WHEN** K-04 turns sharply to the left while it runs
+- **THEN** the hammer goes round in front of the body, up and out, and is behind it for at most two pictures
 
 ### Requirement: Weight
 Starting, stopping and turning SHALL show in the whole body: it leans into a start, sits back in a stop, and the hammer arrives after the chest.
@@ -95,3 +125,26 @@ The hound SHALL bend and stretch its back in the gallop with a steady head, gath
 #### Scenario: Gather and land
 - **WHEN** the hound pounces
 - **THEN** its hips are a quarter lower and farther back at the end of the wind-up, and after the flight its chest dips while its hips are still up
+
+### Requirement: Main bosses carry their weight
+The feet of the six main bosses SHALL stay in their place in the world while they carry: walking, turning, stopping and striking are steps and never slides. A turn SHALL start in the pelvis. A blow SHALL wind up long over the rear foot, start in the pelvis, land with both feet on the floor, stop dead and be followed by a slow way back. Lengths and hits of the attacks SHALL NOT change. With *Reduced motion* on, breath, habits and trailing SHALL rest while feet and blows stay.
+
+#### Scenario: Feet of a boss hold
+- **WHEN** a main boss walks, turns on the spot by 125 degrees and plays its three attacks
+- **THEN** no foot moves while it carries, the leg ends on it, and the turn takes at least three steps
+
+#### Scenario: The blow comes out of the floor
+- **WHEN** a main boss slams
+- **THEN** its pelvis goes back in the warning, is half-way through the blow before the head is, both feet are down at the hit, and it hangs in the blow before it rises
+
+#### Scenario: Hips lead a turn
+- **WHEN** a main boss turns
+- **THEN** its chest stays behind its pelvis by at least 8 degrees
+
+#### Scenario: Never quite still
+- **WHEN** a main boss stands and waits
+- **THEN** it moves all the time, and with *Reduced motion* on it does not
+
+#### Scenario: Each boss by its own movement
+- **WHEN** two different main bosses stand side by side
+- **THEN** they move in clearly different ways: one hauls its heavy arm, one undulates, one ratchets, one topples and catches itself, one hangs under its own head, one grows and tips its head

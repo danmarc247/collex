@@ -30,6 +30,10 @@ const FIELDS = [
   'shaftR',
   /** How firmly the left hand holds (0 to 1). */
   'holds',
+  /** The left hand while it holds nothing: angle around the body, distance from its middle, height. */
+  'freeY',
+  'freeD',
+  'freeH',
   /** The whole figure turned, feet and all. It carries the weapon, so it keeps the time of the weapon. */
   'spin',
 ] as const;

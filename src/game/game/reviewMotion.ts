@@ -13,18 +13,31 @@ type Spot = { x: number; z: number };
 /** Metres: grid of the search, floor that must be open around, nearest lamp or object, reach of a lamp's light,
  * and way to the gate, which is lined with bars of light. */
 const OPEN = { grid: 0.75, floor: 4, clear: 3.2, lamp: 5, gate: 16 } as const;
-const CREW: Partial<Record<Review['id'], { count: number; radius: number }>> = {
-  'motion-duel': { count: 1, radius: 4 },
-  'motion-fight': { count: 6, radius: 5 },
+/** The jumps in which the figures need the open floor for themselves. */
+const ALONE: ReadonlySet<string> = new Set([
+  'motion-hero',
+  'motion-duel',
+  'motion-boss',
+  'motion-baton',
+  'motion-shotgun',
+  'motion-rifle',
+]);
+type Crew = { kind: 'standin' | 'understudy'; count: number; radius: number };
+const CREW: Partial<Record<Review['id'], Crew>> = {
+  'motion-boss': { kind: 'understudy', count: 1, radius: 5 },
+  'motion-duel': { kind: 'standin', count: 1, radius: 4 },
+  'motion-fight': { kind: 'standin', count: 6, radius: 5 },
 };
 /** The bare hammer of level 5 deals 38, 38 and 42: the enemy of the duel falls to the third blow. */
 const DUEL_HP = 100;
 /** It comes from the right of the picture, so that neither figure hides the other. */
 const DUEL_FROM = { standin: [3.2, -3.2] } as const;
+/** The boss is far taller, so it stands farther off. */
+const BOSS_FROM = { understudy: [3.9, -3.9] } as const;
 
 /** The best lit place with open floor all round and nothing between the figures and the camera. */
 export function spotInTheOpen(sim: Sim, id: Review['id']): Spot | undefined {
-  if (id !== 'motion-hero' && id !== 'motion-duel' && id !== 'arsenal-support') return;
+  if (!ALONE.has(id) && id !== 'arsenal-support' && !id.startsWith('ranks-')) return;
   const { level, nav } = sim;
   const landmark = resolveLandmarkPlacement(level);
   const things: Spot[] = [
@@ -73,8 +86,12 @@ export function prepareMotionReview(sim: Sim, id: Review['id']): void {
   if (!crew) return;
   localSession(sim).stepFrame({
     ...noActions(),
-    commands: [{ type: 'spawn_enemy', kind: 'standin', ...crew }],
+    commands: [{ type: 'spawn_enemy', ...crew }],
   });
+  if (id === 'motion-boss') {
+    toughenEnemies(sim);
+    lineUp(sim, BOSS_FROM);
+  }
   if (id !== 'motion-duel') return;
   toughenEnemies(sim, DUEL_HP);
   lineUp(sim, DUEL_FROM);

@@ -7,6 +7,8 @@ import { figureScale } from '../../src/game/view/actors/actorState';
 import { HOUND_STYLE } from '../../src/game/view/actors/anim-table';
 import { animateDeath, animateEnemy, type EnemyAnimInput } from '../../src/game/view/actors/animate';
 import { BossMotion, type BossSigns } from '../../src/game/view/actors/bossMotion';
+import type { BossArchetypeId } from '../../src/game/view/actors/bossSpecs';
+import { BossWeight } from '../../src/game/view/actors/bossWeight';
 import { CharacterRig } from '../../src/game/view/actors/character';
 import { HOUND_GAIT } from '../../src/game/view/actors/gait';
 import { heroGeometry } from '../../src/game/view/actors/heroFile';
@@ -17,7 +19,7 @@ import { prepareRig } from '../../src/game/view/actors/rig';
 import type { StanceRole } from '../../src/game/view/actors/stance/table';
 import { PLAYER_WEAPONS } from '../../src/game/view/actors/weapons';
 import type { WeaponClass } from '../../src/sim/items';
-import { ENEMY_STATS } from '../../src/sim/tuning';
+import { BOSS_ATTACKS, ENEMY_STATS } from '../../src/sim/tuning';
 import type { EnemyAnim } from '../../src/sim/world/traits';
 import { type Hold, heroPuppet } from '../../tests/unit/fixtures/heroPuppet';
 import { FROM, HARD, LIGHT, reactor } from '../../tests/unit/fixtures/reactionPuppet';
@@ -185,49 +187,53 @@ const hound =
     };
   };
 
-const boss = (name: string, signs: (i: number) => Partial<BossSigns>) => async () => {
-  const { scene, animations } = await file(`bosses/${name}.glb`);
-  const box = new THREE.Box3().setFromObject(scene);
-  const tall = 1.7 * 1.9;
-  scene.scale.setScalar(tall / (box.max.y - box.min.y));
-  const motion = new BossMotion(scene, animations, tall * 0.47);
-  const rest = {
-    state: 'idle',
-    steps: 0,
-    speed: 0,
-    attack: 0,
-    windup: 0,
-    shifted: -1,
-    cast: null,
-    dead: -1,
-  } as const;
-  let z = 0;
-  return (i: number): Shot => {
-    const now = { ...rest, ...signs(i) };
-    z += now.speed / 60;
-    motion.follow(now);
-    motion.update(1 / 60);
-    scene.position.z = z;
-    scene.updateMatrixWorld(true);
-    const bodies = () => {
-      const all: { points: Float32Array; index: ArrayLike<number> }[] = [];
-      scene.traverse((o) => {
-        const m = o as THREE.SkinnedMesh;
-        if (!m.isMesh) return;
-        const p = m.geometry.getAttribute('position');
-        const points = new Float32Array(p.count * 3);
-        const v = new THREE.Vector3();
-        for (let k = 0; k < p.count; k++)
-          m.getVertexPosition(k, v)
-            .applyMatrix4(m.matrixWorld)
-            .toArray(points, k * 3);
-        all.push({ points, index: m.geometry.index?.array ?? [] });
-      });
-      return all;
+const boss =
+  (name: BossArchetypeId, signs: (i: number) => Partial<BossSigns> & { yaw?: number }, weight = true) =>
+  async () => {
+    const { scene, animations } = await file(`bosses/${name}.glb`);
+    const box = new THREE.Box3().setFromObject(scene);
+    const tall = 1.7 * 1.9;
+    scene.scale.setScalar(tall / (box.max.y - box.min.y));
+    const motion = new BossMotion(scene, animations, tall * 0.47);
+    if (weight) motion.weight = BossWeight.of(scene, name, scene, () => false);
+    const rest = {
+      state: 'idle',
+      steps: 0,
+      speed: 0,
+      attack: 0,
+      windup: 0,
+      shifted: -1,
+      cast: null,
+      dead: -1,
+    } as const;
+    let z = 0;
+    return (i: number): Shot => {
+      const now = { ...rest, ...signs(i) };
+      z += now.speed / 60;
+      scene.position.z = z;
+      scene.rotation.y = now.yaw ?? 0;
+      motion.follow(now);
+      motion.update(1 / 60);
+      scene.updateMatrixWorld(true);
+      const bodies = () => {
+        const all: { points: Float32Array; index: ArrayLike<number> }[] = [];
+        scene.traverse((o) => {
+          const m = o as THREE.SkinnedMesh;
+          if (!m.isMesh) return;
+          const p = m.geometry.getAttribute('position');
+          const points = new Float32Array(p.count * 3);
+          const v = new THREE.Vector3();
+          for (let k = 0; k < p.count; k++)
+            m.getVertexPosition(k, v)
+              .applyMatrix4(m.matrixWorld)
+              .toArray(points, k * 3);
+          all.push({ points, index: m.geometry.index?.array ?? [] });
+        });
+        return all;
+      };
+      return { bodies, x: 0, z };
     };
-    return { bodies, x: 0, z };
   };
-};
 
 const run = { z: 1 };
 const attacks = (role: StanceRole, n = 0): Act[] => {
@@ -270,6 +276,44 @@ const minor = (role: StanceRole, kit: string): Record<string, Take> => ({
     metres: 3.6,
     make: enemy(role, kit, [[0, 'chase', 0]], { 10: 'kill' }),
   },
+});
+
+const BOSSES = [
+  'boss_01_ochre_sovereign',
+  'boss_02_cobalt_leviathan',
+  'boss_03_chrome_dreadnought',
+  'boss_04_ink_colossus',
+  'boss_05_masked_wraith',
+  'boss_06_pale_sovereign',
+] as const;
+/** A blow of a boss from step 15 on. */
+const bossBlow = (attack: 0 | 1 | 2) => (i: number) => {
+  const { windup, active, recover } = BOSS_ATTACKS[attack];
+  const at = i - 15;
+  if (at < 0) return {};
+  if (at < windup) return { state: 'windup', steps: at, attack } as const;
+  if (at < windup + active) return { state: 'strike', steps: at - windup, attack } as const;
+  if (at < windup + active + recover)
+    return { state: 'recover', steps: at - windup - active, attack } as const;
+  return {};
+};
+const bossTakes = (name: BossArchetypeId, i: number): Record<string, Take> => ({
+  [`boss${i + 1}-walk`]: {
+    steps: 120,
+    strip: [40, 100],
+    metres: 5,
+    make: boss(name, () => ({ state: 'chase', speed: 2.2 })),
+  },
+  [`boss${i + 1}-idle`]: { steps: 330, strip: [0, 319], metres: 5, make: boss(name, () => ({})) },
+  [`boss${i + 1}-turn`]: {
+    steps: 110,
+    strip: [8, 74],
+    metres: 5,
+    make: boss(name, (n) => ({ yaw: Math.min(1, Math.max(0, n - 10) / 40) * 2.2 })),
+  },
+  [`boss${i + 1}-sweep`]: { steps: 120, strip: [15, 103], metres: 5, make: boss(name, bossBlow(0)) },
+  [`boss${i + 1}-slam`]: { steps: 120, strip: [15, 103], metres: 5, make: boss(name, bossBlow(1)) },
+  [`boss${i + 1}-summon`]: { steps: 120, strip: [15, 103], metres: 5, make: boss(name, bossBlow(2)) },
 });
 
 export const TAKES: Readonly<Record<string, Take>> = {
@@ -322,6 +366,8 @@ export const TAKES: Readonly<Record<string, Take>> = {
   'hero-baton': swing('baton'),
   'hero-shotgun': swing('shotgun'),
   'hero-rifle': swing('rifle'),
+  'hero-run-baton': { steps: 120, strip: [48, 92], make: hero('baton', () => run) },
+  'hero-run-shotgun': { steps: 120, strip: [48, 92], make: hero('shotgun', () => run) },
   'hero-run-rifle': { steps: 120, strip: [48, 92], make: hero('rifle', () => run) },
   ...minor('standin', 'noir_standin'),
   ...minor('runner', 'noir_runner'),
@@ -357,28 +403,7 @@ export const TAKES: Readonly<Record<string, Take>> = {
       [60, 'dead'],
     ]),
   },
-  'boss-walk': {
-    steps: 120,
-    strip: [40, 100],
-    metres: 5,
-    make: boss('boss_01_ochre_sovereign', () => ({ state: 'chase', speed: 2.2 })),
-  },
-  'boss-attack': {
-    steps: 130,
-    strip: [8, 110],
-    metres: 5,
-    make: boss('boss_01_ochre_sovereign', (i) =>
-      i < 15
-        ? {}
-        : i < 55
-          ? { state: 'windup', steps: i - 15 }
-          : i < 59
-            ? { state: 'strike', steps: i - 55 }
-            : i < 99
-              ? { state: 'recover', steps: i - 59 }
-              : {},
-    ),
-  },
+  ...Object.assign({}, ...BOSSES.map(bossTakes)),
   'boss-death': {
     steps: 130,
     strip: [0, 120],

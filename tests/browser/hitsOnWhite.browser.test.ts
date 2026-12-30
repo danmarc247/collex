@@ -50,6 +50,8 @@ interface Stage {
   sim: SimInternal;
   ctx: ViewContext;
   hero: Entity;
+  /** Colour of the light over the scene. */
+  lamp(hex: number): void;
   spawn(kind: EnemyKind): Entity;
   /** Draws the present state without a step; the bodies in `struck` are hit in this frame. */
   draw(...struck: Entity[]): Promise<Picture>;
@@ -85,12 +87,22 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
     e.set(PrevPosition, { x, z });
   };
   scene.background = new THREE.Color(FLOOR[zone === 'white_void' ? 'white' : 'dark']);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1.5));
+  const lamp = new THREE.HemisphereLight(0xffffff, 0x888888, 1.5);
+  scene.add(lamp);
   let time = 1;
 
   const shoot = async (): Promise<Picture> => {
     await new Promise(requestAnimationFrame);
+    // Sparks and numbers have their own colours. Only the bodies are looked at.
+    const effects: THREE.Object3D[] = [];
+    scene.traverse((o) => {
+      const { material } = o as THREE.Mesh;
+      const all = Array.isArray(material) ? material : material ? [material] : [];
+      if (o.visible && all.some((m) => m.transparent || m.blending !== THREE.NormalBlending)) effects.push(o);
+    });
+    for (const o of effects) o.visible = false;
     renderer.render(scene, rig.camera);
+    for (const o of effects) o.visible = true;
     const copy = document.createElement('canvas');
     copy.width = W;
     copy.height = H;
@@ -123,6 +135,7 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
       sim,
       ctx,
       hero,
+      lamp: (hex) => void lamp.color.setHex(hex),
       spawn(kind) {
         place(hero, 40, 40);
         return spawnEnemy(sim, kind, 12, 12, { pack: 5, elite: false, level: 1, awake: true, guard: false });
@@ -183,10 +196,10 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
 }
 
 const KINDS = ['standin', 'runner', 'enforcer', 'heretic', 'understudy'] as const;
-/** How many times as strong as green and blue the red of a struck body is, at least. */
-const RED = 2.5;
+/** Skin, sand and rust have more red than blue. A struck body may not lean that way, whatever the lamp. */
+const WARM = 1.1;
 
-test('Struck on white: hero, enemies and boss turn red and stay darker than the floor', async () => {
+test('Struck on white: hero, enemies and boss turn to ink, darker than before', async () => {
   await stage('white_void', async (s) => {
     const check = async (name: string, e: Entity) => {
       await s.draw();
@@ -196,8 +209,8 @@ test('Struck on white: hero, enemies and boss turn red and stay darker than the 
       expect(isWhiteFloor()).toBe(true);
       expect(calm.pixels, name).toBeGreaterThan(300);
       expect(struck.light, `${name} against the floor`).toBeLessThan(s.floor(picture).light / 2);
-      expect(struck.red, `${name} is red`).toBeGreaterThan(RED * Math.max(struck.green, struck.blue));
-      expect(calm.red, `${name} was not red before`).toBeLessThan(RED * Math.max(calm.green, calm.blue));
+      expect(struck.light, `${name} darkens`).toBeLessThan(calm.light * 0.8);
+      expect(struck.red, `${name} is no flesh`).toBeLessThan(WARM * struck.blue + 0.002);
     };
     await check('hero', s.hero);
     for (const kind of KINDS) {
@@ -208,7 +221,7 @@ test('Struck on white: hero, enemies and boss turn red and stay darker than the 
   });
 });
 
-test('Struck on dark: hero, enemies and boss light up and do not turn red', async () => {
+test('Struck on dark: hero, enemies and boss flash cold, under an amber lamp as well', async () => {
   await stage('corroded_noir', async (s) => {
     const check = async (name: string, e: Entity) => {
       await s.draw();
@@ -216,7 +229,12 @@ test('Struck on dark: hero, enemies and boss light up and do not turn red', asyn
       const struck = s.body(await s.draw(e));
       expect(isWhiteFloor()).toBe(false);
       expect(struck.light, name).toBeGreaterThan(calm.light * 1.1);
-      expect(struck.red, name).toBeLessThan(RED * struck.green);
+      expect(struck.red, `${name} is no flesh`).toBeLessThan(WARM * struck.blue + 0.002);
+      s.lamp(0xffa040);
+      await s.draw();
+      const amber = s.body(await s.draw(e));
+      s.lamp(0xffffff);
+      expect(amber.red, `${name} under amber`).toBeLessThan(WARM * amber.blue);
     };
     await check('hero', s.hero);
     for (const kind of KINDS) {
@@ -228,7 +246,7 @@ test('Struck on dark: hero, enemies and boss light up and do not turn red', asyn
 });
 
 // Scenario: The struck hero keeps its shape
-test('Struck on dark: the hero lights up at the outline and is no white cut-out', async () => {
+test('Struck on dark: the hero keeps its shading and is no white cut-out', async () => {
   await stage('corroded_noir', async (s) => {
     await s.draw();
     const calm = s.blown(await s.draw());
@@ -251,7 +269,7 @@ test.each(['white_void', 'corroded_noir'] as const)(
   },
 );
 
-test('the red follows the level when the figures stay', async () => {
+test('the ink follows the level when the figures stay', async () => {
   await stage('corroded_noir', async (s) => {
     await s.draw();
     expect(isWhiteFloor()).toBe(false);

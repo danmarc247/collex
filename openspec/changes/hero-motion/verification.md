@@ -17,11 +17,23 @@
 | Hips against shoulders | `heroMotion/buckle.test.ts`: "turns the shoulders against the hips and sags as a foot lands" | Passed |
 | Spine in the gallop | `tests/unit/actors/houndClips.test.ts`: "bends its back in the gallop and keeps its head level" | Passed |
 | Gather and land | `houndClips.test.ts`: "gathers low before the pounce and lands on its forelegs" | Passed |
+| Contact of the stick on the step of the damage | `heroMotion/arms.test.ts`: "blow %i of the stick at %i %% attack speed …" (three blows at 0, 35 and 90 %) | Passed |
+| On the target when the shot leaves | `arms.test.ts`: "the %s at %i %% attack speed points at the target when it fires, and is thrown up after it" | Passed |
+| Left hand on the fore-grip | `arms.test.ts`: "both hands stay on the rifle / shotgun while K-04 runs, turns, stops and fires" | Passed |
+| Every weapon has its own stance | `arms.test.ts`: "no two weapons are held alike" | Passed |
+| A sound for every foot that lands | `arms.test.ts`: "tells every foot in turn …"; `tests/unit/game/drawnSteps.test.ts` | Passed; not judged by ear |
+| A sharp turn to the left | `readable.test.ts`: "it goes round in front of the body in a turn to the left" (at most 2 pictures hidden, 6 before) | Passed |
+| Feet of a boss hold | `tests/unit/actors/bossWeight.test.ts`, all six; `tests/browser/actorReview.browser.test.ts`: "boss_… keeps its feet and has its clips" | Passed |
+| The blow comes out of the floor | `bossWeight.test.ts`: "the pelvis goes ahead before the arm …", all six; `bossMotion.test.ts` keeps the hit moments of the clips | Passed |
+| Hips lead a turn | `bossWeight.test.ts`: "the pelvis turns before the chest, and the head looks ahead", all six | Passed |
+| Never quite still | `bossWeight.test.ts`: "never stands still, unless motion is reduced", all six | Passed |
+| Each boss by its own movement | `bossWeight.test.ts`: "no two main bosses move alike while they stand" | Passed |
+| Struck on white / on dark, Never like skin | `tests/browser/hitsOnWhite.browser.test.ts` | Passed |
 
-Cost: the pose layer of K-04 takes about 0.03 to 0.04 ms a frame on the processor (0.04 to 0.05 ms before, 0.07 to 0.09 ms with it, measured in Node). The crowd gets no new work. No new file to load; `anim_hound.glb` grows by 161 bytes gzipped.
+Cost: the pose layer of K-04 takes about 0.03 to 0.04 ms a frame on the processor (0.04 to 0.05 ms before, 0.07 to 0.09 ms with it, measured in Node). The crowd gets no new work. The weight of a boss adds about 0.005 to 0.01 ms a frame for the one boss of a Zone. No new file to load; `anim_hound.glb` grows by 161 bytes gzipped.
 
 Generated motion (Collex-dx15): nine clips, the best of each move put on the standin raw and cleaned. No clear winner, so nothing ships. Film: `review/2026-12-30/animation/generated-motion-compare.mp4`.
 
-Films (graphics card, play view, true speed, before = before this change): `review/2026-12-30/animation/hammer-chain-before-after.mp4`, `review/2026-12-30/animation/standin-duel-before-after.mp4`. Jumps: `motion-hero`, `motion-duel`, `motion-fight`.
+Films (graphics card, play view, true speed, before = before this change): `review/2026-12-30/animation/hammer-chain-before-after.mp4`, `review/2026-12-30/animation/standin-duel-before-after.mp4`. `review/2026-12-30/animation/boss-fight-before-after.mp4`, `review/2026-12-30/animation/baton-and-guns-before-after.mp4`. Jumps: `motion-hero`, `motion-duel`, `motion-fight`, `motion-boss`, `motion-baton`, `motion-shotgun`, `motion-rifle`.
 
-Open: bosses (task 1.9), arm poses for baton and guns and footstep sounds (task 1.10), frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.
+Open: the footsteps by ear, frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.

@@ -81,7 +81,7 @@ export function createActorLifecycle({
     a.weaponKey = '';
 
     const rigScale = figureScale(a.meshId, ENEMY_SIZE.understudy);
-    a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow);
+    a.bossVisual = createBossFigure(template, a.rig, rigScale, a.castingShadow, calm);
     a.height = drawnBossHeight(template.spec, a.elite);
   }
 

@@ -5,6 +5,7 @@ import { isContour } from '../ink/contour';
 import { mergeBossOutline } from '../wallVisibility/bossOutline';
 import { type BossModelSpec, type BossModelTemplate, cloneBossModel } from './bossModels';
 import { BOSS_MOTION, BossMotion, type BossSigns } from './bossMotion';
+import { BossWeight } from './bossWeight';
 import type { CharacterRig } from './character';
 
 /** Height of the hip joints as a share of the figure (scripts/rig-actors.mjs). */
@@ -85,7 +86,7 @@ export class BossWatch {
 const HIT = {
   /** Seconds between two flashes: three a second are the limit for a body this large. */
   gap: 1 / 3,
-  fade: 0.22,
+  fade: 0.12,
   calm: 0.35,
 } as const;
 
@@ -150,6 +151,7 @@ export function createBossFigure(
   rig: CharacterRig,
   rigScale: number,
   castShadow: boolean,
+  calm: () => boolean = () => false,
 ): BossFigure {
   const group = cloneBossModel(template);
   const meshes: THREE.Mesh[] = [];
@@ -166,6 +168,7 @@ export function createBossFigure(
   // An elite boss is drawn larger, so its steps are longer too.
   const leg = LEG_SHARE * template.spec.targetHeight * rig.root.scale.y * group.scale.y;
   const motion = new BossMotion(group, template.clips, leg);
+  motion.weight = BossWeight.of(group, template.spec.id, rig.root, calm);
   const hits = new BossHits();
   const outline = mergeBossOutline(meshes);
   rig.afterUpdate = (dt) => motion.update(dt);
