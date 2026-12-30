@@ -1,6 +1,6 @@
 /**
  * Packs a baked machine (scripts/blender/machine_bake.py) as one GLB: one mesh, one material, Meshopt and WebP.
- * node scripts/forge-machine.mjs <id> <public/assets/... .glb>
+ * node scripts/forge-machine.mjs <id> <public/assets/... .glb> [picture size, 1024]
  */
 import fs from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
@@ -9,10 +9,12 @@ import { meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
-const [id, target] = process.argv.slice(2);
+const [id, target, size] = process.argv.slice(2);
 if (!target) throw Error('usage: forge-machine.mjs <id> <file.glb>');
 const from = `${process.env.HOME}/.cache/collex/machines/${id}`;
-const SIZE = 1024;
+const SIZE = Number(size ?? 1024);
+/** Smaller pictures are for Zones that are nearly full, so they are packed harder as well. */
+const LESS = SIZE < 1024 ? 10 : 0;
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -38,7 +40,10 @@ for (let i = 0; i < SIZE * SIZE * 3; i += 3) {
   finish[i + 2] = metal[i];
 }
 const raw = { raw: { width: SIZE, height: SIZE, channels: 3 } };
-const webp = (data, quality) => sharp(data, raw).webp({ quality, effort: 6 }).toBuffer();
+const webp = (data, quality) =>
+  sharp(data, raw)
+    .webp({ quality: quality - LESS, effort: 6 })
+    .toBuffer();
 
 const doc = await io.read(`${from}/mesh.glb`);
 doc.createExtension(EXTTextureWebP).setRequired(true);

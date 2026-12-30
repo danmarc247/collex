@@ -1,24 +1,25 @@
-"""Containment column of the Ferrofluid Forge: a spine whose ribs hold a spiny black fluid under a dark shell, broken open.
+"""Containment column of the Ferrofluid Forge: liquid metal that burst the shell and froze in the middle of the jump, held by a cable column with bent stays.
 
 Detailed master, metres, Z up, front to -Y, 3.2 m high. From the checkout root:
 blender-game-assets compose assets-src/machines/ferrofluid_vat.py <new dir> \
-  --plugins discombobulator,extra_mesh_objects,tech_cables,tpms_lab,cell_fracture,boltfactory --seed 37
+  --plugins discombobulator,extra_mesh_objects,tech_cables,cell_fracture,boltfactory --seed 37
 Then scripts/blender/machine_bake.py lays the detail onto game().
 """
 import os
 import random
 import sys
-from math import cos, pi, sin, sqrt
+from math import cos, pi, sin
 
-import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.join(os.environ.get("COLLEX_ROOT", os.getcwd()), "scripts/blender"))
-from machine_kit import Kit, bezier, spines
+from grown import coarse, fetch, pieces, seat
+from machine_kit import Kit, bezier
 
-DROP, CORE = (.02, -.04, 1.36), .25
-SPINES = spines(37, 78, -.75)
+WORN, EFFORT = .15, .5
+BURST = ((-.5, -.74, .44), (.72, .42, 2.2))  # the frozen metal, its fingers reach out of the broken side
+POOL = [(.4, .5), (.47, .5), (.5, .46), (.51, .3), (.53, 0)]
 BACK = [(0, .5, .16), (.02, .74, 1.1), (-.03, .6, 2.2), (0, .3, 2.95)]
 FOOT = [(0, .8), (.09, .8), (.2, .68), (.24, .5)]
 SHELL = [(.26, .6), (.5, .66), (1.3, .69), (2.0, .66), (2.2, .6)]
@@ -59,7 +60,7 @@ def splinter(a, h, w):
     return [at(a - w, .5), at(a + w, .5), at(a + w * .75, .5 + h * .45), at(a + w * .1, .5 + h), at(a - w * .6, .5 + h * .3)]
 
 
-def vertebrae():
+def collars():
     path = bezier(BACK, 13)
     return [(p, (path[min(i + 1, 13)] - path[max(i - 1, 0)]).normalized(), 1 - .035 * i) for i, p in enumerate(path)]
 
@@ -73,13 +74,14 @@ def assemble(run, seed, modules, image):
     def lin(h):
         return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in ((h >> s & 255) / 255 for s in (16, 8, 0)))
     # "<role>:<tile>" is read by the bake. Colours: palette of ferrofluid_forge, the large shells in its darkest tones.
-    second = finish("second:forged", lin(0x332c2a), .8, .4)
-    hull = finish("hull:none", lin(0x211c1b), .75, .24)
+    second = finish("second:brushed", lin(0x4b403c), .8, .4)
+    hull = finish("hull:forged", lin(0x3a302d), .75, .34)
     base = finish("base:oxide", lin(0x6e4632), .3, .6)
     metal = finish("metal:brushed", lin(0x9aa2aa), 1, .35)
-    bone = finish("bone:sinew", lin(0x4a4341), .35, .42)
+    bone = finish("stay:brushed", lin(0x6a5d58), .7, .4)
     ink = finish("ink:rubber", lin(0x130f0d), .1, .6)
-    fluid = finish("fluid:none", lin(0x0b0909), .9, .08)
+    fluid = finish("fluid:none", lin(0x9aa2aa), 1, .27)
+    glass = finish("glass:none", lin(0x130f0d), .4, .1)
     light = finish("light:none", lin(0xb8683e), 0, .5, 3)
 
     def done(o, m, bevel=0.0, solid=0.0):
@@ -126,42 +128,28 @@ def assemble(run, seed, modules, image):
         a = pi / 4 * i
         done(kit.box((.795 * sin(a), -.795 * cos(a) * .925, .045), (.3, .03, .05), (0, 0, a), bottom=True), ink, .006)
 
-    # Spine and ribs.
+    # Cable column with clamps, and the stays it holds.
     path = bezier(BACK, 90)
     done(kit.tube(path, .05, 20), ink)
-    for p, d, k in vertebrae():
+    for i, (p, d, k) in enumerate(collars()):
         q = d.to_track_quat("Z", "Y")
         body = done(kit.lathe([(-.075, .085), (-.062, .118), (-.03, .1), (.03, .1), (.062, .118), (.075, .085)], 40, bottom=True), bone)
         body.matrix_world = Matrix.Translation(p) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((k * 1.15, k, k, 1))
-        done(kit.tube([p + Vector((0, .06, 0)), p + Vector((0, .17 * k, -.01)), p + Vector((0, .27 * k, -.09))], lambda t, k=k: .036 * k * (1 - .75 * t), 16, flat=1.8), bone)
-        for s in (-1, 1):
-            done(kit.tube([p + Vector((s * .08, 0, 0)), p + Vector((s * .16 * k, .02, .02)), p + Vector((s * .21 * k, .05, -.02))], lambda t, k=k: .034 * k * (1 - .5 * t), 14), bone)
+        for a in ((-.9, .9)[i % 2],):
+            plate = done(kit.box((0, 0, 0), (.05, .1, .11), bottom=True), second, .006)
+            plate.matrix_world = body.matrix_world @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, .13, 0))
     for z, side, reach in RIBS:
         done(kit.tube(rib(z, side, reach, 60), thick(reach), 20, flat=1.5), bone)
         for off in (.03, -.03):
             line = [Vector(p) + Vector((0, 0, off)) for p in rib(z, side, reach * .93, 40)]
             done(kit.tube(line, lambda t: .011 * (1 - .5 * t), 8), ink)
-    # The socket under the fluid: a grown lattice.
-    lattice, = made(lambda: run(ops.mesh.tpms_lab_add))
-    size = max(lattice.dimensions)
-    lattice.scale = (.86 / size, .86 / size, .52 / size)
-    lattice.location = (0, .02, .42)
-    done(lattice, bone)
+    # The metal: a still pool in the collar, and the jump out of it.
     done(kit.lathe([(.47, .43), (.53, .44), (.54, .4), (.5, .38)], 96, (0, .02, 0), top=False), metal, .004)
-
-    # The fluid.
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=7, radius=1)
-    points = [(Vector(d), t) for d, t in SPINES]
-    for v in bm.verts:
-        d = v.co.normalized()
-        h = 0
-        for s, tall in points:
-            off = sqrt(max(0, 2 - 2 * d.dot(s))) / .24
-            if off < 1:
-                h = max(h, tall * (1 - off) ** 1.8)
-        v.co = d * (CORE + .3 * h)
-    done(kit.add(bm, DROP), fluid)
+    done(kit.lathe([(.545, .455), (.56, .455)], 96, (0, .02, 0), top=False), light)
+    done(kit.lathe(POOL, 96, (0, .02, 0), top=False), fluid)
+    burst = pieces(fetch("forge_burst.obj", 2.2), 300, lambda part: max(v.co.z for v in part) < -.4)
+    burst.name = "burst"
+    done(seat(burst, *BURST), fluid)
 
     # Large shells: calm outside, one panel gap, a vent, gear on the inside.
     for (a0, a1), rings in ((LEFT, SHELL), (RIGHT, RIGHT_RINGS)):
@@ -170,6 +158,7 @@ def assemble(run, seed, modules, image):
             done(kit.shell(rings, b0, b1, .045, 40), hull, .008)
         done(kit.shell(rings, a0 + .02, a1 - .02, .02, 40, squash=.95), second)
     greebles(1.0, 1.25, 8, 9, .004, .022, lambda x, y, z: Vector((-(.612 - z) * sin(LEFT[0] + .75 + x * 1.3), -(.612 - z) * cos(LEFT[0] + .75 + x * 1.3), 1.2 + y)), (second, ink, metal))
+    done(kit.shell([(.55, .684), (1.06, .7)], LEFT[0] + .012, LEFT[0] + .034, .012, 4), light)
     # Vent in the left shell.
     a = 1.28
     comb, = made(lambda: run(ops.mesh.honeycomb_add, rows=16, cols=9, diam=.045, edge=.011))
@@ -244,7 +233,7 @@ def assemble(run, seed, modules, image):
             done(kit.tube([end - d * .01, end + d * .04 + v * .02, end + v * rnd.uniform(.07, .12)], r * .16, 6), metal)
     # Glass.
     for a, h, w in GLASS:
-        done(kit.shard(splinter(a, h * 1.5, w), .008), fluid, .002)
+        done(kit.shard(splinter(a, h * 1.5, w), .008), glass, .002)
     # BoltFactory: a few fixings where the shells hang, no rows.
     bolt, = made(lambda: run(ops.mesh.bolt_add, bf_Head_Type="bf_Head_Hex", bf_Bit_Type="bf_Bit_None", bf_Thread_Length=3, bf_Shank_Length=0, bf_Div_Count=24))
     k = .036 / max(bolt.dimensions.x, 1e-6)
@@ -262,18 +251,17 @@ def assemble(run, seed, modules, image):
 def game(kit):
     """The model the game draws, at most 3,000 triangles. The master is baked onto it."""
     kit.lathe(FOOT, 8, smooth=False, turn=pi / 8)
-    for p, d, k in vertebrae():
-        o = kit.lathe([(-.075, .1), (.0, .112), (.075, .1)], 6)
+    for i, (p, d, k) in enumerate(collars()):
+        o = kit.lathe([(-.075, .108), (.075, .108)], 6)
         o.matrix_world = Matrix.Translation(p) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((k * 1.15, k, k, 1))
-        kit.spike(p, (0, .27, -.07), .06, .29 * k, .05 * k, 3)
-        for s in (-1, 1):
-            kit.spike(p, (s * .21, .05, 0), .06, .23 * k, .045 * k, 3)
+        for a in ((-.9, .9)[i % 2],):
+            plate = kit.box((0, 0, 0), (.055, .1, .115))
+            plate.matrix_world = o.matrix_world @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, .13, 0))
     for z, side, reach in RIBS:
-        kit.tube(rib(z, side, reach, 6 if reach > .5 else 3), lambda t, f=thick(reach): f(t) * 1.15, 4, tip=False, flat=1.5)
-    kit.lathe([(.22, .3), (.36, .42), (.5, .44), (.54, .4)], 12, (0, .02, 0))
-    kit.ball(DROP, CORE * 1.06, 12, 7)
-    for d, tall in SPINES:
-        kit.spike(DROP, d, CORE * .9, CORE + .3 * tall, .052, 3)
+        kit.tube(rib(z, side, reach, 5 if reach > .5 else 3), lambda t, f=thick(reach): f(t) * 1.2, 3, tip=False, flat=1.5)
+    kit.lathe([(.36, .42), (.5, .44), (.56, .456)], 16, (0, .02, 0), top=False)
+    kit.lathe(POOL[1:], 14, (0, .02, 0), top=False)
+    coarse(kit, bpy.data.objects["burst"], 790, .03)
     kit.shell(SHELL, *LEFT, .045, 9)
     kit.shell([(1.1, .725), (1.9, .719)], 1.01, 1.55, .03, 3)
     kit.shell(RIGHT_RINGS + [(1.08, .682)], *RIGHT, .045, 6)
@@ -281,9 +269,9 @@ def game(kit):
         kit.lathe(rings, 18, (x, y, 0), bottom=True)
     kit.shell([(3.1, .41), (3.14, .41)], *RING, .035, 14)
     for p, q in TUBES:
-        kit.tube([p, q], .03, 5)
+        kit.tube([p, q], .03, 4)
     for p, r in HOSES:
-        kit.tube(bezier(p, 9), r * 1.12, 5, tip=False)
+        kit.tube(bezier(p, 7), r * 1.15, 4, tip=False)
     for p, r in TORN:
         kit.tube(bezier(p, 5), r * 1.1, 3)
     for a, h, w in GLASS:

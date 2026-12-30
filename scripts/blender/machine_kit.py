@@ -130,6 +130,20 @@ class Kit:
             bm.faces.new((a[k], a[i], b[i], b[k]))
         return self.add(bm, smooth=False)
 
+    def loft(self, rows, smooth=False, caps=(True, True)):
+        """Skin over rows of corners, all with the same number, from the first row to the last."""
+        bm = bmesh.new()
+        v = [[bm.verts.new(q) for q in row] for row in rows]
+        m = len(v[0])
+        for a, b in zip(v, v[1:]):
+            for j in range(m):
+                bm.faces.new((a[j], a[(j + 1) % m], b[(j + 1) % m], b[j]))
+        for row, wanted in ((v[0], caps[0]), (v[-1], caps[1])):
+            if wanted:
+                bm.faces.new(row)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.add(bm, smooth=smooth)
+
 
 def spines(seed, n, low=-.4):
     """Directions and lengths of the spines of a magnetised drop, the same for master and game model."""

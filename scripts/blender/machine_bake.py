@@ -159,6 +159,8 @@ def surface(mat):
         dirt = math("MAXIMUM", dirt, math("MULTIPLY", tex("cavity"), .45))
     if role == "light":
         dirt = 0.0
+    elif role.startswith("glass"):
+        dirt = math("MULTIPLY", dirt, .3)  # polished faces stay clean enough to glint
     c1 = mix(edge, value, bare) if tile != "none" else mix(0.0, col, col)
     c2 = mix(dirt, c1, ink)
     em = N("ShaderNodeEmission")

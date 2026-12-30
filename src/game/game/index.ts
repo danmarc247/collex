@@ -280,7 +280,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     storyMood: storyMood.current,
     entrance: () => entrance.running,
   });
-  rig.snap(focus.x, focus.z);
+  await (await import('./openView')).openView(rig, focus, opts.review);
 
   const levels = createLevelViews({
     sim,
