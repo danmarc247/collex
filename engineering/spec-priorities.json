@@ -149,7 +149,8 @@
     "world-space-ui",
     "zone-points-of-interest",
     "zone-weather",
-    "critical-hit-glitch"
+    "critical-hit-glitch",
+    "asset-renewal"
   ],
   "P3": [
     "animated-mesh-lines-telegraphs",
