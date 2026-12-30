@@ -15,6 +15,18 @@ export function createRigPreview(
   let rigViewport: RigViewport | null = null;
   let running = false;
   let rigMountAttempted = false;
+  let frame: ResizeObserver | null = null;
+
+  /** The picture gets the pixels its frame has on screen. */
+  function followFrame(viewport: RigViewport): void {
+    const { canvas } = viewport;
+    if (!canvas || typeof ResizeObserver === 'undefined') return;
+    frame = new ResizeObserver(() => {
+      const { clientWidth, clientHeight } = canvas;
+      if (clientWidth && clientHeight) viewport.resize(clientWidth, clientHeight);
+    });
+    frame.observe(canvas);
+  }
 
   function syncRigPreview(s: HudState): void {
     let eqCount = 0;
@@ -57,13 +69,15 @@ export function createRigPreview(
     rigViewport = createRigViewport({
       container: rigBox,
       width: 280,
-      height: 196,
+      height: 300,
       onRendererFailure() {
+        frame?.disconnect();
         rigViewport = null;
         if (!isDisposed()) setHidden(rigFallback, false);
       },
       reducedMotion: state?.settings.reducedMotion,
     });
+    followFrame(rigViewport);
     setHidden(rigFallback, true);
     if (state) syncRigPreview(state);
     rigViewport.setActive(true);
@@ -88,6 +102,7 @@ export function createRigPreview(
       }
     },
     dispose(): void {
+      frame?.disconnect();
       rigViewport?.dispose();
       rigViewport = null;
     },

@@ -1,4 +1,5 @@
 import type { Item } from '../../../sim/items';
+import { impossibleFile, impossibleOf } from '../../contracts/impossibleArsenal';
 import { h } from '../dom';
 import { itemIcon } from '../itemIcons';
 import './portrait.css';
@@ -24,9 +25,14 @@ export function itemPortrait(item: Item, size: number) {
   if (index < 0) return icon;
   const photo = h('img', { alt: '', decoding: 'async', draggable: 'false' });
   const el = h('span', { class: 'gear-portrait', 'aria-hidden': 'true', 'data-model': model }, icon, photo);
-  photo.style.setProperty('left', `${-(index % 5) * 100}%`);
-  photo.style.setProperty('top', index < 5 ? '0' : '-100%');
+  const own = impossibleOf(item);
+  if (own) {
+    el.setAttribute('data-own', own);
+  } else {
+    photo.style.setProperty('left', `${-(index % 5) * 100}%`);
+    photo.style.setProperty('top', index < 5 ? '0' : '-100%');
+  }
   photo.addEventListener('load', () => el.setAttribute('data-ready', 'true'), { once: true });
-  photo.src = `${import.meta.env.BASE_URL}assets/field/inventory.webp`;
+  photo.src = own ? impossibleFile(own, 'webp') : `${import.meta.env.BASE_URL}assets/field/inventory.webp`;
   return el;
 }

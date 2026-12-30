@@ -627,7 +627,7 @@ describe('inventory.ts bagLogic & rigViewport wiring', () => {
 vi.mock(import('../../../src/game/hud/character/rigViewport/renderer'), async (original) => {
   const { createPreviewRenderer } = await original();
   return {
-    createPreviewRenderer: (options, _canvas, width, height, disposed, fail) =>
-      createPreviewRenderer(options, null, width, height, disposed, fail),
+    createPreviewRenderer: (options, _canvas, width, height, disposed, fail, prepare) =>
+      createPreviewRenderer(options, null, width, height, disposed, fail, prepare),
   };
 });

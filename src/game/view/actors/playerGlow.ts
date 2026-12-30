@@ -5,6 +5,8 @@
  * into K-04's persistent non-shadow-casting PointLight (`k04_player_light`) and TSL material
  * `userData` parameters. Never mutates simulation state and never allocates per frame in sync().
  */
+import { lightPosition, positionWorld, uniform } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../engine/quality';
 import { AILMENT_DEFS, AILMENT_IDS, type AilmentId, type AilmentsSnapshot } from '../../../sim/systems';
@@ -12,6 +14,8 @@ import type { PlayerAnim } from '../../../sim/world/traits';
 
 export const PLAYER_LIGHT_NAME = 'k04_player_light';
 export const PLAYER_LIGHT_HEIGHT = 1.25;
+/** Metres. Nothing gets more of the light than at this distance: K-04 stands around it, the floor is further away. */
+export const PLAYER_LIGHT_REACH = 0.9;
 export const MAX_EMISSIVE_STRENGTH = 1.6;
 export const MIN_LIGHT_INTENSITY = 0.2;
 export const MAX_LIGHT_INTENSITY = 2.4;
@@ -434,6 +438,20 @@ export function computePlayerGlowState(input: PlayerGlowInput): PlayerGlowState 
   };
 }
 
+/** The colour of `light`, taken back near by as much as the square of the distance would add. */
+function evenColor(light: THREE.PointLight): Node<'vec3'> {
+  const tint = uniform(new THREE.Color()).onRenderUpdate((_, self) => {
+    self.value.copy(light.color).multiplyScalar(light.intensity);
+  });
+  const way = positionWorld.sub(lightPosition(light));
+  return tint.mul(
+    way
+      .dot(way)
+      .div(PLAYER_LIGHT_REACH ** 2)
+      .min(1),
+  ) as unknown as Node<'vec3'>;
+}
+
 /**
  * Owns K-04's single persistent non-shadow-casting PointLight (`k04_player_light`).
  * Created once per hero rig and updated in-place each frame without reallocation.
@@ -443,6 +461,7 @@ export function createPlayerGlowRig(parent?: THREE.Object3D): PlayerGlowRig {
   light.name = PLAYER_LIGHT_NAME;
   light.castShadow = false;
   light.position.set(0, PLAYER_LIGHT_HEIGHT, 0);
+  (light as THREE.PointLight & { colorNode?: Node<'vec3'> }).colorNode = evenColor(light);
   if (parent) parent.add(light);
 
   const scratchColor = new THREE.Color(PLAYER_GLOW_COLORS.baselineCyan);

@@ -1,11 +1,11 @@
 /**
  * Unit K-04, the hero (style refs ref-01, ref-48 to ref-54): a lean 7.5-head figure in a gloss-white
- * bubble helmet with a black mirror visor ringed in cyan, a matte-black sculpted suit with charcoal
- * carapace plates and bronze seams, one crimson pauldron on the left shoulder, split charcoal
- * coat-tails lined in crimson, white greaves and dark articulated boots.
+ * bubble helmet with a black mirror visor ringed in cyan, a matte-black pressure suit under a charcoal
+ * flight vest with webbing, one crimson shell on the right upper arm, split charcoal coat-tails lined
+ * in crimson, white boot shafts and dark boots. Sewn and strapped, never plate armour.
  *
- * One skinned mesh, one material, built from Blender assemblies on the hero's own skeleton (hero-rig.ts), which
- * copies the KayKit rig's animation every frame on lean proportions, keeps the feet on the floor,
+ * One skinned mesh with its own maps (scripts/blender/hero.py), on the hero's own skeleton (hero-rig.ts),
+ * which copies the KayKit rig's animation every frame on lean proportions, keeps the feet on the floor,
  * puts the left hand on two-handed grips and swings the coat-tails. The KayKit figure stays
  * loaded and animated underneath but is hidden.
  */
@@ -17,10 +17,14 @@ import {
   float,
   max,
   mix,
-  normalView,
+  normalMap,
+  normalViewGeometry,
+  normalWorldGeometry,
   positionGeometry,
   positionViewDirection,
   pow,
+  smoothstep,
+  texture,
   uniform,
   userData,
   vec3,
@@ -30,18 +34,15 @@ import * as THREE from 'three/webgpu';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import { addContour } from '../ink/contour';
 import { inked } from '../ink/hatch';
-import { brushedAlloy, millUV } from './alloy';
+import { brushedAlloy } from './alloy';
 import type { CharacterRig } from './character';
-import { castModel } from './foundry';
-import { chain, rigid, SkinBuilder, type WeightFn } from './hero-geo';
-import { type HeroBoneName, HeroSkeleton } from './hero-rig';
-import { COAT_SEGS, coatJoints, coatPoint } from './heroCoat';
+import { HeroSkeleton } from './hero-rig';
+import { type HeroMaps, heroInPlay } from './heroFile';
 import { createHeroLoadout } from './heroLoadout';
-
+import { DRAWN_BONES } from './heroStance';
 import { hitLight, hitSurface } from './hitTone';
 import { press } from './patina';
 import { PLAYER_GLOW_COLORS, type PlayerGlowState } from './playerGlow';
-import { HERO_BODY, HERO_COAT } from './tuning';
 import { WEAPON_GRIP } from './weapons';
 
 export interface HeroVisual {
@@ -54,63 +55,13 @@ export interface HeroVisual {
   dispose(): void;
 }
 
-function buildGeometry(h: HeroSkeleton): THREE.BufferGeometry {
-  const b = new SkinBuilder();
-  const P = (n: HeroBoneName) => (h.bind[h.i(n)] as THREE.Vector3).clone();
-  const I = (n: HeroBoneName) => h.i(n);
-  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-
-  const add = (name: string, at: THREE.Vector3, weight: WeightFn, rotation = 0) => {
-    const g = castModel(`suit_${name}`).rotateZ(rotation).translate(at.x, at.y, at.z);
-    b.add(g, weight);
-  };
-  add(
-    'body',
-    V(0, 0, 0),
-    chain([P('hips'), P('spine'), P('chest'), P('head')], [I('hips'), I('spine'), I('chest')], 0.07),
-  );
-  for (const key of ['helmet', 'visor', 'signal', 'harness'])
-    add(key, P('head').add(V(...HERO_BODY.helmet)), rigid(I('head')));
-  for (const side of ['l', 'r'] as const) {
-    const sign = side === 'l' ? 1 : -1;
-    const arm = P(`upperarm${side}`),
-      elbow = P(`lowerarm${side}`),
-      wrist = P(`wrist${side}`);
-    const rotate = sign * Math.PI * 0.5;
-    add(
-      side === 'r' ? 'pauldron' : 'cap',
-      arm.clone().add(V(sign * 0.049, -0.016, 0)),
-      rigid(I('chest')),
-      -sign * 0.23,
-    );
-    add('arm', arm.lerp(elbow, 0.5), rigid(I(`upperarm${side}`)), rotate);
-    add('bracer', elbow.lerp(wrist, 0.5), rigid(I(`lowerarm${side}`)), rotate);
-    add('hand', P(`hand${side}`), rigid(I(`hand${side}`)), rotate);
-    const hip = P(`upperleg${side}`),
-      knee = P(`lowerleg${side}`),
-      ankle = P(`foot${side}`);
-    add('thigh', hip.lerp(knee, 0.5), rigid(I(`upperleg${side}`)));
-    add('boot', knee.lerp(ankle, 0.5), rigid(I(`lowerleg${side}`)));
-    add('foot', V(ankle.x, 0, ankle.z), rigid(I(`foot${side}`)));
-  }
-  // --- Coat-tails: two thick panels (charcoal outside, crimson lining) on the coat rope bones.
-  for (const s of ['l', 'r'] as const) {
-    const joints = coatJoints(s);
-    const top = joints[0]?.clone().add(V(0, 0.08, 0)) as THREE.Vector3;
-    const bones = [I('hips')];
-    for (let k = 0; k < COAT_SEGS; k++) bones.push(I(`coat${s}${k}` as HeroBoneName));
-    const along = chain([top, ...joints], bones, 0.05);
-    // Every vertex takes the weights of the panel's centre line at its height.
-    const coatW: WeightFn = (p) => {
-      const v = Math.min(1, Math.max(0, (HERO_COAT.top - p.y) / HERO_COAT.length));
-      return along(coatPoint(s, 0.5, v, new THREE.Vector3()));
-    };
-    add(`coat_${s}`, V(0, 0, 0), coatW);
-    add(`lining_${s}`, V(0, 0, 0), coatW);
-  }
-  const geo = b.build();
-  millUV(geo);
-  return geo;
+/** The figure of play, its corners hung on the bones of `h`. */
+function skinned(h: HeroSkeleton): THREE.BufferGeometry {
+  const geometry = heroInPlay().geometry.clone();
+  const index = geometry.getAttribute('skinIndex');
+  const bone = DRAWN_BONES.map((name) => h.i(name));
+  for (let i = 0; i < index.count * 4; i++) index.array[i] = bone[index.array[i] as number] as number;
+  return geometry;
 }
 
 /** Bloom threshold is 0.94; clamp reactive ailment emissive safely below blowout. */
@@ -134,49 +85,106 @@ function clampAilmentEmissive(strength: number): number {
   return strength <= 0 ? 0 : Math.min(strength, HERO_MAX_AILMENT_EMISSIVE);
 }
 
+type F = Node<'float'>;
+type V = Node<'vec3'>;
+
+interface Surface {
+  readonly paint: V;
+  readonly rough: F;
+  readonly metal: F;
+  readonly lacquer: F;
+  /** The cyan signal, 0 to 1. */
+  readonly glow: F;
+  /** How open the place is, 0 to 1: a rim of light does not reach under the helmet or between two parts. */
+  readonly open: F;
+}
+
+/** What scripts/blender/hero_bake.py painted. */
+function mapped(m: THREE.MeshPhysicalNodeMaterial, maps: HeroMaps): Surface {
+  const orm = texture(maps.orm);
+  const relief = texture(maps.normal);
+  const slope = relief.xy.mul(2).sub(1);
+  const deep = clamp(slope.dot(slope).oneMinus(), 0.04, 1).sqrt();
+  // The map counts v upwards, the model downwards.
+  m.normalNode = normalMap(vec3(slope.x, slope.y.negate(), deep).mul(0.5).add(0.5));
+  m.aoNode = orm.r;
+  const metal = orm.b as unknown as F;
+  const rough = clamp(orm.g, 0.07, 0.95) as F;
+  return {
+    paint: texture(maps.color).rgb.mul(mix(float(0.45), float(1), orm.r)) as unknown as V,
+    rough,
+    metal,
+    lacquer: smoothstep(0.24, 0.4, rough).oneMinus().mul(metal.oneMinus()) as F,
+    // The packed picture lets a little relief into its third channel; only the lamps are bright.
+    glow: smoothstep(0.5, 0.85, relief.b) as F,
+    open: smoothstep(0.35, 0.85, orm.r) as F,
+  };
+}
+
+/** Parts without maps of their own: equipment. */
+function pressed(m: THREE.MeshPhysicalNodeMaterial): Surface {
+  const c = attribute('color', 'vec3') as unknown as V;
+  const pbr = attribute('pbr', 'vec4') as unknown as Node<'vec4'>;
+  brushedAlloy(m);
+  const wear = press(m, positionGeometry, 2.4);
+  return {
+    paint: wear ? (wear.apply(c, 0.71, true) as V) : c,
+    rough: (wear ? pbr.x.add(wear.rough).clamp(0.065, 0.95) : pbr.x) as F,
+    metal: pbr.y as unknown as F,
+    lacquer: pbr.z as unknown as F,
+    glow: pbr.w as unknown as F,
+    open: float(1) as F,
+  };
+}
+
 /**
- * Builds K-04's single PBR physical node material preserving the 3-material vertex-attribute split
- * (ceramic shell, matte charcoal suit/carapace, crimson lacquer/lining) plus reactive TSL
- * `ailmentColor` / `ailmentStrength` uniforms stored on `material.userData`.
+ * K-04's material: the body with its maps, or the equipment without. Both take the hit flash of the object and
+ * the reactive `ailmentColor` / `ailmentStrength` uniforms stored on `material.userData`; `glowOf` shares those of
+ * another one. `rimFrom`: where the calm rim comes from; without it, it runs all around.
  */
-export function createHeroMaterial(): THREE.MeshPhysicalNodeMaterial {
+export function createHeroMaterial(
+  maps?: HeroMaps,
+  glowOf?: THREE.Material,
+  rimFrom?: THREE.Vector3,
+): THREE.MeshPhysicalNodeMaterial {
   const m = new THREE.MeshPhysicalNodeMaterial();
   m.name = 'hero-k04';
-  type N = Node<'float'>;
-  type V3 = Node<'vec3'>;
-  const c = attribute('color', 'vec3') as unknown as V3;
-  const pbr = attribute('pbr', 'vec4') as unknown as Node<'vec4'>;
-  const glow = pbr.w as unknown as N;
-  const flash = userData('flash', 'float') as unknown as N;
+  const flash = userData('flash', 'float') as unknown as F;
 
-  const ailmentColor = uniform(new THREE.Color(PLAYER_GLOW_COLORS.baselineCyan));
-  const ailmentStrength = uniform(0);
+  const shared = glowOf?.userData;
+  const ailmentColor = shared?.ailmentColor ?? uniform(new THREE.Color(PLAYER_GLOW_COLORS.baselineCyan));
+  const ailmentStrength = shared?.ailmentStrength ?? uniform(0);
   m.userData.ailmentColor = ailmentColor;
   m.userData.ailmentStrength = ailmentStrength;
 
-  const fres = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 3) as N;
+  const { paint, rough, metal, lacquer, glow, open } = maps ? mapped(m, maps) : pressed(m);
+  // The shape alone decides where the outline is: ribs and seams of the maps would light up as well.
+  const fres = pow(float(1).sub(clamp(dot(normalViewGeometry, positionViewDirection), 0, 1)), 3).mul(
+    open,
+  ) as F;
   // A hit burns along the outline, so that folds, helmet and arms stay readable inside it.
-  const outline = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 2) as N;
-  const clampedStrength = clamp(ailmentStrength, 0, HERO_MAX_AILMENT_EMISSIVE) as N;
-  const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as N;
-  const accentMask = clamp(glow, 0, 1) as N;
-  const glowMask = clamp(max(accentMask, fres), 0, 1) as N;
-  const ailmentVec = ailmentColor as unknown as V3;
+  const outline = pow(float(1).sub(clamp(dot(normalViewGeometry, positionViewDirection), 0, 1)), 2) as F;
+  const clampedStrength = clamp(ailmentStrength, 0, HERO_MAX_AILMENT_EMISSIVE) as F;
+  const ailmentBlend = clamp(clampedStrength.div(0.08), 0, 1) as F;
+  const accentMask = clamp(glow, 0, 1) as F;
+  // A calm signal only hints at the outline, else every sewn edge of the dark suit is a cyan wire. Ailments fill it.
+  const from = rimFrom?.clone().normalize();
+  const side = from ? smoothstep(0.1, 0.7, dot(normalWorldGeometry, vec3(from.x, from.y, from.z))) : float(1);
+  const alarm = mix(side.mul(0.3), float(1), smoothstep(0.42, 0.7, clampedStrength));
+  const glowMask = clamp(max(accentMask, fres.mul(alarm)), 0, 1) as F;
+  const ailmentVec = ailmentColor as unknown as V;
 
-  brushedAlloy(m);
-  const surface = press(m, positionGeometry, 2.4);
-  const painted = surface ? surface.apply(c, 0.71, true) : c;
-  m.colorNode = hitSurface(painted.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V3, flash, 0.16);
-  m.roughnessNode = surface ? pbr.x.add(surface.rough).clamp(0.065, 0.95) : pbr.x;
-  m.metalnessNode = pbr.y;
-  m.clearcoatNode = pbr.z;
+  m.colorNode = hitSurface(paint.mul(float(1).sub(glow.min(1).mul(0.6))) as unknown as V, flash, 0.16);
+  m.roughnessNode = rough;
+  m.metalnessNode = metal;
+  m.clearcoatNode = lacquer;
   m.clearcoatRoughnessNode = float(0.06);
 
   // Cool rim so the dark suit separates from wet dark floors; ailment glow clamped <= 0.92; hit flash on top.
-  const baselineEmissive = c.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
+  const baselineEmissive = paint.mul(glow).add(color(0x6f8fb0).mul(fres.mul(0.22)));
   const ailmentEmissive = ailmentVec.mul(clampedStrength).mul(glowMask);
   m.emissiveNode = mix(baselineEmissive, ailmentEmissive, ailmentBlend).add(
-    hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V3, flash),
+    hitLight(vec3(1, 0.86, 0.66).mul(outline.mul(1.9).add(0.05)) as unknown as V, flash),
   );
   inked(m, 'apart');
   return m;
@@ -238,8 +246,9 @@ export function syncHeroAilmentGlow(meshOrGroup: HeroGlowTarget, glowState: Hero
  */
 export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   const hero = new HeroSkeleton(rig.mesh);
-  const geometry = buildGeometry(hero);
-  const material = createHeroMaterial();
+  const geometry = skinned(hero);
+  const material = createHeroMaterial(heroInPlay().maps);
+  const gearMaterial = createHeroMaterial(undefined, material);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.name = 'k04_body';
   mesh.frustumCulled = false;
@@ -278,7 +287,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
   };
   hero.update(0);
   const loadout = createHeroLoadout(hero);
-  const gear = new THREE.SkinnedMesh(loadout.geometry, material);
+  const gear = new THREE.SkinnedMesh(loadout.geometry, gearMaterial);
   gear.name = 'k04_loadout';
   gear.frustumCulled = false;
   gear.userData = mesh.userData;
@@ -306,6 +315,7 @@ export function attachHeroMesh(rig: CharacterRig): HeroVisual {
       hero.dispose();
       geometry.dispose();
       material.dispose();
+      gearMaterial.dispose();
     },
   };
 }

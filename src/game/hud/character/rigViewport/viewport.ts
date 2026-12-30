@@ -1,10 +1,12 @@
 /** The viewport: canvas, frame loop, opening, closing and disposal. */
 
 import { isReducedMotion } from '../../../../engine/reducedMotion';
+import { loadHero } from '../../../view/actors/heroFile';
 import { createPlayerGlowRig } from '../../../view/actors/playerGlow';
 import { createWeaponMountRig } from '../../../view/actors/weaponMounts';
 import { createRigAppearance } from './appearance';
-import { buildCoutureK04Preview } from './model';
+import { loadPreviewFigure, previewLevel } from './figure';
+import { buildPreviewRig } from './model';
 import { finiteOr } from './numbers';
 import { createRigOrbitState, ORBIT_CAMERA_TARGET_Y } from './orbit';
 import { createOrbitInput } from './orbitInput';
@@ -31,12 +33,8 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
 
   const { scene, camera, rimLight } = createPreviewScene(orbit, width, height);
 
-  const couture = buildCoutureK04Preview();
+  const couture = buildPreviewRig();
   scene.add(couture.rigGroup);
-  // Keep the soles and pedestal planted. Move the fitted pieces with the shoulders.
-  const upper = couture.rigGroup.children
-    .filter((o) => /^k04_(helmet|visor|harness|carapace|pauldron|arm|bracer|hand|loadout)/.test(o.name))
-    .map((o) => ({ o, y: o.position.y }));
 
   const weaponRig = createWeaponMountRig(couture.handSocketR);
   const glowRig = createPlayerGlowRig(scene);
@@ -54,6 +52,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   let elapsedTime = 0;
   let tickCount = 0;
   let dirty = true;
+  let size = { w: width, h: height };
   let drawnYaw = Number.NaN;
   let drawnPitch = Number.NaN;
 
@@ -71,6 +70,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
   // Optional DOM / Canvas setup when running in a browser or DOM test harness
   let el: HTMLElement | null = null;
   let canvas: HTMLCanvasElement | null = null;
+  let notice: HTMLElement | null = null;
   let abortController: AbortController | null = null;
 
   if (typeof document !== 'undefined' && options.container) {
@@ -88,6 +88,13 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     canvas.height = height;
     canvas.style.touchAction = 'none';
     el.appendChild(canvas);
+    // Until the first picture is drawn. A black frame looks broken.
+    notice = document.createElement('p');
+    notice.className = 'rig-viewport-wait';
+    notice.setAttribute('role', 'status');
+    notice.textContent = 'LOADING FIGURE';
+    el.setAttribute('aria-busy', 'true');
+    el.appendChild(notice);
     options.container.appendChild(el);
   }
 
@@ -102,6 +109,17 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
       dispose();
       options.onRendererFailure?.();
     },
+    async (renderer) => {
+      const figure = await loadPreviewFigure(
+        previewLevel(appearance.qualityTier()),
+        options.loadFigure ?? loadHero,
+      );
+      if (disposed) return;
+      couture.setFigure(figure);
+      appearance.applyGlowAtTime(elapsedTime);
+      orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
+      await renderer.compileAsync?.(scene, camera);
+    },
   );
   const input = createOrbitInput(orbit, () => active && !disposed);
 
@@ -115,6 +133,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
 
     orbit.stepDampedOrbit(dt);
     // Keep polling input while a static preview reuses its last composited frame.
+    if (appearance.holdWeapon(elapsedTime)) dirty = true;
     const still = appearance.reducedMotion();
     if (still && !dirty && drawnYaw === orbit.yaw && drawnPitch === orbit.pitch) return true;
     drawnYaw = orbit.yaw;
@@ -122,11 +141,16 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     orbit.applyToCamera(camera, 0, ORBIT_CAMERA_TARGET_Y, 0);
 
     const breath = still ? 0 : 0.0048 * Math.sin(elapsedTime * 1.79 + 0.16 * Math.sin(elapsedTime * 0.61));
-    for (const { o, y } of upper) o.position.y = y + breath;
+    couture.breathe(breath);
 
     if (!still) appearance.applyGlowAtTime(elapsedTime);
     preview.draw(scene, camera);
     dirty = preview.renderCount() === 0;
+    if (!dirty && notice) {
+      notice.remove();
+      notice = null;
+      el?.removeAttribute('aria-busy');
+    }
 
     return true;
   };
@@ -199,13 +223,11 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     if (disposed) return;
     const w = Math.max(1, Math.floor(finiteOr(nextW, width)));
     const h = Math.max(1, Math.floor(finiteOr(nextH, height)));
+    if (w === size.w && h === size.h) return;
+    size = { w, h };
     dirty = true;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (canvas) {
-      canvas.width = w;
-      canvas.height = h;
-    }
     preview.resize(w, h);
   };
 
@@ -225,6 +247,7 @@ export function createRigViewport(options: RigViewportOptions = {}): RigViewport
     disposed = true;
     abortController?.abort();
     abortController = null;
+    appearance.dispose();
     weaponRig.dispose();
     glowRig.dispose();
     couture.dispose();

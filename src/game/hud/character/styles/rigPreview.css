@@ -28,7 +28,23 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 280 / 196;
+  aspect-ratio: 280 / 300;
+}
+.hud .rig-viewport-wait {
+  position: absolute;
+  inset: auto 0 50%;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--cs-cyan);
+}
+.hud .rig-viewport-wait::after {
+  content: "";
+  display: block;
+  width: 40%;
+  margin: var(--sp-sm) auto 0;
+  border-top: 1px solid currentColor;
 }
 .hud .inv-rig-fallback {
   display: flex;

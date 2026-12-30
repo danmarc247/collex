@@ -1,8 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { createHeroLoadout } from '../../../src/game/view/actors/heroLoadout';
+import { drawnJoints } from '../../../src/game/view/actors/heroStance';
 
 test('chassis selects one distinct silhouette while retaining the same equipped armor', () => {
-  const kit = createHeroLoadout();
+  const kit = createHeroLoadout(drawnJoints);
   const { geometry: g } = kit;
   const active = () => Array.from(g.index?.array.slice(0, g.drawRange.count) ?? []);
   const sets = new Set<number>();
@@ -25,7 +26,7 @@ test('chassis selects one distinct silhouette while retaining the same equipped 
 });
 
 test('same-tier replacements do not upload, tier changes recolor and removing armor restores the bare chassis', () => {
-  const kit = createHeroLoadout();
+  const kit = createHeroLoadout(drawnJoints);
   const g = kit.geometry;
   const before = g.drawRange.count;
   const colors = g.getAttribute('color');

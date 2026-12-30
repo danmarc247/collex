@@ -1,7 +1,20 @@
+import * as THREE from 'three/webgpu';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createRigViewport, type RigViewport } from '../../src/game/hud/character/rigViewport';
+import { type HeroFigure, loadHero } from '../../src/game/view/actors/heroFile';
 import { createAilmentState, summarizeAilments } from '../../src/sim/systems/ailments';
 import { makeItem } from './characterItem';
+
+/** A stand-in for the figure, there at once. */
+const loadFigure = async (): Promise<HeroFigure> => {
+  const geometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  const count = geometry.getAttribute('position').count;
+  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(count * 4), 4));
+  const weight = new Float32Array(count * 4).map((_, i) => (i % 4 ? 0 : 1));
+  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+  const color = new THREE.Texture();
+  return { geometry, maps: { color, orm: color, normal: color } };
+};
 
 let viewport: RigViewport | undefined;
 afterEach(() => {
@@ -55,6 +68,7 @@ test.each(['init', 'draw'])(
     const rig = createRigViewport({
       container: document.body,
       onRendererFailure: fallback,
+      loadFigure,
       createRenderer: async () => {
         if (failure === 'init') throw Error('disabled');
         return {
@@ -82,6 +96,7 @@ test('a late renderer is disposed after closing without notifying a dead view', 
   const rig = createRigViewport({
     container: document.body,
     onRendererFailure: fallback,
+    loadFigure,
     createRenderer: async () => ({ render() {}, dispose }),
   });
   viewport = rig;
@@ -96,6 +111,7 @@ test('resizing while the renderer initializes keeps the latest size', async () =
   const setSize = vi.fn();
   const rig = createRigViewport({
     container: document.body,
+    loadFigure,
     createRenderer: async () => ({ render() {}, setSize }),
   });
   viewport = rig;
@@ -107,7 +123,11 @@ test('resizing while the renderer initializes keeps the latest size', async () =
 
 test('closing during setup suspends renderer frame work until the next opening', async () => {
   const renderer = { frameAutoUpdate: true, render: vi.fn() };
-  const rig = createRigViewport({ container: document.body, createRenderer: async () => renderer });
+  const rig = createRigViewport({
+    container: document.body,
+    loadFigure,
+    createRenderer: async () => renderer,
+  });
   viewport = rig;
   rig.setActive(true);
   rig.setActive(false);
@@ -139,6 +159,7 @@ test('a renderer disposal failure is reported without an unhandled rejection', a
   try {
     const rig = createRigViewport({
       container: document.body,
+      loadFigure,
       createRenderer: async () => ({
         render() {},
         dispose: async () => {
@@ -164,6 +185,7 @@ test('a still reduced-motion rig redraws only when its visible state changes', a
     reducedMotion: true,
     scheduleFrame: () => 1,
     cancelFrame: () => {},
+    loadFigure,
     createRenderer: async () => ({ render }),
   });
   viewport = rig;
@@ -215,4 +237,84 @@ test('a still reduced-motion rig redraws only when its visible state changes', a
   tick();
   tick();
   expect(render).toHaveBeenCalledTimes(2);
+});
+
+// Scenario: First picture is complete
+test('nothing is drawn before the figure is there', async () => {
+  let arrive: (figure: HeroFigure) => void = () => {};
+  const render = vi.fn();
+  const rig = createRigViewport({
+    container: document.body,
+    loadFigure: () => new Promise((resolve) => (arrive = resolve)),
+    createRenderer: async () => ({ render }),
+  });
+  viewport = rig;
+  rig.setActive(true);
+  for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  expect(render).not.toHaveBeenCalled();
+  const notice = rig.el?.querySelector('.rig-viewport-wait') as HTMLElement;
+  expect(notice.textContent).toBe('LOADING FIGURE');
+  expect(rig.el?.getAttribute('aria-busy')).toBe('true');
+  arrive(await loadFigure());
+  await vi.waitFor(() => expect(render).toHaveBeenCalled());
+  await vi.waitFor(() => expect(notice.isConnected).toBe(false));
+  expect(rig.el?.hasAttribute('aria-busy')).toBe(false);
+  expect(rig.rigGroup.getObjectByName('k04_figure')).toBeDefined();
+});
+
+// Scenario: Every weapon class
+test.each(['halberd', 'baton', 'shotgun', 'rifle', 'proptool'] as const)(
+  'the portrait opens with a %s in hand',
+  async (weaponClass) => {
+    const fallback = vi.fn();
+    const errors = vi.spyOn(console, 'error');
+    const rig = createRigViewport({
+      container: document.body,
+      forceWebGL: true,
+      reducedMotion: true,
+      pixelRatio: 1,
+      onRendererFailure: fallback,
+      loadFigure: () => loadHero('portrait'),
+    });
+    viewport = rig;
+    rig.sync({ equipped: { weapon: makeItem(1, { weaponClass }) }, qualityTier: 'ultra' });
+    rig.setActive(true);
+    await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(0), { timeout: 25_000 });
+    expect(fallback).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    const body = rig.rigGroup.getObjectByName('k04_figure') as THREE.Mesh;
+    expect((body.geometry.index?.count ?? 0) / 3).toBeGreaterThan(25_000);
+    expect(rig.weaponRig.slots[weaponClass].visible).toBe(true);
+    expect(rig.el?.hasAttribute('aria-busy')).toBe(false);
+  },
+  30_000,
+);
+
+// Scenario: Portrait missing
+test('without any figure the silhouette takes over', async () => {
+  const fallback = vi.fn();
+  const rig = createRigViewport({
+    container: document.body,
+    onRendererFailure: fallback,
+    loadFigure: async () => {
+      throw Error('offline');
+    },
+    createRenderer: async () => ({ render() {} }),
+  });
+  viewport = rig;
+  rig.setActive(true);
+  await vi.waitFor(() => expect(fallback).toHaveBeenCalledOnce());
+  expect(rig.isDisposed()).toBe(true);
+});
+
+// Scenario: Frame changes its size
+test('the real renderer draws as many pixels as the frame has', async () => {
+  const rig = createRigViewport({ container: document.body, forceWebGL: true, pixelRatio: 2, loadFigure });
+  viewport = rig;
+  rig.setActive(true);
+  rig.resize(420, 450);
+  await vi.waitFor(() => expect(rig.getTelemetry().renderCount).toBeGreaterThan(0), DRAWN);
+  expect([rig.canvas?.width, rig.canvas?.height]).toEqual([840, 900]);
+  expect(rig.camera.aspect).toBeCloseTo(420 / 450, 5);
 });

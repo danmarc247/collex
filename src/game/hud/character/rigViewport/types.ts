@@ -5,6 +5,7 @@ import type { TierName } from '../../../../engine/quality';
 import type { Item, ItemSlot, WeaponClass } from '../../../../sim/items';
 import type { AilmentId, AilmentsSnapshot } from '../../../../sim/systems';
 import type { PlayerAnim } from '../../../../sim/world/traits';
+import type { HeroFigure, HeroLevel } from '../../../view/actors/heroFile';
 import type { PlayerGlowRig } from '../../../view/actors/playerGlow';
 import type { WeaponMountRig } from '../../../view/actors/weaponMounts';
 import type { CharacterInfo } from '../characterMath';
@@ -12,6 +13,7 @@ import type { RigOrbitOptions, RigOrbitState } from './orbit';
 
 export interface RigViewportRenderer {
   render(scene: THREE.Object3D, camera: THREE.Camera): void;
+  compileAsync?(scene: THREE.Object3D, camera: THREE.Camera): Promise<unknown>;
   setSize?(width: number, height: number, updateStyle?: boolean): void;
   setPixelRatio?(value: number): void;
   frameAutoUpdate?: boolean;
@@ -32,6 +34,8 @@ export interface RigViewportOptions {
   orbit?: RigOrbitOptions;
   scheduleFrame?: (cb: FrameRequestCallback) => number;
   cancelFrame?: (id: number) => void;
+  /** Where the figure comes from; tests bring their own. */
+  loadFigure?: (level: HeroLevel) => Promise<HeroFigure>;
   createRenderer?: (canvas: HTMLCanvasElement, forceWebGL: boolean) => Promise<RigViewportRenderer>;
 }
 

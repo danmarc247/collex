@@ -1,0 +1,16 @@
+# Verification
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Both levels in budget | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | k04 8,908 and k04_portrait 30,860 triangles, 30 Dec 2026 |
+| Whole figure without holes to the inside | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
+| No armour parts | `tests/unit/content/heroFigure.test.ts` | Collex-gx74.1 | passed 30 Dec 2026 |
+| Nothing at boot | `tests/unit/hud/rigViewport.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| Tier decides | `tests/unit/hud/rigFigure.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| First picture is complete | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.3 | 17 of 17 in the file passed 30 Dec 2026 |
+| Portrait missing | `tests/unit/hud/rigFigure.test.ts`, `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.3 | passed 30 Dec 2026 |
+| Frame changes its size | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.4 | passed 30 Dec 2026 |
+| Gloves at the wrists | `tests/unit/hud/rigFigure.test.ts` | Collex-gx74.5 | passed 30 Dec 2026 |
+| Budget and proportions | `tests/browser/actors.browser.test.ts` | Collex-gx74.2 | 40 passed, 3 captures skipped, 30 Dec 2026 |
+| Own light spares the figure | `tests/browser/playerLight.browser.test.ts` | Collex-gx74.2 | passed 30 Dec 2026 |
+| Every weapon class | `tests/browser/rigViewport.browser.test.ts` | Collex-gx74.5 | 17 of 17 in the file passed 30 Dec 2026 (WebGL 2) |

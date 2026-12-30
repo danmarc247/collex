@@ -1,0 +1,104 @@
+/**
+ * Reads Unit K-04 (scripts/forge-hero.mjs): the figure of play, and the finer one of the character screen, which
+ * nobody asks for before that screen opens. Both stay loaded once they are there; all users share them.
+ */
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three/webgpu';
+
+export type HeroLevel = 'play' | 'portrait';
+
+export interface HeroMaps {
+  readonly color: THREE.Texture;
+  /** Red: light that arrives, green: roughness, blue: metal. */
+  readonly orm: THREE.Texture;
+  /** Red and green: tangent normal, blue: own light. */
+  readonly normal: THREE.Texture;
+}
+
+export interface HeroFigure {
+  /** Drawing pose, in metres. Shared: clone before changing it. `skinIndex` counts as heroPose.json does. */
+  readonly geometry: THREE.BufferGeometry;
+  readonly maps: HeroMaps;
+}
+
+const FILE: Readonly<Record<HeroLevel, string>> = { play: 'k04', portrait: 'k04_portrait' };
+const address = (file: string): string => `${import.meta.env.BASE_URL}assets/characters/hero/${file}`;
+
+/** Decoded away from the main thread, so that a large map does not hold up a frame. */
+async function map(file: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture> {
+  const loader = new THREE.ImageBitmapLoader().setOptions({
+    imageOrientation: 'from-image',
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  });
+  const t = new THREE.Texture(await loader.loadAsync(address(file)));
+  // As in glTF: the first row of the picture is v = 0.
+  t.flipY = false;
+  t.colorSpace = colorSpace;
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+async function body(file: string): Promise<THREE.BufferGeometry> {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(address(file));
+  let found: THREE.Mesh | undefined;
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh) found = o;
+  });
+  if (!found) throw new Error(`${file} has no mesh`);
+  return heroGeometry(found.geometry);
+}
+
+/** Plain numbers, each in an attribute of its own, under the names the materials use. */
+export function heroGeometry(packed: THREE.BufferGeometry): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(packed.index);
+  for (const [name, from] of Object.entries(packed.attributes)) {
+    const size = from.itemSize;
+    const to = new (name === 'skinIndex' ? Uint16Array : Float32Array)(from.count * size);
+    for (let i = 0; i < from.count; i++)
+      for (let k = 0; k < size; k++) to[i * size + k] = from.getComponent(i, k);
+    geometry.setAttribute(name === '_pbr' ? 'pbr' : name, new THREE.BufferAttribute(to, size));
+  }
+  return geometry;
+}
+
+async function load(level: HeroLevel): Promise<HeroFigure> {
+  const file = FILE[level];
+  const [geometry, color, orm, normal] = await Promise.all([
+    body(`${file}.glb`),
+    map(`maps/${file}_color.webp`, THREE.SRGBColorSpace),
+    map(`maps/${file}_orm.webp`, THREE.NoColorSpace),
+    map(`maps/${file}_normal.webp`, THREE.NoColorSpace),
+  ]);
+  return { geometry, maps: { color, orm, normal } };
+}
+
+const asked = new Map<HeroLevel, Promise<HeroFigure>>();
+let inPlay: HeroFigure | null = null;
+
+/** The same figure for everybody. One that failed is asked for again the next time. */
+export function loadHero(level: HeroLevel): Promise<HeroFigure> {
+  let figure = asked.get(level);
+  if (!figure) {
+    figure = load(level);
+    asked.set(level, figure);
+    figure.then(
+      (f) => {
+        if (level === 'play') inPlay = f;
+      },
+      () => asked.delete(level),
+    );
+  }
+  return figure;
+}
+
+/** The figure of play, which the actors wait for before they show anybody. */
+export function heroInPlay(): HeroFigure {
+  if (!inPlay) throw new Error('K-04 is not loaded yet');
+  return inPlay;
+}

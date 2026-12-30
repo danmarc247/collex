@@ -30,12 +30,15 @@ export function createPreviewRenderer(
   height: number,
   isDisposed: () => boolean,
   fail: () => void,
+  /** Fills the scene and prepares its shaders. Nothing is drawn, and no backend reported, before it is done. */
+  prepare: (renderer: RigViewportRenderer) => Promise<void>,
 ) {
   const forceWebGL = detectForceWebGL(options.forceWebGL);
   let renderCount = 0;
   let backend: 'webgpu' | 'webgl2' | 'headless' = 'headless';
   let renderer: RigViewportRenderer | null = null;
   let rendererInitStarted = false;
+  let drawable = false;
   let active = false;
 
   const initRendererOnce = (): void => {
@@ -43,7 +46,7 @@ export function createPreviewRenderer(
     rendererInitStarted = true;
     const targetCanvas = canvas;
 
-    const finishSetup = (r: RigViewportRenderer): void => {
+    const finishSetup = async (r: RigViewportRenderer): Promise<void> => {
       if (isDisposed()) {
         void release(r);
         return;
@@ -56,17 +59,20 @@ export function createPreviewRenderer(
       );
       renderer.setPixelRatio?.(pr);
       renderer.setSize?.(width, height, false);
+      await prepare(r);
+      if (isDisposed()) return;
+      drawable = true;
       backend = r.backend?.isWebGPUBackend ? 'webgpu' : 'webgl2';
     };
 
     const initialize = async (): Promise<void> => {
       if (options.createRenderer) {
-        finishSetup(await options.createRenderer(targetCanvas, forceWebGL));
+        await finishSetup(await options.createRenderer(targetCanvas, forceWebGL));
         return;
       }
       const gpu = new THREE.WebGPURenderer({
         canvas: targetCanvas,
-        antialias: false,
+        antialias: true,
         forceWebGL,
         powerPreference: 'high-performance',
       });
@@ -78,7 +84,7 @@ export function createPreviewRenderer(
         void release(gpu as unknown as RigViewportRenderer);
         throw error;
       }
-      finishSetup(gpu as unknown as RigViewportRenderer);
+      await finishSetup(gpu as unknown as RigViewportRenderer);
     };
     void initialize().catch(fail);
   };
@@ -90,7 +96,7 @@ export function createPreviewRenderer(
       if (open) initRendererOnce();
     },
     draw(scene: THREE.Scene, camera: THREE.Camera): void {
-      if (renderer) {
+      if (renderer && drawable) {
         try {
           renderer.render(scene, camera);
           renderCount += 1;

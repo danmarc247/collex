@@ -1,146 +1,88 @@
 /** The K-04 preview figure: turntable, body, shared equipment and the hand for the weapon. */
 
+import { attribute, positionLocal, uniform, vec3 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { castModel } from '../../../view/actors/foundry';
+import type { HeroFigure } from '../../../view/actors/heroFile';
 import { createHeroLoadout } from '../../../view/actors/heroLoadout';
+import { createHeroMaterial } from '../../../view/actors/heroMesh';
+import { drawnJoints, stand, standingAt } from '../../../view/actors/heroStance';
 import { createHardwareMaterial } from '../../../view/actors/prop-geo';
-import { createCoutureMaterials } from './materials';
+import { addContour } from '../../../view/ink/contour';
+import { createAccentMaterial } from './materials';
+import { EDGE_FROM } from './scene';
 
-export interface CoutureRigParts {
+export interface PreviewRig {
   readonly rigGroup: THREE.Group;
   readonly handSocketR: THREE.Group;
   readonly loadout: ReturnType<typeof createHeroLoadout>;
   readonly accentGlowMat: THREE.MeshStandardNodeMaterial;
-  readonly visorMat: THREE.MeshPhysicalNodeMaterial;
-  readonly dispose: () => void;
+  /** Puts the body in its place. Until then only the turntable stands there. */
+  setFigure(figure: HeroFigure): void;
+  /** Raises chest, arms and head by `metres`; soles and coat stay. */
+  breathe(metres: number): void;
+  dispose(): void;
 }
 
-export function buildCoutureK04Preview(): CoutureRigParts {
-  const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
-
-  const trackGeo = <T extends THREE.BufferGeometry>(geo: T): T => {
-    geometries.push(geo);
-    return geo;
+export function buildPreviewRig(): PreviewRig {
+  const drop: { dispose(): void }[] = [];
+  const own = <T extends { dispose(): void }>(thing: T): T => {
+    drop.push(thing);
+    return thing;
   };
-  const trackMat = <T extends THREE.Material>(mat: T): T => {
-    materials.push(mat);
-    return mat;
-  };
-
-  const { ceramicMat, visorMat, carapaceMat, crimsonMat, liningMat, titaniumMat, accentGlowMat } =
-    createCoutureMaterials(trackMat);
-
   const rigGroup = new THREE.Group();
   rigGroup.name = 'k04_preview_rig';
-
-  const addPart = (
-    name: string,
-    geo: THREE.BufferGeometry,
-    mat: THREE.Material,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-  ): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.name = name;
-    m.position.set(x, y, z);
-    m.rotation.set(rx, ry, rz);
-    rigGroup.add(m);
-    return m;
+  const addPart = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = `k04_${name}`;
+    // The body material reads the hit light of its object. Nobody strikes the one on the turntable.
+    mesh.userData.flash = 0;
+    rigGroup.add(mesh);
+    return mesh;
   };
 
-  const mountPiece = (
-    id: string,
-    key: string,
-    m: THREE.Material,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    rz = 0,
-  ) => addPart(`k04_${id}`, trackGeo(castModel(`suit_${key}`)), m, x, y, z, rx, 0, rz);
-  const hardware = trackMat(createHardwareMaterial());
-  mountPiece('turntable_plinth', 'plinth', hardware, 0, 0, 0);
-  mountPiece('turntable_ring', 'inlay', accentGlowMat, 0, 0, 0);
-  mountPiece('helmet', 'helmet', ceramicMat, 0, 1.59, 0);
-  mountPiece('visor', 'visor', visorMat, 0, 1.59, 0);
-  mountPiece('visor_halo', 'signal', accentGlowMat, 0, 1.59, 0);
-  mountPiece('harness', 'harness', hardware, 0, 1.59, 0);
-  mountPiece('carapace', 'body', carapaceMat, 0, 0, 0);
-  for (const side of ['l', 'r'] as const) {
-    mountPiece(`coat_${side}`, `coat_${side}`, hardware, 0, 0, 0);
-    mountPiece(`lining_${side}`, `lining_${side}`, liningMat, 0, 0, 0);
-    const sign = side === 'l' ? 1 : -1;
-    const suffix = side === 'l' ? 'left' : 'right';
-    mountPiece(
-      `pauldron_${suffix}`,
-      sign < 0 ? 'pauldron' : 'cap',
-      sign < 0 ? crimsonMat : hardware,
-      sign * 0.221,
-      1.399,
-      0,
-      0,
-      -sign * 0.23,
-    );
-    mountPiece(
-      `arm_${suffix}`,
-      'arm',
-      hardware,
-      sign * 0.232,
-      1.27,
-      0.018,
-      sign < 0 ? -0.19 : -0.07,
-      sign * 0.17,
-    );
-    mountPiece(
-      `bracer_${suffix}`,
-      'bracer',
-      titaniumMat,
-      sign * 0.264,
-      0.999,
-      sign < 0 ? 0.109 : 0.045,
-      sign < 0 ? -0.45 : -0.09,
-      sign * 0.08,
-    );
-    mountPiece(
-      `hand_${suffix}`,
-      'hand',
-      hardware,
-      sign * 0.275,
-      0.831,
-      sign < 0 ? 0.178 : 0.06,
-      sign < 0 ? -0.2 : 0,
-    );
-    mountPiece(`thigh_${suffix}`, 'thigh', hardware, sign * 0.092, 693 / 1000, 0);
-    mountPiece(`boot_${suffix}`, 'boot', titaniumMat, sign * 0.092, 0.282, 0);
-    mountPiece(`sole_${suffix}`, 'foot', hardware, sign * 0.092, 0, 0);
-  }
-  const loadout = createHeroLoadout();
-  const kit = new THREE.Mesh(loadout.geometry, hardware);
-  kit.name = 'k04_loadout';
-  rigGroup.add(kit);
+  const accentGlowMat = own(createAccentMaterial());
+  addPart('turntable_plinth', own(castModel('suit_plinth')), own(createHardwareMaterial()));
+  addPart('turntable_ring', own(castModel('suit_inlay')), accentGlowMat);
+
+  const breath = uniform(0);
+  const breathing = (m: THREE.MeshPhysicalNodeMaterial): THREE.MeshPhysicalNodeMaterial => {
+    const rise = attribute<'float'>('lift', 'float').mul(breath) as unknown as Node<'float'>;
+    m.positionNode = positionLocal.add(vec3(0, rise, 0));
+    return m;
+  };
+  const loadout = own(createHeroLoadout(drawnJoints));
+  stand(loadout.geometry);
+  const gearMaterial = own(breathing(createHeroMaterial(undefined, undefined, EDGE_FROM)));
+  const gear = addPart('loadout', loadout.geometry, gearMaterial);
+  addContour(gear);
 
   // Right-hand socket hosting the 5-weapon mount rig
   const handSocketR = new THREE.Group();
   handSocketR.name = 'k04_hand_r';
-  handSocketR.position.set(-0.28, 0.84, 0.18);
+  handSocketR.position.copy(standingAt('handslotr'));
   handSocketR.rotation.set(-0.18, 0.12, 0.06);
   rigGroup.add(handSocketR);
 
+  let body: THREE.Mesh | null = null;
   return {
     rigGroup,
     handSocketR,
     loadout,
     accentGlowMat,
-    visorMat,
+    setFigure({ geometry, maps }) {
+      if (body) return;
+      const standing = own(stand(geometry.clone()));
+      body = addPart('figure', standing, own(breathing(createHeroMaterial(maps, gearMaterial, EDGE_FROM))));
+      addContour(body);
+    },
+    breathe(metres) {
+      breath.value = metres;
+      handSocketR.position.y = standingAt('handslotr').y + metres;
+    },
     dispose() {
-      loadout.dispose();
-      for (const geo of geometries) geo.dispose();
-      for (const mat of materials) mat.dispose();
+      for (const thing of drop) thing.dispose();
     },
   };
 }

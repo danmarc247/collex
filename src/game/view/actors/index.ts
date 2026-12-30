@@ -20,6 +20,9 @@ import type { ActorsDebug } from './actorsDebug';
 import { createAffixOverlays } from './affixOverlays';
 import { Afterimages, isAfterimageTier } from './afterimage';
 import { ailmentTime } from './ailmentSurface';
+import { uncannyHand } from './arsenal/impossible/hand';
+import { setArsenalTier } from './arsenal/maps';
+import { createArsenalMaterial } from './arsenal/material';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
 import { releaseBossWarmup } from './bossWarmup';
 import { RigPool } from './character';
@@ -28,6 +31,7 @@ import { createCrowdDraw } from './crowdDraw';
 import { Drones } from './drones';
 import { addChassisBatches } from './enemyMesh';
 import { FigureBatches } from './figureBatches';
+import { loadHero } from './heroFile';
 import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
 import { createInspectorGear } from './inspectorGear';
@@ -90,6 +94,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const group = new THREE.Group();
   group.name = 'actors';
   ctx.scene.add(group);
+  setArsenalTier(ctx.quality.tier);
   acquireSharedWeaponCache();
   setInkTier(ctx.quality.tier);
 
@@ -142,7 +147,10 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   const pool = new RigPool();
   const hardware = createHardwareMaterial();
   inked(hardware);
-  const weapons = new WeaponLibrary(hardware);
+  const arsenal = createArsenalMaterial();
+  inked(arsenal);
+  const weapons = new WeaponLibrary(hardware, arsenal);
+  const uncanny = uncannyHand(ctx, group);
   const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
   group.add(batches.group);
@@ -217,6 +225,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     const [templates, initialBossTemplate] = await Promise.all([
       Promise.all(ALL_CHARACTERS.map((id) => loadCharacter(id, 'core'))),
       shouldPreloadBoss ? loadBossModel(initialBossSpec) : Promise.resolve(null),
+      loadHero('play'),
     ]);
     if (disposed) return;
     if (shouldPreloadBoss) lifecycle.rememberBoss(initialBossSpec, initialBossTemplate);
@@ -344,6 +353,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         onEvents(events, frame);
         for (const e of events) if (e.type === 'hit') drones.hits.struck(e.target, e);
         syncEntities(s, frame);
+        uncanny.hold(roster.playerActor?.weapon ?? null, s, frame.time);
         overlays.sync(s, frame);
         runMixers(frame, roster.frameNo);
         const hero = observeWorld(s).players[0]?.player;
@@ -363,7 +373,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       fx.syncLiveBossState(s, frame.time);
       fx.update(s, frame.alpha, frame.time, frame.dt, cam);
       batches.begin();
-      outlines.begin(s.level, ctx.camera.position);
+      outlines.begin(s.level, ctx.camera.position, frame.focus, ctx.reducedMotion);
       drones.update(
         s,
         frame.alpha,
@@ -446,6 +456,8 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       afterimages?.dispose();
       weapons.dispose();
       hardware.dispose();
+      arsenal.dispose();
+      uncanny.dispose();
       ornaments.dispose();
       supportGear.dispose();
       inspectorGear.dispose();

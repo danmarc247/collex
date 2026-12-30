@@ -5,13 +5,17 @@ import type { TierName } from '../../../../engine/quality';
 import { MAX_CALIBRATION, type WeaponClass } from '../../../../sim/items';
 import { AILMENT_IDS, type AilmentsSnapshot, DEFAULT_CHASSIS_PROFILE_ID } from '../../../../sim/systems';
 import type { PlayerAnim } from '../../../../sim/world/traits';
+import { impossibleOf } from '../../../contracts/impossibleArsenal';
+import { WeaponHolder } from '../../../view/actors/arsenal/impossible/holder';
+import { figureMaker } from '../../../view/actors/arsenal/impossible/models';
+import { syncHeroAilmentGlow } from '../../../view/actors/heroMesh';
 import {
   computePlayerGlowState,
   type PlayerGlowRig,
   type PlayerGlowState,
 } from '../../../view/actors/playerGlow';
 import { readEquippedWeaponClass, type WeaponMountRig } from '../../../view/actors/weaponMounts';
-import type { CoutureRigParts } from './model';
+import type { PreviewRig } from './model';
 import { clamp } from './numbers';
 import type { RigOrbitState } from './orbit';
 import { ARMOR_PREVIEW_SLOTS, RIG_PREVIEW_MAX_EMISSIVE } from './palette.data';
@@ -49,7 +53,7 @@ function resolveHpRatio(state: RigViewportSyncState): number {
 }
 
 interface AppearanceParts {
-  readonly couture: CoutureRigParts;
+  readonly couture: PreviewRig;
   readonly weaponRig: WeaponMountRig;
   readonly glowRig: PlayerGlowRig;
   readonly rimLight: THREE.DirectionalLight;
@@ -63,6 +67,8 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
   const stacks = new Map<string, number>();
   let latestAilments: AilmentsSnapshot | null = null;
   let latestHpRatio = 1;
+  let ownModel: string | null = null;
+  const holder = new WeaponHolder(figureMaker());
   let latestPlayerState: PlayerAnim | string = 'idle';
   let latestStaticDebt = 0;
   let latestQualityTier: TierName | undefined;
@@ -96,8 +102,10 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     couture.accentGlowMat.color.setHex(lastGlowState.emissiveHex);
     couture.accentGlowMat.emissive.setHex(lastGlowState.emissiveHex);
     couture.accentGlowMat.emissiveIntensity = clampedEmissive;
-    couture.visorMat.emissive.setHex(lastGlowState.emissiveHex);
-    couture.visorMat.emissiveIntensity = clamp(clampedEmissive * 0.12, 0.012, 0.11);
+    syncHeroAilmentGlow(couture.rigGroup, {
+      emissiveHex: lastGlowState.emissiveHex,
+      emissiveStrength: clampedEmissive,
+    });
     rimLight.color.setHex(lastGlowState.lightHex);
   };
 
@@ -106,6 +114,8 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     const nextWeapon = resolveWeaponClass(state);
     let changed = nextWeapon !== weaponRig.currentWeapon();
     if (changed) weaponRig.syncWeapon(nextWeapon);
+
+    ownModel = impossibleOf(state.equipped?.weapon);
 
     // 2. Read-only armor slot accents & calibration glow
     const eq = state.equipped;
@@ -164,8 +174,18 @@ export function createRigAppearance(parts: AppearanceParts, initialReducedMotion
     return changed;
   }
 
+  /** Shows the own model of a weapon of the two highest tiers. True if the picture has changed. */
+  function holdWeapon(time: number): boolean {
+    const shown = weaponRig.currentWeapon();
+    const mesh = shown ? weaponRig.slots[shown].children[0] : undefined;
+    return holder.hold(mesh ?? null, ownModel, latestReducedMotion ? null : time);
+  }
+
   return {
     sync,
+    holdWeapon,
+    dispose: () => holder.dispose(),
+    qualityTier: () => latestQualityTier,
     applyGlowAtTime,
     reducedMotion: () => latestReducedMotion,
     telemetry: () => ({

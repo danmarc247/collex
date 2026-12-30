@@ -6,12 +6,6 @@ import { PLAYER_GLOW_COLORS } from '../../../view/actors/playerGlow';
 export const RIG_PREVIEW_MAX_EMISSIVE = 0.92;
 
 export const K04_COUTURE_PALETTE = {
-  ceramicHelmet: 0xf5f5f7,
-  bubbleVisor: 0x040507,
-  charcoalCarapace: 0x1c1c1e,
-  crimsonPauldron: 0xff2442,
-  coatLining: 0x7d0c1f,
-  brushedTitanium: 0x8c8c94,
   baselineCyan: PLAYER_GLOW_COLORS.baselineCyan,
 } as const;
 

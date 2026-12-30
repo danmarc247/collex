@@ -6,7 +6,6 @@ import {
   DEFAULT_ORBIT_DISTANCE,
   DEFAULT_ORBIT_PITCH,
   DEFAULT_ORBIT_YAW,
-  K04_COUTURE_PALETTE,
   MAX_ORBIT_PITCH,
   MIN_ORBIT_PITCH,
   ORBIT_CAMERA_TARGET_Y,
@@ -159,45 +158,20 @@ describe('createRigOrbitState', () => {
 });
 
 describe('createRigViewport', () => {
-  test('builds headless K-04 couture 3-material PBR split scene without WebGL context', () => {
-    const viewport = createRigViewport({ reducedMotion: true });
+  // Scenario: Nothing at boot
+  test('builds a headless scene with turntable and equipment and asks for no figure', () => {
+    const loadFigure = vi.fn();
+    const viewport = createRigViewport({ reducedMotion: true, loadFigure });
 
     expect(viewport.scene.name).toBe('k04_rig_viewport_scene');
     expect(viewport.rigGroup.name).toBe('k04_preview_rig');
     expect(viewport.glowRig.light.name).toBe('k04_player_light');
     expect(viewport.scene.children).toContain(viewport.rigGroup);
     expect(viewport.scene.children).toContain(viewport.glowRig.light);
-
-    const helmet = viewport.rigGroup.getObjectByName('k04_helmet') as THREE.Mesh;
-    const visor = viewport.rigGroup.getObjectByName('k04_visor') as THREE.Mesh;
-    const carapace = viewport.rigGroup.getObjectByName('k04_carapace') as THREE.Mesh;
-    const pauldron = viewport.rigGroup.getObjectByName('k04_pauldron_right') as THREE.Mesh;
-    const bracer = viewport.rigGroup.getObjectByName('k04_bracer_left') as THREE.Mesh;
-    const boot = viewport.rigGroup.getObjectByName('k04_boot_left') as THREE.Mesh;
-
-    expect(helmet).toBeDefined();
-    const front = new THREE.Raycaster(new THREE.Vector3(0, 1.59, 1), new THREE.Vector3(0, 0, -1));
-    viewport.rigGroup.updateMatrixWorld(true);
-    expect(front.intersectObjects([helmet, visor])[0]?.object.name).toBe('k04_visor');
-    expect(visor).toBeDefined();
-    expect(carapace).toBeDefined();
-    expect(pauldron).toBeDefined();
-    expect(bracer).toBeDefined();
-    expect(boot).toBeDefined();
-
-    const helmetMat = helmet.material as THREE.MeshPhysicalNodeMaterial;
-    const carapaceMat = carapace.material as THREE.MeshStandardNodeMaterial;
-    const pauldronMat = pauldron.material as THREE.MeshPhysicalNodeMaterial;
-    const bracerMat = bracer.material as THREE.MeshStandardNodeMaterial;
-    const bootMat = boot.material as THREE.MeshStandardNodeMaterial;
-
-    expect(helmetMat.color.getHex()).toBe(K04_COUTURE_PALETTE.ceramicHelmet);
-    expect(helmetMat.roughness).toBeCloseTo(0.1, 3);
-    expect(carapaceMat.color.getHex()).toBe(K04_COUTURE_PALETTE.charcoalCarapace);
-    expect(carapaceMat.roughness).toBeCloseTo(0.72, 3);
-    expect(pauldronMat.color.getHex()).toBe(K04_COUTURE_PALETTE.crimsonPauldron);
-    expect(bracerMat.metalness).toBeCloseTo(0.82, 3);
-    expect(bootMat.metalness).toBeCloseTo(0.82, 3);
+    for (const name of ['k04_turntable_plinth', 'k04_turntable_ring', 'k04_loadout', 'k04_hand_r'])
+      expect(viewport.rigGroup.getObjectByName(name), name).toBeDefined();
+    expect(viewport.rigGroup.getObjectByName('k04_figure')).toBeUndefined();
+    expect(loadFigure).not.toHaveBeenCalled();
 
     viewport.dispose();
     expect(viewport.isDisposed()).toBe(true);
@@ -364,7 +338,7 @@ describe('createRigViewport', () => {
     expect(viewport.getTelemetry().dominantAilment).toBeNull();
     const lowHpHex = viewport.getTelemetry().emissiveHex;
     expect(lowHpHex).not.toBe(PLAYER_GLOW_COLORS.baselineCyan);
-    const accentMat = (viewport.rigGroup.getObjectByName('k04_visor_halo') as THREE.Mesh)
+    const accentMat = (viewport.rigGroup.getObjectByName('k04_turntable_ring') as THREE.Mesh)
       .material as THREE.MeshStandardNodeMaterial;
     expect(accentMat.emissiveIntensity).toBeLessThanOrEqual(RIG_PREVIEW_MAX_EMISSIVE);
 
@@ -434,7 +408,7 @@ test('turntable changes silhouette on respec and respects empty hands', () => {
 });
 
 test('the inventory camera frames boots, head and all five held props at rest', () => {
-  const view = createRigViewport({ width: 280, height: 196, reducedMotion: true });
+  const view = createRigViewport({ width: 280, height: 300, reducedMotion: true });
   try {
     view.camera.updateMatrixWorld(true);
     const v = new THREE.Vector3();

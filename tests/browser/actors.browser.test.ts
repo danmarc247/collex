@@ -5,10 +5,13 @@ import { page } from 'vitest/browser';
 import { createPipeline } from '../../src/engine/look';
 import { QUALITY } from '../../src/engine/quality';
 import { feedbackFor } from '../../src/game/contracts/feedback';
-import { createRigViewport } from '../../src/game/hud/character/rigViewport';
+import { createRigOrbitState } from '../../src/game/hud/character/rigViewport';
+import { buildPreviewRig } from '../../src/game/hud/character/rigViewport/model';
+import { createPreviewScene } from '../../src/game/hud/character/rigViewport/scene';
 import { type ActorsView, createActorsView } from '../../src/game/view/actors';
 import { castFor } from '../../src/game/view/actors/cast';
 import { HeroSkeleton } from '../../src/game/view/actors/hero-rig';
+import { loadHero } from '../../src/game/view/actors/heroFile';
 import { HERO_MAX_AILMENT_EMISSIVE, type HeroMaterialUserData } from '../../src/game/view/actors/heroMesh';
 import type { JointedBatch } from '../../src/game/view/actors/jointedBatch';
 import {
@@ -18,6 +21,7 @@ import {
   PLAYER_LIGHT_NAME,
 } from '../../src/game/view/actors/playerGlow';
 import { HERO_BODY } from '../../src/game/view/actors/tuning';
+import { createWeaponMountRig } from '../../src/game/view/actors/weaponMounts';
 import { WEAPON_GRIP } from '../../src/game/view/actors/weapons';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import type { EnemyKind } from '../../src/shared/worldVocab';
@@ -1047,7 +1051,11 @@ test('live inventory controls the hand and armor even with an animation fallback
     expect(view.debug().playerClip).toBe('Unarmed_Idle');
     const gear = view.group.getObjectByName('k04_loadout') as THREE.SkinnedMesh;
     expect(gear.skeleton).toBe(body.skeleton);
-    expect(gear.material).toBe(body.material);
+    // Body with maps, equipment without: the two materials GAME.md allows, under one ailment light.
+    expect(gear.material).not.toBe(body.material);
+    const glowOf = (m: THREE.Mesh) =>
+      ((m.material as THREE.Material).userData as HeroMaterialUserData).ailmentStrength;
+    expect(glowOf(gear)).toBe(glowOf(body));
     for (const slot of ['head', 'chest', 'gloves', 'boots', 'lanyard'] as const) {
       equipped[slot] = null;
       view.update(sim, [], frame());
@@ -1081,7 +1089,12 @@ test.skipIf(!reviewShots)(
     const strip = sheet.getContext('2d');
     if (!strip) throw new Error('Missing capture canvas');
     document.body.append(sheet);
-    const preview = createRigViewport({ width: 360, height: 320, reducedMotion: true });
+    const preview = buildPreviewRig();
+    preview.setFigure(await loadHero('portrait'));
+    const mounts = createWeaponMountRig(preview.handSocketR);
+    mounts.syncWeapon('shotgun');
+    const turntable = createPreviewScene(createRigOrbitState({ reducedMotion: true }), 360, 320).scene;
+    turntable.add(preview.rigGroup);
     const lens = new THREE.PerspectiveCamera(36, 360 / 320, 0.1, 20);
     const key = new THREE.DirectionalLight(0xfff0da, 3.8);
     key.position.set(3, 5, 4);
@@ -1116,14 +1129,11 @@ test.skipIf(!reviewShots)(
             expect(
               ((body.geometry.index?.count ?? 0) + gear.geometry.drawRange.count) / 3,
             ).toBeLessThanOrEqual(15000);
-            preview.sync({
-              equipped,
-              character: { chassisProfileId, weaponClass: 'shotgun', hasWeapon: true },
-            });
+            preview.loadout.sync(chassisProfileId, equipped);
             lens.position.set(0.95, 2.24, 3.2);
             lens.lookAt(0, 0.88, 0);
             await new Promise(requestAnimationFrame);
-            renderer.render(row === 2 ? preview.scene : scene, lens);
+            renderer.render(row === 2 ? turntable : scene, lens);
             const x = col * 360,
               y = 48 + row * 320;
             strip.drawImage(renderer.domElement as HTMLCanvasElement, x, y);
@@ -1141,6 +1151,7 @@ test.skipIf(!reviewShots)(
       });
       await page.screenshot({ element: sheet, path: `${reviewShots}/chassis.png` });
     } finally {
+      mounts.dispose();
       preview.dispose();
       renderer.setSize(320, 180, false);
       scene.background = old;
