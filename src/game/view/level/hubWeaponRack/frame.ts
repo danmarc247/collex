@@ -10,6 +10,7 @@ import {
   HUB_WEAPON_RACK_ROTATION_Y,
   RIG_INSPECTION_PAD_POSITION,
 } from './layout.data';
+import { buildRails, railLight, wallLight } from './rails';
 
 export function buildFrame({ geometries, trackMat }: RackBuildKit, group: THREE.Group) {
   const rackGroup = new THREE.Group();
@@ -37,8 +38,12 @@ export function buildFrame({ geometries, trackMat }: RackBuildKit, group: THREE.
 
   brushedAlloy(frameMat);
   brushedAlloy(darkBaseMat);
+  frameMat.emissiveNode = railLight();
+  darkBaseMat.emissiveNode = wallLight();
+  const steel = castModel('rack_frame');
   rackGroup.add(
-    new THREE.Mesh(castModel('rack_frame'), frameMat),
+    new THREE.Mesh(steel, frameMat),
+    ...buildRails(steel).map((rail) => new THREE.Mesh(rail, frameMat)),
     new THREE.Mesh(castModel('rack_base'), darkBaseMat),
   );
 

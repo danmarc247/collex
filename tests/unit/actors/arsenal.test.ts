@@ -84,6 +84,29 @@ test.each(Object.entries(CARRIED))(
   },
 );
 
+/** Reach of the support machines in millimetres, feet at 0: up to where they stand, how wide, how far to the front. */
+const MACHINES = {
+  carrier: [1512, 749, 150],
+  turret: [1536, 629, 1395],
+  repairer: [2846, 482, -46],
+  caller: [2330, 591, 117],
+} as const;
+
+test.each(Object.entries(MACHINES))(
+  'The machine of the %s keeps its outline and stays cheap',
+  (role, [up, wide, front]) => {
+    const g = castArsenal(`support-${role}`);
+    expect((g.index?.count ?? 0) / 3).toBeLessThanOrEqual(1200);
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox as THREE.Box3;
+    expect(Math.abs(max.y * 1000 - up)).toBeLessThan(70);
+    expect(Math.abs(Math.max(-min.x, max.x) * 1000 - wide)).toBeLessThan(70);
+    expect(max.z * 1000 - front).toBeLessThan(70);
+    expect(Math.max(...g.getAttribute('glow').array)).toBeGreaterThan(0);
+    g.dispose();
+  },
+);
+
 test.each(['scrip', 'stim', 'tape', 'redaction', 'item'])(
   '%s on the floor has a lit part for its colour',
   (kind) => {
@@ -116,8 +139,8 @@ describe('All weapons share one sheet of maps', () => {
       expect(box.min.x).toBeGreaterThanOrEqual(0);
       expect(box.max.y).toBeLessThanOrEqual(1);
       const middle = box.getCenter(new THREE.Vector2());
-      const tile = `${Math.floor(middle.x * 3)} ${Math.floor(middle.y * 2)}`;
-      expect(box.getSize(new THREE.Vector2()).x, key).toBeLessThanOrEqual(1 / 3 + 1e-4);
+      const tile = `${Math.floor(middle.x * 4)} ${Math.floor(middle.y * 2)}`;
+      expect(box.getSize(new THREE.Vector2()).x, key).toBeLessThanOrEqual(1 / 4 + 1e-4);
       expect(tiles.has(tile), key).toBe(false);
       tiles.add(tile);
       g.dispose();

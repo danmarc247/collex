@@ -10,8 +10,8 @@ import sharp from 'sharp';
 const FROM = `${process.env.HOME}/.cache/collex/arsenal`;
 const KIT = 'src/game/view/actors/arsenal/arsenal.kit';
 const FIELD = 'public/assets/field';
-/** Place of every recipe on the sheet, in tiles. `held` holds what enemies carry, `rig` the support machines. */
-const TILE = 512;
+/** Place of every recipe on the sheet, in tiles. `held` holds what enemies carry, `rig` the machines of support enemies. */
+const TILE = 448;
 const SHEET = {
   rifle: [0, 0],
   shotgun: [1, 0],
@@ -19,14 +19,26 @@ const SHEET = {
   baton: [0, 1],
   proptool: [1, 1],
   held: [2, 1],
+  rig: [3, 0],
 };
-const [WIDE, HIGH] = [3, 2];
+const [WIDE, HIGH] = [4, 2];
+
+// Readers: src/game/view/actors/arsenal/unpack.ts. All high bytes before all low bytes, numbers as steps: packs best.
+const halves = (numbers) => Buffer.from([...numbers.map((n) => n >> 8), ...numbers.map((n) => n & 255)]);
+const steps8 = (numbers) => Buffer.from(numbers.map((n, i) => (n - (numbers[i - 1] ?? 0)) & 255));
+const steps16 = (numbers) =>
+  halves(
+    numbers.map((n, i) => {
+      const step = ((n - (numbers[i - 1] ?? 0)) << 16) >> 16;
+      return ((step << 1) ^ (step >> 31)) & 0xffff;
+    }),
+  );
 
 const paints = {};
 const models = {};
 const tiles = { color: [], relief: [] };
 let triangles = 0;
-for (const [recipe, [column, row]] of Object.entries(SHEET)) {
+for (const [recipe, [left, top]] of Object.entries(SHEET)) {
   const dir = `${FROM}/${recipe}`;
   if (!fs.existsSync(`${dir}/game.json`)) {
     console.warn(`${recipe} is not built yet`);
@@ -37,23 +49,29 @@ for (const [recipe, [column, row]] of Object.entries(SHEET)) {
     paints[i] = [name, ...of];
   });
   for (const [key, { corners, faces }] of Object.entries(game.models)) {
-    // 14 bytes per corner: place in tenths of a millimetre, normal, place on the sheet, paint.
-    const data = Buffer.alloc(corners.length * 14);
-    corners.forEach(([x, y, z, nx, ny, nz, u, v, paint], i) => {
-      const o = i * 14;
-      for (const [k, n] of [x, y, z].entries()) data.writeInt16LE(n, o + k * 2);
-      for (const [k, n] of [nx, ny, nz].entries()) data.writeInt8(n, o + 6 + k);
-      data.writeUInt8(paint, o + 9);
-      data.writeUInt16LE(Math.round((u + column * 65535) / WIDE), o + 10);
-      data.writeUInt16LE(Math.round((v + row * 65535) / HIGH), o + 12);
+    // Corners in the order of their first use, so that a triangle needs only small numbers.
+    const order = [...new Set(faces)];
+    const rank = new Map(order.map((corner, i) => [corner, i]));
+    const column = (read) => order.map((i) => read(corners[i]));
+    const onSheet = (v, tile, tiles) => Math.min(Math.round(((v / 65535 + tile) / tiles) * 8192), 8191);
+    const rows = [
+      ...[0, 1, 2].map((k) => steps16(column((c) => c[k]))), // place in tenths of a millimetre
+      ...[3, 4, 5, 8].map((k) => steps8(column((c) => c[k]))), // normal, paint
+      steps16(column((c) => onSheet(c[6], left, WIDE))),
+      steps16(column((c) => onSheet(c[7], top, HIGH))),
+    ];
+    let next = 0;
+    const back = faces.map((corner) => {
+      const own = rank.get(corner);
+      const distance = next - own;
+      if (own === next) next++;
+      return distance;
     });
-    const index = Buffer.alloc(faces.length * 2);
-    for (const [i, n] of faces.entries()) index.writeUInt16LE(n, i * 2);
-    models[key] = [data.toString('base64'), index.toString('base64')];
+    models[key] = [Buffer.concat(rows).toString('base64'), halves(back).toString('base64')];
     triangles += faces.length / 3;
     console.log(`${key}: ${faces.length / 3} triangles, ${corners.length} corners`);
   }
-  const at = { left: column * TILE, top: row * TILE };
+  const at = { left: left * TILE, top: top * TILE };
   const small = (file) => sharp(`${dir}/${file}.png`).resize(TILE, TILE, { kernel: 'cubic' }).removeAlpha();
   tiles.color.push({ input: await small('color').png().toBuffer(), ...at });
   const [relief, rough] = await Promise.all(['relief', 'rough'].map((f) => small(f).raw().toBuffer()));

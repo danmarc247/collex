@@ -51,6 +51,7 @@ def curve(points, n):
 
 
 class Bench:
+    solver = "EXACT"  # MANIFOLD for thick plates with many cuts: EXACT may leave nothing of them
     def __init__(self, hi, seed=37):
         self.hi, self.parts, self.rnd = hi, [], random.Random(seed)
 
@@ -69,7 +70,7 @@ class Bench:
         if self.hi:
             for c in cuts:
                 m = o.modifiers.new("cut", "BOOLEAN")
-                m.operation, m.object, m.solver = "DIFFERENCE", c, "EXACT"
+                m.operation, m.object, m.solver = "DIFFERENCE", c, self.solver
             if bevel:
                 m = o.modifiers.new("edge", "BEVEL")
                 m.width, m.segments, m.limit_method, m.angle_limit = bevel, 3, "ANGLE", .6
@@ -256,10 +257,11 @@ class Bench:
     def groove(self, points, z, wide=2.2, deep=3):
         """Cutters for a panel gap along points (x, y) on the side at z."""
         def go():
-            for p, q in zip(points, points[1:]):
+            for i, (p, q) in enumerate(zip(points, points[1:])):
                 p, q = Vector(p), Vector(q)
                 d = q - p
-                self.box("rubber", ((p.x + q.x) / 2, (p.y + q.y) / 2, z), (d.length + wide, wide, deep * 2), 0, (0, 0, -Vector((1, 0)).angle_signed(d)))
+                self.box("rubber", ((p.x + q.x) / 2, (p.y + q.y) / 2, z), (d.length + wide, wide, deep * (2 + .07 * i)), 0,  # never two cutters with a face in one plane
+                          (0, 0, -Vector((1, 0)).angle_signed(d)))
         return self.cutter(go)
 
     def torn(self, at, way, r, paint="rubber", strands=7):

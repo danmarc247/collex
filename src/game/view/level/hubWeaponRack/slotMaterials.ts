@@ -4,6 +4,7 @@ import { attribute, color, float, mix, texture, uniform, vec2 } from 'three/tsl'
 import * as THREE from 'three/webgpu';
 import { arsenalSurface } from '../../actors/arsenal/material';
 import { HUB_WEAPON_COLORS } from './layout.data';
+import { edgeLight } from './rails';
 
 export interface BatchedSlotMaterials {
   readonly bodyMaterial: THREE.MeshStandardNodeMaterial;
@@ -60,9 +61,9 @@ export function createBatchedSlotMaterials(slotCount: number): BatchedSlotMateri
   bodyMaterial.metalnessNode = mix(float(0.42), metal, slotUnlock);
   bodyMaterial.emissiveNode = mix(
     dimGlowC.mul(0.05),
-    paint.mul(lamp.mul(1.6).add(0.14)).add(glowTint.mul(float(0.008).add(slotCalib.mul(0.016)))),
+    paint.mul(lamp.mul(1.6).add(0.4)).add(glowTint.mul(float(0.008).add(slotCalib.mul(0.016)))),
     slotUnlock,
-  );
+  ).add(edgeLight());
 
   const accentMaterial = new THREE.MeshStandardNodeMaterial();
   accentMaterial.name = 'hub_rack_weapons_accent_mat';

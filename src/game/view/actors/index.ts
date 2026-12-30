@@ -168,7 +168,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     });
   }
   addOrnamentBatches(batches, ornaments, FIGURE_CAP);
-  const supportGear = createSupportGear(batches, ornaments.material, FIGURE_CAP);
+  const supportGear = createSupportGear(batches, thrown, FIGURE_CAP);
   const inspectorGear = createInspectorGear(batches, ornaments.material);
   const outlines = new WallOutlines(group, {
     batches,

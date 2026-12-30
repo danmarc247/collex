@@ -5,24 +5,19 @@
  */
 import * as THREE from 'three/webgpu';
 import data from './arsenal.kit?raw';
+import { unpackCorners, unpackFaces } from './unpack';
 
 /** Name, colour, roughness, metal, light. */
 type Paint = readonly [name: string, colour: number, rough: number, metal: number, light: number];
 interface Kit {
   readonly paints: readonly Paint[];
-  /** Corners of 14 bytes and triangles of three 16-bit numbers, both in base64. */
+  /** Both in base64, see `unpack.ts`. */
   readonly models: Readonly<Record<string, readonly [corners: string, faces: string]>>;
 }
 const kit: Kit = JSON.parse(data);
-const CORNER = 14;
 const TENTHS = 0.0001;
-
-function bytes(text: string): DataView {
-  const raw = atob(text);
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return new DataView(out.buffer);
-}
+/** Steps of the place on the sheet, a fifth of a pixel. */
+const SHEET_STEPS = 8192;
 
 export const arsenalKeys = (): readonly string[] => Object.keys(kit.models);
 
@@ -30,14 +25,14 @@ export const arsenalKeys = (): readonly string[] => Object.keys(kit.models);
 export function castArsenal(key: string, luminous?: boolean): THREE.BufferGeometry {
   const model = kit.models[key];
   if (!model) throw new Error(`Missing weapon ${key}`);
-  const corners = bytes(model[0]);
-  const faces = bytes(model[1]);
-  const paintOf = (corner: number) => kit.paints[corners.getUint8(corner * CORNER + 9)] as Paint;
+  const corners = unpackCorners(model[0]);
+  const faces = unpackFaces(model[1]);
+  const of = (column: number, corner: number) => corners[column]?.[corner] as number;
+  const paintOf = (corner: number) => kit.paints[of(6, corner)] as Paint;
   const place = new Map<number, number>();
   const index: number[] = [];
   const parts = new Set<string>();
-  for (let i = 0; i < faces.byteLength; i += 2) {
-    const corner = faces.getUint16(i, true);
+  for (const corner of faces) {
     const [name, , , , light] = paintOf(corner);
     if (luminous !== undefined && light > 0 !== luminous) continue;
     parts.add(`${key}_${name}`);
@@ -57,13 +52,12 @@ export function castArsenal(key: string, luminous?: boolean): THREE.BufferGeomet
   const glow = new Float32Array(count);
   const tint = new THREE.Color();
   for (const [corner, i] of place) {
-    const at = corner * CORNER;
     for (let k = 0; k < 3; k++) {
-      position[i * 3 + k] = corners.getInt16(at + k * 2, true) * TENTHS;
-      normal[i * 3 + k] = corners.getInt8(at + 6 + k) / 127;
+      position[i * 3 + k] = of(k, corner) * TENTHS;
+      normal[i * 3 + k] = of(3 + k, corner) / 127;
     }
-    uv[i * 2] = corners.getUint16(at + 10, true) / 65535;
-    uv[i * 2 + 1] = corners.getUint16(at + 12, true) / 65535;
+    uv[i * 2] = of(7, corner) / SHEET_STEPS;
+    uv[i * 2 + 1] = of(8, corner) / SHEET_STEPS;
     const [, colour, rough, metal, light] = paintOf(corner);
     tint.setHex(colour).toArray(color, i * 3);
     pbr.set([rough, metal, 0, light], i * 4);

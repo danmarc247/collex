@@ -1,14 +1,15 @@
 /**
  * What a support enemy carries, so that its role reads from its outline: a plate in front of the body
  * (carrier), a gun on three legs (turret), a tall antenna with a dish (repairer), a wide horn (caller).
- * It takes the place of the ornament of a figure and is drawn instanced like one.
+ * It takes the place of the ornament of a figure and is drawn instanced like one, with the maps and the lit seams
+ * of the enemy weapons (arsenal/).
  */
 import * as THREE from 'three/webgpu';
 import { SUPPORT_ROLES, type SupportRole } from '../../../shared/supportRoles';
 import type { SupportView } from '../../../sim/observations';
 import type { Actor } from './actorState';
+import { castArsenal } from './arsenal/arsenal';
 import type { FigureBatches } from './figureBatches';
-import { castModel } from './foundry';
 
 const keyOf = (role: SupportRole) => `support-${role}`;
 
@@ -17,7 +18,7 @@ const PLATE = { z: 0.56, fallen: Math.PI / 2 - 0.06 } as const;
 
 export function createSupportGear(batches: FigureBatches, material: THREE.Material, capacity: number) {
   const geometries = SUPPORT_ROLES.map((role) => {
-    const geometry = castModel(keyOf(role));
+    const geometry = castArsenal(keyOf(role));
     batches.add({ key: keyOf(role), geometry, material, capacity, castShadow: true });
     return geometry;
   });
