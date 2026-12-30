@@ -79,13 +79,13 @@ def hock_leg(side,thigh_m,shin_m,cap,spur,thigh=70,calf=42):
     piston(gunnickel,nickel,(0,-50,-52),(0,-390,-92),11)
     with core(): blade(spur,[(0,-300,-84),(0,-226,-160),(0,-110,-226)],[50,42,3],22,(0,.6,1),'Spur')
 
-def warden_head():
+def warden_head(dome=None):
     """The sculpted warden's head for this skeleton: a domed skull, a hard brow over two clipped optics in dark
     housings, layered jaw with a narrow row of teeth, a large round ear and cables from the back of the skull.
     It sits low and forward. The optics share a quarter of the width of the head, however wide it looks."""
     on('head')
     with core(): hull(ink,[(1786,46,62,0,62),(1840,66,104,0,46),(1910,84,128,0,26),(1980,82,122,0,12)],10,.95,'Skull')
-    with core(): hull(skullcap,[(1940,97,140,0,28,22,-6),(1980,104,147,0,20,10,0),(2028,96,134,0,6),(2064,70,100,0,-8),(2084,28,46,0,-18)],16,.96,'Dome')
+    with core(): hull(dome or skullcap,[(1940,97,140,0,28,22,-6),(1980,104,147,0,20,10,0),(2028,96,134,0,6),(2064,70,100,0,-8),(2084,28,46,0,-18)],16,.96,'Dome')
     # Upper jaw, nose and chin: three layers with darkness between them.
     with core(): hull(porcelain,[(1856,36,34,0,130),(1872,52,48,0,122),(1892,56,52,0,118),(1908,34,46,0,122)],10,.9,'Upper jaw')
     with core(): blade(porcelain,[(0,1974,166),(0,1932,186),(0,1892,184)],[16,20,34],24,(1,0,0),'Nose')
@@ -117,8 +117,9 @@ def warden_head():
     for s in (-1,1):
         loom(ink,gunnickel,[(s*62,1996,-84),(s*92,1960,-172),(s*98,1846,-196),(s*66,1738,-116)],3 if s>0 else 2,13,(s*13,-10,13))
 
-def trooper(key):
-    """Porcelain over ink. The skull of the sculpted warden on a lean body with open works."""
+def trooper(key,dome=None,cap=None):
+    """Porcelain over ink. The skull of the sculpted warden on a lean body with open works.
+    `dome` and `cap`: paints for its two polished parts, the skull and the heavy shoulder."""
     figure(key)
     # Hips: a wedge of enamel over a dark block, a disc at each side.
     on('hips')
@@ -150,11 +151,11 @@ def trooper(key):
     with core(): loft(ink,[(1700,80,72,0,-34),(1760,64,72,0,-20),(1830,54,66,0,-4)],9,name='Neck')
     for s,h,m in ((1,1846,porcelain),(-1,1800,graphite)):
         with core(): shell(m,[(1716,120,104,0,-26,*sorted((s*.75,s*2.6))),(h-50,112,100,0,-22,*sorted((s*.95,s*2.45))),(h,116,104,0,-24,*sorted((s*1.3,s*2.2)))],0,0,6,16,name='Collar')
-    warden_head()
+    warden_head(dome) if dome else warden_head()
     for side in (1,-1):
         heavy=side>0
         upper_arm(side,ink,gunnickel,42,0)
-        shoulder(porcelain if heavy else graphite)
+        shoulder((cap or porcelain) if heavy else graphite)
         if heavy:
             shell(chalk,[(-190,66,70,16,0,-.5,2.0),(-120,96,102,26,0,-.7,2.3),(-84,102,110,30,0,-.6,2.2)],0,0,7,14,name='Lower cap')
             with core(): blade(graphite,[(74,56,-44),(168,126,-100),(262,238,-188)],[104,74,3],34,(0,.3,1),'Horn')

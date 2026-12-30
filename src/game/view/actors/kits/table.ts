@@ -70,6 +70,7 @@ export const TEXTURED_KITS: ReadonlySet<string> = new Set([
   'noir_standin',
   'noir_drone',
   'sodium_arc_drone',
+  'foundry_hand',
   'slag_brute',
   'foundry_smelter',
   'ferrofluid_hound',

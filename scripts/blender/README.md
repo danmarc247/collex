@@ -7,26 +7,26 @@ blender -b -t 4 --python-exit-code 1 -P scripts/blender/suspension.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/atmosphere.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/field_kit.py
 node scripts/forge-principals.mjs   # the six bosses: runs Blender itself; ids limit it, --packed skips Blender
-for group in landmarks props objects; do
+for group in landmarks objects; do
   blender -b -t 4 --python-exit-code 1 -P scripts/blender/sets.py -- "$group"
 done
 node scripts/forge-sets.mjs landmarks
-node scripts/forge-sets.mjs props
 node scripts/forge-sets.mjs objects
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_people.py
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_crew.py
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_deck.py
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_posts.py
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/figure_bake.py -- crew_pell crew_solis crew_kroll crew_sump_sweeper crew_offshift_runner crew_crate_courier op_quartermaster op_optics_tech op_telemetry_archivist op_lamp_rigger op_records_clerk
 node scripts/forge-people.mjs op_quartermaster op_optics_tech op_telemetry_archivist op_lamp_rigger op_records_clerk
 node scripts/forge-people.mjs crew_pell crew_solis crew_kroll crew_sump_sweeper crew_offshift_runner crew_crate_courier
 node scripts/build-asset-gallery.mjs
 ```
 
-`sets.py -- objects` builds the street objects every Zone shares: `objects.py` runs the three lists `objects_a.py` to `objects_c.py` on the shapes of `shells.py` (cut hulls, bent sheets, straps, hoses, vents). These models carry their own soft normals, stay under 3,000 triangles and take their colours from the Zone. In a model used for `barrel_red` the largest painted area must be red or the base colour. `props.py` holds the six machines and rubble heaps that belong to one place. `broken.py` holds dents, chunks, bent rods and rivets, `soft.py` hoses and sacks.
+`sets.py -- objects` builds the street objects every Zone shares: `objects.py` runs the four lists `objects_a.py` to `objects_d.py` on the shapes of `shells.py` (cut hulls, bent sheets, straps, hoses, vents). These models carry their own soft normals, stay under 3,000 triangles and take their colours from the Zone. In a model used for `barrel_red` the largest painted area must be red or the base colour. `objects_d.py` holds the six machines and heaps of the first Zones. `print_marks.py` picks up to three open, flat faces per model for a print from the shared wear sheet (`scripts/object-wear.mjs`). `broken.py` holds dents, chunks, bent rods and rivets, `soft.py` hoses and sacks.
 
 Author in millimetres, with +Y up and +Z forward. Keep pivots at sockets or floor contacts. The editable file spaces collections two metres apart. The exporter removes this offset, bakes cavity shading, shares triangle lists and writes coordinates in tenths of a millimetre. Rebuild the kit after editing any collection loaded by `field_kit.py`. Use the commands above for these assets. Older prop and landmark generators produce earlier versions.
 
 ## Weapons
 
-`weapons/` holds the player's weapons. One recipe per weapon builds a master (about 150,000 triangles, with cuts, cables and screws) and the model of the game (at most 2,950 triangles) from the same shapes of `bench.py`. `forge.py` bakes the master onto the model; `forge-arsenal.mjs` puts all meshes into `src/game/view/actors/arsenal/arsenal.kit` and all maps on one sheet. Each lit part needs a surface that stays visible on the model. Processor only.
+`weapons/` holds the player's weapons, what enemies carry (`held.py`), the machines of support enemies (`rig.py`) and what lies on the floor (`drops.py`, built with `held`). One recipe per weapon builds a master (about 150,000 triangles, with cuts, cables and screws) and the model of the game (at most 2,950 triangles) from the same shapes of `bench.py`. `forge.py` bakes the master onto the model; `forge-arsenal.mjs` puts all meshes into `src/game/view/actors/arsenal/arsenal.kit` and all maps on one sheet. Each lit part needs a surface that stays visible on the model. The paint `seam` is lit in a colour that the game picks: the Sector's enemy colour, or the tier of a drop. Processor only.
 
 ```bash
 blender -b -t 6 --factory-startup --python-exit-code 1 -P scripts/blender/weapons/look.py -- rifle /tmp hi   # quick picture
@@ -38,7 +38,7 @@ bash scripts/blender/inventory-atlas.sh
 
 ## Stations, lamps and traps
 
-`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
+`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`, `furniture`, `street`, `lowtier`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `lowtier` cuts crates, barrels, skips, cooling units, terminals and floodlights down from the models of `sets.py -- objects`, so run that first. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
 
 ```bash
 blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- lamps traps
@@ -46,6 +46,8 @@ blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/look.py -- src/game/
 ```
 
 The four counters of the outposts have a detailed master with Blender plug-ins and one baked picture for all: `assets-src/machines/counters.py` has the three commands.
+
+The centrepieces of the Ferrofluid Forge, the Polarized Prism and the Cyanotype Vault are built the same way: `assets-src/machines/{ferrofluid_vat,prism_spire,cyanotype_arch}.py`, on the shared helpers `master.py` and `grown.py`. The computed liquid is described in `assets-src/machines/shapes/README.md`.
 
 ## Loose parts on the floor
 
@@ -68,12 +70,12 @@ blender -b -t 4 --python-exit-code 1 -P scripts/blender/towers.py
 The bodies of the minor enemies are built like the bosses: closed pieces in Blender, each with a paint of its own, hung on the shared skeleton in lean proportions. One file per Sector.
 
 ```bash
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py            # all of the Sector
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py -- noir_drone
-node scripts/forge-figures.mjs noir_standin noir_drone
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector3.py            # all of the Sector
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector3.py -- gallery_usher
+node scripts/forge-figures.mjs gallery_usher
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_noir.py             # a body with baked maps
-blender -b -t 2 --python-exit-code 1 -P scripts/blender/figure_bake.py -- noir_runner noir_heretic noir_enforcer
-node scripts/forge-figures.mjs --skin noir_runner noir_heretic noir_enforcer
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figure_bake.py -- noir_runner noir_standin noir_drone
+node scripts/forge-figures.mjs --skin noir_runner noir_standin noir_drone
 node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 ```
 
@@ -82,16 +84,16 @@ node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 | `src/game/view/actors/leanProportions.json` | Every bone place, hip and head height. Game, bench and exporter read it.                              |
 | `src/game/view/actors/leanRig.ts`           | Moves the clips onto these proportions once at load: hip height, stride, planted boots.               |
 | `figures.py`                                | The bench: tools, shading, hidden sides removed, crowd version.                                       |
-| `figures_sector1.py`                        | The trooper and the drone of Sector I.                                                                |
-| `figures_noir.py`                           | The three soldiers of Sector I in midnight paint. Bake them, then export with `--skin`.               |
-| `figures_sector2.py`                        | The five bodies of Sector II: burnt iron, slag, one hot seam. The hound keeps the short skeleton.     |
-| `figures_sector3.py`                        | The five bodies of Sector III: black lacquer, broken slabs, shards with a ground edge.                |
+| `figures_drones.py`                         | The four flying machines of Sectors II, III and V. Bake them, then export with `--skin`.              |
+| `figures_noir.py`                           | The four soldiers and the drone of Sector I in midnight paint. Baked, export with `--skin`.           |
+| `figures_slag.py`                           | The four walkers of Sector II, fused by frozen metal. Bake, then export with `--skin`.                |
+| `figures_sector3.py`                        | The four walkers of Sector III: black lacquer, broken slabs, shards with a ground edge.               |
 | `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.  |
 | `figures_limbs.py`                          | Boots, legs and arms that several Sectors share.                                                      |
 | `figures_blades.py`                         | Hard heads, masks, slits, torn plates, ribs, claws and blades for Sectors IV, V and the finale.       |
 | `figures_sector4.py`                        | The five bodies of Sector IV: worn enamel over ink, needles and cut lines.                            |
 | `figures_warden.py`                         | Shells, optics, cables and the ivory trooper of Sector IV. Bake it, then export with `--skin`.        |
-| `figures_sector5.py`                        | The five bodies of Sector V: torn ring and bare sinew. The hound keeps the short skeleton.            |
+| `figures_sector5.py`                        | The three walkers of Sector V: torn ring and bare sinew. The hound keeps the short skeleton.          |
 | `figures_finale.py`                         | The three roles of the finale: white over black with one red cut.                                     |
 | `scripts/forge-figures.mjs`                 | Writes `enemies/parts/<id>.glb` (at most 3,500 triangles) and `enemies/crowd/<id>.glb` (at most 700). |
 | `src/game/view/actors/pieceSurface.ts`      | The one material: colour, roughness, metal and light per vertex.                                      |
@@ -120,18 +122,19 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 ### Another Sector
 
-1. Copy the head of `figures_sector1.py` into `figures_sector<n>.py`, with paints of its own.
+1. Copy the head of `figures_slag.py` into `figures_sector<n>.py`, with paints of its own.
 2. Keep the ids of `SECTOR_KITS` in `src/game/view/actors/kits/table.ts`, or enter the new ones. Take each rebuilt id out of `STOCK_KITS` in the same file: this moves the enemy to the lean skeleton, its gait and the class `figure`. The hounds run on all fours with clips for the short skeleton and stay in the list. Start them with `figure(id, short=('runner', 'anim_hound'))`.
 3. Run the tests. `minorFigureFiles` and `enemyKits` (unit) read the files, `minorFigures`, `enemyKits` and `actorReview` (browser) measure proportions, outlines, draw calls and foot sliding. They take the ids from the table. A new Sector needs its line in the `Sector` lists of those tests.
 4. Look at it: `VITE_REVIEW_SHOTS=<dir>` with `tests/browser/minorFigures.browser.test.ts` writes the outlines, with `actorReview` the figures at 8, 20 and 40 m. The jump _Sector I crew_ under Debug → REVIEW puts all five around the player.
 
 ## People of the Outposts
 
-`figures_people.py` holds the five operators at the stations, `figures_crew.py` the six who walk about in Outpost-04. Both stand on `people_bench.py`: garments, heads, hats and hands on top of the bench above, in the same units. `scripts/forge-people.mjs` writes one skinned mesh per person (at most 3,500 triangles, no texture) in metres, 1.76 m high.
+`figures_deck.py` holds the six who walk about in Outpost-04 and, with their hands at work, Pell, Solis and Kroll at their stations; `figures_posts.py` holds Marguerite and Philippa. All wear the deck suit of `people_suit.py`: coverall, bellows, shells, sealed helmet. From the camera of the game each is told by one shape larger than the body that nobody else has, one lamp and one colour, and two or three polished shells (`shine(smooth…)`) that catch the lamps in movement. `scripts/forge-people.mjs` writes one skinned mesh per person (at most 3,500 triangles) in metres, 1.76 m high. Each also has baked maps on a sheet (`crew_maps.webp`, `op_*_maps.webp`) and a far version of at most 700 triangles (`far/*.glb`).
 
-- Who they are is in LORE.md, section 4. They are people at work: coats, aprons, headsets, cable, hand lamps. No armour, no weapons.
+- Who they are is in LORE.md, section 4. They are people at work: vessels, lenses, cable, cases, files. No faces, no weapons.
+- `gear(at, parent)` starts what hangs from the suit at that point. It becomes the joint `Gear` and swings a little late (`src/game/view/actors/people/sway.ts`). Head and forearms turn too, so a hose ends at the neck ring, never at the helmet.
 - `arm(side, hand)` builds an arm where it works and finds the elbow. `hold(side, at)` is the frame of what the hand holds; it moves with the forearm.
-- A paint made with `dye()` takes the colour of the Sector (`stationPalette.ts`), lamps take its light. Skin, hair, tools and paper stay as painted. Paler coats stay paler.
+- A paint made with `dye()` takes the colour of the Sector (`stationPalette.ts`), lamps take its light. Shells and tools stay as painted. Paler cloth stays paler.
 - Which person has which station in which Outpost: `HUB_STATION_ASSETS` in `stationModels.ts`. The work itself is in `operatorMotion.ts`.
 - The crew has no clips. Hips, knees and shoulders turn in one piece each (`hubNpcView/stride.ts`), so nothing may cross them.
 - Look at them with the five jumps _people-outpost-one_ to _-five_ under Debug → REVIEW, and in the MODELS tab.
@@ -140,20 +143,19 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage.
 
-The sculpture compiler also emits a mid-tier version with a 1024-pixel map set. High and Ultra use a more detailed mesh with 2048-pixel base colour and 1024-pixel normal and metallic-roughness maps. The original masters remain in the foundry directory.
+The two hanging shells share one mesh on all tiers: maps of 1024 pixels on High and Ultra, 512 on the mid tier.
 
-With the original PNG studies 12401 through 12407 and the two TRELLIS.2 source GLBs in the cache, use FFmpeg with libvpx and the following commands. The first three projection loops are inputs to the five composites.
+With the original PNG studies 12401 through 12407 in the cache, use FFmpeg with libvpx and the following commands. The first three projection loops are inputs to the five composites.
 
 ```bash
 art="$HOME/.cache/collex/foundry"
 node scripts/forge-field-finish.mjs "$art"
 node scripts/forge-projections.mjs
 node scripts/forge-transmissions.mjs "$art"
-for study in 12408 12409; do
-  blender -b -t 4 --python-exit-code 1 -P scripts/blender/reliquary.py -- "$study"
+for figure in witness trace; do
+  blender -b -t 6 --factory-startup --python-exit-code 1 -P scripts/blender/weapons/forge.py -- "hanging.$figure" 1024
 done
-node scripts/forge-reliquary.mjs "$art/12408-finished.glb" public/assets/field/witness.glb
-node scripts/forge-reliquary.mjs "$art/12409-finished.glb" public/assets/field/trace.glb
+node scripts/forge-reliquary.mjs
 node scripts/build-asset-gallery.mjs
 ```
 
@@ -168,4 +170,4 @@ blender -b -t 8 --python-exit-code 1 -P scripts/blender/hero.py -- game portrait
 node scripts/forge-hero.mjs portrait_30
 ```
 
-Everything lands in `~/.cache/collex/hero` first. K-04 wears a pressure suit with straps and zips, never plate armour.
+Everything lands in `~/.cache/collex/hero` first. K-04 wears a pressure suit with straps and zips, never plate armour. `hero_vest.py` builds the chest equipment on the same torso and puts it into `foundry.kit`. `hero_vest_icon.py` draws its picture for the bag (`inventory-atlas.sh`).

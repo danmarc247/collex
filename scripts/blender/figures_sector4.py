@@ -21,6 +21,12 @@ chalk=paint('Chipped chalk','c6c8cc',.86,.02)
 porcelain=paint('Porcelain','dfded6',.24,.04)
 skullcap=paint('Domed porcelain','dfded6',.24,.04)
 vellum=paint('Old vellum','aeb1b7',.7,0)
+# Two parts of every body are polished: a lamp travels over them when it moves. They are darker than the porcelain, so that they
+# read as a surface and not as a hole in the white floor. The far version has no map that breaks the streak: it is duller.
+def gloss(name): return paint(name,'c6c8cc',.135,0),paint(name+' far','c6c8cc',.32,0)
+def shine(pair): return pair[1 if crowd else 0]
+smooth=gloss('Polished porcelain')
+smooth_dome=gloss('Polished cranium')
 cerulean=paint('Cerulean lamp','357696',.3,0,1)
 
 exec(Path(__file__).with_name('figures_warden.py').read_text())
@@ -58,7 +64,7 @@ def phantom(key):
     skull=[(1744,16,232,60),(1786,46,236,0),(1846,68,200,-70),(1916,60,140,-120),(1966,36,70,-130),(1986,16,0,-120)]
     with core(): wedge(ink,skull,'Skull')
     # A low shell over a dark beak.
-    with core(): hull(porcelain,[(1836,68,130,0,72,-34,8),(1852,74,134,0,66,-32,8),(1892,70,134,0,28,-14,0),(1932,50,106,0,-16),(1962,16,56,0,-50)],14,.92,'Cranium')
+    with core(): hull(shine(smooth),[(1836,68,130,0,72,-34,8),(1852,74,134,0,66,-32,8),(1892,70,134,0,28,-14,0),(1932,50,106,0,-16),(1962,16,56,0,-50)],14,.92,'Cranium')
     # The crest starts between the eyes and ends as a scythe behind the head.
     with core():
         blade(chalk,[(0,1890,196),(0,1980,60),(0,2074,-150),(0,2170,-460)],[34,92,78,3],26,(0,1,.4),'Crest')
@@ -73,7 +79,7 @@ def phantom(key):
         with fine(): piston(gunnickel,nickel,(s*60,1850,10),(s*46,1764,104),7)
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,38,2)
-        shoulder(porcelain if side>0 else graphite,.6,9)
+        shoulder(shine(smooth) if side>0 else graphite,.6,9)
         on('lowerarm',side)
         pin(gunnickel,0,0,0,28,68,'x',8,'Elbow')
         with core(): loft(ink,[(-6,30,32,0,0),(-110,35,41,0,0),(-250,25,30,0,0),(-330,22,34,0,0)],8,name='Forearm')
@@ -130,7 +136,7 @@ def warden(key):
     helm=[(1740,40,140,-40),(1800,80,170,-80),(1880,92,172,-104),(1940,74,140,-120),(1968,40,60,-120)]
     with core(): wedge(ink,helm,'Helm')
     # Two slabs, wide and flat like an anvil, swept back. The seam between them stands open.
-    for s,m in ((1,porcelain),(-1,chalk)):
+    for s,m in ((1,shine(smooth)),(-1,chalk)):
         with core(): blade(m,[(s*46,1922,168),(s*54,1954,40),(s*50,1966,-120),(s*40,1950,-250)],[86,100,84,10],46 if s>0 else 40,(1,s*-.34,0),'Slab')
     with core(): blade(gunnickel,[(0,1930,160),(0,1972,-10),(0,1980,-190)],[16,30,4],36,(1,0,0),'Seam')
     # Ice has split the left slab from inside.
@@ -144,7 +150,7 @@ def warden(key):
     lens(chalk,ink,(-84,1880,-10),(-1,.05,.1),54,28,12)
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,64,2)
-        shoulder(porcelain if side<0 else graphite,1.12,11)
+        shoulder(shine(smooth) if side<0 else graphite,1.12,11)
         on('lowerarm',side)
         pin(gunnickel,0,0,0,54,124,'x',9,'Elbow')
         with core(): loft(ink,[(0,54,58,0,0),(-120,66,72,0,0),(-260,56,62,0,0),(-330,48,60,0,0)],9,name='Forearm')
@@ -193,7 +199,7 @@ def auditor(key):
     on('head')
     face=[(1540,4,206,186),(1660,24,204,120),(1780,52,186,10),(1890,68,160,-66),(1990,54,116,-96),(2080,26,50,-100),(2130,5,-20,-90)]
     with core(): wedge(ink,face,'Skull')
-    mask(porcelain,face,[(1556,.3),(1680,.95),(1800,1.02),(1910,1.02),(2020,.92),(2090,.2),(1890,.08),(1730,.1)],10,14,10)
+    mask(shine(smooth),face,[(1556,.3),(1680,.95),(1800,1.02),(1910,1.02),(2020,.92),(2090,.2),(1890,.08),(1730,.1)],10,14,10)
     mask(chalk,face,[(1610,-.2),(1700,-.95),(1810,-1.02),(1920,-1.02),(2010,-.9),(2070,-.24),(1890,-.08),(1730,-.1)],8,14,8)
     slit(cerulean,face,1872,-3,190,9)
     # Gills cut into the lower mask.
@@ -205,7 +211,7 @@ def auditor(key):
     loom(ink,gunnickel,[(76,1920,-46),(98,1860,-120),(58,1750,-130)],3,10,(4,14,-9))
     for side in (1,-1):
         upper_arm(side,inkcloth,gunnickel,40,3)
-        shoulder(porcelain if side>0 else graphite,.68,9)
+        shoulder(shine(smooth) if side>0 else graphite,.68,9)
         on('lowerarm',side)
         pin(gunnickel,0,0,0,28,70,'x',8,'Elbow')
         with core(): loft(ink,[(-6,30,33,0,0),(-120,36,42,0,0),(-280,22,28,0,0),(-370,20,36,0,0)],8,name='Forearm')
@@ -224,7 +230,7 @@ def drone(key):
     figure(key,True)
     housing=[(1240,6,150,90),(1380,46,180,-30),(1540,84,160,-120),(1690,74,96,-140),(1800,24,20,-110)]
     with core(): wedge(ink,housing,'Housing')
-    for s,m in ((1,porcelain),(-1,chalk)): mask(m,housing,[(1290,s*.2),(1400,s*1),(1540,s*1.06),(1700,s*1),(1740,s*.2),(1500,s*.12)],14,22,16,'Cheek')
+    for s,m in ((1,shine(smooth)),(-1,chalk)): mask(m,housing,[(1290,s*.2),(1400,s*1),(1540,s*1.06),(1700,s*1),(1740,s*.2),(1500,s*.12)],14,22,16,'Cheek')
     slit(cerulean,housing,1490,0,170,12)
     lens(chalk,ink,(74,1560,-50),(1,.05,.1),52,28,13)
     lens(gunnickel,ink,(-74,1560,-50),(-1,.05,.1),38,24,11)
@@ -241,7 +247,7 @@ def drone(key):
             with fine(): blade(ink,[a,a.lerp(b,.5),b],[4,14,4],8,(0,1,0),'Gill')
     # The yoke: a beam with a broken end.
     with core():
-        hull(porcelain,[(1606,92,92,0,-36,-30,0),(1650,122,112,0,-40,-24,0),(1712,96,92,0,-50),(1752,30,40,0,-60)],14,.9,'Cowl')
+        hull(shine(smooth),[(1606,92,92,0,-36,-30,0),(1650,122,112,0,-40,-24,0),(1712,96,92,0,-50),(1752,30,40,0,-60)],14,.9,'Cowl')
         blade(graphite,[(-430,1690,-40),(-150,1640,-30),(0,1620,-30),(180,1660,-30),(520,1760,-60)],[6,110,130,110,5],80,(0,1,0),'Yoke')
         blade(gunnickel,[(110,1690,-60),(150,1850,-110),(130,2060,-190)],[96,84,4],34,(1,0,0),'Spike')
         for x,h in ((40,250),(-50,150),(-120,100)): blade(graphite,[(x,1700,-70),(x*1.1,1700+h*.6,-110),(x*1.1,1700+h,-170)],[56,44,3],26,(1,0,0),'Spike')
@@ -272,4 +278,4 @@ def drone(key):
         for i in range(7): lathe(graphite,(0,-20-i*66,0),(0,-1,0),[(0,24),(8,32),(22,32),(30,24)],7,'Vertebra')
     with core(): rod(nickel,(0,-500,0),(0,-760,0),14,1.5,6)
 
-publish(dict(chalk_standin=trooper,vellum_phantom=phantom,cryo_lock_warden=warden,monochrome_auditor=auditor,drafting_drone=drone))
+publish(dict(chalk_standin=lambda key: trooper(key,shine(smooth_dome),shine(smooth)),vellum_phantom=phantom,cryo_lock_warden=warden,monochrome_auditor=auditor,drafting_drone=drone))

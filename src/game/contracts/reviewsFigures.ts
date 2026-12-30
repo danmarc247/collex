@@ -27,7 +27,7 @@ export const figureReviews = [
     level: 12,
     look: 'sodium_lightbox',
     check:
-      'You cannot die. The five roles of Sector II stand around you: the furnace hand with a split weld mask and a hooked torch for an arm, the hound of open ribs with a jaw of slag, the brute with its head sunk behind a collar wall and a press for an arm, the smelter with a burning seam from chin to crown and flues for a spine, the drone, a wedge of furnace plate with three hooks. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
+      'You cannot die. The five roles of Sector II stand around you: the trooper cut in two and welded together again out of line, with a long hooked cutter for an arm, the hound whose split face stands open around frozen spikes, the brute half drowned in slag with one arm of frozen metal, the smelter with a face and nothing behind it in the open mould it was cast in, the arc drone, a crooked fork torn out of a switchyard and drowned in black glass. Judge whether each looks dangerous and never funny, whether outline and one slit of light tell them apart, and whether no foot slides.',
   },
   {
     ...outpost,

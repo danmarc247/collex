@@ -151,6 +151,7 @@ test.each([
   'noir_runner',
   'noir_heretic',
   'noir_enforcer',
+  'foundry_hand',
   'slag_brute',
   'foundry_smelter',
   'ferrofluid_hound',
