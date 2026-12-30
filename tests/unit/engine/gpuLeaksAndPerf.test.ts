@@ -13,6 +13,10 @@ import { residencyTracker, selectAssetScope } from '../../../src/engine/assets/r
 import { createInput } from '../../../src/engine/input';
 import { createTerminalHologramMaterial } from '../../../src/engine/materials/terminalHologram';
 import { createAffixOverlays } from '../../../src/game/view/actors/affixOverlays';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import { BossWatch, createBossFigure } from '../../../src/game/view/actors/bossFigure';
 import { BOSS_MODELS, disposeBossModelCache, loadBossModel } from '../../../src/game/view/actors/bossModels';
 import { BOSS_CLIPS } from '../../../src/game/view/actors/bossMotion';
@@ -22,7 +26,6 @@ import { Drones } from '../../../src/game/view/actors/drones';
 import { FigureBatches } from '../../../src/game/view/actors/figureBatches';
 import { createHubNpcView, disposeSharedHubNpcCache } from '../../../src/game/view/actors/hubNpcView';
 import { EnemyKits } from '../../../src/game/view/actors/kits';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
 import {
   createProvingDummiesRig,
   disposeSharedProvingDummyCache,
@@ -140,7 +143,7 @@ describe('Task 1: standalone GPU BufferAttribute disposal', () => {
       ),
     ).toHaveLength(3);
 
-    const drops = new Drops((t) => createPropMaterial(t), 8, 8);
+    const drops = new Drops((t) => createDropMaterial(t), 8, 8);
     attrDispose.mockClear();
     drops.dispose();
     expect(
@@ -346,11 +349,11 @@ describe('Task 5 & 6: StaticDrawUsage & ascending TSL smoothstep edges', () => {
   test('instanced attributes & matrices use StaticDrawUsage and zero DynamicDrawUsage remains in owned files', () => {
     const sprites = new SpriteBatch(8, true, 's');
     const decals = new DecalBatch(8, false, 'd');
-    const drops = new Drops((t) => createPropMaterial(t), 8, 8);
+    const drops = new Drops((t) => createDropMaterial(t), 8, 8);
     const drones = new Drones(8);
     const quad = new QuadBatch(4, [{ name: 'aLvl', size: 1, dynamic: true }]);
     const blobs = new BodyBlobs(new THREE.MeshBasicNodeMaterial());
-    const proj = new Projectiles(createPropMaterial(), 8);
+    const proj = new Projectiles(createEnemyArsenalMaterial(), 8);
     const fig = new FigureBatches();
     fig.add({
       key: 'k',
@@ -494,7 +497,7 @@ describe('Task 7: forceSinglePass, MeshStandardNodeMaterial, and zero-alloc CPU 
   test('double-sided flat/additive transparent materials set forceSinglePass and crystal uses MeshStandardNodeMaterial', () => {
     const parent = new THREE.Group();
     const holo = createTerminalHologramMaterial({ accentHex: 0x18e0d0 });
-    const drops = new Drops((t) => createPropMaterial(t), 4, 4);
+    const drops = new Drops((t) => createDropMaterial(t), 4, 4);
     const affix = createAffixOverlays(
       parent,
       { reduceFlashing: false } as unknown as Parameters<typeof createAffixOverlays>[1],

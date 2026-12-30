@@ -2,7 +2,10 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { freezeStaticSubtree } from '../../../src/engine/freezeStatic';
 import { QUALITY } from '../../../src/engine/quality';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import {
   createProvingDummiesRig,
   disposeSharedProvingDummyCache,
@@ -308,8 +311,8 @@ describe('operatorFigure shadow culling, shared frustum & stationsView freeze', 
 
 describe('fx/index.ts attack-first decal ordering & static container freeze', () => {
   test('freezes identity fx containers/batches and pushes attack decals before non-attack decals', () => {
-    const propMat = createPropMaterial();
-    const fx = new Fx(QUALITY.mid, propMat, (t) => createPropMaterial(t));
+    const propMat = createEnemyArsenalMaterial();
+    const fx = new Fx(QUALITY.mid, propMat, (t) => createDropMaterial(t));
     const sim = createSim({ seed: 7, scene: 'reference' });
     const cam = new CameraBasis();
     cam.update(new THREE.PerspectiveCamera());

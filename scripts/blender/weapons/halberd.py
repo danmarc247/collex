@@ -1,13 +1,9 @@
-"""Sonic Hammer: a sound driver with two open horns in a broken yoke, on a pole of two struts that wind around each other.
+"""Sonic Hammer: a sledge head with a sound horn on either side, on a pole of two struts that wind around each other.
 
-Palm at the origin, left hand at y 360, blow with the horns (z) and the back of the yoke (x)."""
+Palm at the origin, left hand at y 360, blow with the faces (x)."""
 from bench import *
 
-CX, CY = 12, 1032
-
-
-def ring(r, a0, a1, n, cx=CX, cy=CY):
-    return [(cx + r * cos(a0 + (a1 - a0) * i / n), cy + r * sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+CX, CY = 14, 1032
 
 
 def handle(b, y0, y1, r):
@@ -40,44 +36,36 @@ def halberd(b, plug):
     nerve = b.tube("rubber", [(10, 462, 22), (38, 540, 26), (34, 640, 40), (48, 760, 34), (40, 890, 40)], 7.5, 5, 8, ribbed=6)
     b.tube("ember", [(-14, 900, -36), (-52, 840, -40), (-58, 772, -34), (-44, 716, -30)], 5.5, 4, 5)
     b.torn((-44, 716, -30), (.4, -1, .1), 5.5)
-    # Neck: a spread hand of tendons that carries the head.
-    b.loft("shell", [(822, 2, 0, 26, 27, 3), (866, 4, 0, 46, 46, 3.4), (922, 10, 0, 72, 60, 3.8), (956, 12, 0, 66, 54, 3.8)], 8, 3, axis="y", bevel=1.8, cuts=b.slots(-26, 900, 4, 25, (9, 46, 110), 0, .12))
-    # Driver: ribbed drum between the two horns.
-    b.lathe("rib", (CX, CY, 0), [(-52, 64), (-46, 78), (46, 78), (52, 64)], 12, axis="z", bevel=1.5)
-    if b.hi:
-        for i in range(9):
-            b.lathe("steel" if i % 4 else "frame", (CX, CY, -40 + i * 10), [(-2.6, 76), (-1.6, 84), (1.6, 84), (2.6, 76)], 12, axis="z")
+    # Neck: narrow, so that the head stands off the pole.
+    b.loft("shell", [(822, 2, 0, 24, 25, 3), (862, 5, 0, 36, 34, 3.4), (930, CX, 0, 44, 42, 3.8), (978, CX, 0, 40, 40, 3.8)], 8, 3, axis="y", bevel=1.8, cuts=b.slots(-10, 900, 3, 22, (9, 46, 110), 0, .12))
+    # Head: a sledge twice as wide as tall. The front face is whole, the back face is split.
+    b.loft("shell", [(-70, CY, 0, 46, 44, 4), (-46, CY, 0, 57, 55, 4.4), (74, CY, 0, 57, 55, 4.4), (100, CY, 0, 46, 44, 4)], 10, 3, bevel=2.4,
+           cuts=b.groove([(-30, CY + 60), (-14, CY - 4), (-26, CY - 60)], 55, 4, 4) + b.groove([(-30, CY + 60), (-14, CY - 4), (-26, CY - 60)], -55, 4, 4))
+    b.loft("steel", [(98, CY, 0, 52, 50, 4.6), (110, CY, 0, 68, 66, 5), (138, CY, 0, 68, 66, 5), (149, CY, 0, 60, 58, 5)], 10, 3, bevel=2.4)
+    bite = b.cutter(lambda: b.plate("rubber", [(-140, CY + 90), (-90, CY + 90), (-98, CY + 50), (-86, CY + 34), (-102, CY + 14), (-140, CY + 22)], -90, 14, edge=1))
+    b.loft("plate", [(-68, CY, 0, 50, 48, 4.6), (-80, CY, 0, 64, 62, 5), (-102, CY, 0, 64, 62, 5), (-111, CY, 0, 57, 55, 5)], 10, 3, bevel=2.4, cuts=bite)
+    # The mark of the class: a lit band behind each face and a line along the top.
+    b.loft("teal", [(86, CY, 0, 61, 59, 4.6), (102, CY, 0, 61, 59, 4.6)], 10, 1)
+    b.loft("teal", [(-72, CY, 0, 58, 56, 4.6), (-60, CY, 0, 58, 56, 4.6)], 10, 1)
+    b.box("teal", (14, CY + 58, 0), (104, 8, 18), 1)
+    # A sound horn on either side.
     for s in (1, -1):
         f = lambda *rows: [(s * z, r) for z, r in rows]  # noqa: E731
-        b.lathe("shell", (CX, CY, 0), f((46, 66), (62, 80), (88, 92), (106, 97), (112, 93), (108, 87), (84, 74), (70, 58)), 14, axis="z", bevel=1.2)
-        b.lathe("rubber", (CX, CY, 0), f((66, 76), (78, 60), (74, 44)), 12, axis="z")
+        b.lathe("frame", (CX, CY, 0), f((50, 34), (62, 38), (92, 50), (106, 53), (111, 49), (106, 43), (74, 28)), 12, axis="z", bevel=1.2)
+        b.lathe("rubber", (CX, CY, 0), f((76, 36), (84, 24), (80, 10)), 10, axis="z")
+        b.lathe("teal", (CX, CY, 0), f((82, 14), (98, 10), (102, 3)), 8, axis="z")
         if b.hi:
-            for r, z in ((68, 82), (58, 79), (48, 77)):
-                b.lathe("steel" if r != 58 else "teal", (CX, CY, 0), f((z - 6, r + 2.4), (z, r + 2.4), (z + 1.4, r), (z, r - 2.4), (z - 6, r - 2.4)), 12, axis="z")
-            for i in range(18):
-                a = tau * i / 18
-                b.box("frame", (CX + 90 * cos(a), CY + 90 * sin(a), s * 107), (5, 3, 6), .6, (0, 0, a))
-        b.lathe("steel", (CX, CY, 0), f((72, 40), (88, 34), (98, 20)), 10, axis="z", bevel=1)
-        b.lathe("teal", (CX, CY, 0), f((94, 21), (104, 15), (108, 6)), 8, axis="z")
-    # Yoke: a heavy crescent at the back, broken off at the front.
-    back = ring(131, -1.35, 1.5, 9) + ring(94, 1.42, -1.25, 7)
-    b.plate("shell", back, -66, 66, edge=16, both=True, cuts=b.cutter(lambda: b.plate("rubber", ring(119, -.75, .8, 8) + ring(105, .75, -.7, 8), -90, 90, edge=1)))
-    b.plate("rib", ring(121, -.8, .85, 5) + ring(100, .8, -.75, 5), -30, 30, edge=2)
-    b.plate("frame", ring(116, 1.45, 2.55, 4) + [(CX - 88, CY + 62), (CX - 78, CY + 60)] + ring(92, 2.35, 1.5, 3), -52, 52, edge=13, both=True, cuts=b.cutter(lambda: b.plate("rubber", [(-110, 1086), (-92, 1098), (-84, 1086), (-70, 1100), (-60, 1080), (-120, 1060)], -80, 80, edge=1)))
-    b.plate("frame", ring(114, 3.75, 4.75, 4) + ring(92, 4.7, 3.85, 3), -52, 52, edge=13, both=True)
-    b.plate("bone", ring(135, -.42, .62, 5) + ring(124, .55, -.36, 4), -71, 26, edge=6, both=True)
-    b.plate("steel", ring(131, -1.12, -.6, 3) + ring(123, -.64, -1.08, 3), -71, 71, edge=5, both=True)
-    b.plate("teal", ring(133, .74, 1.3, 4) + ring(124, 1.26, .78, 4), -9, 9, edge=2)
-    b.plate("teal", ring(133, -.56, -.46, 1) + ring(124, -.46, -.56, 1), -30, 30, edge=2)
+            for i in range(14):
+                a = tau * i / 14
+                b.box("steel", (CX + 48 * cos(a), CY + 48 * sin(a), s * 107), (4, 3, 6), .6, (0, 0, a))
+    b.plate("bone", [(-40, CY + 50, 6), (70, CY + 50, 8), (62, CY + 64, 6), (-34, CY + 64, 6)], 14, 46, edge=5)
+    b.plate("bone", [(-20, CY + 50, 6), (70, CY + 50, 8), (62, CY + 64, 6), (-12, CY + 64, 6)], -46, -14, edge=5)
     # Tuning fork on top: the outer tine is whole, the inner one is short.
-    b.plate("steel", [(26, 1140, 6), (58, 1136, 10), (54, 1196, 24), (40, 1240, 20), (46, 1308, 4), (34, 1306, 5), (24, 1236, 22), (34, 1190, 16)], -17, 17, edge=5, both=True)
-    b.plate("frame", [(-34, 1132, 8), (4, 1140, 8), (-4, 1186, 18), (6, 1226, 12), (2, 1262, 2), (-6, 1250, 2), (-11, 1258, 2), (-16, 1226, 14), (-24, 1186, 18)], -16, 16, edge=5, both=True)
-    b.tube("teal", [(20, 1146, 0), (16, 1196, 0), (24, 1246, 0)], lambda t: 7 - 3 * t, 5, 3)
-    b.loft("shell", [(1112, 14, 0, 74, 48, 4), (1142, 14, 0, 62, 40, 4), (1160, 14, 0, 36, 28, 3)], 8, 2, axis="y", bevel=2)
+    b.plate("steel", [(26, 1088, 6), (48, 1088, 8), (46, 1190, 20), (38, 1240, 18), (42, 1308, 4), (33, 1306, 5), (26, 1236, 18), (32, 1186, 14)], -11, 11, edge=5, both=True)
+    b.plate("frame", [(-16, 1088, 6), (6, 1088, 6), (0, 1186, 14), (6, 1214, 10), (2, 1232, 2), (-4, 1224, 2), (-10, 1230, 2), (-12, 1186, 14)], -11, 11, edge=5, both=True)
     # Fixings.
-    b.screws([(CX + 112 * cos(a), CY + 112 * sin(a)) for a in (-1.1, -.95, 1.0, 1.25)], 66, 6)
-    b.screws([(CX + 104 * cos(a), CY + 104 * sin(a)) for a in (1.7, 4.1, 4.5)], 52, 5)
-    b.screws([(-26, 890), (34, 890)], 50, 4.5)
+    b.screws([(x, CY + y) for x in (-44, 74) for y in (-36, 36)], 56, 6)
+    b.screws([(-12, 890), (22, 890)], 38, 4.5)
     if plug:
         plug.comb((6, -138, 22), (22, 30), 6, "rubber")
         plug.wind(nerve, 5, 1.4, ("rubber", "ember", "frame"))

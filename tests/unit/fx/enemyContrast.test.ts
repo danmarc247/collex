@@ -1,7 +1,10 @@
 /** Spec tactical-combat: only enemy danger wears stripes and crimson on the ground, also with effects reduced. */
 import { afterEach, expect, test } from 'vitest';
 import { QUALITY } from '../../../src/engine/quality';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../../src/game/view/fx';
 import { type DecalSpec, decalSpec } from '../../../src/game/view/fx/decals';
 import { CameraBasis } from '../../../src/game/view/fx/shared';
@@ -21,8 +24,8 @@ afterEach(() => {
 
 /** Everything the effects of `events` draw on the floor during the next second. */
 function floorMarks(events: readonly SimEvent[], calm: boolean): DecalSpec[] {
-  const material = createPropMaterial();
-  const fx = new Fx(QUALITY.low, material, (t) => createPropMaterial(t));
+  const material = createEnemyArsenalMaterial();
+  const fx = new Fx(QUALITY.low, material, (t) => createDropMaterial(t));
   const sim = createSim({ seed: 7, scene: 'reference' });
   cleanups.push(() => {
     fx.dispose();

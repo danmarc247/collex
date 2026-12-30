@@ -12,9 +12,9 @@ def shotgun(b, plug):
     b.box("rib", (66, 76, 0), (116, 44, 96), 2)
     # Left: an open breech in a steel frame. Right: a closed hatch with a lit slit.
     b.plate("steel", [(0, 50, 8), (118, 50, 8), (138, 105, 12), (16, 105, 10)], -54, -68, edge=4, cuts=b.cutter(lambda: b.plate("rubber", [(12, 60, 5), (108, 60, 5), (122, 95, 8), (26, 95, 6)], -45, -99, edge=1)))
-    b.box("sodium", (50, 70, -55), (44, 7, 6), 1)
+    b.box("pale", (50, 70, -55), (44, 7, 6), 1)
     b.plate("plate", [(0, 50, 8), (118, 50, 8), (138, 105, 12), (16, 105, 10)], 54, 69, edge=5, cuts=b.slots(34, 88, 5, 15, (6, 18, 14), 70, -.3) + b.cutter(lambda: b.box("rubber", (58, 65, 70), (76, 8, 10), 1)))
-    b.box("sodium", (58, 65, 68.5), (74, 7, 5), 1)
+    b.box("pale", (58, 65, 68.5), (74, 7, 5), 1)
     # Stock: a heavy shoulder with a deep cut, a bone plate on the cheek.
     b.loft("shell", [(-92, 66, 0, 26, 27, 3), (-160, 52, 0, 29, 25, 3.4), (-250, 36, 0, 41, 27, 3.8), (-326, 24, 0, 55, 30, 4)], 8, 4, bevel=1.8,
            cuts=b.cutter(lambda: b.plate("rubber", [(-300, -8, 10), (-190, 32, 10), (-206, 58, 12), (-300, 46, 14)], -60, 60, edge=1)))
@@ -31,7 +31,7 @@ def shotgun(b, plug):
     for s in (1, -1):
         z = s * 34
         b.lathe("plate", (0, 34, z), [(150, 20), (162, 30), (182, 34), (398, 34), (424, 27), (438, 13)], 10, bevel=1.4, cuts=b.cutter(lambda: b.box("rubber", (386, 34, z + s * 32), (52, 13, 24), 2)))
-        b.box("sodium", (386, 34, z + s * 29.5), (48, 10, 12), 1)
+        b.box("pale", (386, 34, z + s * 29.5), (48, 10, 12), 1)
         b.lathe("steel", (438, 34, z), [(0, 14), (18, 14), (22, 9), (32, 9)], 6, bevel=1)
         for x in (170, 412):
             b.lathe("frame", (x, 34, z), [(-7, 36), (-4, 38.5), (4, 38.5), (7, 36)], 10, bevel=1)
@@ -50,9 +50,9 @@ def shotgun(b, plug):
     # What the jacket covered: a cooling coil, lit from inside.
     b.tube("rib", [(396, 98, -31), (480, 98, -31), (566, 98, -31)], 24, 6, 3, ribbed=11)
     b.plate("frame", [(180, 118, 6), (560, 116, 6), (596, 128, 6), (548, 138, 10), (200, 138, 12)], -8, 8, edge=3, both=True, cuts=b.slots(222, 129, 15, 22, (10, 7, 40), 0))
-    # The line the player sees from above, the short piece belongs to the damaged barrel.
-    b.box("sodium", (304, 137, 0), (150, 5, 11), 1)
-    b.box("sodium", (446, 136.5, 0), (58, 5, 11), 1)
+    # The mark of the class: two short lines side by side, one per barrel. The damaged barrel keeps half of its line.
+    b.box("pale", (446, 126, 31), (190, 8, 20), 1)
+    b.box("pale", (356, 126, -31), (70, 8, 20), 1)
     # Muzzle block: one broad brake over both mouths.
     vents = b.slots(618, 98, 3, 22, (9, 50, 260), 0, -.3)
     b.loft("shell", [(584, 92, 0, 27, 56, 4), (606, 92, 0, 40, 72, 4.4), (672, 92, 0, 41, 76, 4.4), (704, 92, 0, 34, 70, 4)], 10, 3, bevel=2.2, cuts=vents + b.cutter(lambda: [b.lathe("rubber", (0, 98, s * 31), [(660, 25), (740, 31)], 10) for s in (1, -1)]))
@@ -65,7 +65,7 @@ def shotgun(b, plug):
     b.lathe("steel", (148, 44, 58), [(0, 28), (14, 28), (18, 25)], 10, axis="z", bevel=1.2)
     b.lathe("glass", (148, 44, 74), [(0, 23), (3, 20)], 10, axis="z")
     if b.hi:
-        b.box("sodium", (152, 50, 77.4), (3, 24, 1.6), .3, (0, 0, -.7))
+        b.box("pale", (152, 50, 77.4), (3, 24, 1.6), .3, (0, 0, -.7))
         for a in (.3, 1.5, 2.6, 4.4):
             b.box("pale", (148 + 8 * cos(a), 44 + 8 * sin(a), 77.2), (15, .7, 1), 0, (0, 0, a))
         for i in range(9):

@@ -22,7 +22,8 @@ import { Afterimages, isAfterimageTier } from './afterimage';
 import { ailmentTime } from './ailmentSurface';
 import { uncannyHand } from './arsenal/impossible/hand';
 import { setArsenalTier } from './arsenal/maps';
-import { createArsenalMaterial } from './arsenal/material';
+import { createArsenalMaterial, createDropMaterial, createEnemyArsenalMaterial } from './arsenal/material';
+import { setEnemySeam } from './arsenal/seam';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
 import { releaseBossWarmup } from './bossWarmup';
 import { RigPool } from './character';
@@ -40,7 +41,6 @@ import { Labels } from './labels';
 import { prepareRigs, prewarmRigs } from './minorRigs';
 import { addOrnamentBatches, createOrnamentLibrary } from './ornaments';
 import { createPlayerGlowRig } from './playerGlow';
-import { createHardwareMaterial, createPropMaterial } from './prop-geo';
 import { createProvingDisplay } from './provingDisplay';
 import type { RigTemplate } from './rig';
 import { setFigureTones } from './skin/tone';
@@ -98,13 +98,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   acquireSharedWeaponCache();
   setInkTier(ctx.quality.tier);
 
-  const propMaterial = createPropMaterial();
+  const thrown = createEnemyArsenalMaterial();
   const tinted: THREE.Material[] = [];
   const fx = new Fx(
     ctx.quality,
-    propMaterial,
+    thrown,
     (t) => {
-      const m = createPropMaterial(t);
+      const m = createDropMaterial(t);
       tinted.push(m);
       return m;
     },
@@ -145,12 +145,13 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
   let lastLabelFocusX = 0;
   let lastLabelFocusZ = 0;
   const pool = new RigPool();
-  const hardware = createHardwareMaterial();
-  inked(hardware);
+  const carried = createEnemyArsenalMaterial();
+  inked(carried);
   const arsenal = createArsenalMaterial();
   inked(arsenal);
-  const weapons = new WeaponLibrary(hardware, arsenal);
+  const weapons = new WeaponLibrary(carried, arsenal);
   const uncanny = uncannyHand(ctx, group);
+  fx.drops.own = uncanny.floor;
   const ornaments = createOrnamentLibrary(compact);
   const batches = new FigureBatches();
   group.add(batches.group);
@@ -161,7 +162,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
     batches.add({
       key: `weapon_${key}`,
       geometry,
-      material: hardware,
+      material: carried,
       capacity: FIGURE_CAP,
       castShadow: true,
     });
@@ -336,6 +337,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
         const zone = resolveTileset(s.level);
         setWhiteFloor(zone.whiteMode);
         setFigureTones(zone.id);
+        setEnemySeam(zone.id);
       }
       if (loaded && levelChanged) {
         clearAll();
@@ -455,7 +457,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       disposeSharedHubNpcCache();
       afterimages?.dispose();
       weapons.dispose();
-      hardware.dispose();
+      carried.dispose();
       arsenal.dispose();
       uncanny.dispose();
       ornaments.dispose();
@@ -467,7 +469,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       disposeChassis();
       for (const rig of merged.values()) rig.dispose?.();
       merged.clear();
-      propMaterial.dispose();
+      thrown.dispose();
       for (const m of tinted) m.dispose();
       group.removeFromParent();
     },

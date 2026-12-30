@@ -1,5 +1,6 @@
 """What enemies carry: a bundle of bent bars, a shear blade, a ram, a gas flask, a ring antenna. Few triangles, one lit mark each."""
 from bench import *
+import drops
 
 
 def rebar(b, plug):
@@ -11,7 +12,7 @@ def rebar(b, plug):
     for y, r, p in ((158, 32, "steel"), (704, 41, "frame"), (774, 40, "steel")):
         b.lathe(p, (0, y, 0), [(-14, r - 5), (-9, r), (9, r), (14, r - 5)], 7, axis="y", bevel=1.6, turn=.2)
     b.plate("shell", [(-44, 690, 6), (-14, 676, 6), (4, 740, 20), (-12, 862, 6), (-34, 880, 4), (-50, 800, 20)], -31, 31, edge=8, both=True, thin=True, cuts=b.slots(-26, 724, 1, 1, (24, 8, 90), 0, .3) + b.slots(-26, 750, 1, 1, (24, 8, 90), 0, .3))
-    b.box("alarm", (14, 838, 0), (12, 92, 46), 2, (0, 0, -.06))
+    b.box("seam", (14, 838, 0), (12, 92, 46), 2, (0, 0, -.06))
     b.torn((-30, 858, -12), (-.2, 1, -.2), 10)
 
 
@@ -22,7 +23,7 @@ def shiv(b, plug):
     b.plate("steel", [(-30, 98), (33, 98), (37, 180, 20), (36, 316, 20), (12, 454), (1, 420, 8), (-8, 372), (-21, 300, 8), (-14, 276, 2), (-26, 262, 2)], -12, 12, edge=10, both=True, cuts=b.slots(26, 330, 1, 1, (5, 60, 60), 0, .1))
     for s in (1, -1):
         b.plate("shell", [(-24, 96, 4), (26, 96, 4), (24, 250, 10), (4, 292, 6), (-16, 180, 20)], s * 9, s * 20, edge=5, cuts=b.slots(-6, 124, 1, 1, (18, 6, 90), 0) + b.slots(-6, 140, 1, 1, (18, 6, 90), 0))
-        b.box("alarm", (14, 206, s * 19.5), (6, 122, 7), 1, (0, 0, .03))
+        b.box("seam", (14, 206, s * 19.5), (6, 122, 7), 1, (0, 0, .03))
     b.screws([(-10, 166), (-4, 200)], 20, 5)
     b.tube("ember", [(-34, 88, 14), (-46, 40, 20), (-30, -10, 22), (-14, -46, 20)], 5, 3, 3)
 
@@ -38,7 +39,7 @@ def maul(b, plug):
     b.box("rib", (8, 936, 0), (170, 120, 178), 3)
     for s in (1, -1):
         b.plate("rubber", [(s * 128, 822, 14), (s * 166, 806, 20), (s * 172, 936, 40), (s * 166, 1063, 20), (s * 126, 1046, 14)], -112, 112, edge=14, both=True, thin=True)
-        b.box("alarm" if s > 0 else "ochre", (s * 168, 936, 0), (9, 150, 232), 2)
+        b.box("seam" if s > 0 else "frame", (s * 168, 936, 0), (9, 150, 232), 2)
         for i in range(3):
             if s < 0 and i == 2:
                 b.box("steel", (s * 184, 1012, -34), (30, 62, 116), 6, (.12, 0, .1))
@@ -54,7 +55,7 @@ def maul(b, plug):
 
 def canister(b, plug):
     b.lathe("shell", (0, 0, 0), [(-39, 40), (-20, 62), (12, 73), (70, 74)], 8, axis="y", bevel=2, cuts=b.cutter(lambda: b.box("rubber", (0, 30, 74), (40, 44, 22), 4)))
-    b.lathe("violet", (0, 0, 0), [(64, 62), (150, 62)], 8, axis="y")
+    b.lathe("seam", (0, 0, 0), [(64, 62), (150, 62)], 8, axis="y")
     b.lathe("shell", (0, 0, 0), [(146, 74), (176, 77), (200, 62), (212, 34)], 8, axis="y", bevel=2)
     for i, a in enumerate((.3, 1.7, 3.0, 4.6)):
         n = len(b.parts)
@@ -64,7 +65,7 @@ def canister(b, plug):
                 x, z = v.co.x, v.co.z
                 v.co.x, v.co.z = x * cos(a) + z * sin(a), z * cos(a) - x * sin(a)
     b.lathe("frame", (0, 0, 0), [(208, 24), (228, 24), (234, 17)], 6, axis="y", bevel=1.6)
-    b.plate("ochre", [(-24, 222, 5), (60, 226, 8), (96, 200, 10), (92, 222, 5), (68, 246, 10), (-20, 244, 6)], -22, 22, edge=5, both=True, thin=True)
+    b.plate("bone", [(-24, 222, 5), (60, 226, 8), (96, 200, 10), (92, 222, 5), (68, 246, 10), (-20, 244, 6)], -22, 22, edge=5, both=True, thin=True)
     b.screws([(-6, 234)], 23, 5)
 
 
@@ -77,9 +78,9 @@ def mast(b, plug):
     slots = b.slots(-34, 1330, 1, 1, (70, 9, 200), 0, .2) + b.slots(-34, 1356, 1, 1, (70, 9, 200), 0, .2) + b.slots(34, 1622, 1, 1, (70, 9, 200), 0, .2) + b.slots(34, 1648, 1, 1, (70, 9, 200), 0, .2)
     b.loft("shell", [(1200, 0, 0, 30, 30, 3), (1262, 0, 0, 62, 50, 3.4), (1400, 0, 2, 82, 62, 3.6), (1560, 0, 2, 80, 62, 3.6), (1700, 0, 0, 52, 46, 3.4), (1766, 0, -8, 12, 16, 3)], 8, 5, axis="y", bevel=3, cuts=slots)
     b.lathe("steel", (0, 1490, 0), [(52, 78), (70, 78), (80, 66), (62, 56)], 10, axis="z", bevel=2)
-    b.lathe("alarm", (0, 1490, 0), [(58, 57), (78, 48), (86, 20)], 8, axis="z")
+    b.lathe("seam", (0, 1490, 0), [(58, 57), (78, 48), (86, 20)], 8, axis="z")
     for s in (1, -1):
-        b.box("alarm", (s * 74, 1490, 34), (10, 330, 20), 2)
+        b.box("seam", (s * 74, 1490, 34), (10, 330, 20), 2)
         b.plate("frame", [(s * 70, 1400, 8), (s * 236, 1376, 10), (s * 240, 1404, 6), (s * 74, 1446, 8)], -14, 14, edge=5, both=True, thin=True)
         b.plate("frame", [(s * 70, 1560, 8), (s * 236, 1590, 10), (s * 232, 1616, 6), (s * 74, 1604, 8)], -14, 14, edge=5, both=True, thin=True)
     # Ring antenna, torn open at the upper left.
@@ -90,4 +91,4 @@ def mast(b, plug):
     b.screws([(-44, 1290), (44, 1290), (0, 1690)], 54, 8)
 
 
-MODELS = {"rebar": rebar, "shiv": shiv, "maul": maul, "canister": canister, "mast": mast}
+MODELS = {"rebar": rebar, "shiv": shiv, "maul": maul, "canister": canister, "mast": mast, **drops.MODELS}

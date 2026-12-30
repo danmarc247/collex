@@ -29,7 +29,7 @@ SIZE = int(size)
 OUT = Path.home() / ".cache/collex/arsenal" / name
 OUT.mkdir(parents=True, exist_ok=True)
 CAGE, REACH = .005, .024  # metres from the game mesh outwards, and how far a ray looks for the master
-WORN = {"dirt": .82, "bare": .3, "dull": .84}  # share of ink on dirt, roughness of bare metal and of dirt
+WORN = {"dirt": .68, "bare": .3, "dull": .84}  # share of ink on dirt, roughness of bare metal and of dirt
 GAME = Matrix.Scale(.001, 4) @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 LIB = ROOT / "assets-src/materials"
 TILES = {e["name"]: e for e in json.loads((LIB / "materials.json").read_text())["materials"]}
@@ -159,11 +159,11 @@ def surface(key):
     L(bev.outputs[0], dot.inputs[0])
     L(geo.outputs["Normal"], dot.inputs[1])
     # Edges are rubbed in patches, hands and floor leave long scratches, chips sit where the noise peaks.
-    edge = math("MULTIPLY", math("SUBTRACT", 1.0, dot.outputs["Value"]), 11.0)
-    edge = math("MULTIPLY", edge, math("SUBTRACT", math("MULTIPLY", noise(75), 3.6), 1.15))
+    edge = math("MULTIPLY", math("SUBTRACT", 1.0, dot.outputs["Value"]), 15.0)
+    edge = math("MULTIPLY", edge, math("SUBTRACT", math("MULTIPLY", noise(75), 3.6), .75))
     scratch = math("MULTIPLY", math("SUBTRACT", noise(26, 3, (.35, 5.5, 5.5)), .66), 9.0)
     chip = math("MULTIPLY", math("MULTIPLY", math("SUBTRACT", noise(48, 9), .6), 14.0), math("MULTIPLY", math("SUBTRACT", noise(8, 3), .5), 6.0))
-    ink, bare = (*lin(0x101215), 1), (*lin(0x9AA3AB), 1)
+    ink, bare = (*lin(0x101215), 1), (*lin(0xB6BFCB), 1)
     col = (*lin(colour), 1)
     if tile is None:
         value, r, edge, dirt = col, rough0, 0.0, 0.0 if light else math("MULTIPLY", dirt, .5)
@@ -356,7 +356,7 @@ srgb = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) 
 light = .3 + .7 * np.clip(maps["ao"], 0, 1)
 edge, dirt, rough = (np.clip(maps["mask"][..., i:i + 1], 0, 1) for i in range(3))
 worn = lambda v, metal, dust: (v * (1 - edge) + metal * edge) * (1 - dust) + (np.array(lin(0x101215)) if v.shape[2] == 3 else WORN["dull"]) * dust
-save("color.png", srgb(worn(np.clip(maps["flat"], 0, 1), np.array(lin(0x9AA3AB)), dirt * WORN["dirt"]) * light))
+save("color.png", srgb(worn(np.clip(maps["flat"], 0, 1), np.array(lin(0xB6BFCB)), dirt * WORN["dirt"]) * light))
 save("relief.png", maps["real"])
 lamp = maps["mask"][..., 2:] > 1.5  # surface() gives lamps a roughness of 2
 save("rough.png", np.repeat(np.where(lamp, 1, np.minimum(worn(rough, WORN["bare"], dirt), .86)), 3, 2))

@@ -241,6 +241,21 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
     .mul(0.9)
     .min(vec3(MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE, MAX_HUB_EMISSIVE));
 
+  // Crystals: dark facets that light up only where they turn away from the eye, so their shape stays readable.
+  const crystalMat = bag.material(
+    new THREE.MeshStandardNodeMaterial({
+      color: 0x3a2a5c,
+      roughness: 0.18,
+      metalness: 0.55,
+      flatShading: true,
+    }),
+  );
+  crystalMat.name = 'hub_gallery_crystal_mat';
+  const crystalRim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
+  crystalMat.emissiveNode = color(HUB_GALLERY_ZONE_PARAMS.colorGrading.primaryTint)
+    .mul(crystalRim.mul(0.85).add(0.03))
+    .mul(archPulse);
+
   // The hub's definitions count map cells; the level places cell (col, row) on the hex grid.
   const spawnX = HUB_GALLERY_ZONE_PARAMS.spawnCell[0];
   const world = (col: number, row: number) => hexToWorld(col, row);
@@ -335,7 +350,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   // Animated plinth crystals collapsed into 1 InstancedMesh
   const plinthPrismGeo = bag.geometry(castModel('d0_plinthPrism'));
   const plinthCrystalsMesh = bag.instanced(
-    new THREE.InstancedMesh(plinthPrismGeo, archEmissiveMat, plinthPositions.length),
+    new THREE.InstancedMesh(plinthPrismGeo, crystalMat, plinthPositions.length),
   );
   plinthCrystalsMesh.name = 'hub_gallery_plinth_crystals';
   plinthCrystalsMesh.frustumCulled = false;

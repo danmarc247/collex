@@ -98,7 +98,7 @@ export class ZoneHazardEffects implements SectorEffects {
 
   constructor(metal: THREE.Material, glass: THREE.Material) {
     this.group.name = 'zone_hazards';
-    this.hardware = new HardwareBatch('zone_hazards', buildHazardParts(), metal, { small: 420, large: 40 });
+    this.hardware = new HardwareBatch('zone_hazards', buildHazardParts(), metal, { small: 420, large: 240 });
     this.energy = new PartBatch('zone_hazard_energy', buildEnergyParts(), glass, 260, 9);
     this.group.add(this.hardware.group, this.energy.mesh);
   }

@@ -3,7 +3,10 @@ import { createWorld } from 'koota';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { QUALITY, type TierName } from '../../../src/engine/quality';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../../src/game/view/fx';
 import { decalSpec } from '../../../src/game/view/fx/decals';
 import { CameraBasis } from '../../../src/game/view/fx/shared';
@@ -25,7 +28,8 @@ const sim = {
 
 const cam = new CameraBasis();
 cam.update(new THREE.PerspectiveCamera());
-const makeFx = (tier: TierName) => new Fx(QUALITY[tier], createPropMaterial(), (t) => createPropMaterial(t));
+const makeFx = (tier: TierName) =>
+  new Fx(QUALITY[tier], createEnemyArsenalMaterial(), (t) => createDropMaterial(t));
 const warning = (entity: number): SimEvent => ({
   type: 'telegraph',
   entity,

@@ -46,11 +46,11 @@ export class Projectiles {
   private one = new THREE.Vector3(1, 1, 1);
   count = 0;
 
-  constructor(propMaterial: THREE.Material, capacity = 32) {
+  constructor(material: THREE.Material, capacity = 32) {
     const make = ENEMY_WEAPONS.heretic as () => THREE.BufferGeometry;
     const geo = make();
     geo.translate(0, -0.12, 0);
-    this.canisters = new THREE.InstancedMesh(geo, propMaterial, capacity);
+    this.canisters = new THREE.InstancedMesh(geo, material, capacity);
     this.canisters.name = 'fx_canisters';
     this.canisters.count = 0;
     this.canisters.frustumCulled = false;

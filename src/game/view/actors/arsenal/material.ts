@@ -4,6 +4,7 @@ import {
   clamp,
   dot,
   float,
+  instancedBufferAttribute,
   mix,
   normalMap,
   normalView,
@@ -20,19 +21,23 @@ import * as THREE from 'three/webgpu';
 import { metalBounce } from '../../level/props/fieldSurface';
 import { whiteFloor } from '../hitTone';
 import { arsenalMaps } from './maps';
+import { enemySeam } from './seam';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
 
 export const ARSENAL_LOOK = {
   /** Light of a lamp, as a multiple of its colour. */
-  lamp: 6,
+  lamp: 2.1,
+  /** The same for the seams of enemy weapons, and for what lies on the floor. */
+  seam: 1.5,
+  drop: 1.4,
   /** Strength of the baked relief. */
   relief: 1.1,
   /** Share of its own colour a surface keeps on dark floors where no lamp reaches: from the side, from above. */
-  fill: { side: 0.05, above: 0.14 },
+  fill: { side: 0.1, above: 0.26 },
   /** Cool light along the upper outline on dark floors, so that the weapon stands apart from the ground. */
-  edge: 0.4,
+  edge: 0.8,
 } as const;
 
 export interface ArsenalSurface {
@@ -63,11 +68,13 @@ export function arsenalSurface(m: THREE.MeshStandardNodeMaterial): ArsenalSurfac
   };
 }
 
-export function createArsenalMaterial(): THREE.MeshStandardNodeMaterial {
+/** `seam`: the colour of the lamps, where the game decides it and not the maps. */
+export function createArsenalMaterial(seam?: V, name = 'arsenal', gain: number = ARSENAL_LOOK.lamp) {
   const m = new THREE.MeshStandardNodeMaterial();
-  m.name = 'arsenal';
+  m.name = name;
   const look = ARSENAL_LOOK;
-  const { color, rough, metal, lamp } = arsenalSurface(m);
+  const { color: own, rough, metal, lamp } = arsenalSurface(m);
+  const color = seam ? (mix(own, seam, lamp) as unknown as V) : own;
   const dark = whiteFloor.oneMinus() as unknown as F;
   const unlit = lamp.oneMinus() as F;
   const upward = clamp(normalWorld.y, 0, 1) as F;
@@ -82,7 +89,19 @@ export function createArsenalMaterial(): THREE.MeshStandardNodeMaterial {
   // Polished metal mirrors a dark room and turns black: part of it stays paint on dark floors.
   m.metalnessNode = metal.mul(mix(float(0.5), float(1), whiteFloor));
   m.emissiveNode = color
-    .mul(lamp.mul(look.lamp))
+    .mul(lamp.mul(gain))
     .add(fill.add(edge).add(metalBounce().mul(metal)).mul(dark).mul(unlit));
   return m;
 }
+
+/** What enemies carry and throw. */
+export const createEnemyArsenalMaterial = () =>
+  createArsenalMaterial(enemySeam as unknown as V, 'arsenal_enemy', ARSENAL_LOOK.seam);
+
+/** What lies on the floor: `tint` holds one colour per piece, for its lamps. */
+export const createDropMaterial = (tint: THREE.InstancedBufferAttribute) =>
+  createArsenalMaterial(
+    instancedBufferAttribute(tint, 'vec3') as unknown as V,
+    'arsenal_drop',
+    ARSENAL_LOOK.drop,
+  );

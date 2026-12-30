@@ -5,7 +5,10 @@ import * as THREE from 'three/webgpu';
 import { afterEach, describe, expect, test } from 'vitest';
 import { gameBus } from '../../../src/engine/bus';
 import { QUALITY } from '../../../src/engine/quality';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import {
   type ActorLookup,
   type DeathChoreographyCallbacks,
@@ -54,13 +57,13 @@ function makeCamBasis(): CameraBasis {
 }
 
 function createTestFx(opts: { reducedMotion?: boolean; callbacks?: DeathChoreographyCallbacks } = {}) {
-  const propMat = createPropMaterial();
+  const propMat = createEnemyArsenalMaterial();
   const tinted: THREE.Material[] = [];
   const fx = new Fx(
     QUALITY.low,
     propMat,
     (t) => {
-      const m = createPropMaterial(t);
+      const m = createDropMaterial(t);
       tinted.push(m);
       return m;
     },

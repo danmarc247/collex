@@ -13,11 +13,14 @@ def baton(b, plug):
     window = b.cutter(lambda: b.plate("rubber", [(-20, 134, 6), (14, 128, 6), (22, 178, 10), (-14, 190, 8)], -70, 70, edge=1))
     b.loft("shell", [(110, 0, 0, 24, 24, 3), (126, 0, 0, 38, 36, 3.4), (164, 2, 0, 44, 40, 3.8), (200, 2, 0, 38, 36, 3.6), (216, 2, 0, 28, 28, 3)], 8, 4, axis="y", bevel=1.8, cuts=window + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], 38) + b.groove([(-50, 200), (-24, 196), (-8, 208), (50, 204)], -38))
     b.box("rib", (0, 160, 0), (46, 66, 56), 2)
-    b.box("pale", (6, 158, 28.5), (6, 32, 4), 1, (0, 0, -.12))
+    b.box("ice", (6, 158, 28.5), (6, 32, 4), 1, (0, 0, -.12))
     # Coil: a lit core in ribs of steel, wound tighter towards the tip.
     b.lathe("rib", (2, 0, 0), [(212, 22), (478, 18)], 8, axis="y")
-    b.lathe("pale", (2, 0, 0), [(226, 23), (300, 22.4)], 8, axis="y")
-    b.lathe("pale", (2, 0, 0), [(362, 21), (424, 20)], 8, axis="y")
+    b.lathe("ice", (2, 0, 0), [(226, 23), (300, 22.4)], 8, axis="y")
+    b.lathe("ice", (2, 0, 0), [(362, 21), (424, 20)], 8, axis="y")
+    # The mark of the class: two lit rings around the coil.
+    for y in (334, 446):
+        b.lathe("ice", (2, 0, 0), [(y - 9, 26), (y - 7, 34), (y + 7, 34), (y + 9, 26)], 9, axis="y")
     for i in range(13):
         y = 230 + i * 20.6 - i * i * .1
         lost = i in (7, 8)
@@ -38,7 +41,7 @@ def baton(b, plug):
         b.loft("steel" if k != 1 else "frame", [(y, 2 + r * c, r * s, w, d, 3) for y, r, w, d in rows], 5, 4, axis="y", bevel=1)
         b.lathe("rib", (2 + 32 * c, 0, 32 * s), [(544, 13), (548, 16), (558, 16), (562, 13)], 6, axis="y", bevel=1)
     b.torn((2 + 34 * cos(4.45), 582, 34 * sin(4.45)), (0, 1, -.3), 5)
-    b.tube("pale", [(2, 546, 0), (6, 580, 3), (-1, 604, -2), (3, 628, 0)], lambda t: 9 - 6.5 * t, 5, 4)
+    b.tube("ice", [(2, 546, 0), (6, 580, 3), (-1, 604, -2), (3, 628, 0)], lambda t: 9 - 6.5 * t, 5, 4)
     # Cables: one patched, one torn.
     hose = b.tube("rubber", [(-14, 122, 34), (-40, 176, 40), (-46, 262, 30), (-34, 344, 32), (-26, 430, 26), (-20, 506, 28)], 6.5, 5, 7, ribbed=6)
     b.tube("ember", [(16, 130, -36), (36, 178, -44), (30, 238, -44), (12, 284, -44)], 5, 4, 5)

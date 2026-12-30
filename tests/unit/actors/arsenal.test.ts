@@ -4,8 +4,14 @@ import { resolve } from 'node:path';
 import * as THREE from 'three/webgpu';
 import { describe, expect, test } from 'vitest';
 import { arsenalKeys, castArsenal } from '../../../src/game/view/actors/arsenal/arsenal';
+import { IMPOSSIBLE_LOOK } from '../../../src/game/view/actors/arsenal/impossible/material';
 import { arsenalFiles } from '../../../src/game/view/actors/arsenal/maps';
-import { createArsenalMaterial } from '../../../src/game/view/actors/arsenal/material';
+import {
+  ARSENAL_LOOK,
+  createArsenalMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
+import { enemySeamOf } from '../../../src/game/view/actors/arsenal/seam';
 import { PLAYER_WEAPONS, WEAPON_GRIP, WeaponLibrary } from '../../../src/game/view/actors/weapons';
 import { WEAPON_CLASSES, type WeaponClass } from '../../../src/sim/items';
 
@@ -54,6 +60,51 @@ describe('A weapon keeps its grip, its reach and its cost', () => {
   });
 });
 
+/** Reach of what enemies carry in millimetres: along the weapon, and the widest side across it. */
+const CARRIED = {
+  rebar: [-90, 909, 54],
+  shiv: [-74, 454, 71],
+  maul: [-162, 1063, 207],
+  canister: [-39, 248, 96],
+  mast: [-380, 1766, 276],
+} as const;
+
+test.each(Object.entries(CARRIED))(
+  '%s of an enemy keeps its reach and stays cheap',
+  (key, [from, to, wide]) => {
+    const g = castArsenal(key);
+    expect((g.index?.count ?? 0) / 3).toBeLessThanOrEqual(950);
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox as THREE.Box3;
+    expect(Math.abs(min.y * 1000 - from)).toBeLessThan(12);
+    expect(Math.abs(max.y * 1000 - to)).toBeLessThan(12);
+    expect(Math.max(-min.x, max.x, -min.z, max.z) * 1000).toBeLessThan(wide + 12);
+    expect(Math.max(...g.getAttribute('glow').array)).toBeGreaterThan(0);
+    g.dispose();
+  },
+);
+
+test.each(['scrip', 'stim', 'tape', 'redaction', 'item'])(
+  '%s on the floor has a lit part for its colour',
+  (kind) => {
+    const g = castArsenal(`drop_${kind}`);
+    expect((g.index?.count ?? 0) / 3).toBeLessThanOrEqual(420);
+    expect(Math.max(...g.getAttribute('glow').array)).toBeGreaterThan(0);
+    g.computeBoundingSphere();
+    expect(g.boundingSphere?.radius).toBeLessThan(0.3);
+    g.dispose();
+  },
+);
+
+test("Seams of enemy weapons follow the bodies of the Sector and shine less than the hero's weapon", () => {
+  expect(enemySeamOf('corroded_noir')).toBe(0xa84656);
+  expect(enemySeamOf('white_void')).toBe(enemySeamOf('schematic_vellum'));
+  expect(enemySeamOf('white_void')).not.toBe(enemySeamOf('corroded_noir'));
+  expect(ARSENAL_LOOK.seam).toBeLessThan(ARSENAL_LOOK.lamp);
+  // Legendary and Artifact weapons shine stronger than normal ones.
+  expect(ARSENAL_LOOK.lamp).toBeLessThan(IMPOSSIBLE_LOOK.lamp);
+});
+
 describe('All weapons share one sheet of maps', () => {
   test('every corner lies on the sheet, and no two weapons on the same part of it', () => {
     const tiles = new Set<string>();
@@ -87,11 +138,11 @@ describe('All weapons share one sheet of maps', () => {
 
   test('a weapon in the hand is one mesh with the shared material', () => {
     const baked = createArsenalMaterial();
-    const plain = new THREE.MeshStandardNodeMaterial();
-    const weapons = new WeaponLibrary(plain, baked);
+    const carried = createEnemyArsenalMaterial();
+    const weapons = new WeaponLibrary(carried, baked);
     const hand = new THREE.Group();
     for (const key of WEAPON_CLASSES) expect(weapons.attach(key, hand)?.material, key).toBe(baked);
-    expect(weapons.attach('enemy:enforcer', hand)?.material).toBe(plain);
+    expect(weapons.attach('enemy:enforcer', hand)?.material).toBe(carried);
     weapons.dispose();
   });
 });

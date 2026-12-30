@@ -31,7 +31,7 @@ import { TIER_COLORS } from '../../../sim/items/index';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import type { DropKind } from '../../../sim/world/traits';
-import { castModel } from '../actors/foundry';
+import { castArsenal } from '../actors/arsenal/arsenal';
 import { volume } from '../atmosphere';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { BEAM, DROP, dropTierVisual, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
@@ -46,8 +46,16 @@ export function tierColor(tier: number): number {
 
 const KINDS: readonly DropKind[] = ['scrip', 'stim', 'tape', 'redaction', 'item'];
 
+/** Light of what is no gear. Gear takes the colour of its tier. */
+const DROP_LIGHT: Record<Exclude<DropKind, 'item'>, number> = {
+  scrip: 0xd99a50,
+  stim: 0xa6a8b0,
+  tape: 0x68afd4,
+  redaction: 0xe6e8ec,
+};
+
 function dropGeometry(kind: DropKind): THREE.BufferGeometry {
-  return castModel(`detail_${kind}`);
+  return castArsenal(`drop_${kind}`);
 }
 
 interface KindBatch {
@@ -68,6 +76,8 @@ export interface DropVisual {
 
 export class Drops {
   loot?: import('../../lootPresentation').LootDecisions;
+  /** Draws items with an own model; the box of such an item is left out. */
+  own?: Pick<import('../actors/arsenal/impossible/floor').FloorFigures, 'place' | 'sweep' | 'lightFrom'>;
   readonly group = new THREE.Group();
   private kinds = new Map<DropKind, KindBatch>();
   private beams: THREE.InstancedMesh;
@@ -152,10 +162,11 @@ export class Drops {
     gain: number,
     core: number,
     seed: number,
+    foot: number,
   ) {
     if (this.nBeams >= this.beams.instanceMatrix.count) return;
     const i = this.nBeams++;
-    this.mtx.makeScale(radius, height, radius).setPosition(x, 0, z);
+    this.mtx.makeScale(radius, height, radius).setPosition(x, foot, z);
     this.beams.setMatrixAt(i, this.mtx);
     this.c.setHex(hex);
     const c = this.beamColor.array as Float32Array;
@@ -202,20 +213,24 @@ export class Drops {
       } else {
         y += Math.sin(time * DROP.bobRate + seed * 6.28) * DROP.bob + DROP.bob;
       }
+      let foot = 0;
       const kb = this.kinds.get(what) as KindBatch;
       if (kb.count < kb.mesh.instanceMatrix.count) {
         const spin = k < 1 ? k * 9 : time * DROP.spin + seed * 6.28;
         this.e.set(k < 1 ? (1 - k) * 3 : 0, spin, 0);
         this.q.setFromEuler(this.e);
-        this.mtx.compose(this.v.set(x, y, z), this.q, this.s.set(1, 1, 1));
+        this.v.set(x, y, z);
+        const box = what !== 'item' || !this.own?.place(ent, row.drop.item, this.v, this.q, time);
+        this.mtx.compose(this.v, this.q, this.s.set(1, 1, 1));
         kb.mesh.setMatrixAt(kb.count, this.mtx);
-        const hex = what === 'item' ? tierColor(tier) : 0xffffff;
+        const hex = what === 'item' ? tierColor(tier) : DROP_LIGHT[what];
         this.c.setHex(hex);
         const t = kb.tint.array as Float32Array;
         t[kb.count * 3] = this.c.r;
         t[kb.count * 3 + 1] = this.c.g;
         t[kb.count * 3 + 2] = this.c.b;
-        kb.count++;
+        if (box) kb.count++;
+        else foot = this.own?.lightFrom ?? 0;
       }
       if (what !== 'item' || tier < 1) continue;
       const action = this.loot?.get(ent);
@@ -242,13 +257,13 @@ export class Drops {
         const coreG = gain * vis.coreGain;
         if (tier >= 6) {
           const j = Math.sin(time * BEAM.jitterRate + seed * 40) * BEAM.splitOffset;
-          this.beam(x + j, z, glowR, bh, 0xff2040, glowG * 0.7, 0, seed);
-          this.beam(x - j, z + j * 0.5, glowR, bh, 0x2040ff, glowG * 0.7, 0, seed + 0.3);
-          this.beam(x, z, coreR, bh * (0.9 + 0.1 * Math.sin(time * 31)), 0xffffff, coreG, 1, seed);
+          this.beam(x + j, z, glowR, bh, 0xff2040, glowG * 0.7, 0, seed, foot);
+          this.beam(x - j, z + j * 0.5, glowR, bh, 0x2040ff, glowG * 0.7, 0, seed + 0.3, foot);
+          this.beam(x, z, coreR, bh * (0.9 + 0.1 * Math.sin(time * 31)), 0xffffff, coreG, 1, seed, foot);
         } else {
-          this.beam(x, z, glowR, bh, hex, glowG, 0, seed);
+          this.beam(x, z, glowR, bh, hex, glowG, 0, seed, foot);
           if (coreG > 0) {
-            this.beam(x, z, coreR, bh, hex, coreG, 1, seed);
+            this.beam(x, z, coreR, bh, hex, coreG, 1, seed, foot);
           }
         }
       }
@@ -294,6 +309,7 @@ export class Drops {
         decals.push(s);
       }
     }
+    this.own?.sweep();
     for (const kb of this.kinds.values()) {
       kb.mesh.count = kb.count;
       kb.mesh.visible = kb.count > 0;

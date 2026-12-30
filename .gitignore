@@ -39,3 +39,4 @@ coverage/
 # Reference pictures by other people stay on this computer (owner, 30 December 2026). The notes are published.
 style-refs/ref-[89][0-9].jpg
 style-refs/ref-[1-9][0-9][0-9].jpg
+__pycache__/

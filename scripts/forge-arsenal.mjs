@@ -11,7 +11,7 @@ const FROM = `${process.env.HOME}/.cache/collex/arsenal`;
 const KIT = 'src/game/view/actors/arsenal/arsenal.kit';
 const FIELD = 'public/assets/field';
 /** Place of every recipe on the sheet, in tiles. `held` holds what enemies carry, `rig` the support machines. */
-const TILE = 640;
+const TILE = 512;
 const SHEET = {
   rifle: [0, 0],
   shotgun: [1, 0],
@@ -77,7 +77,7 @@ for (const [kind, input] of Object.entries(tiles)) {
     const file = `${FIELD}/arsenal_${kind}${suffix}.webp`;
     await sharp(sheet, { raw: { width: WIDE * TILE, height: HIGH * TILE, channels: 3 } })
       .resize(WIDE * TILE * share)
-      .webp({ quality: kind === 'color' ? 70 : 60, effort: 6, smartSubsample: true })
+      .webp({ quality: kind === 'color' ? 58 : 44, effort: 6, smartSubsample: true })
       .toFile(file);
     console.log(file, `${(fs.statSync(file).size / 1024).toFixed(0)} KB`);
   }

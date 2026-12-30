@@ -9,6 +9,7 @@ import {
   type Item,
   type WeaponClass,
 } from '../../sim/items';
+import { observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
 import { IMPOSSIBLE, impossibleOf, READY } from '../contracts/impossibleArsenal';
 import type { Review } from '../contracts/reviews';
@@ -32,6 +33,12 @@ export function packUncanny(inv: InventoryState, review: Review): void {
   const item = itemLike(inv, review.model, review);
   addItem(inv, item);
   equip(inv, item.id);
+}
+
+/** A step from the start into the middle between the two rows of lamps, so that no lamp covers the weapon. */
+export function spotForUncanny(sim: Sim, review: Review): { x: number; z: number } | undefined {
+  const at = 'model' in review && observeWorld(sim).players[0]?.position;
+  return at ? { x: at.x + 0.7, z: at.z - 1.4 } : undefined;
 }
 
 /** The other finished ones lie around the hero. */

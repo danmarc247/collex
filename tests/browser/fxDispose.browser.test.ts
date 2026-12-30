@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { gameBus } from '../../src/engine/bus';
 import { QUALITY } from '../../src/engine/quality';
-import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
+import { createDropMaterial, createEnemyArsenalMaterial } from '../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { CameraBasis } from '../../src/game/view/fx/shared';
 import type { SimEvent } from '../../src/sim/world/events';
@@ -76,10 +76,10 @@ afterAll(() => {
 });
 
 async function cycle(): Promise<void> {
-  const propMaterial = createPropMaterial();
+  const propMaterial = createEnemyArsenalMaterial();
   const tinted: THREE.Material[] = [];
   const fx = new Fx(QUALITY.low, propMaterial, (t) => {
-    const m = createPropMaterial(t);
+    const m = createDropMaterial(t);
     tinted.push(m);
     return m;
   });

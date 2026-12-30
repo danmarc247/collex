@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { castModel } from '../../../src/game/view/actors/foundry';
+import { castArsenal } from '../../../src/game/view/actors/arsenal/arsenal';
 import { ENEMY_WEAPONS, PLAYER_WEAPONS } from '../../../src/game/view/actors/weapons';
 import { FINISH, finishesOf, twoFinishes } from '../../../src/game/view/ink/finishes';
 
@@ -77,7 +77,7 @@ describe('two finishes', () => {
   });
 
   it('leaves everything between the two ends alone', () => {
-    const g = castModel('mast');
+    const g = castArsenal('mast');
     const before = Float32Array.from(g.getAttribute('pbr').array);
     twoFinishes(g, { name: 'pbr' });
     const after = g.getAttribute('pbr');

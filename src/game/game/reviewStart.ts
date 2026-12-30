@@ -28,6 +28,7 @@ import type { Review } from '../contracts/reviews';
 import { localSession } from '../contracts/simTransport';
 import { deployZoneById, jumpToZone } from '../deployZone';
 import { spotBeforeFault } from './reviewAir';
+import { carriedReviewFight, layFloorReview } from './reviewArsenal';
 import { prepareBossReview } from './reviewBosses';
 import { prepareComboReview } from './reviewCombos';
 import { prepareCrossfadeReview } from './reviewCrossfade';
@@ -60,7 +61,7 @@ import { prepareSkillReview, SKILL_REVIEW_FIGHT } from './reviewSkills';
 import { prepareTacticalReview } from './reviewTactical';
 import { spotAmongTowers } from './reviewTowers';
 import { prepareTraceReview } from './reviewTraces';
-import { layUncanny, packUncanny } from './reviewUncanny';
+import { layUncanny, packUncanny, spotForUncanny } from './reviewUncanny';
 
 /** Sector I opens its Zones in order, so the ones before count as cleared. */
 function openSectorOneZone(sim: Sim, zoneId: string): boolean {
@@ -236,7 +237,7 @@ export function prepareReview(sim: Sim, review: Review) {
       { type: 'spawn_enemy', kind: 'enforcer', count: 4, radius: 3 },
     );
   }
-  actions.commands.push(...(SKILL_REVIEW_FIGHT[review.id] ?? []));
+  actions.commands.push(...(SKILL_REVIEW_FIGHT[review.id] ?? []), ...carriedReviewFight(review.id));
   actions.commands.push(...prepareTraceReview(review, sim.world.get(Inventory)));
   // A partner's Zone is loaded at the level of the review already.
   if (review.level > 1 && !review.id.startsWith('partner-'))
@@ -280,7 +281,8 @@ export function prepareReview(sim: Sim, review: Review) {
               ? spotBeforeOperator(sim)
               : isReplayReview(review)
                 ? stageReplayReview(sim, review.id)
-                : (spotBeforeInspector(sim, review.id) ??
+                : (spotForUncanny(sim, review) ??
+                  spotBeforeInspector(sim, review.id) ??
                   spotAmongTowers(sim, review.id) ??
                   spotBehindWall(sim, review.id) ??
                   spotBesideLitter(sim, review.id) ??
@@ -299,6 +301,7 @@ export function prepareReview(sim: Sim, review: Review) {
   }
   prepareInkReview(sim, review.id);
   layUncanny(sim, sim.world.get(Inventory), review);
+  layFloorReview(sim, sim.world.get(Inventory), review);
   prepareLowWallReview(sim, review.id);
   if (review.id === 'health') {
     const hero = sim.world.queryFirst(Player, Health);

@@ -2,7 +2,10 @@
 import * as THREE from 'three/webgpu';
 import { afterEach } from 'vitest';
 import { QUALITY, type TierName } from '../../../src/engine/quality';
-import { createPropMaterial } from '../../../src/game/view/actors/prop-geo';
+import {
+  createDropMaterial,
+  createEnemyArsenalMaterial,
+} from '../../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../../src/game/view/fx';
 import { type DecalSpec, decalSpec } from '../../../src/game/view/fx/decals';
 import { CameraBasis } from '../../../src/game/view/fx/shared';
@@ -22,8 +25,8 @@ cam.update(new THREE.PerspectiveCamera());
 
 /** An Fx over a running Zone that records what it writes into the shared batch of ground marks. */
 export function stage(tier: TierName = 'mid', sim: Sim = zone()) {
-  const material = createPropMaterial();
-  const fx = new Fx(QUALITY[tier], material, (t) => createPropMaterial(t));
+  const material = createEnemyArsenalMaterial();
+  const fx = new Fx(QUALITY[tier], material, (t) => createDropMaterial(t));
   cleanups.push(() => {
     fx.dispose();
     material.dispose();

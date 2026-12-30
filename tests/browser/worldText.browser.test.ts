@@ -4,7 +4,7 @@ import { QUALITY } from '../../src/engine/quality';
 import { createHud, createHudStore } from '../../src/game/hud';
 import type { HudIntents, Settings } from '../../src/game/hud/state';
 import { loadSettings, storeSettings } from '../../src/game/storage';
-import { createPropMaterial } from '../../src/game/view/actors/prop-geo';
+import { createDropMaterial, createEnemyArsenalMaterial } from '../../src/game/view/actors/arsenal/material';
 import { type ActorLookup, Fx } from '../../src/game/view/fx';
 import { CANVAS_H, CANVAS_W, prepareLabelFonts, rasterLabel } from '../../src/game/view/fx/labelRaster';
 import { WorldTextLayer } from '../../src/game/view/fx/worldText';
@@ -48,10 +48,10 @@ afterAll(() => {
 
 /** An Fx in the scene, built the way the actors view builds it; disposed with everything it owns. */
 async function withFx(fn: (fx: Fx) => Promise<void>): Promise<void> {
-  const propMaterial = createPropMaterial();
+  const propMaterial = createEnemyArsenalMaterial();
   const tinted: THREE.Material[] = [];
   const fx = new Fx(QUALITY.low, propMaterial, (t) => {
-    const m = createPropMaterial(t);
+    const m = createDropMaterial(t);
     tinted.push(m);
     return m;
   });

@@ -54,9 +54,9 @@ def rifle(b, plug):
     b.box("ice", (662, 65.5, 0), (498, 7, 16), 1)
     for s in (1, -1):
         b.box("rib", (640, 65.5, s * 14), (500, 16, 6), 1, cuts=b.slots(420, 65.5, 15, 32, (17, 9, 30), s * 14))
-    # The line the player sees from above, in two uneven pieces.
-    b.box("ice", (532, 97, 0), (112, 5, 12), 1)
-    b.box("ice", (728, 96, 0), (186, 5, 11), 1)
+    # The mark of the class: one long line on top, broken once.
+    b.box("ice", (532, 98, 0), (112, 7, 20), 1)
+    b.box("ice", (738, 97, 0), (206, 7, 20), 1)
     ribs(b)
     # Yokes that hold the rails together, at uneven distances.
     for x, w, k in ((456, 30, 1), (610, 20, .92), (842, 34, .84)):

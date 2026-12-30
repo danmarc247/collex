@@ -13,13 +13,13 @@ from mathutils import Matrix, Vector
 # Colours are entries of MAIN_PALETTE (src/game/view/level/harmony/zonePalettes.ts), or darker ones of the same hue.
 # role: colour, tile of assets-src/materials (None: plain), roughness, metal, light
 PAINTS = {
-    "shell": (0x2B3036, "painted", .32, .5, 0),
-    "plate": (0x3B4046, "painted", .5, .35, 0),
-    "steel": (0x70767D, "brushed", .3, .95, 0),
-    "frame": (0x1E2226, "forged", .46, .8, 0),
-    "bone": (0x7F8B97, "ceramic", .34, .12, 0),
-    "rib": (0x222227, "sinew", .42, .4, 0),
-    "rubber": (0x111214, "rubber", .82, .03, 0),
+    "shell": (0x3B4046, "painted", .32, .5, 0),
+    "plate": (0x50555B, "painted", .5, .35, 0),
+    "steel": (0x9AA3AB, "brushed", .3, .95, 0),
+    "frame": (0x2B3036, "forged", .46, .8, 0),
+    "bone": (0xA9B6C2, "ceramic", .34, .12, 0),
+    "rib": (0x2B2C31, "sinew", .42, .4, 0),
+    "rubber": (0x191B1F, "rubber", .82, .03, 0),
     "glass": (0x0A1426, None, .08, .6, 0),
     "ember": (0xA84656, "painted", .5, .2, 0),
     "ochre": (0xB88A46, "painted", .52, .2, 0),
@@ -27,9 +27,8 @@ PAINTS = {
     "ice": (0x68AFD4, None, .3, .1, 1.7),
     "teal": (0x2FCABD, None, .3, .1, 1.5),
     "pale": (0xDCE8F5, None, .3, .1, 1.5),
-    "sodium": (0xD99A50, None, .3, .1, 1.7),
     "violet": (0xA58FDC, None, .3, .1, 1.5),
-    "alarm": (0xFF2442, None, .24, .15, 1.8),  # what an enemy strikes with
+    "seam": (0xE6E8EC, None, .3, .1, 1.5),  # on enemy weapons: the game gives it the colour of the Zone's enemies
 }
 
 
