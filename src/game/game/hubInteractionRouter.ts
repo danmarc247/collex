@@ -41,6 +41,7 @@ import {
   isHubOperator,
   nextStationTalk,
   ownPanelOf,
+  type PendingOperatorFallback,
 } from './stationTalk';
 import { createTalkWatch, finishDebrief } from './talkWatch';
 
@@ -69,14 +70,6 @@ export interface CalibrationRespecResult {
   readonly free: boolean;
   readonly remainingScrip: number;
   readonly modifiers: ChassisProfileModifiers | null;
-}
-
-export interface PendingOperatorFallback {
-  readonly station: StationKind;
-  readonly activity: ExtendedStationActivityInput;
-  readonly fromShortcut: boolean;
-  /** Opens the station's own panel instead of `activity`. */
-  readonly ownPanel?: boolean;
 }
 
 export interface HubInteractionRouterDeps {

@@ -15,6 +15,15 @@ export function isHubOperator(station: StationKind): station is HubOperatorId {
   return station === 'merchant' || station === 'gaffer' || station === 'supervisor';
 }
 
+/** The panel that opens once the talk at a station is over. */
+export interface PendingOperatorFallback {
+  readonly station: StationKind;
+  readonly activity: ExtendedStationActivityInput;
+  readonly fromShortcut: boolean;
+  /** Opens the station's own panel instead of `activity`. */
+  readonly ownPanel?: boolean;
+}
+
 /** The panel a station has of its own. */
 export const ownPanelOf = (station: StationKind, fromShortcut: boolean) =>
   ({ station, activity: 'station_service', fromShortcut, ownPanel: true }) as const;
