@@ -88,44 +88,40 @@ def drum(x,z,r,h,m):
         pin(iron if j in (0,3) else bronze,x,y,z,r*1.04,22,'y',16)
     pin(ink,x+r*.63,h+8,z,r*.13,22)
     tag(x,h*.52,z+r,r*.81)
-for i,name in enumerate(['barrel_01','barrel_02','barrel_03','barrel_stove','metal_trash_can','b4_can_rusted','b4_cleaner_tin_01']):
+for i,name in enumerate(['barrel_03','barrel_stove','metal_trash_can','b4_can_rusted','b4_cleaner_tin_01']):
     begin('ph_'+name)
-    drum(0,0,271,811,[bronze,blue,iron,ink,lining,bronze,bone][i])
+    drum(0,0,271,811,[iron,ink,lining,bronze,bone][i])
     if i==0:
-        for j in range(3):pin(ochre,0,631+j*31,0,273,19,'y',16)
-    if i==1:hose(grip,[(171,822,0),(238,1011,11),(321,973,94),(354,614,141),(303,311,169)],23)
-    if i==2:
         for s in [-1,1]:block(iron,s*276,411,0,58,851,49,8)
         flange(iron,0,662,270,82,61)
-    if i==3:
+    if i==1:
         pin(iron,0,1081,-93,98,577)
         pin(tin,0,1341,-93,121,26)
         block(grip,0,321,254,281,332,63,18)
         block(amber,0,342,291,208,156,22)
         ribs(ink,-94,342,311,23,211,21,7,31)
-    if i==4:
+    if i==2:
         pin(iron,0,833,0,302,47)
         gripbar(0,850,0,91,61)
         for j in range(16):pin(iron,267*cos(j*pi/8),396,267*sin(j*pi/8),13,682)
-    if i>4:
+    if i>2:
         gripbar(0,811,0,177,128,bronze)
-        pin(red if i==6 else grip,0,701,0,273,62,'y',16)
-        if i==6:pin(ink,-167,846,0,61,81)
+        pin(red if i==4 else grip,0,701,0,273,62,'y',16)
+        if i==4:pin(ink,-167,846,0,61,81)
 begin('grit_b2_oil_drum_cluster')
 for x,z,m in [(-219,-99,iron),(202,-95,bronze),(-28,268,red)]:drum(x,z,191,782,m)
 hose(grip,[(-99,789,-99),(-91,942,-32),(63,921,117),(103,801,268)],21)
-for i,name in enumerate(['propane_tank','small_lpg_tank','b4_brass_blowtorch','b3_fire_hydrant']):
+for i,name in enumerate(['propane_tank','b4_brass_blowtorch','b3_fire_hydrant']):
     begin('ph_'+name)
-    h=[1011,634,461,762][i]
-    spindle(0,0,h,211,[wine,bone,brass,red][i],18)
+    h=[1011,461,762][i]
+    spindle(0,0,h,211,[wine,brass,red][i],18)
     if i==0:gripbar(0,h,0,141,148)
-    if i==1:ring(red,0,h+88,0,151,23,0,5.24,18,pi/2)
-    if i==2:
+    if i==1:
         hose(brass,[(0,h,0),(0,h+144,0),(77,h+204,0),(224,h+204,0)],29)
         pin(ink,236,h+204,0,49,139,'x')
         gripbar(-151,h,0,72,194)
         dial(0,h+136,37,48)
-    if i==3:
+    if i==2:
         flange(iron,0,398,216,139,106)
         pin(bronze,0,488,0,86,612,'x')
         for s in [-1,1]:pin(iron,s*303,488,0,102,51,'x',8)
@@ -196,9 +192,9 @@ def drawers(y,n,w,m):
         block(m,0,y+77+j*154,267,w-62,139,32,6)
         block(iron,0,y+106+j*154,297,w*.78,26,52,5)
         tag(-w*.26,y+54+j*154,285,87)
-for i,name in enumerate(['b3_metal_tool_chest','b5_drawer_cabinet','b6_tool_cart','b3_industrial_storage_cart','b3_hand_truck','b3_portable_welding_cart']):
+for i,name in enumerate(['b3_metal_tool_chest','b5_drawer_cabinet','b3_industrial_storage_cart','b3_hand_truck','b3_portable_welding_cart']):
     begin('ph_'+name)
-    if i==4:
+    if i==3:
         pin(iron,0,121,0,33,582,'x')
         for s in [-1,1]:
             pin(grip,256*s,119,0,119,69,'x',16)
@@ -212,15 +208,12 @@ for i,name in enumerate(['b3_metal_tool_chest','b5_drawer_cabinet','b6_tool_cart
     if i!=1:wheels(297,201)
     y=4 if i==1 else 183
     block(iron,0,y,0,741,56,561,11)
-    if i<=2:
-        n=[4,8,3][i]
-        drawers(y+28,n,726,[red,iron,blue][i])
+    if i<=1:
+        n=[4,8][i]
+        drawers(y+28,n,726,[red,iron][i])
         block(tin,0,y+154*n+61,0,758,71,558,9)
         if i==0:case(37,897,-38,491,177,313,iron)
-        if i==2:
-            frame(332,244,711,987,iron)
-            pin(grip,0,999,245,29,456,'x')
-    elif i==3:
+    elif i==2:
         frame(341,243,203,912,blue)
         for s in [-1,1]:
             ribs(iron,-297,524,244*s,11,606,13,14,46)
@@ -253,15 +246,15 @@ for i,name in enumerate(['b4_worn_metal_rack','b5_steel_frame_shelves_02','steel
         else:ribs(ink,-416,y+183,0,63,331,311,5+j,76,.09)
 
 # Telephone exchanges and magnetic recorders
-for i,name in enumerate(['grit_noir_callbox','ph_b3_korean_public_payphone_01','ph_television_02','ph_vintage_spacecraft_instrument','grit_b2_breaker_cabinet','ph_b3_power_box_01','ph_utility_box_01','ph_utility_box_02','grit_noir_conduit_junction']):
+for i,name in enumerate(['grit_noir_callbox','ph_b3_korean_public_payphone_01','ph_television_02','ph_vintage_spacecraft_instrument','grit_b2_breaker_cabinet']):
     begin(name)
-    m=[wine,blue,wood,bone,iron,ochre,blue,iron,ink][i]
+    m=[wine,blue,wood,bone,iron][i]
     b=771 if i<2 else 66
     if i<2:
         block(iron,0,403,0,249,797,232,26)
         block(grip,0,43,0,491,82,372,16)
     else:block(grip,0,41,0,557,82,311,14)
-    h=[763,651,521,493,1036,851,746,701,711][i]
+    h=[763,651,521,493,1036][i]
     w=771 if i in (2,3) else 563
     block(m,0,b+h/2,0,w,h,404,21)
     block(ink,0,b+h/2,212,w-56,h-81,28,8)
@@ -295,18 +288,16 @@ for i,name in enumerate(['grit_noir_callbox','ph_b3_korean_public_payphone_01','
             else:gripbar(0,b+h,0,211,79)
     else:
         block(m,-42,b+h/2,237,396,h-109,41,11)
-        louvers(-61,b+134,261,269,5+i%4)
+        louvers(-61,b+134,261,269,5)
         tag(-88,b+h-183,261,213)
         for j in range(4):
             pin(iron,192,b+h-109-j*72,241,26,52,'z')
             pin([alarm,amber,m,ink][j],192,b+h-109-j*72,271,14,11,'z')
-        if i in (4,6):dial(-51,b+h*.55,271,91)
-        if i in (5,7):block(red,13,b+h*.54,273,33,193,51,6,i-6)
-        for j in range(i-2):
+        dial(-51,b+h*.55,271,91)
+        for j in range(2):
             x=-199+j*68
             hose([iron,bronze,ink][j%3],[(x,b+h,0),(x,b+h+77,0),(x+31,b+h+153+j*9,-71),(x+49,b+h+251+(j*79)%173,-71)],21)
             pin(brass,x,b+h,0,32,104)
-        if i==8:cable(108,676,233,479,4)
 
 # Fixtures: hinged flood heads, a sodium tube under expanded metal and an open arc.
 for i,name in enumerate(['b5_hanging_industrial_lamp','b5_industrial_caged_sconce','industrial_pipe_lamp','street_lamp_01','security_light','flood_light_single']):
@@ -416,37 +407,14 @@ for i,name in enumerate(['ph_b5_old_military_compressor','ph_b3_portable_generat
         ring(red,87,802,158,172,18)
         pin(brass,87,802,81,41,151,'z')
 
-for i,name in enumerate(['ph_concrete_road_barrier','ph_concrete_road_barrier_02','grit_b2_rebar_barricade','ph_b5_wet_floor_sign_01']):
-    begin(name)
-    if i==3:
-        for s in [-1,1]:
-            for x in [-181,181]:tube(ochre,(x,12,s*216),(x,874,0),22)
-            block(ochre,0,438,s*111,367,519,53,13)
-            for a in [-1,1]:block(grip,68*a,449,s*141,26,298,11,0,.49*a)
-            block(grip,0,317,s*141,276,26,11)
-            block(ink,0,423,s*141,31,102,13)
-        pin(ink,0,874,0,27,408,'x')
-    else:
-        block(concrete,0,126,0,1121,252,576,31)
-        block(concrete,0,351,0,1096,296,386,21)
-        block(concrete,0,611,0,1081,261,212,16)
-        if i==0:
-            for x in [-352,0,352]:
-                block(iron,x,269,236,132,461,56,11,-.11)
-                for y in [127,371]:pin(bronze,x,y,272,26,34,'z',6)
-        for s in [-1,1]:
-            z=113*s
-            block(grip,0,613,z,991,157,31)
-            ribs(ochre if i!=1 else bone,-421,616,z*1.17,71,153,13,9,106,.46*s)
-            gripbar(315*s,741,0,67,71)
-        if i==2:
-            for j in range(11):
-                x=j*92-459
-                hose(bronze,[(x,667,0),(x,931,0),(x+104*sin(j),1127+133*cos(j*3),55)],14)
-            tube(ink,(-531,817,0),(551,1044,0),21)
-        elif i==1:
-            block(wine,0,826,0,331,172,143,19)
-            for x in [-79,79]:pin(amber,x,826,77,51,36,'z')
+begin('ph_b5_wet_floor_sign_01')
+for s in [-1,1]:
+    for x in [-181,181]:tube(ochre,(x,12,s*216),(x,874,0),22)
+    block(ochre,0,438,s*111,367,519,53,13)
+    for a in [-1,1]:block(grip,68*a,449,s*141,26,298,11,0,.49*a)
+    block(grip,0,317,s*141,276,26,11)
+    block(ink,0,423,s*141,31,102,13)
+pin(ink,0,874,0,27,408,'x')
 begin('ph_water_manhole_cover')
 pin(iron,0,57,0,397,114,'y',32)
 pin(grip,0,114,0,349,11,'y',32)
@@ -455,3 +423,5 @@ for j in range(18):
     a=j*pi/9
     tube(iron,(103*cos(a),119,103*sin(a)),(309*cos(a),119,309*sin(a)),13)
 pin(bronze,0,121,0,81,21,'y',16)
+
+exec(Path(__file__).with_name('props_worn.py').read_text())

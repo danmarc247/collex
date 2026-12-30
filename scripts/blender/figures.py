@@ -10,6 +10,7 @@ on(bone, 1|-1)  limbs, left or right: the joint is the origin and the limb hangs
 """
 import json
 from pathlib import Path
+from mathutils import Quaternion
 exec(Path(__file__).with_name('workshop.py').read_text())
 exec(Path(__file__).with_name('occlusion.py').read_text())
 
@@ -41,9 +42,24 @@ class fine:
         global small
         small=self.before
 
-def figure(key,flies=False):
-    global body,frame,flip,joint
-    body=bodies[(key,crowd)]=dict(flies=flies,pieces=[],joints={})
+def rig_places(rig):
+    """Bone places of a source file, for bodies that keep its short skeleton."""
+    import struct
+    raw=(root/f'public/assets/characters/{rig}.glb').read_bytes()
+    nodes=json.loads(raw[20:20+struct.unpack_from('<I',raw,12)[0]])['nodes']
+    above={c:i for i,n in enumerate(nodes) for c in n.get('children',[])}
+    def world(i):
+        n=nodes[i]
+        x,y,z,w=n.get('rotation',(0,0,0,1))
+        own=Matrix.Translation(n.get('translation',(0,0,0)))@Quaternion((w,x,y,z)).to_matrix().to_4x4()
+        return world(above[i])@own if i in above else own
+    return {n['name'].removesuffix('.l'):tuple(world(i).translation) for i,n in enumerate(nodes) if not n.get('name','').endswith('.r')}
+
+def figure(key,flies=False,short=None):
+    """`short`: (source file of the skeleton, file of its clips) for a body that does not stand on the lean one."""
+    global body,frame,flip,joint,places
+    places=rig_places(short[0]) if short else lean['bones']
+    body=bodies[(key,crowd)]=dict(flies=flies,short=short,pieces=[],joints={})
     if flies: on_node('body')
 
 def on(bone,side=0):
@@ -54,7 +70,7 @@ def on(bone,side=0):
     if side==0:
         frame=Matrix.Identity(4)
         return
-    place=Vector(lean['bones'][bone])*1000
+    place=Vector(places[bone])*1000
     turn=Matrix.Identity(4)
     if 'arm' in bone or bone=='hand':
         # Hanging arm to T-pose: down becomes outwards, the outside becomes the upper side.
@@ -259,7 +275,7 @@ def cast(key,limit):
             tri=[i for t in tris for i in t],ao=[round(1-.05*d,3) for d in dark],grime=[round(g,3) for g in grime]))
     print(key[0],'crowd' if key[1] else 'full',count,'triangles',len(pieces),'pieces',f'decimated to {ratio:.2f}, smallest {least:.3f}')
     for o in objects: bpy.data.objects.remove(o,do_unlink=True)
-    return dict(flies=made['flies'],joints=made['joints'],pieces=pieces)
+    return dict(flies=made['flies'],short=made['short'],joints=made['joints'],pieces=pieces)
 
 def publish(recipes,full=3500,few=700):
     """recipes: {file id: function}. Builds each body in both versions, or only the ids after `--`."""

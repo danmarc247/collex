@@ -1,34 +1,49 @@
 # Collex field kit
 
-Run from the checkout root with Blender 5.3, the project Node dependencies and a full Git history. The Blender scripts write editable collections and intermediate data to `~/.cache/collex/foundry`. The two skin compilers read the original bind poses and animations from commit `6ca4bb1f`. They replace the visible meshes. Keep the original rig files available.
+Run from the checkout root with Blender 5.3, the project Node dependencies and a full Git history. The Blender scripts write editable collections and intermediate data to `~/.cache/collex/foundry`. `forge-principals.mjs` and `forge-people.mjs` read the original bind poses and animations from commit `6ca4bb1f`. They replace the visible meshes. Keep the original rig files available.
 
 ```bash
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/suspension.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/atmosphere.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/field_kit.py
-blender -b -t 4 --python-exit-code 1 -P scripts/blender/enemies.py
-node scripts/forge-enemy-kits.mjs
-node scripts/forge-enemy-kits.mjs --compact
-blender -b -t 4 --python-exit-code 1 -P scripts/blender/principals.py
-node scripts/forge-principals.mjs
-for group in landmarks props stations operators; do
+node scripts/forge-principals.mjs   # the six bosses: runs Blender itself; ids limit it, --packed skips Blender
+for group in landmarks props stations; do
   blender -b -t 4 --python-exit-code 1 -P scripts/blender/sets.py -- "$group"
 done
 node scripts/forge-sets.mjs landmarks
 node scripts/forge-sets.mjs props
-node scripts/forge-stations.mjs stations
-node scripts/forge-stations.mjs operators
+node scripts/forge-stations.mjs
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_people.py
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_crew.py
+node scripts/forge-people.mjs op_quartermaster op_optics_tech op_telemetry_archivist op_lamp_rigger op_records_clerk
+node scripts/forge-people.mjs crew_pell crew_solis crew_kroll crew_sump_sweeper crew_offshift_runner crew_crate_courier
 node scripts/build-asset-gallery.mjs
 ```
 
 Author in millimetres, with +Y up and +Z forward. Keep pivots at sockets or floor contacts. The editable file spaces collections two metres apart. The exporter removes this offset, bakes cavity shading, shares triangle lists and writes coordinates in tenths of a millimetre. Rebuild the kit after editing any collection loaded by `field_kit.py`. Use the commands above for these assets. Older prop and landmark generators produce earlier versions.
+
+## Loose parts on the floor
+
+`litter.py` models the small parts that lie about in the Zones and writes `src/game/view/level/litter/litter.kit`. Add `-- sheet` for a contact sheet in `~/.cache/collex/litter`. Which part lies where is in `litterTable.data.ts`.
+
+```bash
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/litter.py
+```
+
+## Towers around a Zone
+
+`towers.py` models the parts of the towers and the great mass and writes `public/assets/towers/parts.glb`. Which Zone uses which parts, how dense and how high, is in `src/game/view/level/towers/towerTable.ts`.
+
+```bash
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/towers.py
+```
 
 ## Minor enemies
 
 The bodies of the minor enemies are built like the bosses: closed pieces in Blender, each with a paint of its own, hung on the shared skeleton in lean proportions. One file per Sector.
 
 ```bash
-blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector1.py            # all of the Sector
+blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py            # all of the Sector
 blender -b -t 2 --python-exit-code 1 -P scripts/blender/figures_sector1.py -- noir_runner
 node scripts/forge-figures.mjs noir_standin noir_runner noir_enforcer noir_heretic noir_drone
 node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
@@ -40,6 +55,14 @@ node scripts/asset-lint.mjs public/assets/enemies/parts/noir_runner.glb figure
 | `src/game/view/actors/leanRig.ts`           | Moves the clips onto these proportions once at load: hip height, stride, planted boots.               |
 | `figures.py`                                | The bench: tools, shading, hidden sides removed, crowd version.                                       |
 | `figures_sector1.py`                        | Paints and the five bodies of Sector I.                                                               |
+| `figures_sector2.py`                        | The five bodies of Sector II: burnt iron, slag, one hot seam. The hound keeps the short skeleton.     |
+| `figures_sector3.py`                        | The five bodies of Sector III: black lacquer, broken slabs, shards with a ground edge.                |
+| `figures_edge.py`                           | Keeled wedges, ribs, talons, roofs of armour, broken fragments and light seams for Sectors I to III.  |
+| `figures_limbs.py`                          | Boots, legs and arms that several Sectors share.                                                      |
+| `figures_blades.py`                         | Hard heads, masks, slits, torn plates, ribs, claws and blades for Sectors IV, V and the finale.       |
+| `figures_sector4.py`                        | The five bodies of Sector IV: cracked chalk over ink, needles and cut lines.                          |
+| `figures_sector5.py`                        | The five bodies of Sector V: torn ring and bare sinew. The hound keeps the short skeleton.            |
+| `figures_finale.py`                         | The three roles of the finale: white over black with one red cut.                                     |
 | `scripts/forge-figures.mjs`                 | Writes `enemies/parts/<id>.glb` (at most 3,500 triangles) and `enemies/crowd/<id>.glb` (at most 700). |
 | `src/game/view/actors/pieceSurface.ts`      | The one material: colour, roughness, metal and light per vertex.                                      |
 
@@ -57,25 +80,35 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 ### Rules for a body
 
-1. Decide the outline first, from above, in black. Two roles of a Zone must differ in a quarter of their joint area; those of Sector I reach a half. Width at the shoulder, cloth behind the body and headgear count most, small parts nothing.
-2. At least five surfaces, one small lamp, one side unlike the other.
+1. Decide the outline first, from above, in black. Two roles of a Zone must differ in a quarter of their joint area; those of Sector I reach a half. Width at the shoulder, spines and shards behind the body and a heavy arm count most, small parts nothing. An enemy must look like something you back away from: no hat, no costume, no prop.
+2. At least five surfaces, one small lamp, one heavy side. Two thirds of the body near black, one mid tone, bare metal only along edges. `figureEdge` (unit) measures the head: crown not wider than the cheeks, shoulders at least 2.4 heads wide, light at most a quarter of the head.
 3. Paints are cold, used and mostly matte: steel, slate, olive grey, soot, roughness 0.6 and more, steel as the only shine. A brown figure disappears on a brown floor, and black cloth is a hole: keep the darkest paint at or above `2a2e33`. Wear and the rim light come from `PIECE_LOOK`, for all bodies at once.
-4. The lamp is a slit or lens in a hue of the Zone palette. It stands 20 to 30 proud of the face, or the brow hides it from the game camera. Nothing else glows.
-5. Equipment shows the rank: the trooper sparse with one strap, the runner stripped down, the enforcer broad with plates, webbing and tank, the heretic with cloth and hoses. High collars let the head sit low, because the head bone itself may not move.
+4. The lamp is a narrow slit or two or three uneven points in a hue of the Zone palette, never a round lens. It stands 20 to 30 proud of the face, or the brow hides it from the game camera. Nothing else glows.
+5. The build shows the rank: the trooper with one weapon grown into an arm, the runner thin and swept back, the enforcer a slab with a sunken head, the heretic tall with open ribs and something that breaks out of its back. High collars let the head sit low, because the head bone itself may not move.
 6. Cover each joint from both sides with a ball or an overlap. The clips bend knees by more than 90 degrees.
-7. The sole is 135 below the ankle and shows no gap to the floor. Take `boot()` as a start.
+7. The sole is 135 below the ankle and shows no gap to the floor. Take `boot()` or `sabaton()` as a start.
 
 ### Another Sector
 
 1. Copy the head of `figures_sector1.py` into `figures_sector<n>.py`, with paints of its own.
-2. Keep the ids of `SECTOR_KITS` in `src/game/view/actors/kits/table.ts`, or enter the new ones. Take each rebuilt id out of `STOCK_KITS` in the same file: this moves the enemy to the lean skeleton, its gait and the class `figure`. The hounds run on all fours with clips for the short skeleton and stay in the list.
-3. Remove the old recipe from `enemies.py` and `forge-enemy-kits.mjs`.
-4. Run the tests. `minorFigureFiles` and `enemyKits` (unit) read the files, `minorFigures`, `enemyKits` and `actorReview` (browser) measure proportions, outlines, draw calls and foot sliding. They take the ids from the table. A new Sector needs its line in the `Sector` lists of those tests.
-5. Look at it: `VITE_REVIEW_SHOTS=<dir>` with `tests/browser/minorFigures.browser.test.ts` writes the outlines, with `actorReview` the figures at 8, 20 and 40 m. The jump _Sector I crew_ under Debug → REVIEW puts all five around the player.
+2. Keep the ids of `SECTOR_KITS` in `src/game/view/actors/kits/table.ts`, or enter the new ones. Take each rebuilt id out of `STOCK_KITS` in the same file: this moves the enemy to the lean skeleton, its gait and the class `figure`. The hounds run on all fours with clips for the short skeleton and stay in the list. Start them with `figure(id, short=('runner', 'anim_hound'))`.
+3. Run the tests. `minorFigureFiles` and `enemyKits` (unit) read the files, `minorFigures`, `enemyKits` and `actorReview` (browser) measure proportions, outlines, draw calls and foot sliding. They take the ids from the table. A new Sector needs its line in the `Sector` lists of those tests.
+4. Look at it: `VITE_REVIEW_SHOTS=<dir>` with `tests/browser/minorFigures.browser.test.ts` writes the outlines, with `actorReview` the figures at 8, 20 and 40 m. The jump _Sector I crew_ under Debug → REVIEW puts all five around the player.
+
+## People of the Outposts
+
+`figures_people.py` holds the five operators at the stations, `figures_crew.py` the six who walk about in Outpost-04. Both stand on `people_bench.py`: garments, heads, hats and hands on top of the bench above, in the same units. `scripts/forge-people.mjs` writes one skinned mesh per person (at most 3,500 triangles, no texture) in metres, 1.76 m high.
+
+- Who they are is in LORE.md, section 4. They are people at work: coats, aprons, headsets, cable, hand lamps. No armour, no weapons.
+- `arm(side, hand)` builds an arm where it works and finds the elbow. `hold(side, at)` is the frame of what the hand holds; it moves with the forearm.
+- A paint made with `dye()` takes the colour of the Sector (`stationPalette.ts`), lamps take its light. Skin, hair, tools and paper stay as painted. Paler coats stay paler.
+- Which person has which station in which Outpost: `HUB_STATION_ASSETS` in `stationModels.ts`. The work itself is in `operatorMotion.ts`.
+- The crew has no clips. Hips, knees and shoulders turn in one piece each (`hubNpcView/stride.ts`), so nothing may cross them.
+- Look at them with the five jumps _people-outpost-one_ to _-five_ under Debug → REVIEW, and in the MODELS tab.
 
 ## Surface plates and films
 
-The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage. Rebuild the counters and operators after editing either map.
+The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage. Rebuild the counters after editing either map.
 
 The sculpture compiler also emits a mid-tier version with a 1024-pixel map set. High and Ultra use a more detailed mesh with 2048-pixel base colour and 1024-pixel normal and metallic-roughness maps. The original masters remain in the foundry directory.
 

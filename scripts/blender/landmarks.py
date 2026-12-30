@@ -24,13 +24,39 @@ tag(0,1490,343,277)
 
 begin('grit_ventilation_shaft')
 plinth(1553,944)
-block(iron,0,1541,0,1323,2785,746,44)
-for y in [894,2242]:
-    flange(bronze,0,y,421,579,175)
-    for i in range(9):block(ink,0,y+109*(i-4),548,953,31,37)
-    for s in [-1,1]:block(tin,307*s,y,568,32,939,41)
-ribs(ink,-491,2997,0,49,164,623,13,82)
-cable(-411,2997,451,1131,3)
+block(ink,0,1560,-90,1180,2760,520,20)
+for s in [-1,1]:
+    for t in [-1,1]:block(iron,s*610,1560,t*322-20,112,2790,96)
+    for j in range(7):block(slate if j!=4 else iron,s*(622+(22 if j==4 else 0)),430+j*376,-20,42,330,540,0,s*.05 if j==4 else 0)
+for y in [168,1560,2930]:block(iron,0,y+20,20,1330,104,700,12)
+# Two fans behind bars: blades you can look past, one bar torn out of the lower guard.
+for k,y in enumerate([870,2240]):
+    ring(iron,0,y,300,520,52,0,2*pi,18)
+    ring(tin,0,y,398,486,14,.2,5.9,14)
+    pin(iron,0,y,250,118,190,'z',14)
+    pin(tin,0,y,356,58,34,'z',8)
+    for i in range(7):
+        a=i*2*pi/7+k*.4
+        vane(slate,292*sin(a),y+292*cos(a),230,196,396,-a)
+    for i in range(5):
+        x=(i-2)*190
+        if k==0 and i==3:
+            hose(iron,[(x,y-430,412),(x+8,y-120,420),(x+90,y+60,520),(x+210,y+120,588)],13,5)
+            continue
+        half=math.sqrt(500**2-x**2)
+        tube(iron,(x,y-half,404),(x,y+half,404),12)
+    for t in [-1,1]:tube(iron,(-468,y+t*170,420),(468,y+t*170,420),10)
+    for i in range(6):
+        a=i*pi/3+.5
+        block(iron,560*sin(a),y+560*cos(a),336,84,84,34,0,-a)
+for j in range(10):block(slate,(j-4.5)*118,3024,-20,22,104,600,0,-.24)
+block(iron,0,1560,336,1180,60,50,6)
+tag(-330,1560,366,250)
+pose=posed((476,1470,372),x=-.22,z=.16)
+block(slate,0,0,0,230,300,16,4)
+pose=None
+cable(-560,2940,330,1500,3)
+for s in [-1,1]:tube(ink,(s*700,190,-380),(s*700,2890,-380),46)
 
 begin('grit_arch_drain_culvert')
 plinth(1945,1251)

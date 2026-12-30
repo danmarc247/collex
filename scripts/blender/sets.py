@@ -1,4 +1,4 @@
-"""Model the location-specific castings. Run with -- landmarks or -- props or -- operators."""
+"""Model the location-specific castings. Run with -- landmarks, -- props or -- stations."""
 import sys
 from pathlib import Path
 exec(Path(__file__).with_name('workshop.py').read_text())
@@ -47,6 +47,7 @@ raw=part
 def part(*args,**kw):
     raw(*args,**kw)
     groups[models[collection.name][-1]]=binding
+exec(Path(__file__).with_name('broken.py').read_text())
 exec(Path(__file__).with_name(batch+'.py').read_text())
 bpy.context.view_layer.update()
 output={}
@@ -55,8 +56,7 @@ for i,(key,objects) in enumerate(models.items()):
     for o,sh in zip(objects,shade(objects)):
         mat=o.material_slots[0].material
         label,bone_name=groups[o]
-        name=label+('_lit' if batch=='operators' and mat['light'] else '')
-        vertices=layers.setdefault(name,[])
+        vertices=layers.setdefault(label,[])
         o.data.calc_loop_triangles()
         for t in o.data.loop_triangles:
             n=basis.transposed()@o.matrix_world.to_3x3()@t.normal
