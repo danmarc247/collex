@@ -9,7 +9,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 ## Build 131, 30 December 2026 — paint, neon, menus, Sector I bodies, eight roadmap changes
 
 - **Story gate (Collex-lmg8):** service stations greet before they open, so chapters 2, 6, 7 and 14 start and the finale can be reached. `tests/unit/story/serviceChapters.test.ts` plays them with the real story. Keep that greeting.
-- **LORE.md** holds the whole story with sources. Read it before you name an Artifact or write dialogue. Section 10 lists contradictions the owner has not decided yet.
+- **LORE.md** holds the whole story with sources. Read it before you name an Artifact or write dialogue. Section 10.2 names the version that holds where the story used to contradict itself.
 - **Item names (Collex-wsqp):** a name says what the item is. Old saves get the new names through `src/sim/items/renamedItems.ts`.
 - **Figures:** Sector I is rebuilt, Sectors II to V, finale and Outpost people are open (`art-direction-overhaul` 1.4 to 1.7). The method is in `scripts/blender/README.md`.
 - **Next look work:** `grit-and-line` (Collex-pmil). The owner likes the tilesets: keep them distinct, their heavy improvement is a later step.
