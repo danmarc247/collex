@@ -1,7 +1,7 @@
 ## 1. Pictures and films
 
-- [ ] 1.1 Still pictures per Zone with Ming Image, graded to the palettes, in the picture places, with tests, REVIEW jump and before/after pictures
-- [ ] 1.2 Silent looping films with LTX-2.5 and Processing for light walls and screens, still frame with reduced motion, with tests and a clip
+- [x] 1.1 Still pictures per Zone with Ming Image, graded to the palettes, in the picture places, with tests, REVIEW jump and before/after pictures
+- [x] 1.2 Silent looping films with LTX-2.5 and Processing for light walls and screens, still frame with reduced motion, with tests and a clip
 
 ## 2. Patterns
 
