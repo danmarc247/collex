@@ -330,4 +330,67 @@ def strands(p):
     p.h+=.0036*np.sin(s*math.pi)**.65; p.dirt=np.maximum(p.dirt,.8*(1-step(0,.25,np.minimum(s,1-s))))
     p.wear=np.maximum(p.wear,.4*step(.6,.8,noise(p.p,24,71)))
 
-RECIPE=dict(enamel=enamel,domed=domed,painted=plate,forged=plate,brushed=metal,ceramic=cracked,bone=grown,rubber=winding,cloth=folds,oxide=eaten,slag=crust,sinew=strands)
+def midnight(p,dome=False):
+    """Dark street paint over steel: the calm shell of the enamel, but every rim is knocked bare, paint has come off in
+    sheets that start at an edge, and soot runs down from the joints."""
+    enamel(p,dome)
+    p.worn(.015,.95,True)
+    sheet=.62*rough(p.p,13,91)+.38*rough(p.p,64,92,2)+.20*np.exp(-p.out/.03)-.10*np.clip(p.d/.05,0,1)
+    lost=step(.615,.632,sheet); lip=step(.585,.615,sheet)*(1-lost)
+    p.h+=.0006*lip-.0017*lost
+    p.wear=np.maximum(p.wear*(1-.3*lost),lost*(.62+.38*noise(p.p,120,93)))
+    p.mark*=1-lost
+    # Coats of paint: what is left of an older one stands a hair higher, and hammer marks dent the plate.
+    coat=step(.52,.54,rough(p.p,21,95)); p.h+=.0007*coat
+    p.wear=np.maximum(p.wear,.55*np.exp(-((rough(p.p,21,95)-.53)/.006)**2)*(1-lost))
+    p.h-=.0016*step(.62,.80,noise(p.p,31,96))
+    fu,fv=p.fall
+    across=p.u*fv-p.v*fu
+    soot=step(.50,.74,rough(flat(across,p.u*fu+p.v*fv,34,5),1,94))
+    p.dirt=np.maximum(p.dirt,np.maximum(soot*.62,lip*.55))
+    p.scratches(min(10,len(p.u)/8000),.11,.8)
+
+def midnight_dome(p): midnight(p,True)
+
+RECIPE=dict(midnight=midnight,midnight_dome=midnight_dome,enamel=enamel,domed=domed,painted=plate,forged=plate,brushed=metal,ceramic=cracked,bone=grown,rubber=winding,cloth=folds,oxide=eaten,slag=crust,sinew=strands)
+
+def patina(p,dome=False):
+    """Shells that stood in heat and acid for years: the calm shell of the enamel, eaten in three layers with a sharp rim, runs
+    of salt below every hollow, and holes that go through to the dark."""
+    enamel(p,dome)
+    fu,fv=p.fall
+    across,down=p.u*fv-p.v*fu,p.u*fu+p.v*fv
+    field=.58*rough(p.p,10,101)+.30*rough(p.p,44,102,2)+.16*np.exp(-p.out/.035)+.10*(noise(flat(across,down,46,7),1,103)-.5)
+    p.worn(.012,.7,True)
+    for level,deep in ((.50,.0010),(.575,.0014),(.645,.0018)):
+        gone=step(level,level+.012,field); p.h-=deep*gone
+        lip=np.exp(-((field-level+.006)/.007)**2)
+        p.wear=np.maximum(p.wear,lip*.72); p.dirt=np.maximum(p.dirt,np.exp(-((field-level-.022)/.012)**2)*.55)
+    p.mark*=1-step(.50,.52,field)
+    raw=step(.575,.60,field)*(1-step(.70,.72,field))
+    p.wear=np.maximum(p.wear,raw*(.35+.4*noise(p.p,130,104)))
+    hole=step(.735,.75,field+.05*(noise(p.p,150,105)-.5)); p.h-=.0050*hole; p.dirt=np.maximum(p.dirt,hole)
+    p.wear*=1-hole
+    salt=step(.55,.78,rough(flat(across,down,58,5),1,106)); p.h+=.0005*salt; p.dirt=np.maximum(p.dirt,.40*salt)
+
+def patina_dome(p): patina(p,True)
+
+def molten(p):
+    """Metal that ran and froze: long folds along the way it fell, laps where one run stopped on another, few burst bubbles."""
+    fu,fv=p.fall
+    across,down=p.u*fv-p.v*fu,p.u*fu+p.v*fv
+    warp=.050*(noise(p.p,7,111)-.5)+.014*(noise(p.p,26,120)-.5)
+    run=noise(flat(across+warp,down,30,3),1,112); fine=noise(flat(across+warp,down,90,7),1,113)
+    ridge=1-np.abs(run-.5)*2
+    p.h+=.0100*ridge**2+.0030*fine+.0030*(rough(p.p,14,114)-.5)
+    # A lap: the edge of a run that came later, scalloped, with a shadow under it.
+    lap=np.mod(down/.115+1.3*noise(flat(across,down,24,3),1,116),1)
+    here=step(.45,.55,noise(p.p,9,117))
+    p.h+=.0034*lap*here; p.dirt=np.maximum(p.dirt,(1-step(.0,.10,lap))*here*.95)
+    p.wear=np.maximum(p.wear,step(.70,.98,lap)*here*step(.40,.62,noise(p.p,33,121))*.55)
+    d,size=cells(p.u,p.v,.024,p.rng)
+    pop=(size>.88)*step(.0030,.0052,d)*step(.50,.60,noise(p.p,17,118)); p.h-=.0036*pop; p.dirt=np.maximum(p.dirt,pop*.9)
+    p.dirt=np.maximum(p.dirt,.70*step(.40,.06,ridge)); p.wear=np.maximum(p.wear,step(.78,.95,ridge)*step(.36,.60,noise(p.p,20,119))*.72)
+    p.worn(.010,.35)
+
+RECIPE.update(patina=patina,patina_dome=patina_dome,molten=molten)

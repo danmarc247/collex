@@ -4,7 +4,7 @@
  * and the crowd version in `enemies/crowd/`.
  *
  *   blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_sector1.py
- *   node scripts/forge-figures.mjs noir_standin noir_runner ...
+ *   node scripts/forge-figures.mjs noir_standin noir_drone ...
  *
  * `--skin` also writes the maps that scripts/blender/figure_bake.py left in the cache (see figure-skin.mjs)
  * and lays the full body over them. `--out <dir>` writes elsewhere than `public/assets/enemies`.

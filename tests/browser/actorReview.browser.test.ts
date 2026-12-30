@@ -46,7 +46,8 @@ test('the MODELS tab lists every model once, checks it and plays its clips in th
       interval: 200,
     });
     expect(rows.filter((r) => !r.textContent?.includes('PASS'))).toEqual([]);
-    expect(text('dbg-models-title')).toContain('STANDIN');
+    const shown = REVIEW_MODELS[0]?.id.replaceAll('_', ' ').toUpperCase();
+    expect(text('dbg-models-title')).toContain(`${shown} //`);
     const boss = REVIEW_MODELS.find((m) => m.body.type === 'boss');
     host.querySelector<HTMLButtonElement>(`[data-model=${boss?.id}] button`)?.click();
     const name = boss?.id.replaceAll('_', ' ').toUpperCase();

@@ -64,6 +64,9 @@ const STOCK_KITS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fract
 
 /** Bodies whose full version wears baked maps and the shared material library (../skin/). */
 export const TEXTURED_KITS: ReadonlySet<string> = new Set([
+  'noir_runner',
+  'noir_heretic',
+  'noir_enforcer',
   ...Object.values(SECTOR_KITS[4]),
 ]);
 

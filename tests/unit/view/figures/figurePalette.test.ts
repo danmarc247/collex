@@ -145,3 +145,19 @@ describe.each([...BODIES])('%s', (id, palettes) => {
     ).toBe(true);
   });
 });
+
+/** Light strips draw the outline of a dark soldier on a dark floor; they are no decoration. */
+test.each([
+  'noir_runner',
+  'noir_heretic',
+  'noir_enforcer',
+  'slag_brute',
+  'foundry_smelter',
+  'ferrofluid_hound',
+])('%s: thin strips of light', async (id) => {
+  const patches = await patchesOf(id);
+  const area = (some: readonly Patch[]) => some.reduce((sum, p) => sum + p.area, 0);
+  const lit = area(patches.filter((p) => p.glows)) / area(patches);
+  expect(lit).toBeGreaterThan(0.001);
+  expect(lit).toBeLessThanOrEqual(0.02);
+});
