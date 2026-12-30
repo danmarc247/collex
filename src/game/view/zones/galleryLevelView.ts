@@ -3,7 +3,7 @@
  * Reads the simulation only.
  */
 import * as THREE from 'three/webgpu';
-import { HEX_R, hexToWorld } from '../../../sim/core';
+import { hexToWorld } from '../../../sim/core';
 import { type Level, Tile } from '../../../sim/level';
 import {
   buildBloomLayoutForLevel,
@@ -17,6 +17,7 @@ import {
   type WorldRect,
 } from '../../../sim/systems';
 import type { Sim } from '../../../sim/world/sim';
+import { deckFaces, deckX, deckZ } from '../level/terrainPlates';
 import { createGalleryOpticView } from './galleryOpticView';
 import { createHubGalleryView } from './hubGalleryView';
 
@@ -30,10 +31,7 @@ function arenaFloorGeometry(level: Level, rect: WorldRect): THREE.BufferGeometry
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
-  const corner = (cx: number, cz: number, i: number): [number, number] => {
-    const a = (Math.PI / 3) * i - Math.PI / 6;
-    return [cx + HEX_R * Math.cos(a), cz + HEX_R * Math.sin(a)];
-  };
+  const indices: number[] = [];
   const push = (x: number, z: number): void => {
     positions.push(x, 0.012, z);
     normals.push(0, 1, 0);
@@ -43,13 +41,12 @@ function arenaFloorGeometry(level: Level, rect: WorldRect): THREE.BufferGeometry
     if (level.tiles[i] !== Tile.FLOOR) continue;
     const c = hexToWorld(i % level.w, Math.floor(i / level.w));
     if (c.x < rect.minX || c.x > rect.maxX || c.z < rect.minZ || c.z > rect.maxZ) continue;
-    for (let k = 0; k < 6; k++) {
-      push(c.x, c.z);
-      push(...corner(c.x, c.z, k + 1));
-      push(...corner(c.x, c.z, k));
-    }
+    const base = positions.length / 3;
+    for (let k = 0; k < 6; k++) push(c.x + (deckX[k] as number), c.z + (deckZ[k] as number));
+    for (const j of deckFaces) indices.push(base + j);
   }
   const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(indices);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));

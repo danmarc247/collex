@@ -120,6 +120,7 @@ export function createProps(
   level: Level,
   material: THREE.Material,
   overrides: Partial<Record<PropKind, PropOverride>> = {},
+  compact = false,
 ): PropsPart {
   const byKind = new Map<PropKind, number[]>();
   level.props.forEach((p, i) => {
@@ -162,7 +163,7 @@ export function createProps(
       groups[((level.seed + level.depth + (kind === 'rubble' ? 0 : j)) & 1) as 0 | 1].push(index);
     for (const [variant, indices] of groups.entries()) {
       if (!indices.length) continue;
-      const geo = buildPropGeometry(kind, variant);
+      const geo = buildPropGeometry(kind, variant, compact);
       ownedGeos.push(geo);
       if (kind === 'rubble') instancedEntries.push({ kind, list: indices, geo, mat: material });
       else kitCandidates.push({ kind, list: indices, geo });

@@ -277,7 +277,7 @@ export const TIER: Record<TierName, TierLook> = {
     litter: 0,
     reflectionStreaks: true,
     detail: false,
-    chunkTiles: 20,
+    chunkTiles: 28,
   },
   mid: {
     splashes: 280,

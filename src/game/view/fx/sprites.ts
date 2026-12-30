@@ -9,6 +9,7 @@
  * Shapes (SHAPE): dot (soft round glow), streak (bright head, fading tail), bolt (jagged line),
  * ring (thin circle), drop (solid paint blob with a soft rim), puff (soft noisy cloud).
  */
+
 import {
   abs,
   Fn,
@@ -27,6 +28,7 @@ import {
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
 import { bothSidesAtOnce } from '../../../engine/materials';
+import { screenPlate } from '../atmosphere';
 import { type CameraBasis, viewTime } from './shared';
 
 export const SHAPE = { dot: 0, streak: 1, bolt: 2, ring: 3, drop: 4, puff: 5 } as const;
@@ -45,7 +47,7 @@ export class SpriteBatch {
 
   constructor(capacity: number, additive: boolean, name: string) {
     this.capacity = capacity;
-    const geo = new THREE.PlaneGeometry(1, 1);
+    const geo = screenPlate(1, 1);
     this.colorAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.paramAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.c = this.colorAttr.array as Float32Array;

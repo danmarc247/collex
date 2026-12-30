@@ -1,4 +1,5 @@
 import { castModel } from '../../../actors/foundry';
+import { volume } from '../../../atmosphere';
 /** Foundry hologram of Outpost II: pedestal, hologram, zone nodes and capstone core. */
 
 import * as THREE from 'three/webgpu';
@@ -53,7 +54,7 @@ export function buildFoundryDiorama({
     name: 'hub2_diorama_hologram_mat',
   });
 
-  const holoGeo = trackGeo(new THREE.CylinderGeometry(0.84, 0.84, 0.74, 18, 4, true));
+  const holoGeo = trackGeo(volume('echo').scale(1, 0.74, 1));
   const dioramaHologramMesh = new THREE.Mesh(holoGeo, holoMat.material);
   dioramaHologramMesh.name = 'hub2_diorama_hologram';
   dioramaHologramMesh.position.set(0, 1.14, 0);

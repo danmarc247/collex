@@ -5,6 +5,7 @@
  * A panel is a single face towards its room, so from behind it draws nothing. While the player stands
  * behind it, with the camera in front, it lies in the ground and leaves the fight in view.
  */
+
 import {
   attribute,
   color,
@@ -32,6 +33,7 @@ import type { FloatNode, Vec3Node } from '../../../../engine/fx';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { createAdditiveMaterial } from '../../../../engine/materials';
 import type { Level } from '../../../../sim/level';
+import { screenPlate } from '../../atmosphere';
 import { sampleFloorMask } from '../floor/floorMask';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import type { TilesetSpec } from '../tilesets';
@@ -339,10 +341,7 @@ export async function createLightWalls(
   // One walkable print in the Gallery. The tread joints interrupt the same film as the wall.
   const floor =
     lively && playback && tileset.id === 'hub_gallery'
-      ? new THREE.Mesh(
-          new THREE.PlaneGeometry(6.4, 3.2).rotateX(-Math.PI / 2),
-          createAdditiveMaterial('light-floor'),
-        )
+      ? new THREE.Mesh(screenPlate(6.4, 3.2).rotateX(-Math.PI / 2), createAdditiveMaterial('light-floor'))
       : null;
   if (floor) {
     const w = walls[0] as LightWall;

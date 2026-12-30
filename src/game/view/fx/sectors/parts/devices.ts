@@ -31,7 +31,15 @@ export type Device =
 
 /** Builds the devices a Sector needs, and only those. */
 export function buildDevices<D extends Device>(...names: readonly D[]): Record<D, THREE.BufferGeometry> {
-  return Object.fromEntries(names.map((n) => [n, castKit(`trap_${n}`, LAMP)])) as Record<
+  return buildDeviceSet(names, false);
+}
+
+export function buildDeviceSet<D extends Device>(
+  names: readonly D[],
+  compact: boolean,
+): Record<D, THREE.BufferGeometry> {
+  const prefix = compact ? 'economy_trap_' : 'trap_';
+  return Object.fromEntries(names.map((n) => [n, castKit(prefix + n, LAMP)])) as Record<
     D,
     THREE.BufferGeometry
   >;

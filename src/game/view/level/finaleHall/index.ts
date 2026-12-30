@@ -1,7 +1,9 @@
 /** The last arena opens onto daylight: slabs with round openings, a view behind them, low walls in front. */
+
 import { positionLocal, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../../sim/level';
+import { volume } from '../../atmosphere';
 import type { LevelUniforms } from '../uniforms';
 import { createSlabMaterial, createViewMaterial } from './hallMaterials';
 import { HALL, isFinaleArena } from './layout';
@@ -21,11 +23,9 @@ export function createFinaleHall(parent: THREE.Object3D, level: Level, u: LevelU
   group.name = 'finale_daylight';
   const { x, z } = HALL.centre;
   const height = HALL.viewTop - HALL.ground;
-  const ring = new THREE.CylinderGeometry(HALL.view, HALL.view, height, 96, 6, true).translate(
-    x,
-    HALL.ground + height / 2,
-    z,
-  );
+  const ring = volume('shore')
+    .scale(HALL.view, height, HALL.view)
+    .translate(x, HALL.ground + height / 2, z);
   const slabs = new THREE.Mesh(buildHallGeometry(), createSlabMaterial());
   slabs.name = 'finale_slabs';
   const view = new THREE.Mesh(ring, createViewMaterial(u));

@@ -1,4 +1,5 @@
 /** Instanced optics for Polarized Prism, Triptych Monolith and Bloom Gallery. */
+
 import {
   abs,
   clamp,
@@ -32,6 +33,7 @@ import {
 } from '../../../sim/systems';
 import { brushedAlloy } from '../actors/alloy';
 import { castModel } from '../actors/foundry';
+import { screenPlate, volume } from '../atmosphere';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -309,7 +311,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   };
 
   // 1. POLARIZED PRISM — Mirror Floor, Instanced Crystal Prisms, Emitters & Laser Beams
-  const mirrorFloorGeo = bag.geometry(new THREE.PlaneGeometry(floorWidth, floorDepth));
+  const mirrorFloorGeo = bag.geometry(screenPlate(floorWidth, floorDepth));
   mirrorFloorGeo.rotateX(-Math.PI / 2);
   const mirrorFloorMaterial = bag.material(createMirrorFloorMaterial());
   const mirrorFloorMesh = new THREE.Mesh(mirrorFloorGeo, mirrorFloorMaterial);
@@ -328,7 +330,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   const emGeo = bag.geometry(castModel('d1_em'));
   const emMat = stdMat('polarized_prism_emitter_mat', 0x222036, 0.32, 0.85);
   const emittersMesh = pool(prismGroup, 'polarized_prism_emitters', emGeo, emMat, maxEmitters);
-  const beamGeo = bag.geometry(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
+  const beamGeo = bag.geometry(volume('optic'));
   const beamMat = bag.material(createLaserBeamMaterial(uTime));
   const laserBeamMesh = pool(prismGroup, 'polarized_prism_laser_beams', beamGeo, beamMat, maxLaserBeams, 4);
 
@@ -352,7 +354,7 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
   mCoresMesh.userData.pulseAttr = mPulseAttr;
 
   const gatePylonGeo = bag.geometry(castModel('d1_gatePylon'));
-  const gateBarrierGeo = bag.geometry(new THREE.PlaneGeometry(7.2, 3.8));
+  const gateBarrierGeo = bag.geometry(screenPlate(7.2, 3.8));
   const uGateOpenProgress = uniform(0);
   const gateBarrierMat = bag.material(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
 

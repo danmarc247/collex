@@ -1,6 +1,7 @@
 /** Rain under the skylight and steam vents, one instanced draw call each. */
 
 import * as THREE from 'three/webgpu';
+import { screenPlate } from '../../../atmosphere';
 import { viewRng } from '../../rng';
 import type { BuildKit } from '../buildKit';
 import { HUB_SPAWN_SIGHTLINE_CLEARANCE_M, SKYLIGHT_RAIN_COUNT, STEAM_VENT_COUNT } from '../outpost1.data';
@@ -13,7 +14,7 @@ export function buildWeather(
 ) {
   const rng = viewRng(0x04015a4c);
 
-  const rainGeo = trackGeo(new THREE.PlaneGeometry(0.018, 0.56));
+  const rainGeo = trackGeo(screenPlate(0.018, 0.56));
   const rainSeedAttr = new THREE.InstancedBufferAttribute(new Float32Array(SKYLIGHT_RAIN_COUNT), 1);
   rainGeo.setAttribute('aRainSeed', rainSeedAttr);
   const aRainSeed = attribute('aRainSeed', 'float');
@@ -58,7 +59,7 @@ export function buildWeather(
   skylightRainMesh.instanceMatrix.needsUpdate = true;
   skylightRainMesh.computeBoundingSphere();
 
-  const steamGeo = trackGeo(new THREE.PlaneGeometry(0.55, 0.55));
+  const steamGeo = trackGeo(screenPlate(0.55, 0.55));
   const steamSeedAttr = new THREE.InstancedBufferAttribute(new Float32Array(STEAM_VENT_COUNT), 1);
   steamGeo.setAttribute('aSteamSeed', steamSeedAttr);
   const aSteamSeed = attribute('aSteamSeed', 'float');

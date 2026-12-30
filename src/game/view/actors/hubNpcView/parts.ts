@@ -1,12 +1,14 @@
 /** Shared Blender body and light pass. Preserve the two batched vertex layouts. */
+
 import * as THREE from 'three/webgpu';
 import type { HubCrewId } from '../../../../sim/npc/crewCast';
+import { volume } from '../../atmosphere';
 import { castModel } from '../foundry';
 export function createPrimitiveTemplates() {
   return {
-    beaconStem: new THREE.OctahedronGeometry(0.11, 0),
-    beaconDot: new THREE.OctahedronGeometry(0.06, 0),
-    beaconHalo: new THREE.RingGeometry(0.17, 0.21, 4),
+    beaconStem: volume('stem').scale(0.11, 0.11, 0.11),
+    beaconDot: volume('stop').scale(0.06, 0.06, 0.06),
+    beaconHalo: volume('nimbus').scale(0.21, 0.21, 0.21),
   };
 }
 export function crewGeometry(id: HubCrewId, lit: boolean) {

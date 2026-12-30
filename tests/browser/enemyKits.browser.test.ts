@@ -62,7 +62,11 @@ interface Stage {
   body(id: string): JointedBatch | undefined;
 }
 
-async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise<void> {
+async function stage(
+  zone: TilesetId,
+  run: (s: Stage) => Promise<void>,
+  quality: ViewContext['quality'] = ctx.quality,
+): Promise<void> {
   const world = createWorld();
   world.add(Run);
   const levelOf = (tilesetId: TilesetId) =>
@@ -100,7 +104,7 @@ async function stage(zone: TilesetId, run: (s: Stage) => Promise<void>): Promise
     Player({ state: 'idle', weaponClass: 'halberd' }),
     Health,
   );
-  const view = createActorsView(ctx, sim);
+  const view = createActorsView(quality === ctx.quality ? ctx : { ...ctx, quality }, sim);
   await view.prepare(sim);
   const bodies = () => {
     const found: { id: string; body: JointedBatch }[] = [];
@@ -220,58 +224,72 @@ test('in Sector II the simulation names the enemy: a large Proxy Frame is a brut
   });
 });
 
-test('a kit loads with its zone only, and leaves with it', async () => {
-  const seen: string[] = [];
-  const real = window.fetch;
-  const spy = vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
-    seen.push(String(input instanceof Request ? input.url : input));
-    return real(input, init);
+for (const [tier, dir] of [
+  ['low', 'crowd'],
+  ['mid', 'parts'],
+] as const) {
+  test(`${tier} a kit loads with its zone only, and leaves with it`, async () => {
+    const seen: string[] = [];
+    const real = window.fetch;
+    const spy = vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+      seen.push(String(input instanceof Request ? input.url : input));
+      return real(input, init);
+    });
+    try {
+      await stage(
+        'projection_sanctuary',
+        async (s) => {
+          const kits = () => seen.filter((u) => u.includes('/enemies/'));
+          await s.enter('corroded_noir');
+          await s.enter('hub_foundry');
+          expect(kits()).toEqual([]);
+          await s.enter('white_void');
+          expect(kits()).toHaveLength(4);
+          expect(kits().every((u) => u.includes(`/enemies/${dir}/`))).toBe(true);
+          expect(s.body('vellum_phantom')).toBeTruthy();
+          await s.enter('hub_bleach');
+          expect(s.body('vellum_phantom')).toBeUndefined();
+        },
+        QUALITY[tier],
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
-  try {
-    await stage('projection_sanctuary', async (s) => {
-      const kits = () => seen.filter((u) => u.includes('/enemies/parts/'));
-      await s.enter('corroded_noir');
-      await s.enter('hub_foundry');
-      expect(kits()).toEqual([]);
-      await s.enter('white_void');
-      expect(kits()).toHaveLength(4);
-      expect(s.body('vellum_phantom')).toBeTruthy();
-      await s.enter('hub_bleach');
-      expect(s.body('vellum_phantom')).toBeUndefined();
-    });
-  } finally {
-    spy.mockRestore();
-  }
-});
 
-test('a kit that does not load is reported and its enemies keep the plain chassis', async () => {
-  const real = window.fetch;
-  const spy = vi
-    .spyOn(window, 'fetch')
-    .mockImplementation((input, init) =>
-      String(input instanceof Request ? input.url : input).includes('/enemies/parts/')
-        ? Promise.resolve(new Response(null, { status: 404 }))
-        : real(input, init),
-    );
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-  try {
-    await stage('white_void', async (s) => {
-      s.spawn('runner', 1, 2);
-      s.spawn('drone', -1, 2);
-      s.view.update(s.sim, [], frame());
-      expect(s.drawn()).toEqual([]);
-      const count = (name: string) => (s.view.group.getObjectByName(name) as THREE.InstancedMesh).count;
-      const chassis = s.view.group.getObjectByName('figures_chassis')?.userData.batch as JointedBatch;
-      expect(chassis.drawn('torso')).toBe(1);
-      expect(count('figures_weapon_enemy:runner')).toBe(1);
-      expect(count('drones')).toBe(1);
-      expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(4);
-    });
-  } finally {
-    spy.mockRestore();
-    error.mockRestore();
-  }
-});
+  test(`${tier} a kit that does not load is reported and its enemies keep the plain chassis`, async () => {
+    const real = window.fetch;
+    const spy = vi
+      .spyOn(window, 'fetch')
+      .mockImplementation((input, init) =>
+        String(input instanceof Request ? input.url : input).includes(`/enemies/${dir}/`)
+          ? Promise.resolve(new Response(null, { status: 404 }))
+          : real(input, init),
+      );
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await stage(
+        'white_void',
+        async (s) => {
+          s.spawn('runner', 1, 2);
+          s.spawn('drone', -1, 2);
+          s.view.update(s.sim, [], frame());
+          expect(s.drawn()).toEqual([]);
+          const count = (name: string) => (s.view.group.getObjectByName(name) as THREE.InstancedMesh).count;
+          const chassis = s.view.group.getObjectByName('figures_chassis')?.userData.batch as JointedBatch;
+          expect(chassis.drawn('torso')).toBe(1);
+          expect(count('figures_weapon_enemy:runner')).toBe(1);
+          expect(count('drones')).toBe(1);
+          expect(error.mock.calls.filter((c) => String(c[0]).startsWith('Enemy kit'))).toHaveLength(4);
+        },
+        QUALITY[tier],
+      );
+    } finally {
+      spy.mockRestore();
+      error.mockRestore();
+    }
+  });
+}
 
 describe.each([
   ['drone', 'synaptic_cortex', 'synaptic_weaver', 2],

@@ -174,7 +174,7 @@ export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
       runner?.addClips?.(clips);
       for (const rig of pool.waiting(ENEMY_MESH.runner)) rig.bindClips(clips.map((c) => c.name));
     },
-    !compact,
+    compact,
   );
   drones.kits = kits;
   const cam = new CameraBasis();

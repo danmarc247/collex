@@ -1,5 +1,6 @@
 import { brushedAlloy } from '../actors/alloy';
 import { castModel } from '../actors/foundry';
+import { screenPlate } from '../atmosphere';
 /**
  * Outpost III (`hub_gallery` — Optic Sanctuary) WebGPU/TSL view.
  *
@@ -343,7 +344,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   // 3. Console screens & beacons at the gate. The other terminals are station models at the same places.
   const terminalRigs: TerminalRig[] = [];
   if (activeTerminals.length > 0) {
-    const consoleScreenGeo = bag.geometry(new THREE.PlaneGeometry(0.96, 0.56));
+    const consoleScreenGeo = bag.geometry(screenPlate(0.96, 0.56));
     const consoleBeaconGeo = bag.geometry(castModel('d0_consoleBeacon'));
 
     for (const def of activeTerminals) {
@@ -382,7 +383,7 @@ export function createHubGalleryView(initialState: HubGalleryState): HubGalleryV
   }
 
   // 4. 3 Bi-Directional Portal Veils (bloom_gallery, triptych_monolith, polarized_prism)
-  const portalApertureGeo = bag.geometry(new THREE.PlaneGeometry(2.3, 2.95));
+  const portalApertureGeo = bag.geometry(screenPlate(2.3, 2.95));
 
   const portalRigs: PortalRig[] = [];
   for (const anchor of HUB_GALLERY_PORTAL_ANCHORS) {

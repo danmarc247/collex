@@ -15,7 +15,7 @@ import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from 
 import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH, EMITTER_SUNK } from './parts/devices';
+import { buildDeviceSet, COLUMN_HEIGHT, EMITTER_HEIGHT, EMITTER_REACH, EMITTER_SUNK } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -74,9 +74,10 @@ export class Sector3Effects implements SectorEffects {
   readonly hardware: HardwareBatch<Part>;
   readonly energy: PartBatch<EnergyPart>;
 
-  constructor(metal: THREE.Material, glass: THREE.Material) {
+  constructor(metal: THREE.Material, glass: THREE.Material, compact = false) {
     this.group.name = 'sector3_effects';
-    this.hardware = new HardwareBatch('sector3_hardware', buildDevices(...PARTS), metal, {
+    this.hardware = new HardwareBatch('sector3_hardware', buildDeviceSet(PARTS, compact), metal, {
+      largeAt: compact ? 48 : undefined,
       small: 200,
       large: 48,
     });

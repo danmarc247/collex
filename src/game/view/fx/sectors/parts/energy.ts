@@ -1,5 +1,7 @@
 /** Unit shapes of the see-through effects: a beam from 0 to 1 along +z and a shell of radius 1. */
+
 import * as THREE from 'three/webgpu';
+import { volume } from '../../../atmosphere';
 import { ENERGY } from '../materials';
 
 export type EnergyPart = 'beam' | 'shell';
@@ -20,9 +22,11 @@ function shaped(source: THREE.BufferGeometry, mode: number): THREE.BufferGeometr
 }
 
 export function buildEnergyParts(): Record<EnergyPart, THREE.BufferGeometry> {
-  const beam = new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  const beam = volume('shaft')
+    .rotateX(Math.PI / 2)
+    .translate(0, 0, 0.5);
   return {
     beam: shaped(beam, ENERGY.tube),
-    shell: shaped(new THREE.IcosahedronGeometry(1, 1), ENERGY.shell),
+    shell: shaped(volume('stasis'), ENERGY.shell),
   };
 }

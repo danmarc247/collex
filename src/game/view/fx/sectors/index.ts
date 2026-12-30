@@ -30,7 +30,10 @@ export class SectorFx {
   private readonly playerAt = { x: 0, z: 0 };
   private readonly frame: MutableSectorFrame;
 
-  constructor(private readonly decals: DecalBatch) {
+  constructor(
+    private readonly decals: DecalBatch,
+    compact = false,
+  ) {
     this.group.name = 'sector_effects';
     this.marks = new Marks(decals);
     this.frame = {
@@ -42,9 +45,9 @@ export class SectorFx {
       marks: this.marks,
       player: null,
     };
-    this.sector3 = new Sector3Effects(this.metal, this.glass);
-    this.sector4 = new Sector4Effects(this.metal, this.glass);
-    this.sector5 = new Sector5Effects(this.metal, this.glass);
+    this.sector3 = new Sector3Effects(this.metal, this.glass, compact);
+    this.sector4 = new Sector4Effects(this.metal, this.glass, compact);
+    this.sector5 = new Sector5Effects(this.metal, this.glass, compact);
     this.hazards = new ZoneHazardEffects(this.metal, this.glass);
     this.group.add(this.hazards.group, this.sector3.group, this.sector4.group, this.sector5.group);
   }

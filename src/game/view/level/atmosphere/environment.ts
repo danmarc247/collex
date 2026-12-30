@@ -3,8 +3,10 @@
  * once with PMREM and used as scene.environment, so wet and glossy surfaces pick up cyan,
  * magenta, sodium and ultraviolet reflections without any HDRI download.
  */
+
 import * as THREE from 'three/webgpu';
 import { createDisposalBag } from '../../../../engine/disposalBag';
+import { screenPlate } from '../../atmosphere';
 import { ATMOSPHERE, PALETTE } from '../tuning';
 
 interface Panel {
@@ -29,7 +31,7 @@ export function createNeonEnvironment(renderer: THREE.WebGPURenderer): THREE.Ren
   const bag = createDisposalBag();
   try {
     for (const p of PANELS) {
-      const geo = bag.geometry(new THREE.PlaneGeometry(p.size[0], p.size[1]));
+      const geo = bag.geometry(screenPlate(p.size[0], p.size[1]));
       const mat = bag.material(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }));
       mat.color.setHex(p.color).multiplyScalar(p.strength);
       const mesh = new THREE.Mesh(geo, mat);

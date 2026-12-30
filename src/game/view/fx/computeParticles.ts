@@ -7,6 +7,7 @@
  * On WebGL 2 (`?forceWebGL=1`) or headless environments without `renderer.compute`, creation
  * returns `null` with zero GPU allocations.
  */
+
 import {
   clamp,
   cos,
@@ -29,6 +30,7 @@ import {
 } from 'three/tsl';
 import type { ComputeNode } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { screenPlate } from '../atmosphere';
 
 const MAX_PARTICLE_LIFE = 0.9;
 const DEFAULT_BURST_COUNT = 24;
@@ -144,7 +146,7 @@ export function createWebGpuComputeParticles(
   mat.colorNode = mix(vec3(1.0, 0.88, 0.45), vec3(1.0, 0.42, 0.12), t).mul(float(1.8));
   mat.opacityNode = alive.select(mask.mul(float(1.0).sub(t)), float(0.0));
 
-  const geo = new THREE.PlaneGeometry(1, 1);
+  const geo = screenPlate(1, 1);
   const mesh = new THREE.InstancedMesh(geo, mat, safeCapacity);
   mesh.name = 'fx_compute_particles';
   mesh.frustumCulled = false;

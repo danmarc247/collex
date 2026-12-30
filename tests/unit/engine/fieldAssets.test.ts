@@ -26,6 +26,22 @@ test('Dressed sets', () => {
     b.dispose();
   }
 });
+test('Low and Minimal carry both furniture variants with the same shader inputs', () => {
+  for (const id of PROP_KINDS) {
+    for (const variant of [0, 1]) {
+      const full = buildPropGeometry(id, variant);
+      const compact = buildPropGeometry(id, variant, true);
+      expect(Object.keys(compact.attributes), id).toEqual(Object.keys(full.attributes));
+      const count = compact.getAttribute('position').count;
+      expect(count, id).toBeGreaterThan(0);
+      expect(count, id).toBeLessThan(full.getAttribute('position').count);
+      expect(count / 3, id).toBeLessThanOrEqual(132);
+      expect(compact.boundingSphere?.radius, id).toBeGreaterThan(0);
+      full.dispose();
+      compact.dispose();
+    }
+  }
+});
 test('Quiet screens', () => {
   for (const id of [
     'projection_sanctuary',

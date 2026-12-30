@@ -1,6 +1,8 @@
 /** The slabs of the hall as one geometry, and the still birds in front of the sky. */
+
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { casting } from '../../atmosphere';
 import { HALL } from './layout';
 
 /** What a vertex belongs to, in `aPart.z`. */
@@ -8,27 +10,15 @@ export const PART = { opening: 0, plain: 1, bird: 2 } as const;
 
 /** Half of a pair, to the right of the split; the left half is its mirror image. */
 function halfSlab(height: number, open: boolean): THREE.BufferGeometry {
-  const { split, width, ground, thickness } = HALL;
-  const { y, radius, slotIn, slotOut } = HALL.opening;
-  const inner = split / 2;
-  const outer = width / 2;
-  const shape = new THREE.Shape();
-  shape.moveTo(inner, ground);
-  shape.lineTo(outer, ground);
-  shape.lineTo(outer, height);
-  shape.lineTo(inner, height);
-  if (open) {
-    const a = Math.acos(inner / radius);
-    shape.absarc(0, y, radius, a, -a, true);
-    const reach = (70 * Math.PI) / 180;
-    const slot = new THREE.Path();
-    slot.absarc(0, y, slotOut, -reach, reach, false);
-    slot.absarc(0, y, slotIn, reach, -reach, true);
-    slot.closePath();
-    shape.holes.push(slot);
+  const g = casting(open ? 'oculus' : 'blind');
+  // Stretch the lintel alone so every aperture meets the same sightline.
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y > 7.5) p.setY(i, y + height - 8);
   }
-  shape.closePath();
-  return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 20 });
+  g.computeVertexNormals();
+  return g;
 }
 
 /** `aPart`: place across the pair, height before sinking, kind. `aOut`: direction away from the chair. */
@@ -71,27 +61,9 @@ const mirrored = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
 
 /** A bird as two thin wings, seen from inside the hall. */
 function bird(x: number, y: number, size: number, lift: number): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  const wing = (s: number) => [
-    x,
-    y,
-    0,
-    x + s * size,
-    y + lift * size,
-    0,
-    x + s * size * 0.45,
-    y + lift * size * 0.75 + 0.03,
-    0,
-  ];
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...wing(1), ...wing(-1)], 3));
-  g.setAttribute(
-    'normal',
-    new THREE.Float32BufferAttribute(
-      [0, 1, 2, 3, 4, 5].flatMap(() => [0, 0, -1]),
-      3,
-    ),
-  );
-  return g;
+  return casting('swift')
+    .scale(size, lift * size, 1)
+    .translate(x, y, 0);
 }
 
 /** Birds behind an opening: place across it, height, half span, lift of the wings. */
@@ -109,8 +81,9 @@ export function buildHallGeometry(): THREE.BufferGeometry {
     const open = k % 2 === 0;
     const height = HALL.heights[k % HALL.heights.length] as number;
     const kind = open ? PART.opening : PART.plain;
-    parts.push(place(halfSlab(height, open), angle, HALL.slab, kind));
-    parts.push(place(mirrored(halfSlab(height, open)), angle, HALL.slab, kind));
+    const right = halfSlab(height, open);
+    const left = mirrored(right.clone());
+    parts.push(place(right, angle, HALL.slab, kind), place(left, angle, HALL.slab, kind));
     // A flock behind every second opening is enough.
     if (k % 4 === 2)
       for (const b of FLOCK)

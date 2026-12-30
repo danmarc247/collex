@@ -10,6 +10,7 @@ import {
 } from '../../../src/game/view/level/stations/landmarkAnchor';
 import { TILESETS, type TilesetId } from '../../../src/game/view/level/tilesets';
 import { buildWallChunks, wallHeight } from '../../../src/game/view/level/walls/wallGeometry';
+import { HEX_R } from '../../../src/sim/core';
 import { type Level, Tile } from '../../../src/sim/level/schema';
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '../../../public');
@@ -134,7 +135,11 @@ describe('Sector I tileset overhaul', () => {
         expect(y).toBeCloseTo(expectedH, 4);
         expect(ex).toBeCloseTo(1, 4);
       } else {
-        expect(ey === 0 || ey === 1).toBe(true);
+        // Recessed faces add intermediate vertices along the same metre-wide UV scale.
+        expect(ey).toBeGreaterThanOrEqual(0);
+        expect(ey).toBeLessThanOrEqual(1);
+        const origin = geo.getAttribute('uv').getX(i) / HEX_R - ey;
+        expect(origin).toBeCloseTo(Math.round(origin), 5);
         if (y < 0.01) {
           sideBottomVerts++;
           expect(ex).toBeCloseTo(0, 4);

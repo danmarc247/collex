@@ -7,10 +7,12 @@
  * A canister glows through the ring around its middle: amber, red and restless once it is damaged. The pool is
  * pale frost, not the cyan of the paint that makes the player faster; it shrinks before it dries up.
  */
+
 import { mx_noise_float, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { type CoolantPool, getWorldFloorHazardsState } from '../../../sim/systems';
 import type { Sim } from '../../../sim/world/sim';
+import { screenPlate, volume } from '../atmosphere';
 import type { FrameInfo } from '../types';
 import { BEHIND_MARKER, BEHIND_TINT, DRAW_ORDER, drawBehindWalls } from '../wallVisibility/behindMaterials';
 import { buildBrokenPipe, buildCoolantPipe, buildSlagCanister, CANISTER_GLOW } from './breakableHazardParts';
@@ -92,16 +94,16 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
     return Object.assign(m, { previousCount: 0, dirty: false });
   };
   const { radius, height, y } = CANISTER_GLOW;
-  const band = new THREE.CylinderGeometry(radius, radius, height, 20, 1, true).translate(0, y, 0);
+  const band = volume('slag').scale(radius, height, radius).translate(0, y, 0);
   const canisters = batch('slag_canister', buildSlagCanister(), metal, MAX_CANISTERS);
   const bands = batch('slag_glow', band, glow, MAX_CANISTERS);
   const pipes = batch('coolant_pipe', buildCoolantPipe(), metal, MAX_PIPES);
   const stumps = batch('coolant_pipe_broken', buildBrokenPipe(), metal, MAX_PIPES);
-  const disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const disc = screenPlate(2, 2).rotateX(-Math.PI / 2);
   const pools = batch('coolant_pool', disc, frost, MAX_PIPES, 1);
-  const ring = new THREE.RingGeometry(0.955, 1, 64).rotateX(-Math.PI / 2);
+  const ring = volume('warning').rotateX(-Math.PI / 2);
   const rims = batch('slag_warning', ring, rimMat, MAX_CANISTERS, 2);
-  const round = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
+  const round = volume('warningField').rotateX(-Math.PI / 2);
   const fills = batch('slag_warning_fill', round, fillMat, MAX_CANISTERS, 2);
   const rimsBehind = batch('slag_warning_behind', ring, rimBehindMat, MAX_CANISTERS, DRAW_ORDER.behind);
   const fillsBehind = batch(
@@ -111,7 +113,7 @@ export function createBreakableHazardView(parent: THREE.Object3D, paleWalls = fa
     MAX_CANISTERS,
     DRAW_ORDER.behind,
   );
-  const wall = new THREE.CylinderGeometry(1, 0.8, 1, 24, 1, true).translate(0, 0.5, 0);
+  const wall = volume('mist').translate(0, 0.5, 0);
   const mists = batch('coolant_mist', wall, mist, MAX_PIPES, 4);
   const empty: never[] = [];
   const batches = [canisters, bands, pipes, stumps, pools, rims, fills, rimsBehind, fillsBehind, mists];

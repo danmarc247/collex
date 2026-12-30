@@ -13,6 +13,7 @@ import * as THREE from 'three/webgpu';
 import { type ArcPylon, getWorldFloorHazardsState, type PressureVent } from '../../../sim/systems';
 import type { Sim } from '../../../sim/world/sim';
 import { castModel } from '../actors/foundry';
+import { screenPlate, volume } from '../atmosphere';
 import type { FrameInfo } from '../types';
 import {
   buildChannelSegment,
@@ -96,13 +97,15 @@ export function createFloorHazardView(parent: THREE.Object3D): FloorHazardView {
   arc.opacityNode = smoothstep(-0.5, 0.6, crackle).mul(0.45).add(0.12);
 
   // Unit shapes: the lane glow runs from 0 to 1 along +x, the beam from -0.5 to 0.5.
-  const floor = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
-  const jet = new THREE.CylinderGeometry(0.5, 0.18, 1, 10, 1, true)
+  const floor = screenPlate(1, 1)
+    .rotateX(-Math.PI / 2)
+    .translate(0.5, 0, 0);
+  const jet = volume('jet')
     .rotateZ(-Math.PI / 2)
     .translate(0.5, 0, 0);
   const lamp = castModel('detail_lamp');
   const lens = castModel('detail_lens');
-  const beam = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1, true).rotateZ(Math.PI / 2);
+  const beam = volume('arc').rotateZ(Math.PI / 2);
 
   const batch = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, n: number, order = 0) => {
     const m = new THREE.InstancedMesh(geo, mat, n);

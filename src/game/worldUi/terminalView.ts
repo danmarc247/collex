@@ -1,5 +1,7 @@
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
+import { castModel } from '../view/actors/foundry';
+import { createHardwareMaterial } from '../view/actors/prop-geo';
+import { screenPlate } from '../view/atmosphere';
 import { NativeCanvasWorldSpaceUIAdapter } from './nativeCanvasAdapter';
 import type { TerminalHitTarget, TerminalPresentation } from './types';
 
@@ -31,44 +33,6 @@ export interface ComplianceTerminalViewOptions {
   readonly adapter?: NativeCanvasWorldSpaceUIAdapter;
 }
 
-function buildCasingGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-
-  // Heavy industrial plinth base
-  const base = new THREE.BoxGeometry(1.92, 0.24, 0.96);
-  base.translate(0, 0.12, 0);
-  parts.push(base);
-
-  // Twin vertical steel stanchions
-  const leftPillar = new THREE.BoxGeometry(0.18, 1.48, 0.42);
-  leftPillar.translate(-0.76, 0.96, -0.06);
-  parts.push(leftPillar);
-
-  const rightPillar = new THREE.BoxGeometry(0.18, 1.48, 0.42);
-  rightPillar.translate(0.76, 0.96, -0.06);
-  parts.push(rightPillar);
-
-  // Rear housing cabinet (tilted slightly upward for top-down readability)
-  const housing = new THREE.BoxGeometry(1.76, 1.32, 0.28);
-  housing.rotateX(-0.34);
-  housing.translate(0, 1.68, -0.08);
-  parts.push(housing);
-
-  // Top protective rain hood
-  const hood = new THREE.BoxGeometry(1.82, 0.08, 0.42);
-  hood.rotateX(-0.22);
-  hood.translate(0, 2.34, 0.12);
-  parts.push(hood);
-
-  const merged = mergeGeometries(parts, false);
-  for (const p of parts) p.dispose();
-  if (!merged) {
-    throw new Error('ComplianceTerminalView: failed to merge casing geometry');
-  }
-  merged.computeBoundingSphere();
-  return merged;
-}
-
 /**
  * Physical 3D industrial terminal for Outpost-04.
  * Draw calls: 3 total (1 merged steel casing + 1 TSL screen plane + 1 status beacon strip).
@@ -83,8 +47,8 @@ export class ComplianceTerminalView {
 
   private readonly casingGeo: THREE.BufferGeometry;
   private readonly casingMat: THREE.MeshStandardNodeMaterial;
-  private readonly screenGeo: THREE.PlaneGeometry;
-  private readonly beaconGeo: THREE.BoxGeometry;
+  private readonly screenGeo: THREE.BufferGeometry;
+  private readonly beaconGeo: THREE.BufferGeometry;
   private readonly beaconMat: THREE.MeshStandardNodeMaterial;
   private readonly raycaster = new THREE.Raycaster();
   private readonly ndc = new THREE.Vector2();
@@ -104,12 +68,8 @@ export class ComplianceTerminalView {
     this.group.rotation.y = this.placement.rotationY;
 
     // 1. Industrial steel casing (1 draw call)
-    this.casingGeo = buildCasingGeometry();
-    this.casingMat = new THREE.MeshStandardNodeMaterial({
-      color: 0x161a1f,
-      roughness: 0.62,
-      metalness: 0.58,
-    });
+    this.casingGeo = castModel('terminal_casing');
+    this.casingMat = createHardwareMaterial();
     this.casingMat.name = 'compliance_terminal_casing_mat';
     this.casingMesh = new THREE.Mesh(this.casingGeo, this.casingMat);
     this.casingMesh.name = 'compliance-terminal-casing';
@@ -117,7 +77,7 @@ export class ComplianceTerminalView {
     this.casingMesh.receiveShadow = true;
 
     // 2. Illuminated screen plane (1 draw call, UV raycast target)
-    this.screenGeo = new THREE.PlaneGeometry(1.52, 1.14);
+    this.screenGeo = screenPlate(1.52, 1.14);
     this.screenMesh = new THREE.Mesh(this.screenGeo, this.adapter.screenMaterial.material);
     this.screenMesh.name = 'compliance-terminal-screen';
     this.screenMesh.position.set(0, 1.72, 0.08);
@@ -126,7 +86,7 @@ export class ComplianceTerminalView {
     this.screenMesh.receiveShadow = false;
 
     // 3. Status beacon strip (1 draw call)
-    this.beaconGeo = new THREE.BoxGeometry(1.48, 0.055, 0.06);
+    this.beaconGeo = castModel('terminal_beacon');
     this.beaconMat = new THREE.MeshStandardNodeMaterial({
       color: 0x0e1418,
       emissive: new THREE.Color(0x18e0d0),
@@ -137,7 +97,6 @@ export class ComplianceTerminalView {
     this.beaconMat.name = 'compliance_terminal_beacon_mat';
     this.beaconMesh = new THREE.Mesh(this.beaconGeo, this.beaconMat);
     this.beaconMesh.name = 'compliance-terminal-beacon';
-    this.beaconMesh.position.set(0, 2.31, 0.28);
 
     this.group.add(this.casingMesh, this.screenMesh, this.beaconMesh);
     for (const obj of [this.group, this.casingMesh, this.screenMesh, this.beaconMesh]) {

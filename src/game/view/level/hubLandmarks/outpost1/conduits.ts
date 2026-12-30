@@ -1,4 +1,5 @@
 import { castModel } from '../../../actors/foundry';
+import { screenPlate } from '../../../atmosphere';
 /** Floor conduit strips and stencilled zone markers: one instanced draw call each. */
 
 import * as THREE from 'three/webgpu';
@@ -41,7 +42,7 @@ export function buildConduits(
   conduitsMesh.castShadow = false;
 
   // Stencilled zone markers
-  const markerGeo = trackGeo(new THREE.PlaneGeometry(1.9, 0.78));
+  const markerGeo = trackGeo(screenPlate(1.9, 0.78));
   markerGeo.rotateX(-Math.PI / 2);
   const markerColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(HUB_WING_SPECS.length * 3), 3);
   markerGeo.setAttribute('aMarkerColor', markerColorAttr);

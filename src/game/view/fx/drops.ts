@@ -10,6 +10,7 @@
  * Draw calls: one per drop kind present (5 at most), one for all beams, ring decals share the
  * additive decal batch.
  */
+
 import {
   abs,
   clamp,
@@ -31,6 +32,7 @@ import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import type { DropKind } from '../../../sim/world/traits';
 import { castModel } from '../actors/foundry';
+import { volume } from '../atmosphere';
 import { DECAL, type DecalBatch, decalSpec } from './decals';
 import { BEAM, DROP, dropTierVisual, FALLBACK_TIER_COLORS, TIER_RING_SIDES } from './fx-tuning';
 import { hash01, viewTime } from './shared';
@@ -102,7 +104,7 @@ export class Drops {
       this.kinds.set(k, { mesh, tint, count: 0 });
     }
     // Beams: open cylinder of height 1 standing on y = 0.
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true);
+    const geo = volume('drop');
     geo.translate(0, 0.5, 0);
     this.beamColor = new THREE.InstancedBufferAttribute(new Float32Array(beamCapacity * 4), 4);
     this.beamParam = new THREE.InstancedBufferAttribute(new Float32Array(beamCapacity * 4), 4);

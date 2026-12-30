@@ -14,8 +14,10 @@ beforeAll(async () => {
   canvas.width = 640;
   canvas.height = 360;
   document.body.appendChild(canvas);
-  renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  const webgpu = import.meta.env.VITE_GRADE_WEBGPU === '1';
+  renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: !webgpu });
   await renderer.init();
+  expect(Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend)).toBe(webgpu);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090c);
   const ambient = new THREE.AmbientLight(0xffffff, 0.8);
@@ -33,7 +35,7 @@ async function renderFrame(camera: THREE.Camera): Promise<void> {
 }
 
 describe('browser integration: Outpost-04 world-space Compliance Terminal', () => {
-  test('renders through WebGPURenderer (WebGL2 fallback), handles real UV raycast clicks, camera zoom/tilt, and accessible DOM mirror', async () => {
+  test('renders through WebGPURenderer, handles real UV raycast clicks, camera zoom/tilt, and accessible DOM mirror', async () => {
     const sim = createSim({ seed: 7, scene: 'hub', skipPrologue: true });
     const mirrorHost = document.createElement('div');
     document.body.appendChild(mirrorHost);

@@ -34,8 +34,8 @@ export const load = (file: string) => {
 };
 
 /** Reads one kit. Throws when the file is missing or empty. */
-export async function readKit(id: string): Promise<Kit> {
-  const { scene } = await load(`enemies/parts/${id}.glb`);
+export async function readKit(id: string, compact = false): Promise<Kit> {
+  const { scene } = await load(`enemies/${compact ? 'crowd' : 'parts'}/${id}.glb`);
   const info = scene.userData as {
     skeleton: string | null;
     clips: string | null;

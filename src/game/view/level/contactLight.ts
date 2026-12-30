@@ -6,6 +6,7 @@
  * and never veils them; walls and people in front of it cover it like anything else in the scene.
  * When the contact changes, the light goes out, moves and comes up again. Three draw calls.
  */
+
 import {
   abs,
   atan,
@@ -31,6 +32,7 @@ import type { Level } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import type { Sim } from '../../../sim/world/sim';
 import { contactSpot, shiftContact } from '../../contracts/shiftContact';
+import { screenPlate, volume } from '../atmosphere';
 import type { FrameInfo, ViewContext } from '../types';
 import { cornerAttr, QuadBatch, quadMesh } from './kit/quadBatch';
 import { viewRng } from './rng';
@@ -74,7 +76,7 @@ export function createContactLight(
   group.name = 'contact-light';
   group.visible = false;
 
-  const cone = new THREE.CylinderGeometry(C.top, C.foot, C.height, 48, 1, true);
+  const cone = volume('follow').scale(1, C.height, 1);
   cone.translate(0, C.height / 2, 0);
   const coneMat = createAdditiveMaterial('contact-light-cone');
   coneMat.side = THREE.BackSide;
@@ -100,7 +102,7 @@ export function createContactLight(
   const coneMesh = new THREE.Mesh(cone, coneMat);
   coneMesh.name = 'contact-light-cone';
 
-  const pool = new THREE.PlaneGeometry(C.pool * 2, C.pool * 2).rotateX(-Math.PI / 2);
+  const pool = screenPlate(C.pool * 2, C.pool * 2).rotateX(-Math.PI / 2);
   const poolMat = createAdditiveMaterial('contact-light-pool');
   poolMat.polygonOffset = true;
   poolMat.polygonOffsetFactor = -2;

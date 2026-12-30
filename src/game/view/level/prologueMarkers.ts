@@ -6,6 +6,7 @@
  *
  * At most 3 draw calls, no textures. Purely visual; never mutates simulation state.
  */
+
 import * as THREE from 'three/webgpu';
 import {
   type Level,
@@ -15,6 +16,7 @@ import {
   prologueRoute,
 } from '../../../sim/level';
 import { castModel } from '../actors/foundry';
+import { screenPlate, volume } from '../atmosphere';
 
 export const PROLOGUE_MARKERS_GROUP_NAME = 'prologue_corridor_markers';
 export const PROLOGUE_CHEVRONS_MESH_NAME = 'prologue_floor_chevrons';
@@ -83,28 +85,14 @@ export function isPrologueCorridorLevel(level: Level): boolean {
 
 /** Builds a flat XZ-plane east-pointing (`+X`) V-chevron with `+Y` upward normals. */
 function buildChevronGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  // 6 vertices in XZ plane:
-  // 0: tipOuter (+X apex), 1: tipInner (+X inner notch),
-  // 2: northOuter (-Z), 3: northInner (-Z),
-  // 4: southOuter (+Z), 5: southInner (+Z)
-  const positions = new Float32Array([
-    0.34, 0, 0.0, 0.12, 0, 0.0, -0.2, 0, -0.44, -0.36, 0, -0.32, -0.2, 0, 0.44, -0.36, 0, 0.32,
-  ]);
-  const normals = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-  // Winding verified for +Y normals:
-  // North wing: (0, 2, 3), (0, 3, 1); South wing: (0, 1, 5), (0, 5, 4)
-  const indices = new Uint16Array([0, 2, 3, 0, 3, 1, 0, 1, 5, 0, 5, 4]);
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  const geo = volume('direction');
   geo.computeBoundingSphere();
   return geo;
 }
 
 /** Builds a unit 1×1 XZ-plane band with `+Y` upward normals for instanced threshold strips. */
 function buildThresholdGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.PlaneGeometry(1, 1);
+  const geo = screenPlate(1, 1);
   geo.rotateX(-Math.PI / 2);
   geo.computeBoundingSphere();
   return geo;

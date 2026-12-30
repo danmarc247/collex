@@ -31,6 +31,26 @@ const partsOf = (doc: Document) =>
     .filter((n) => n.getMesh());
 
 describe.each(ids)('enemy kit %s', (id) => {
+  test('crowd version retains every joint and motion with fewer triangles', async () => {
+    const full = await io.read(path.join(KITS, `${id}.glb`));
+    const low = await io.read(path.join(ASSETS, 'enemies/crowd', `${id}.glb`));
+    const binding = (doc: Document) =>
+      partsOf(doc).map((n) => {
+        const { bone, finish, motion } = n.getExtras() as unknown as PartExtras;
+        return [n.getName(), bone, finish, motion];
+      });
+    expect(binding(low)).toEqual(binding(full));
+    const triangles = (doc: Document) =>
+      partsOf(doc).reduce(
+        (total, n) =>
+          total + (n.getMesh()?.listPrimitives()[0]?.getAttribute('POSITION')?.getCount() ?? 0) / 3,
+        0,
+      );
+    expect(triangles(low)).toBeGreaterThan(0);
+    // Keep fine emissive parts intact, including the prism caster’s eye.
+    expect(triangles(low)).toBeLessThan(triangles(full) * 0.6);
+    expect(triangles(low)).toBeLessThan(900);
+  });
   test('rigid parts within the limits: 6 shapes, 2000 triangles, no texture, no skin', async () => {
     const root = (await io.read(path.join(KITS, `${id}.glb`))).getRoot();
     expect(root.listMeshes().length).toBeLessThanOrEqual(6);

@@ -2,7 +2,9 @@
  * All covered enemies in one draw call: every part of a figure becomes a rounded shape of the part's
  * size at the part's place. The pose stays true; detail is not needed for a flat tint.
  */
+
 import * as THREE from 'three/webgpu';
+import { volume } from '../atmosphere';
 import { DRAW_ORDER } from './behindMaterials';
 
 /** 50 enemies with up to 14 parts each. Past that, the rest is left out. */
@@ -15,12 +17,7 @@ export class BodyBlobs {
 
   constructor(material: THREE.Material, compact = false) {
     // A cube with cut corners fits both plates and limbs better than a ball.
-    const shape = compact ? new THREE.BoxGeometry(2, 2, 2) : new THREE.SphereGeometry(1, 8, 6);
-    const p = shape.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      const soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.6;
-      p.setXYZ(i, soft(p.getX(i)), soft(p.getY(i)), soft(p.getZ(i)));
-    }
+    const shape = volume(compact ? 'compact' : 'silhouette');
     this.mesh = new THREE.InstancedMesh(shape, material, BLOBS);
     this.mesh.name = 'enemies_behind_wall';
     this.mesh.frustumCulled = false;

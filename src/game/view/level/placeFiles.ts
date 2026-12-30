@@ -60,7 +60,7 @@ export async function placeFiles(
     for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
   }
   const kits = new Set(Object.values(kitsOfZone(id) ?? {}));
-  for (const kit of kits) files.push(`assets/enemies/parts/${kit}.glb`);
+  for (const kit of kits) files.push(`assets/enemies/${TIER[tier].detail ? 'parts' : 'crowd'}/${kit}.glb`);
   if (kits.has('ferrofluid_hound') || kits.has('void_fracture_hound')) {
     files.push('assets/characters/anim_hound.glb');
   }

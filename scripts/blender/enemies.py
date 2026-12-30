@@ -360,3 +360,4 @@ for id,kit in bindings.items():
     print(id,count)
 (cache/'enemies.json').write_text(json.dumps(castings,separators=(',',':')))
 bpy.ops.wm.save_as_mainfile(filepath=str(cache/'enemies.blend'),compress=True)
+exec(Path(__file__).with_name('crowd.py').read_text())

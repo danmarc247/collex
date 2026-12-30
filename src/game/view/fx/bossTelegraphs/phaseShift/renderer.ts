@@ -1,6 +1,7 @@
 /** Pooled floor shockwave rings for the phase shift of a zone boss. */
 
 import * as THREE from 'three/webgpu';
+import { volume } from '../../../atmosphere';
 import { TELEGRAPH } from '../../fx-tuning';
 import { type AnimatedMeshLine, createAnimatedMeshLine } from '../../meshLines';
 import { writeRingPositions } from '../linePositions';
@@ -49,10 +50,10 @@ export function createPhaseShiftShockwaveRenderer(
   const unitRingBuf = new Float32Array((PHASE_SHIFT_RING_SEGMENTS + 1) * 3);
   writeRingPositions(unitRingBuf, PHASE_SHIFT_RING_SEGMENTS, 1.0, groundY);
 
-  const rimGeo = new THREE.RingGeometry(0.9, 1.0, PHASE_SHIFT_RING_SEGMENTS);
+  const rimGeo = volume('phaseRim');
   rimGeo.rotateX(-Math.PI / 2);
 
-  const fillGeo = new THREE.CircleGeometry(1.0, PHASE_SHIFT_RING_SEGMENTS);
+  const fillGeo = volume('phaseField');
   fillGeo.rotateX(-Math.PI / 2);
 
   const slots: PhaseShiftSlot[] = [];

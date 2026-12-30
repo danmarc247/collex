@@ -14,6 +14,7 @@
  * Telegraph shapes carry animated hazard stripes, a strike flash and an outline that reads on every
  * ground (./markerEdge.ts).
  */
+
 import {
   abs,
   atan,
@@ -39,6 +40,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import { screenPlate } from '../atmosphere';
 import { edgeDistanceFor, MARKER_EDGE, markerEdge } from './markerEdge';
 import { viewTime } from './shared';
 
@@ -123,7 +125,7 @@ export class DecalBatch {
 
   constructor(capacity: number, additive: boolean, name: string, stripeA = 0xff2a1a, stripeB = 0xffb347) {
     this.capacity = capacity;
-    const geo = new THREE.PlaneGeometry(2, 2);
+    const geo = screenPlate(2, 2);
     geo.rotateX(-Math.PI / 2);
     this.cAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     this.aAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);

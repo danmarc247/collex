@@ -58,7 +58,7 @@ export class EnemyKits {
     /** Receives the clips of four-legged enemies, to add them to the runner's. */
     private readonly onClips: (clips: readonly THREE.AnimationClip[]) => void,
     /** Low tiers give dressed drones the same shadow policy as the plain drone. */
-    private readonly droneShadows = true,
+    private readonly compact = false,
   ) {}
 
   /** Loads the kits of a zone and drops those of the last one. Nothing is left to load in play. */
@@ -80,7 +80,7 @@ export class EnemyKits {
       [...ids].map(async (id) => {
         if (this.kits.has(id)) return;
         try {
-          const kit = await readKit(id);
+          const kit = await readKit(id, this.compact);
           liftColors(kit.parts, look);
           await this.readClips(kit);
           if (turn !== this.wanted || this.kits.has(id)) {
@@ -196,7 +196,7 @@ export class EnemyKits {
       hash01(ent),
       0,
       at.ailments,
-      this.droneShadows && (castShadow ?? true),
+      !this.compact && (castShadow ?? true),
     );
     // The part matrices are shared scratch space. Consume them before the next drone.
     outline?.pushKit(parts, at.x, y - (kit.middle - kit.lowest) * at.scale, at.z);

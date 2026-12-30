@@ -305,7 +305,7 @@ export function createLevelView(
       extraMats.push(mat);
       propOverrides[kind] = { geometry: tpl.geometry, material: mat };
     });
-    props = createProps(level, kitMat, propOverrides);
+    props = createProps(level, kitMat, propOverrides, !tier.detail);
     stations = createStations(level, kitMat);
     // The light is steeper than 45 degrees. A wall shadow travels less than its height.
     for (const m of [...floor.meshes, ...walls.meshes]) {

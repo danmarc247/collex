@@ -123,7 +123,7 @@ export class Fx {
     this.spritesAlpha = new SpriteBatch(Math.round(cap.sprites * 0.6), false, 'alpha');
     this.decalsAlpha = new DecalBatch(GROUND_MARKS, false, 'alpha', TELEGRAPH.color, TELEGRAPH.stripe);
     this.decalsAdd = new DecalBatch(cap.decals, true, 'add');
-    this.sectors = new SectorFx(this.decalsAlpha);
+    this.sectors = new SectorFx(this.decalsAlpha, reduced);
     this.particles = new Particles(cap.particles, this.rng);
     this.bossTelegraphs = createBossTelegraphRenderer(bossTelegraphOptions);
     const res = { resolution: bossTelegraphOptions?.resolution };

@@ -19,7 +19,7 @@ import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from 
 import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices } from './parts/devices';
+import { buildDeviceSet } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -63,9 +63,10 @@ export class Sector5Effects implements SectorEffects {
     SECTOR5_LOOK.tetherSeconds,
   );
 
-  constructor(metal: THREE.Material, glass: THREE.Material) {
+  constructor(metal: THREE.Material, glass: THREE.Material, compact = false) {
     this.group.name = 'sector5_effects';
-    this.hardware = new HardwareBatch('sector5_hardware', buildDevices(...PARTS), metal, {
+    this.hardware = new HardwareBatch('sector5_hardware', buildDeviceSet(PARTS, compact), metal, {
+      largeAt: compact ? 48 : undefined,
       small: 240,
       large: 60,
     });

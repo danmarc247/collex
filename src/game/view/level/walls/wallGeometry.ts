@@ -10,17 +10,9 @@
  *    top caps carry (1, 0.5, 0, 0).
  */
 import * as THREE from 'three/webgpu';
-import {
-  HEX_APOTHEM,
-  HEX_CORNER_X,
-  HEX_CORNER_Z,
-  HEX_DIRS,
-  HEX_EDGE_NX,
-  HEX_EDGE_NZ,
-  HEX_R,
-  hexToWorld,
-} from '../../../../sim/core';
+import { HEX_APOTHEM, HEX_DIRS, HEX_R, hexToWorld } from '../../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
+import { deckFaces, deckX, deckZ, wallPanel } from '../terrainPlates';
 import type { TilesetSpec } from '../tilesets';
 import { WALLS } from '../tuning';
 
@@ -98,51 +90,28 @@ function buildWallRegion(
       // using a 4-triangle fan (CCW upward normal (0, 1, 0)) so nothing bleeds through.
       const baseV = pos.length / 3;
       for (let d = 0; d < 6; d++) {
-        pos.push(c.x + (HEX_CORNER_X[d] as number), h, c.z + (HEX_CORNER_Z[d] as number));
+        pos.push(c.x + (deckX[d] as number), h, c.z + (deckZ[d] as number));
         nrm.push(0, 1, 0);
         uv.push(0.5, 0.5);
         exp.push(1, 0.5, 0, 0);
       }
-      idx.push(
-        baseV,
-        baseV + 2,
-        baseV + 1,
-        baseV,
-        baseV + 3,
-        baseV + 2,
-        baseV,
-        baseV + 4,
-        baseV + 3,
-        baseV,
-        baseV + 5,
-        baseV + 4,
-      );
+      for (const face of deckFaces) idx.push(baseV + face);
 
       // Vertical wall sides on edges bordering walkable Tile.FLOOR.
       for (let d = 0; d < 6; d++) {
         const [dc, dr] = dirs[d] as readonly [number, number];
         if (tile(col + dc, row + dr) !== Tile.FLOOR) continue;
 
-        const dNext = (d + 1) % 6;
-        const ax = c.x + (HEX_CORNER_X[d] as number);
-        const az = c.z + (HEX_CORNER_Z[d] as number);
-        const bx = c.x + (HEX_CORNER_X[dNext] as number);
-        const bz = c.z + (HEX_CORNER_Z[dNext] as number);
-
+        const panel = wallPanel(col, row, d);
         const sv = pos.length / 3;
-        const nx = HEX_EDGE_NX[d] as number;
-        const nz = HEX_EDGE_NZ[d] as number;
-        // Outward-facing CCW quad: bottom-B -> bottom-A -> top-A -> top-B.
         const u0 = (col + row) * sideLen;
-        const u1 = u0 + sideLen;
-        pos.push(bx, 0, bz, ax, 0, az, ax, h, az, bx, h, bz);
-        for (let k = 0; k < 4; k++) {
-          nrm.push(nx, 0, nz);
+        for (const v of panel.vertices) {
+          pos.push(c.x + v.x, h * v.v, c.z + v.z);
+          nrm.push(v.xNormal, 0, v.zNormal);
+          exp.push(v.v, v.u, 0, 0);
+          uv.push(u0 + v.u * sideLen, h * v.v);
         }
-        // aExpose: x = normalized wall height (0 floor -> 1 ceiling lip), y = horizontal face param (0..1).
-        exp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
-        uv.push(u0, 0, u1, 0, u1, h, u0, h);
-        idx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
+        for (const k of panel.index) idx.push(sv + k);
       }
     }
   }
@@ -217,22 +186,9 @@ function buildWallRegionSplit(
   const emitHexCap = (cx: number, cz: number, h: number) => {
     const baseV = capPos.length / 3;
     for (let d = 0; d < 6; d++) {
-      capPos.push(cx + (HEX_CORNER_X[d] as number), h, cz + (HEX_CORNER_Z[d] as number));
+      capPos.push(cx + (deckX[d] as number), h, cz + (deckZ[d] as number));
     }
-    capIdx.push(
-      baseV,
-      baseV + 2,
-      baseV + 1,
-      baseV,
-      baseV + 3,
-      baseV + 2,
-      baseV,
-      baseV + 4,
-      baseV + 3,
-      baseV,
-      baseV + 5,
-      baseV + 4,
-    );
+    for (const face of deckFaces) capIdx.push(baseV + face);
   };
 
   // Every interior unwalkable cell has all 6 hex neighbours unwalkable, so its bounding box
@@ -294,24 +250,16 @@ function buildWallRegionSplit(
       for (let d = 0; d < 6; d++) {
         if ((floorMask & (1 << d)) === 0) continue;
 
-        const dNext = (d + 1) % 6;
-        const ax = c.x + (HEX_CORNER_X[d] as number);
-        const az = c.z + (HEX_CORNER_Z[d] as number);
-        const bx = c.x + (HEX_CORNER_X[dNext] as number);
-        const bz = c.z + (HEX_CORNER_Z[dNext] as number);
-
+        const panel = wallPanel(col, row, d);
         const sv = sidePos.length / 3;
-        const nx = HEX_EDGE_NX[d] as number;
-        const nz = HEX_EDGE_NZ[d] as number;
         const u0 = (col + row) * sideLen;
-        const u1 = u0 + sideLen;
-        sidePos.push(bx, 0, bz, ax, 0, az, ax, h, az, bx, h, bz);
-        for (let k = 0; k < 4; k++) {
-          sideNrm.push(nx, 0, nz);
+        for (const v of panel.vertices) {
+          sidePos.push(c.x + v.x, h * v.v, c.z + v.z);
+          sideNrm.push(v.xNormal, 0, v.zNormal);
+          sideExp.push(v.v, v.u, 0, 0);
+          sideUv.push(u0 + v.u * sideLen, h * v.v);
         }
-        sideExp.push(0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0);
-        sideUv.push(u0, 0, u1, 0, u1, h, u0, h);
-        sideIdx.push(sv, sv + 1, sv + 2, sv, sv + 2, sv + 3);
+        for (const k of panel.index) sideIdx.push(sv + k);
       }
     }
     flushRun(colEnd - 1);

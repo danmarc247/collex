@@ -3,6 +3,7 @@
 import { atan, color, float, fract, length, mix, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { castModel } from '../../actors/foundry';
+import { screenPlate } from '../../atmosphere';
 import type { RackBuildKit } from './buildKit';
 import {
   HUB_WEAPON_COLORS,
@@ -91,7 +92,7 @@ export function buildPad({ trackGeo, trackMat }: RackBuildKit, group: THREE.Grou
 
   padDiscMat.colorNode = vec4(padColor.mul(pulseGain), finalAlpha);
 
-  const padDiscGeo = trackGeo('pad_disc_geo', new THREE.PlaneGeometry(2.36, 2.36));
+  const padDiscGeo = trackGeo('pad_disc_geo', screenPlate(2.36, 2.36));
   padDiscGeo.rotateX(-Math.PI / 2);
   const padDiscMesh = new THREE.Mesh(padDiscGeo, padDiscMat);
   padDiscMesh.name = 'pad_glow_disc';

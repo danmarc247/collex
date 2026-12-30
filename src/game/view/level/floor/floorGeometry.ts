@@ -1,13 +1,14 @@
 /**
  * True hexagonal floor geometry: one flat mesh per surface kind.
  *
- * Every floor hex cell (col, row) of surface `kind` is built as a 6-triangle pointy-top
+ * Every floor hex cell (col, row) of surface `kind` is built as a 4-triangle pointy-top
  * hexagon centred at `hexToWorld(col, row)`. Adjacent hexes share exact edge coordinates,
  * so different surfaces meet cleanly along 60/120-degree hexagonal seams.
  */
 import * as THREE from 'three/webgpu';
-import { HEX_CORNER_X, HEX_CORNER_Z, hexToWorld } from '../../../../sim/core';
+import { hexToWorld } from '../../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
+import { deckFaces, deckX, deckZ } from '../terrainPlates';
 
 /** Surface kinds present on floor cells, in ascending order. */
 export function floorKinds(level: Level): number[] {
@@ -45,16 +46,8 @@ function buildFloorRegion(
       if (level.tiles[i] !== Tile.FLOOR || (level.surface[i] ?? 0) !== kind) continue;
       hexToWorld(col, row, c);
       const baseV = pos.length / 3;
-      // Centre vertex.
-      pos.push(c.x, 0, c.z);
-      // 6 outer corners (clockwise from -30 deg in XZ).
-      for (let k = 0; k < 6; k++) {
-        pos.push(c.x + (HEX_CORNER_X[k] as number), 0, c.z + (HEX_CORNER_Z[k] as number));
-      }
-      // CCW seen from above (+y) -> normal +y.
-      for (let k = 0; k < 6; k++) {
-        idx.push(baseV, baseV + 1 + ((k + 1) % 6), baseV + 1 + k);
-      }
+      for (let k = 0; k < 6; k++) pos.push(c.x + (deckX[k] as number), 0, c.z + (deckZ[k] as number));
+      for (const i of deckFaces) idx.push(baseV + i);
     }
   }
   if (pos.length === 0) return null;

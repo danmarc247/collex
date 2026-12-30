@@ -34,14 +34,18 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'public', 'assets', 'enemies', 'parts');
+const compact = process.argv.includes('--compact');
+const OUT = path.join(ROOT, 'public', 'assets', 'enemies', compact ? 'crowd' : 'parts');
 const CLI = path.join(ROOT, 'node_modules', '.bin', 'gltf-transform');
 const MAX_PARTS = 6;
 const MAX_TRIS = 2000;
 
 const KITS = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/blender/bindings.json'), 'utf8'));
 const castings = JSON.parse(
-  fs.readFileSync(path.join(process.env.HOME, '.cache/collex/foundry/enemies.json'), 'utf8'),
+  fs.readFileSync(
+    path.join(process.env.HOME, '.cache/collex/foundry', compact ? 'crowd.json' : 'enemies.json'),
+    'utf8',
+  ),
 );
 await MeshoptDecoder.ready;
 const io = new NodeIO()
@@ -152,7 +156,7 @@ async function forge(id) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-const wanted = process.argv.slice(2);
+const wanted = process.argv.slice(2).filter((arg) => arg !== '--compact');
 for (const id of wanted.length ? wanted : Object.keys(KITS)) {
   if (!KITS[id]) throw new Error(`unknown kit: ${id}`);
   await forge(id);

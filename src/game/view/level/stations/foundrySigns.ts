@@ -1,7 +1,9 @@
 /** The hologram signs above the stations of Outpost II. */
+
 import * as THREE from 'three/webgpu';
 import { createTerminalHologramMaterial, type TerminalHologramMaterial } from '../../../../engine/materials';
 import type { Station, StationKind } from '../../../../sim/level';
+import { screenPlate } from '../../atmosphere';
 
 const COLOURS: Readonly<Record<StationKind, { accent: number; secondary: number }>> = {
   merchant: { accent: 0xffb347, secondary: 0x18e0d0 },
@@ -26,7 +28,7 @@ export interface FoundrySigns {
 export function createFoundrySigns(stations: readonly Station[]): FoundrySigns {
   const group = new THREE.Group();
   group.name = 'hub2-signs';
-  const geometry = new THREE.PlaneGeometry(1.75, 0.72);
+  const geometry = screenPlate(1.75, 0.72);
   const looks = new Map<StationKind, TerminalHologramMaterial>();
   const signs = stations.map((s) => {
     let look = looks.get(s.kind);

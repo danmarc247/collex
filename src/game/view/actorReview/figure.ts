@@ -195,12 +195,17 @@ export async function createReviewFigure(model: ReviewModel): Promise<ReviewFigu
     cleanup.push(addChassisBatches(batches, 1));
     chassis = attachSciFiChassis(rig, body.kind);
   } else if (body.type === 'kit') {
-    const kits = new EnemyKits(batches, 1, (clips) => {
-      for (const c of clips) merged.clips.set(c.name, c);
-    });
+    const kits = new EnemyKits(
+      batches,
+      1,
+      (clips) => {
+        for (const c of clips) merged.clips.set(c.name, c);
+      },
+      body.compact,
+    );
     cleanup.push(() => kits.dispose());
     await kits.prepare(body.zone);
-    kit = kits.attach(rig, model.id, 0);
+    kit = kits.attach(rig, body.id, 0);
     if (!kit) throw new Error(`${model.id} did not load`);
     chassis = kit;
   } else {

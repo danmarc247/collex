@@ -4,11 +4,13 @@
  * above the flooded floor. Reads only `PaintLayer.texture` (never the simulation `PaintGrid`)
  * and stays `visible = false` whenever `paintHover <= 0.001` so normal frames add 0 draw calls.
  */
+
 import { cos, positionLocal, positionWorld, sin, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { FINALE_CHAIR, type Level } from '../../../../sim/level';
 import { finaleSilence } from '../../../../sim/systems';
 import type { Sim } from '../../../../sim/world/sim';
+import { volume } from '../../atmosphere';
 import { paintGlow } from '../floor/floorMaterial';
 import type { PaintLayer } from '../paint/paintLayer';
 import type { LevelUniforms } from '../uniforms';
@@ -21,7 +23,7 @@ export interface FinaleSilenceVisuals {
 }
 
 const HOVER_PLANE_SIZE = 38;
-const HOVER_SEGMENTS = 32;
+
 const HOVER_LIFT_M = 0.24;
 const HOVER_RAMP_RATE = 1.6;
 const HOVER_VISIBILITY_EPS = 0.001;
@@ -35,12 +37,7 @@ export function createFinaleSilenceVisuals(
 ): FinaleSilenceVisuals | null {
   if (!isFinaleArena(level)) return null;
 
-  const geometry = new THREE.PlaneGeometry(
-    HOVER_PLANE_SIZE,
-    HOVER_PLANE_SIZE,
-    HOVER_SEGMENTS,
-    HOVER_SEGMENTS,
-  );
+  const geometry = volume('veil').scale(HOVER_PLANE_SIZE, HOVER_PLANE_SIZE, 1);
   geometry.rotateX(-Math.PI / 2);
 
   const material = new THREE.MeshBasicNodeMaterial({

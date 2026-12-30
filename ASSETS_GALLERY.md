@@ -11,13 +11,13 @@
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
 | Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 11 GLBs (+ Unit K-04 rig) | 3.47 MB | Couture-sci-fi Unit K-04 rig + 9 base rigs + 51-clip animation bank |
 | Sector Bosses | `public/assets/bosses/` | 6 | 1272.9 KB | 5 Sector Sovereigns + Finale Sovereign |
-| Enemy Part Kits | `public/assets/enemies/` | 15 | 1.43 MB | Hard-surface & bio-mechanical combat units |
+| Enemy Part Kits | `public/assets/enemies/` | 30 | 2.03 MB | Hard-surface & bio-mechanical combat units |
 | Biome Landmarks | `public/assets/landmarks/` | 37 | 1.87 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 67 | 4.33 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 7 | 602.2 KB | Pictures of the landmark light walls: `cascade.webp`, `cell_lattice.webp`, `pale_grain.webp`, `petal_field.webp`, `signal_bands.webp`, `slag_ridges.webp`, `survey_arcs.webp` |
 | Surface maps and sculptures | `public/assets/field/` | 6 | 7.21 MB | Engraving, alloy, suspended heads |
 | Silent projections | `public/assets/transmissions/` | 8 | 14.97 MB | Shared wall and floor films |
-| **Total Packaged Assets** | `public/assets/` | **239 files** | **46.67 MB** | WebGPU + WebGL 2 compatible |
+| **Total Packaged Assets** | `public/assets/` | **254 files** | **47.28 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -134,10 +134,25 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 186.5 KB |
 | `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 265.5 KB |
 
-### 5.3 Enemy Part Kits (15 GLBs in `public/assets/enemies/`)
+### 5.3 Enemy Part Kits (30 GLBs in `public/assets/enemies/`)
 
 | File | Use | Size |
 |---|---|---:|
+| `crowd/astrolabe_arbiter.glb` | Part kit of a named enemy | 54.1 KB |
+| `crowd/cryo_lock_warden.glb` | Part kit of a named enemy | 41.7 KB |
+| `crowd/drafting_drone.glb` | Part kit of a named enemy | 32.2 KB |
+| `crowd/ferrofluid_hound.glb` | Part kit of a named enemy | 44.5 KB |
+| `crowd/foundry_smelter.glb` | Part kit of a named enemy | 45.3 KB |
+| `crowd/monochrome_auditor.glb` | Part kit of a named enemy | 35.1 KB |
+| `crowd/monolith_warden.glb` | Part kit of a named enemy | 34.0 KB |
+| `crowd/optic_stalker.glb` | Part kit of a named enemy | 43.4 KB |
+| `crowd/prism_caster.glb` | Part kit of a named enemy | 37.2 KB |
+| `crowd/refractive_sentinel.glb` | Part kit of a named enemy | 37.3 KB |
+| `crowd/slag_brute.glb` | Part kit of a named enemy | 54.5 KB |
+| `crowd/sodium_arc_drone.glb` | Part kit of a named enemy | 44.4 KB |
+| `crowd/synaptic_weaver.glb` | Part kit of a named enemy | 49.2 KB |
+| `crowd/vellum_phantom.glb` | Part kit of a named enemy | 34.5 KB |
+| `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 35.6 KB |
 | `parts/astrolabe_arbiter.glb` | Part kit of a named enemy | 137.6 KB |
 | `parts/cryo_lock_warden.glb` | Part kit of a named enemy | 119.0 KB |
 | `parts/drafting_drone.glb` | Part kit of a named enemy | 88.8 KB |

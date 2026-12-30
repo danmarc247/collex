@@ -82,7 +82,7 @@ export function appendModels(items: GalleryItem[]): void {
           h(
             'div',
             { class: 'dbg-card-head' },
-            chip('ENEMY GLB', 'type'),
+            chip(enemy.body.type === 'kit' && enemy.body.compact ? 'ENEMY LOW' : 'ENEMY GLB', 'type'),
             chip(`${enemy.height.toFixed(2)}m`, 'muted-chip'),
           ),
           h('div', { class: 'dbgx-ag-title', text: filename }),

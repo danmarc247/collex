@@ -4,9 +4,11 @@ Run from the checkout root with Blender 5.3, the project Node dependencies and a
 
 ```bash
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/suspension.py
+blender -b -t 4 --python-exit-code 1 -P scripts/blender/atmosphere.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/field_kit.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/enemies.py
 node scripts/forge-enemy-kits.mjs
+node scripts/forge-enemy-kits.mjs --compact
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/principals.py
 node scripts/forge-principals.mjs
 for group in landmarks props stations operators; do

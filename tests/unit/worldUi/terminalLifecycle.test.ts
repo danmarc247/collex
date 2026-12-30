@@ -102,3 +102,23 @@ describe('world-space UI: lifecycle, determinism, and scaling', () => {
     }
   });
 });
+
+test('machined terminal leaves the full interactive display clear at the focus angle', () => {
+  const view = new ComplianceTerminalView({ placement: { x: 0, z: 0, rotationY: 0 } });
+  try {
+    const origin = new THREE.Vector3(0, 1.65 + 2.95 * Math.sin(0.35), 2.95 * Math.cos(0.35));
+    for (const x of [-0.75, -0.38, 0, 0.38, 0.75]) {
+      for (const y of [-0.56, -0.28, 0, 0.28, 0.56]) {
+        const point = view.screenMesh.localToWorld(new THREE.Vector3(x, y, 0));
+        const ray = new THREE.Raycaster(origin, point.sub(origin).normalize());
+        const first = ray.intersectObjects(view.group.children)[0];
+        expect(first?.object.name).toBe('compliance-terminal-screen');
+        expect(first?.uv?.x).toBeCloseTo(x / 1.52 + 0.5, 3);
+        expect(first?.uv?.y).toBeCloseTo(y / 1.14 + 0.5, 3);
+      }
+    }
+    expect(view.casingMesh.geometry.hasAttribute('pbr')).toBe(true);
+  } finally {
+    view.dispose();
+  }
+});

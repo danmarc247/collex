@@ -28,7 +28,13 @@ import { SECTORS, type TilesetId } from '../level/tilesets';
 
 type Body =
   | { readonly type: 'chassis'; readonly mesh: CharacterId; readonly kind: SkinnedEnemy | 'cast' }
-  | { readonly type: 'kit'; readonly kind: EnemyKind; readonly zone: TilesetId }
+  | {
+      readonly type: 'kit';
+      readonly id: string;
+      readonly compact: boolean;
+      readonly kind: EnemyKind;
+      readonly zone: TilesetId;
+    }
   | { readonly type: 'boss'; readonly spec: BossModelSpec }
   | { readonly type: 'operator' };
 
@@ -79,7 +85,7 @@ const outpost: ReviewModel[] = (['actor'] as const).map((mesh) => ({
   clips: [...new Set(Object.values(EXTRA_ANIM))],
 }));
 
-function kitModels(): ReviewModel[] {
+function kitModels(compact = false): ReviewModel[] {
   const out = new Map<string, ReviewModel>();
   for (const { sector, zones } of SECTORS) {
     const kits = Object.entries(SECTOR_KITS[sector as keyof typeof SECTOR_KITS] ?? {});
@@ -92,10 +98,10 @@ function kitModels(): ReviewModel[] {
       const { set, death } = HOUND_STYLE;
       const houndClips = [...set.asleep, set.idle, ...set.attack, set.stagger, set.wake, death];
       out.set(id, {
-        id,
-        file: `assets/enemies/parts/${id}.glb`,
+        id: compact ? `${id}_low` : id,
+        file: `assets/enemies/${compact ? 'crowd' : 'parts'}/${id}.glb`,
         cls: 'parts',
-        body: { type: 'kit', kind, zone },
+        body: { type: 'kit', id, compact, kind, zone },
         height: PLAYER_HEIGHT * KIND_SIZE[kind],
         speed: own?.speed ?? ENEMY_STATS[kind].speed,
         gait: flies ? null : hound ? HOUND_STYLE.gait : KIT_GAIT,
@@ -140,6 +146,7 @@ const operators: ReviewModel[] = ['op_quartermaster', 'op_optics_tech', 'op_tele
 export const REVIEW_MODELS: readonly ReviewModel[] = [
   ...figures,
   ...kitModels(),
+  ...kitModels(true),
   ...bosses,
   ...operators,
   ...outpost,

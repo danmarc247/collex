@@ -14,7 +14,7 @@ import { type EnemyPose, enemyPose, type SectorEffects, type SectorFrame } from 
 import { HardwareBatch } from './hardwareBatch';
 import { progressOf } from './marks';
 import { PartBatch } from './partBatch';
-import { buildDevices, EMITTER_HEIGHT, EMITTER_SUNK } from './parts/devices';
+import { buildDeviceSet, EMITTER_HEIGHT, EMITTER_SUNK } from './parts/devices';
 import { buildEnergyParts, type EnergyPart } from './parts/energy';
 import {
   backTanks,
@@ -72,9 +72,10 @@ export class Sector4Effects implements SectorEffects {
   private readonly pulses = new Afterglow<{ x: number; z: number }>(SECTOR4_LOOK.pulseSeconds);
   private readonly pulsing = new Set<number>();
 
-  constructor(metal: THREE.Material, glass: THREE.Material) {
+  constructor(metal: THREE.Material, glass: THREE.Material, compact = false) {
     this.group.name = 'sector4_effects';
-    this.hardware = new HardwareBatch('sector4_hardware', buildDevices(...PARTS), metal, {
+    this.hardware = new HardwareBatch('sector4_hardware', buildDeviceSet(PARTS, compact), metal, {
+      largeAt: compact ? 48 : undefined,
       small: 240,
       large: 60,
     });

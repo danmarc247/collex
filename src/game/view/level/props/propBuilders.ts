@@ -35,9 +35,9 @@ export const C = {
 } as const;
 
 /** Builds the merged geometry of one prop kind. */
-export function buildPropGeometry(kind: PropKind, variant = 0): THREE.BufferGeometry {
+export function buildPropGeometry(kind: PropKind, variant = 0, compact = false): THREE.BufferGeometry {
   return castKit(
-    kind + variant,
+    (compact ? 'economy_' : '') + kind + variant,
     kind === 'camera_post' ? FX.BLINK : kind === 'telescreen' ? FX.SCREEN : FX.NONE,
     kind === 'plywood_flat' || kind === 'cable_spool',
   );

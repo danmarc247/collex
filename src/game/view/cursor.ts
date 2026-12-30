@@ -7,7 +7,9 @@
  *  - enemy:  pulsing crimson lock-on ring around the hovered enemy
  *  - station: amber interact ring around a hovered station / vendor / gate
  */
+
 import * as THREE from 'three/webgpu';
+import { volume } from './atmosphere';
 
 export type CursorMode = 'hidden' | 'ground' | 'enemy' | 'station';
 
@@ -35,7 +37,7 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   scene.add(group);
 
   // Razor-thin minimal tactical reticle ring (zero bulky cartoon bullseye).
-  const ringGeo = new THREE.RingGeometry(0.28, 0.305, 32);
+  const ringGeo = volume('aim').scale(0.305, 0.305, 0.305);
   ringGeo.rotateX(-Math.PI / 2);
   const ringMat = new THREE.MeshBasicNodeMaterial({
     color: COLORS.ground,
@@ -49,7 +51,7 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   group.add(ring);
 
   // Pinpoint center dot.
-  const dotGeo = new THREE.CircleGeometry(0.032, 16);
+  const dotGeo = volume('centre').scale(0.032, 0.032, 0.032);
   dotGeo.rotateX(-Math.PI / 2);
   const dotMat = new THREE.MeshBasicNodeMaterial({
     color: COLORS.ground,
@@ -63,7 +65,7 @@ export function createGroundCursor(scene: THREE.Scene): GroundCursor {
   group.add(dot);
 
   // Click-to-move destination marker.
-  const goalGeo = new THREE.RingGeometry(0.24, 0.34, 24);
+  const goalGeo = volume('destination').scale(0.34, 0.34, 0.34);
   goalGeo.rotateX(-Math.PI / 2);
   const goalMat = new THREE.MeshBasicNodeMaterial({
     color: 0x18e0d0,

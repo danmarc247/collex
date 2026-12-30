@@ -4,9 +4,11 @@
  * Rendered on every Hub Gate and Zone Exit pad in a single draw call, precisely color-graded
  * to the active regional tileset's primary and secondary accents.
  */
+
 import { atan, fract, length, mix, mx_noise_float, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../../../sim/level';
+import { screenPlate } from '../../atmosphere';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
 
@@ -19,7 +21,7 @@ export function createPortalVortex(level: Level, u: LevelUniforms, tileset: Tile
   const portals = level.stations.filter((s) => s.kind === 'gate' || s.kind === 'exit');
   if (portals.length === 0) return { mesh: null, dispose() {} };
 
-  const geo = new THREE.PlaneGeometry(3.4, 3.4);
+  const geo = screenPlate(3.4, 3.4);
   geo.rotateX(-Math.PI / 2);
 
   const prim = new THREE.Color(tileset.primaryAccent);

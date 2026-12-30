@@ -1,4 +1,5 @@
 import { castModel } from '../../../actors/foundry';
+import { volume } from '../../../atmosphere';
 /** Sector 01 tactical hologram in the rotunda: pedestal, hologram, zone nodes and boss core. */
 
 import * as THREE from 'three/webgpu';
@@ -49,7 +50,7 @@ export function buildDiorama(
   dioramaPedestalMesh.receiveShadow = true;
 
   // Hologram shell with lightweight TSL wireframe grid & scanline shader
-  const holoGeo = trackGeo(new THREE.CylinderGeometry(0.86, 0.86, 0.72, 18, 4, true));
+  const holoGeo = trackGeo(volume('memory').scale(1, 0.72, 1));
   const holoUv = uv();
   const wireX = step(0.88, fract(holoUv.x.mul(18.0)));
   const wireY = step(0.84, fract(holoUv.y.mul(6.0)));

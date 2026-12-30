@@ -19,16 +19,15 @@ export class HardwareBatch<P extends string> {
     name: string,
     parts: Readonly<Record<P, THREE.BufferGeometry>>,
     material: THREE.Material,
-    capacity: { readonly small: number; readonly large: number },
+    capacity: { readonly small: number; readonly large: number; readonly largeAt?: number | undefined },
   ) {
     this.group.name = name;
     const all = Object.entries(parts) as [P, THREE.BufferGeometry][];
     const size = (g: THREE.BufferGeometry) => g.getAttribute('position').count / 3;
     const pick = (large: boolean) =>
-      Object.fromEntries(all.filter(([, g]) => size(g) >= LARGE_PART === large)) as Record<
-        P,
-        THREE.BufferGeometry
-      >;
+      Object.fromEntries(
+        all.filter(([, g]) => size(g) >= (capacity.largeAt ?? LARGE_PART) === large),
+      ) as Record<P, THREE.BufferGeometry>;
     this.small = new PartBatch(`${name}_small`, pick(false), material, capacity.small);
     this.large = new PartBatch(`${name}_large`, pick(true), material, capacity.large);
     this.group.add(this.small.mesh, this.large.mesh);

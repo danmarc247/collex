@@ -9,6 +9,7 @@
  * Batched into <= 9 `InstancedMesh`es with frustum culling and partial `addUpdateRange` uploads
  * (zero per-frame allocations) and clean disposal.
  */
+
 import { float, instancedBufferAttribute, length, positionGeometry, step, vec2 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
@@ -22,6 +23,7 @@ import type { Act2FoundryHazardState } from '../../../sim/systems';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import { castModel } from '../actors/foundry';
+import { volume } from '../atmosphere';
 import type { FrameInfo } from '../types';
 
 const MAX_POOLS = 16;
@@ -65,17 +67,17 @@ export function createFoundryHazardView(parent: THREE.Object3D): FoundryHazardVi
   parent.add(group);
 
   // Shared geometries
-  const poolGeo = new THREE.CircleGeometry(1.0, 32);
+  const poolGeo = volume('pool');
   poolGeo.rotateX(-Math.PI / 2);
 
-  const ventDiscGeo = new THREE.CircleGeometry(1.0, 36);
+  const ventDiscGeo = volume('ventDisc');
   ventDiscGeo.rotateX(-Math.PI / 2);
 
-  const ventBlastGeo = new THREE.CylinderGeometry(0.45, 0.72, 2.2, 14, 1, true);
+  const ventBlastGeo = volume('vent').scale(1, 2.2, 1);
 
   const pylonGeo = castModel('d3_pylon');
-  const holoGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.78, 14, 1, true);
-  const shieldRingGeo = new THREE.RingGeometry(0.93, 1.0, 40);
+  const holoGeo = volume('pylon').scale(1, 0.78, 1);
+  const shieldRingGeo = volume('pylonRim');
   shieldRingGeo.rotateX(-Math.PI / 2);
 
   // Shared TSL & WebGPU-safe materials
