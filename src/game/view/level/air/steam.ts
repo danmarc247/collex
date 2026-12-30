@@ -47,6 +47,8 @@ export function createSteam(
   vents: number,
   u: LevelUniforms,
   outlets: readonly { x: number; z: number }[] = [],
+  /** 1 is a thin wisp. More makes the puffs denser and wider. */
+  strength = 1,
 ): AirPart {
   if (vents <= 0) return NO_AIR;
   // Share the tier's particle budget between intact grates and damaged pipes.
@@ -71,7 +73,7 @@ export function createSteam(
   const rise = ph.mul(2.6);
   const lean = vec2(WEATHER.wind.x, WEATHER.wind.z).mul(ph.mul(ph).mul(0.35));
   const centre = vec3(a.x.add(lean.x), rise.add(0.1), a.y.add(lean.y));
-  const size = ph.mul(1.3).add(0.3);
+  const size = ph.mul(1 + 0.35 * strength).add(0.3);
   const corner = cornerAttr();
   const mat = createAdditiveMaterial('steam');
   mat.positionNode = sphericalBillboard(centre, vec2(corner.x, corner.y.sub(0.5)), size);
@@ -87,7 +89,7 @@ export function createSteam(
     .mul(puff)
     .mul(life)
     .mul(breath.mul(0.6).add(0.4))
-    .mul(WEATHER.steamGain);
+    .mul(WEATHER.steamGain * strength);
   const mesh = quadMesh(batch, mat, 'steam');
   mesh.renderOrder = 3;
   return {

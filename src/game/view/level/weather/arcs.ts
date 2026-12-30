@@ -24,44 +24,43 @@ import { axisBillboard, hash22, softDisc, sphericalBillboard } from '../../../..
 import { createAdditiveMaterial } from '../../../../engine/materials';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import type { LevelUniforms } from '../uniforms';
+import { type FaultPlace, turnsOf } from './faultPlaces';
 import { FAULTS } from './faults';
 import type { WeatherPart } from './rain';
-
-export interface FaultPlace {
-  readonly x: number;
-  readonly z: number;
-  /** Away from the wall. */
-  readonly yaw: number;
-}
 
 export function createArcs(places: readonly FaultPlace[], u: LevelUniforms, color: number): WeatherPart {
   const per = FAULTS.segments + 1;
   const batch = new QuadBatch(places.length * per, [
     { name: 'aPlace', size: 4 },
-    { name: 'aPart', size: 2 },
+    { name: 'aPart', size: 3 },
   ]);
   places.forEach((p, i) => {
     for (let k = 0; k < per; k++) {
-      batch.set('aPlace', i * per + k, p.x, p.z, p.yaw, i);
-      batch.set('aPart', i * per + k, k / FAULTS.segments, k === FAULTS.segments ? 1 : 0);
+      batch.set('aPlace', i * per + k, p.x, p.z, p.yaw, p.turn);
+      batch.set('aPart', i * per + k, k / FAULTS.segments, k === FAULTS.segments ? 1 : 0, p.height);
     }
   });
   const a = attribute('aPlace', 'vec4');
-  const part = attribute('aPart', 'vec2');
+  const part = attribute('aPart', 'vec3');
   const corner = cornerAttr();
   const t = u.lightTime;
   const slot = floor(t.div(FAULTS.slot));
   const age = fract(t.div(FAULTS.slot)).mul(FAULTS.slot);
-  const mine = step(0.5, mod(slot, float(places.length)).sub(a.w).abs()).oneMinus();
+  const mine = step(
+    0.5,
+    mod(slot, float(turnsOf(places)))
+      .sub(a.w)
+      .abs(),
+  ).oneMinus();
   const fade = age.div(FAULTS.decay).oneMinus().max(0);
   const level = mine.mul(age.div(FAULTS.rise).min(1)).mul(fade.mul(fade)).mul(step(0.001, t));
 
   const out = vec3(sin(a.z), 0, cos(a.z));
   const along = vec3(cos(a.z), 0, sin(a.z).negate());
-  const foot = vec3(a.x, FAULTS.height, a.y).add(out.mul(0.3));
+  const foot = vec3(a.x, part.z, a.y).add(out.mul(0.3));
   const strike = mod(slot, float(512));
   const pointAt = (k: typeof part.x) => {
-    const r = hash22(vec2(k.mul(91.7).add(a.w.mul(13.1)), strike)).sub(0.5);
+    const r = hash22(vec2(k.mul(91.7).add(a.x.mul(13.1)), strike)).sub(0.5);
     const loose = sin(k.mul(Math.PI)).mul(FAULTS.kink);
     return foot
       .add(along.mul(k.sub(0.5).mul(FAULTS.span)))

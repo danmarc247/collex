@@ -23,7 +23,7 @@ import { createAdditiveMaterial } from '../../../../engine/materials';
 import { cornerAttr, QuadBatch, quadMesh } from '../kit/quadBatch';
 import { viewRng } from '../rng';
 import type { LevelUniforms } from '../uniforms';
-import type { FaultPlace } from './arcs';
+import type { FaultPlace } from './faultPlaces';
 import { FAULTS } from './faults';
 import type { WeatherPart } from './rain';
 
@@ -37,6 +37,7 @@ export function createSparks(
   const batch = new QuadBatch(places.length * per, [
     { name: 'aPlace', size: 4 },
     { name: 'aSeed', size: 4 },
+    { name: 'aHeight', size: 1 },
   ]);
   const rng = viewRng(seed ^ 0x5bab);
   places.forEach((p, i) => {
@@ -44,6 +45,7 @@ export function createSparks(
     for (let k = 0; k < per; k++) {
       batch.set('aPlace', i * per + k, p.x, p.z, p.yaw, own);
       batch.set('aSeed', i * per + k, rng(), rng(), rng(), rng());
+      batch.set('aHeight', i * per + k, p.height);
     }
   });
   const a = attribute('aPlace', 'vec4');
@@ -64,13 +66,13 @@ export function createSparks(
     .add(along.mul(s.w.sub(0.5).mul(2.4)))
     .add(vec3(0, s.y.mul(1.9).add(0.2), 0));
   const drop = vec3(0, FAULTS.sparkFall, 0);
-  const centre = vec3(a.x, FAULTS.height, a.y)
+  const centre = vec3(a.x, attribute('aHeight', 'float'), a.y)
     .add(out.mul(0.2))
     .add(speed.mul(flown))
     .sub(drop.mul(flown.mul(flown).mul(0.5)));
   const axis = normalize(speed.sub(drop.mul(flown)));
   const mat = createAdditiveMaterial('sparks');
-  mat.positionNode = axisBillboard(centre, axis, corner, float(0.035), float(0.17));
+  mat.positionNode = axisBillboard(centre, axis, corner, float(FAULTS.sparkWidth), float(FAULTS.sparkLength));
   const lit = varying(
     step(0, age)
       .mul(age.div(life).oneMinus().max(0))

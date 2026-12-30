@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { QUALITY } from '../../src/engine/quality';
 import { createActorsView } from '../../src/game/view/actors';
 import { BOSS_MODELS, type BossModelSpec, loadBossModel } from '../../src/game/view/actors/bossModels';
+import { isContour } from '../../src/game/view/ink/contour';
 import type { FrameInfo, ViewContext } from '../../src/game/view/types';
 import { createSim, destroySim, type SimInternal } from '../../src/sim/create';
 import type { BossPatternId } from '../../src/sim/enemies/bossChoreography';
@@ -101,6 +102,7 @@ describe('models', () => {
           shared.add(o.geometry);
           for (const m of [o.material].flat()) materials.add(m);
         });
+        const outlines = new Set<THREE.BufferGeometry>();
         const freed = new Set<unknown>();
         for (const part of [...shared, ...materials])
           (part as THREE.BufferGeometry).addEventListener('dispose', () => freed.add(part));
@@ -122,11 +124,19 @@ describe('models', () => {
           if (!figure || !root) throw new Error(`${spec.id} is not on stage`);
           let count = 0;
           let own = 0;
+          let outline = 0;
           root.traverseVisible((o) => {
-            if (o instanceof THREE.Mesh) count += triangles(o.geometry);
+            if (!(o instanceof THREE.Mesh)) return;
+            // The outline draws the same body once more. It has its own limit below.
+            if (isContour(o)) outline += triangles(o.geometry);
+            else count += triangles(o.geometry);
           });
           figure.traverse((o) => {
             if (!(o instanceof THREE.Mesh)) return;
+            if (isContour(o)) {
+              outlines.add(o.geometry);
+              return;
+            }
             own += triangles(o.geometry);
             expect(shared.has(o.geometry)).toBe(true);
             for (const m of [o.material].flat()) expect(materials.has(m)).toBe(true);
@@ -141,6 +151,7 @@ describe('models', () => {
           return {
             count,
             own,
+            outline,
             during: { geometries, textures, attributesSize, texturesSize },
             after: {
               geometries: after.geometries,
@@ -155,9 +166,11 @@ describe('models', () => {
         expect(first.own).toBeGreaterThan(500);
         expect(first.count).toBeGreaterThanOrEqual(first.own);
         expect(first.count).toBeLessThanOrEqual(TRIANGLE_LIMIT);
+        expect(first.outline, 'one outline at most').toBeLessThanOrEqual(first.count);
         const second = await visit();
         expect(await visit()).toEqual(second);
         expect(second.after).toEqual(first.after);
+        expect(outlines.size, 'all visits share one outline').toBeLessThanOrEqual(shared.size);
 
         const shape = [...shared]
           .map((g) => {

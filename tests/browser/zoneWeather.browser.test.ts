@@ -17,7 +17,7 @@ test('Faults hidden when flashing is reduced: black then, both visible otherwise
   const g = canvas.getContext('2d');
   if (!g) throw Error('Missing canvas context');
   const u = createLevelUniforms();
-  const place = [{ x: 0, z: 0, yaw: 0 }];
+  const place = [{ x: 0, z: 0, yaw: 0, height: 1.5, turn: 0 }];
   const lit = async (scene: THREE.Scene, t: number) => {
     u.lightTime.value = t;
     await new Promise(requestAnimationFrame);

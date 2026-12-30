@@ -9,10 +9,14 @@ import { ZONE_PALETTES } from '../harmony/zonePalettes';
 import type { TilesetId } from '../tilesets';
 import { TIER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
-import { createArcs, type FaultPlace } from './arcs';
+import { createArcs } from './arcs';
+import type { FaultPlace } from './faultPlaces';
 import { createRain, type WeatherPart } from './rain';
 import { createSparks } from './sparks';
 import { createSplashes } from './splashes';
+
+/** How much denser steam is where it stands in for rain. */
+const STEAM_ZONE = 2.4;
 
 export interface ZoneAir {
   readonly weather: readonly WeatherPart[];
@@ -47,6 +51,9 @@ export function createZoneWeather(
   if (on && kind === 'arcs') weather.push(createArcs(places, u, color));
   if (on && kind === 'sparks') weather.push(createSparks(places, u, color, level.seed));
   const plan = steamPlan(kind, tier.steamVents, places);
-  const steam = plan.vents > 0 ? createSteam(level, plan.vents, u, plan.outlets) : NO_AIR;
+  const steam =
+    plan.vents > 0
+      ? createSteam(level, plan.vents, u, plan.outlets, kind === 'steam' ? STEAM_ZONE : 1)
+      : NO_AIR;
   return { weather, steam };
 }

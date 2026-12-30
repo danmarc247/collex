@@ -1,5 +1,5 @@
 ## 1. List
-- [ ] 1.1 Add the origin table for every drawn model with a test that finds missing entries
+- [x] 1.1 Add the origin table for every drawn model with a test that finds missing entries
 
 ## 2. Rebuild
 - [ ] 2.1 Replace or remove all scanned objects (depends: 1.1)

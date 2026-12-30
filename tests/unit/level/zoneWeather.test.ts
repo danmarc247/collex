@@ -4,8 +4,10 @@ import { layerGains } from '../../../src/engine/audio/layers';
 import { AIR_LAYERS } from '../../../src/engine/audio/weatherAmbience';
 import { QUALITY } from '../../../src/engine/quality';
 import { ZONE_PALETTES } from '../../../src/game/view/level/harmony/zonePalettes';
+import { serviceSites } from '../../../src/game/view/level/serviceDrops';
 import type { TilesetId } from '../../../src/game/view/level/tilesets';
 import { createLevelUniforms } from '../../../src/game/view/level/uniforms';
+import { facesCamera, faultPlaces, turnsOf } from '../../../src/game/view/level/weather/faultPlaces';
 import { dischargeAt, FAULTS } from '../../../src/game/view/level/weather/faults';
 import { createZoneWeather, steamPlan } from '../../../src/game/view/level/weather/zoneWeather';
 import { ZONE_WEATHER } from '../../../src/shared/zoneWeather.data';
@@ -13,9 +15,9 @@ import { buildLevel } from '../../../src/sim/level';
 
 const ids = Object.keys(ZONE_WEATHER) as TilesetId[];
 const places = [
-  { x: 1, z: 1, yaw: 0 },
-  { x: 6, z: 3, yaw: 1 },
-  { x: 12, z: 9, yaw: 2 },
+  { x: 1, z: 1, yaw: 0, height: 1.5, turn: 0 },
+  { x: 6, z: 3, yaw: 1, height: 2, turn: 1 },
+  { x: 12, z: 9, yaw: 2, height: 1, turn: 2 },
 ];
 const mix = (zone: string) => ({ zones: { [zone]: 1 }, combat: 0, compliance: 0, friction: 0, menu: false });
 
@@ -75,8 +77,8 @@ describe('air of the Zones', () => {
       const rises: number[] = [];
       let before = 0;
       for (let i = 1; i <= 60 * 60; i++) {
-        const { place, level } = dischargeAt(i / 60, n);
-        expect(place).toBeLessThan(n);
+        const { turn, level } = dischargeAt(i / 60, n);
+        expect(turn).toBeLessThan(n);
         expect(level).toBeLessThanOrEqual(1);
         if (level > 0.05 && before <= 0.05) rises.push(i / 60);
         before = level;
@@ -85,6 +87,22 @@ describe('air of the Zones', () => {
       for (const t of rises) expect(rises.filter((r) => r >= t && r < t + 1).length).toBeLessThanOrEqual(2);
     }
     expect(FAULTS.rise + FAULTS.decay).toBeLessThan(FAULTS.slot);
+  });
+
+  test('Faults are where the player can see them, and no screen shows two at once', () => {
+    for (const theme of ['foundry', 'tenement', 'stacks'] as const)
+      for (const seed of [3, 7, 11]) {
+        const level = buildLevel(theme, seed, 1);
+        const faults = faultPlaces(level.lights, serviceSites(level));
+        expect(faults.length, `${theme} ${seed}`).toBeGreaterThan(5);
+        for (const [i, a] of faults.entries()) {
+          expect(facesCamera(a.yaw)).toBe(true);
+          for (const b of faults.slice(i + 1))
+            if (Math.hypot(a.x - b.x, a.z - b.z) < FAULTS.reach) expect(a.turn).not.toBe(b.turn);
+        }
+        // A place in view discharges often enough to be noticed.
+        expect(turnsOf(faults) * FAULTS.slot, `${theme} ${seed}`).toBeLessThan(20);
+      }
   });
 
   test('The ear agrees with the eye: rain is heard exactly where it falls', () => {

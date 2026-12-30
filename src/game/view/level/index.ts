@@ -81,6 +81,7 @@ import { TIER } from './tuning';
 import { createLevelUniforms, type LevelUniforms, syncUniforms } from './uniforms';
 import { wallSurfaceFor } from './walls/wallSurface';
 import { createWalls, type WallPart } from './walls/wallView';
+import { faultPlaces } from './weather/faultPlaces';
 import { createZoneWeather } from './weather/zoneWeather';
 
 export interface LevelView extends View {
@@ -171,7 +172,8 @@ export function createLevelView(
   }
 
   const sites = serviceSites(level);
-  const { weather, steam } = createZoneWeather(tileset.id, level, mask, uniforms, ctx.quality, sites);
+  const faults = faultPlaces(level.lights, sites);
+  const { weather, steam } = createZoneWeather(tileset.id, level, mask, uniforms, ctx.quality, faults);
   const air: AirPart[] = [];
   air.push(createMotes(lamps, tier.motes, uniforms));
   if (tier.detail) air.push(createLocalLight(lamps, palette.pale ? 0.34 : 1));
