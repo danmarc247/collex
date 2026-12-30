@@ -2,11 +2,14 @@
 import { existsSync, statSync } from 'node:fs';
 import type { NodeIO } from '@gltf-transform/core';
 import sharp from 'sharp';
+import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { modelReader } from '../../../../scripts/asset-lint.mjs';
 import { kitsOfZone, TEXTURED_KITS } from '../../../../src/game/view/actors/kits/table';
 import { LAYERS, LIBRARY_FILE } from '../../../../src/game/view/actors/skin/library';
 import { skinFiles } from '../../../../src/game/view/actors/skin/maps';
+import { wearPlain } from '../../../../src/game/view/actors/skin/plain';
+import { SKIN } from '../../../../src/game/view/actors/skin/surface';
 import { placeFiles } from '../../../../src/game/view/level/placeFiles';
 import { SECTORS } from '../../../../src/game/view/level/tilesets';
 
@@ -67,4 +70,28 @@ describe.each(ZONES)('%s', (zone) => {
     if (worn.length)
       expect(high.reduce((sum, f) => sum + statSync(`public/${f}`).size, 0)).toBeLessThan(ZONE_BYTES);
   });
+});
+
+test('The crowd version fits the draw call of a skinned body and reads the plain corner', () => {
+  const geometry = (count: number) =>
+    new THREE.BufferGeometry().setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(count * 3), 3),
+    );
+  const full = geometry(6)
+    .setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(12).fill(9), 2, true))
+    .setAttribute(SKIN, new THREE.BufferAttribute(new Float32Array(18).fill(2), 3));
+  const crowd = geometry(3);
+  wearPlain(full, crowd);
+  for (const [name, attribute] of Object.entries(full.attributes)) {
+    const own = crowd.getAttribute(name);
+    expect([own.itemSize, own.normalized, own.count]).toEqual([attribute.itemSize, attribute.normalized, 3]);
+  }
+  expect([...crowd.getAttribute('uv').array, ...crowd.getAttribute(SKIN).array].every((v) => v === 0)).toBe(
+    true,
+  );
+  // A body without maps stays as it is.
+  const bare = geometry(3);
+  wearPlain(geometry(6), bare);
+  expect(Object.keys(bare.attributes)).toEqual(['position']);
 });

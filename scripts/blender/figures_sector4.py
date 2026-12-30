@@ -35,8 +35,8 @@ def trunk(core_m,rib,plate,waist=58,chest=128):
     with core(): loft(core_m,[(1180,waist*.72,40,0,-18),(1300,waist*.62,36,0,-18),(1440,waist*.95,46,0,-16)],7)
     for i in range(4): lathe(rib,(0,1196+i*60,-14),(0,1,0),[(0,waist*.7),(10,waist*.92),(30,waist*.92),(40,waist*.7)],8,'Vertebra')
     for s in (-1,1):
-        tendon(core_m,(s*66,1170,26),(s*84,1450,34),11,(s*12,0,6))
-        piston(rib,nickel,(s*58,1180,-44),(s*92,1440,-50),12)
+        tendon(core_m,(s*40,1160,6),(s*62,1470,12),13,(s*9,0,16))
+        piston(rib,nickel,(s*34,1168,-44),(s*58,1470,-46),12)
     on('chest')
     loft(core_m,[(1400,66,50,0,-10),(1500,chest*.8,74,0,-14),(1640,chest,84,0,-22),(1740,chest*.72,62,0,-28)],9,name='Core')
 
@@ -64,9 +64,13 @@ def phantom(key):
         blade(chalk,[(0,1890,196),(0,1980,60),(0,2074,-150),(0,2170,-460)],[34,92,78,3],26,(0,1,.4),'Crest')
         blade(graphite,[(0,1900,60),(0,1960,-130),(0,1990,-400)],[96,84,3],40,(0,1,.2),'Crest root')
         for s in (-1,1): blade(gunnickel,[(s*50,1850,60),(s*78,1900,-110),(s*96,1950,-300-s*30)],[50,46,3],18,(0,1,.2),'Brow blade')
-    slot(cerulean,on_wedge(skull,1786,.1,10),on_wedge(skull,1816,.72,12),12)
+    slot(cerulean,on_wedge(skull,1787,.13,10),on_wedge(skull,1815,.64,12),12)
     lens(chalk,ink,(66,1838,-6),(1,.05,.1),40,24,11)
-    loom(ink,gunnickel,[(78,1850,-40),(88,1800,-110),(48,1716,-112)],2,10,(4,12,-9))
+    loom(ink,gunnickel,[(78,1850,-40),(88,1800,-110),(48,1716,-112)],3,10,(4,12,-9))
+    # Mandibles: two hooked blades under the beak, open.
+    for s in (-1,1):
+        with core(): blade(nickel if s>0 else gunnickel,[(s*56,1812,24),(s*50,1744,120),(s*12,1712,226)],[40,30,3],14,(0,1,.2),'Mandible')
+        with fine(): piston(gunnickel,nickel,(s*60,1850,10),(s*46,1764,104),7)
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,38,2)
         shoulder(porcelain if side>0 else graphite,.6,9)
@@ -120,12 +124,23 @@ def warden(key):
         with core(): blade(graphite if h>480 else gunnickel,[(x,1400,-210),(x+k*160,1400+h*.6,-250-l*.5),(x+k*300,1400+h,-230-l)],[l,l*1.3,5],22,(0,.1,1),'Fin')
     for s in (-1,1): tendon(ink,(s*150,1480,-190),(s*190,1420,60),20,(s*90,-60,-40))
     gorget(graphite,gunnickel,1950,218,1740,44,100)
-    with core(): shard(graphite,[(-104,1740,150),(100,1740,150),(120,1822,150),(24,1868,184),(-30,1842,184),(-116,1808,150)],(0,.1,1),30,16,'Throat plate')
+    with core(): shard(graphite,[(-104,1700,150),(100,1700,150),(120,1776,150),(24,1812,184),(-30,1792,184),(-116,1762,150)],(0,.1,1),30,16,'Throat plate')
     on('head')
-    helm=[(1740,40,140,-40),(1800,80,176,-80),(1880,92,178,-104),(1960,78,140,-110),(2010,44,70,-100)]
-    with core(): wedge(gunnickel,helm,'Helm')
-    for s in (-1,1): mask(porcelain,helm,[(1850,s*.12),(1822,s*1.06),(1910,s*1.06),(1980,s*1),(1986,s*.14)],14,20,12,'Brow')
-    slot(cerulean,on_wedge(helm,1846,-.42,14),on_wedge(helm,1828,.02,16),13)
+    # Armour slabs over a grille. The slit sits under their rim, off the middle.
+    helm=[(1740,40,140,-40),(1800,80,170,-80),(1880,92,172,-104),(1940,74,140,-120),(1968,40,60,-120)]
+    with core(): wedge(ink,helm,'Helm')
+    # Two slabs, wide and flat like an anvil, swept back. The seam between them stands open.
+    for s,m in ((1,porcelain),(-1,chalk)):
+        with core(): blade(m,[(s*46,1922,168),(s*54,1954,40),(s*50,1966,-120),(s*40,1950,-250)],[86,100,84,10],46 if s>0 else 40,(1,s*-.34,0),'Slab')
+    with core(): blade(gunnickel,[(0,1930,160),(0,1972,-10),(0,1980,-190)],[16,30,4],36,(1,0,0),'Seam')
+    # Ice has split the left slab from inside.
+    for x,y,z,dx,dy,dz,w in ((62,1950,-20,70,110,-60,44),(84,1940,-80,120,60,-90,38),(48,1964,-110,30,130,-110,34)):
+        with core(): blade(porcelain,[(x,y,z),(x+dx*.5,y+dy*.5,z+dz*.5),(x+dx,y+dy,z+dz)],[w*.8,w,3],w*.6,(1,-.4,0),'Ice')
+    for s,m in ((1,porcelain),(-1,chalk)): mask(m,helm,[(1868,s*.5),(1884,s*1.06),(1806,s*1.06),(1764,s*.5),(1812,s*.34)],14,18,12,'Cheek')
+    for u in (-.2,0,.2):
+        with core() if u==0 else fine(): rod(gunnickel,on_wedge(helm,1866,u,8),on_wedge(helm,1776,u,8),8,6,6)
+    slot(cerulean,on_wedge(helm,1890,-.29,20),on_wedge(helm,1881,.02,20),16)
+    loom(ink,gunnickel,[(84,1900,-60),(110,1850,-150),(80,1760,-160)],2,13,(6,16,-9))
     lens(chalk,ink,(-84,1880,-10),(-1,.05,.1),54,28,12)
     for side in (1,-1):
         upper_arm(side,ink,gunnickel,64,2)
@@ -167,6 +182,7 @@ def auditor(key):
     breast(porcelain,1,.88,1)
     breast(graphite,-1,.88,1)
     backbone(gunnickel,graphite,[(1490,-104,80),(1580,-118,100),(1670,-124,90)],27)
+    with core(): blade(gunnickel,[(-110,1552,-138),(80,1574,-172),(306,1552,-150)],[26,74,22],46,(0,1,0),'Rack')
     # Cut lines: tall blades behind the left shoulder, none of one length.
     for x,h,k,w,m in ((60,560,.02,52,graphite),(116,700,.12,60,chalk),(178,600,.24,56,graphite),(238,470,.38,50,gunnickel),(290,330,.54,42,graphite),(-84,380,-.2,46,graphite)):
         with core(): blade(m,[(x,1540,-140),(x+k*h*.5,1540+h*.5,-190),(x+k*h,1540+h,-250)],[w*.7,w,3],15,(1,-k,0),'Cut line')
@@ -180,6 +196,11 @@ def auditor(key):
     mask(porcelain,face,[(1556,.3),(1680,.95),(1800,1.02),(1910,1.02),(2020,.92),(2090,.2),(1890,.08),(1730,.1)],10,14,10)
     mask(chalk,face,[(1610,-.2),(1700,-.95),(1810,-1.02),(1920,-1.02),(2010,-.9),(2070,-.24),(1890,-.08),(1730,-.1)],8,14,8)
     slit(cerulean,face,1872,-3,190,9)
+    # Gills cut into the lower mask.
+    for s in (-1,1):
+        for i in range(2):
+            y=1764-i*52; a,b=on_wedge(face,y,s*.34,17),on_wedge(face,y+34,s*.86,17)
+            with fine(): blade(ink,[a,a.lerp(b,.5),b],[4,13,4],7,(0,1,0),'Gill')
     lens(chalk,ink,(62,1900,-20),(1,.05,.1),44,24,12)
     loom(ink,gunnickel,[(76,1920,-46),(98,1860,-120),(58,1750,-130)],3,10,(4,14,-9))
     for side in (1,-1):
@@ -208,6 +229,16 @@ def drone(key):
     lens(chalk,ink,(74,1560,-50),(1,.05,.1),52,28,13)
     lens(gunnickel,ink,(-74,1560,-50),(-1,.05,.1),38,24,11)
     loom(ink,gunnickel,[(96,1530,-70),(150,1450,-130),(70,1350,-100)],4,9,(6,14,-10))
+    with fine(): loom(ink,gunnickel,[(-92,1560,-80),(-146,1470,-140),(-60,1360,-104)],3,9,(-6,14,-10))
+    # Hooks around the spindle, and a cage of cables that runs up into the housing.
+    for i in range(4):
+        a=.5+i*pi/2; x,z=sin(a),cos(a)
+        with core(): blade(porcelain if i%2 else gunnickel,[(x*34,1330,z*34-20),(x*128,1220,z*128-20),(x*112,1080,z*112-20),(x*44,960,z*44-20)],[34,44,30,3],14,(z,0,-x),'Hook')
+        with fine(): cable(ink,[(x*30,1400,z*30-30),(x*80,1300,z*80-20),(x*26,1236,z*26-10)],8,4)
+    for s in (-1,1):
+        for i in range(3):
+            y=1600-i*62; a,b=on_wedge(housing,y,s*.36,22),on_wedge(housing,y+40,s*.9,22)
+            with fine(): blade(ink,[a,a.lerp(b,.5),b],[4,14,4],8,(0,1,0),'Gill')
     # The yoke: a beam with a broken end.
     with core():
         hull(porcelain,[(1606,92,92,0,-36,-30,0),(1650,122,112,0,-40,-24,0),(1712,96,92,0,-50),(1752,30,40,0,-60)],14,.9,'Cowl')

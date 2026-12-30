@@ -23,6 +23,7 @@ import type { Finish } from '../finish';
 import { type Crash, WRECK, Wreck } from '../reactions/deaths/wreck';
 import type { DroneLag } from '../secondary/figures';
 import { swayOf } from '../secondary/weights';
+import { wearPlain } from '../skin/plain';
 import { heavySide } from './heavySide';
 import { type Kit, load, plain, readKit } from './load';
 import { applyLook, liftColors, lookOf } from './look';
@@ -122,6 +123,8 @@ export class EnemyKits {
             let crowd: Kit | null = null;
             try {
               crowd = await readKit(id, true);
+              for (const [i, geometry] of crowd.geometries.entries())
+                wearPlain(full.geometries[i] as THREE.BufferGeometry, geometry);
               if (!sameKitLayout(full, crowd)) throw new Error('full and crowd part layouts differ');
               for (let i = 0; i < full.geometries.length; i++) {
                 await simplifyCrowdGeometry(

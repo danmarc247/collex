@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from mathutils import Quaternion
 exec(Path(__file__).with_name('workshop.py').read_text())
+exec(Path(__file__).with_name('soft.py').read_text())
 exec(Path(__file__).with_name('occlusion.py').read_text())
 
 lean=json.loads((root/'src/game/view/actors/leanProportions.json').read_text())
