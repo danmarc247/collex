@@ -1,12 +1,12 @@
 # Verification
 
-| Scenario | Verification | Evidence |
-|---|---|---|
-| Corridor across the view | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "%s: the player and the floor within 2 m, beside them and towards the camera, are in view" (all places, 8 turns) | Passed |
-| Only close by | same file: "walls far away or behind the player keep their full height, at every turn and tilt" | Passed |
-| Running along a wall and back | same file: "running along a wall and back shows the same heights, without a jump", "with reduced motion the change takes at most 0.3 m of walking" | Passed |
-| Dark and pale Zones | same file: "every Zone has a line on low walls that differs from the colour beyond the floor" | Passed |
-| Same game, same shadow | same file: "the level is unchanged, the shadow is that of the full wall, and there is no further draw call" | Passed |
-| Lowered or covered | same file: "behind the lowered part nothing has an outline, behind the full part it still does"; `tests/browser/liveGameplay.browser.test.ts`: "a wall beside the player is low and shows the fight, a full wall farther away shows an outline" | Unit and browser test passed, as did the six cases of `wallMarks.browser.test.ts` |
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Corridor across the view | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "%s: the player and the floor within 2 m, beside them and towards the camera, are in view" (all places, 8 turns) | Collex-tq2e.1 | Passed 2026-12-30 |
+| Only close by | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "walls far away or behind the player keep their full height, at every turn and tilt" | Collex-tq2e.1 | Passed 2026-12-30 |
+| Running along a wall and back | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "running along a wall and back shows the same heights, without a jump", "with reduced motion the change takes at most 0.3 m of walking" | Collex-tq2e.1 | Passed 2026-12-30 |
+| Dark and pale Zones | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "every Zone has a line on low walls that differs from the colour beyond the floor" | Collex-tq2e.1 | Passed 2026-12-30 |
+| Same game, same shadow | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "the level is unchanged, the shadow is that of the full wall, and there is no further draw call" | Collex-tq2e.1 | Passed 2026-12-30 |
+| Lowered or covered | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "behind the lowered part nothing has an outline, behind the full part it still does"; `tests/browser/liveGameplay.browser.test.ts`: "a wall beside the player is low and shows the fight, a full wall farther away shows an outline" | Collex-tq2e.1 | Passed 2026-12-30, unit and browser test, and the six cases of `tests/browser/wallMarks.browser.test.ts` |
 
 Open: frame time on `mid` and `high` (task 1.3).

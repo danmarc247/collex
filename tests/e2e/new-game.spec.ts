@@ -97,7 +97,8 @@ test('credits, class selection and a fresh Zone 0 save survive the startup reset
   await page.getByTestId('title-credits').waitFor({ timeout: 90000 });
   await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90000 });
   expect(await idb(page, 'collex.save.v1')).toBeUndefined();
-  await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1');
+  // The fade runs on drawn frames, and a busy software renderer draws few of them.
+  await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1', { timeout: 45000 });
   await expect(page.getByTestId('title-start')).toHaveCount(0);
   await expect(page.getByTestId('title-deploy')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('start.png') });

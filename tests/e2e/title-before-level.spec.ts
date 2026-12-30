@@ -25,8 +25,8 @@ test('everything of the first place is loaded before the title, and the start fe
   await page.addInitScript(() => {
     performance.setResourceTimingBufferSize(4096);
     const observer = new MutationObserver(() => {
-      const button = document.querySelector('[data-testid="roster-create-0"]');
-      if (!button?.checkVisibility({ visibilityProperty: true })) return;
+      // The roster is built behind the loading circle; the title shows when the circle opens.
+      if (!document.body?.classList.contains('intro-reveal')) return;
       performance.mark('roster-visible');
       observer.disconnect();
     });
@@ -47,6 +47,7 @@ test('everything of the first place is loaded before the title, and the start fe
   await firstLaunch(page);
   const start = page.getByTestId('roster-create-0');
   await expect(start).toBeVisible({ timeout: 90_000 });
+  await page.getByTestId('intro-loader').waitFor({ state: 'detached', timeout: 90_000 });
 
   const title = await measure('title');
   expect(title, 'GAME.md: boot and title').toBeLessThan(TITLE_DOWNLOAD_BUDGET_BYTES);

@@ -99,7 +99,11 @@ export function transmission(
       // A covered video may have decoded the frame long before it is presented.
       video.addEventListener('loadeddata', finish, { once: true });
       if (typeof video.requestVideoFrameCallback === 'function')
-        frame = video.requestVideoFrameCallback(finish);
+        frame = video.requestVideoFrameCallback(() => {
+          frame = undefined;
+          // Some come before the picture counts as loaded; `loadeddata` follows then.
+          if (video.readyState >= HAS_PICTURE) finish();
+        });
     });
   video.addEventListener('playing', playing);
   video.addEventListener('error', fail);

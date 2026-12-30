@@ -107,3 +107,22 @@ test('a decoded picture can warm the wall before the browser presents a video fr
     vi.useRealTimers();
   }
 });
+
+test('a picture announced before it counts as loaded still puts the film on the wall', async () => {
+  const motion = new THREE.Material();
+  const wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.Material());
+  const early = transmission('spine', () => motion, wall);
+  try {
+    video.readyState = 1;
+    const opening = early.open();
+    setTimeout(() => {
+      video.readyState = 2;
+      video.dispatchEvent(new Event('loadeddata'));
+    }, 30);
+    await opening;
+    expect(wall.material).toBe(motion);
+  } finally {
+    video.readyState = 2;
+    early.dispose();
+  }
+});

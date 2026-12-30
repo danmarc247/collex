@@ -1,18 +1,33 @@
 # Proposal review
 
-Replace each planning check with a real test before closing its bead.
-
 | Scenario | Verification | Bead | Evidence |
 |---|---|---|---|
-| Origin of every file | `tests/unit/content/generatedMedia.test.ts` (`generated media: known origin`) | task 1.1 | Pass: all 20 Zone murals (`public/assets/murals/*.webp`) and 8 silent films (`public/assets/transmissions/*.webm`) recorded in `assets-src/SOURCES.md` with tool/model/licence, zero FLUX entries, model-made disclosure in `src/game/hud/menus/credits.ts`. |
-| Hues of a picture | `tests/unit/content/generatedMedia.test.ts` (`generated media: Zone palettes`) | task 1.1 | Pass: all 20 Ming murals (97.7–100.0% hue match) and sample frames of all 8 films stay within each Zone's two OKLab hues (`zonePalettes.ts`) and strictly below warning/loot chroma. |
-| Seam of a loop | `tests/unit/content/generatedMedia.test.ts` (`generated media: loops, silence and budgets`) | task 1.2 | Pass: all 8 films are 3.00–3.33 s silent VP9 loops (0 audio tracks, provenance metadata intact), seam MAE ≤ middle-frame neighbor diff, total folder 4.1 MB (down from 15.0 MB). |
-| Reduced motion | `tests/browser/generatedMedia.browser.test.ts` + `tests/browser/lightWalls.browser.test.ts` | task 1.2 | Pass in Chromium: with `reducedMotion` or `reduceFlashing` enabled, filmed light walls (`projection_sanctuary`, `corroded_noir`) hold their graded still print and switch back immediately on toggle. |
-| Measured recording | `python3 -B scripts/sound/check.py` | Collex-py2s.4 | 84 combat takes, −18.23 to −17.95 LUFS, highest true peak −2.60 dBTP. See media-sound/measurements.csv. |
-| Ten hits in a row | `tests/unit/audio/sampleBank.test.ts` | Collex-py2s.4 | Seeded sequence, missing takes, no immediate repeats. |
-| Missing file | `tests/browser/audioSamples.browser.test.ts` | Collex-py2s.4 | Offline output contains a generated swing after failed downloads. |
-| Crowded fight | `tests/unit/audio/tripleCheckAudit.test.ts` + independent 5-Sector Chromium 30-enemy audit | Collex-py2s.7 | All 20 active enemy warnings (19 recorded + `telegraph_runner` generated fallback) clear the combined combat+enemy+machine bed by +3.03 to +10.68 dB in their own band after calibrating 6 under-gained Sector 2/4/5 telegraphs; limiter ≤ 0.247 dB (< 3 dB), peak 25/28 voices, 0 steals. See `review/2026-12-30/media-sound-audit/REPORT.md`. |
-| Size of the recordings | `tests/unit/audio/recordings.test.ts` | Collex-py2s.4 | 489,557 combat bytes. Largest combat file 9,352 bytes. No files until unlock. |
+| Hues of a picture | `tests/unit/content/generatedMedia.test.ts` (`generated media: Zone palettes`) | Collex-py2s.1 | Passed 2026-12-30: 20 murals and frames of 8 films within the two hues of their Zone |
+| Seam of a loop | `tests/unit/content/generatedMedia.test.ts` (`generated media: loops, silence and budgets`) | Collex-py2s.2 | Passed 2026-12-30 |
+| Reduced motion | `tests/browser/generatedMedia.browser.test.ts`, `tests/browser/lightWalls.browser.test.ts` | Collex-py2s.2 | Passed 2026-12-30 |
+| Seven murals | `tests/unit/level/lightWalls.test.ts`, `tests/unit/content/generatedMedia.test.ts` | Collex-py2s.1 | Passed 2026-12-30 |
+| Measured recording | `tests/unit/audio/tripleCheckAudit.test.ts` | Collex-py2s.7 | Passed 2026-12-30: 512 files within the limits |
+| Ten hits in a row | `tests/unit/audio/sampleBank.test.ts` | Collex-py2s.4 | Passed 2026-12-30 |
+| Missing file | `tests/browser/audioSamples.browser.test.ts`, `tests/unit/audio/sampleBank.test.ts` | Collex-py2s.4 | Passed 2026-12-30: a generated swing sounds when the download does not succeed |
+| Size of the recordings | `tests/unit/audio/recordings.test.ts`, `tests/unit/audio/tripleCheckAudit.test.ts` | Collex-py2s.4 | Passed 2026-12-30 |
+
+Open:
+
+- Origin of every file: `tests/unit/content/generatedMedia.test.ts` checks names, models and that no FLUX entry exists, not a licence on every entry.
+- Crowded fight: no test renders a fight of 30 enemies; only the review runs below.
+- No one has listened to the recordings.
+
+## Notes from the tasks
+
+- Origin of every file (task 1.1): `tests/unit/content/generatedMedia.test.ts` (`generated media: known origin`). Pass: all 20 Zone murals (`public/assets/murals/*.webp`) and 8 silent films (`public/assets/transmissions/*.webm`) recorded in `assets-src/SOURCES.md` with tool/model/licence, zero FLUX entries, model-made disclosure in `src/game/hud/menus/credits.ts`.
+- Hues of a picture (task 1.1): `tests/unit/content/generatedMedia.test.ts` (`generated media: Zone palettes`). Pass: all 20 Ming murals (97.7–100.0% hue match) and sample frames of all 8 films stay within each Zone's two OKLab hues (`zonePalettes.ts`) and strictly below warning/loot chroma.
+- Seam of a loop (task 1.2): `tests/unit/content/generatedMedia.test.ts` (`generated media: loops, silence and budgets`). Pass: all 8 films are 3.00–3.33 s silent VP9 loops (0 audio tracks, provenance metadata intact), seam MAE ≤ middle-frame neighbor diff, total folder 4.1 MB (down from 15.0 MB).
+- Reduced motion (task 1.2): `tests/browser/generatedMedia.browser.test.ts` + `tests/browser/lightWalls.browser.test.ts`. Pass in Chromium: with `reducedMotion` or `reduceFlashing` enabled, filmed light walls (`projection_sanctuary`, `corroded_noir`) hold their graded still print and switch back immediately on toggle.
+- Measured recording (Collex-py2s.4): `python3 -B scripts/sound/check.py`. 84 combat takes, −18.23 to −17.95 LUFS, highest true peak −2.60 dBTP. See media-sound/measurements.csv.
+- Ten hits in a row (Collex-py2s.4): `tests/unit/audio/sampleBank.test.ts`. Seeded sequence, missing takes, no immediate repeats.
+- Missing file (Collex-py2s.4): `tests/browser/audioSamples.browser.test.ts`. Offline output contains a generated swing after failed downloads.
+- Crowded fight (Collex-py2s.7): `tests/unit/audio/tripleCheckAudit.test.ts` + independent 5-Sector Chromium 30-enemy audit. All 20 active enemy warnings (19 recorded + `telegraph_runner` generated fallback) clear the combined combat+enemy+machine bed by +3.03 to +10.68 dB in their own band after calibrating 6 under-gained Sector 2/4/5 telegraphs; limiter ≤ 0.247 dB (< 3 dB), peak 25/28 voices, 0 steals. See `review/2026-12-30/media-sound-audit/REPORT.md`.
+- Size of the recordings (Collex-py2s.4): `tests/unit/audio/recordings.test.ts`. 489,557 combat bytes. Largest combat file 9,352 bytes. No files until unlock.
 
 ## Combat comparison · Collex-py2s.5
 
@@ -48,18 +63,13 @@ The 512-file check measured at most 1,034,068 bytes for core plus a Sector.
 
 ### World effects (task 3.3)
 
-| Scenario | Verification | Bead | Evidence |
-|---|---|---|---|
-| Measured recording | `assets-src/sounds/world/review.py` decoded Opus and checked duration, LUFS, true peak, DC and edges | task 3.3 | 428 enemy and machine takes passed. `review/2026-12-30/media-sound-world/measurements.csv` includes the old cues and band energy. |
-| Size of the recordings | `tests/unit/audio/recordings.test.ts` includes core and the loaded Sector | task 3.3 | All five fit below 1.5 MB. |
-| Crowded fight | `assets-src/sounds/world/offline-review.mjs` and `review.py` drove 30 positioned enemies and the recorded combat library through the game audio graph | task 3.3 | Five representative cues measured 3.45 to 7.87 dB above the bed in their own bands. The largest limiter reduction was 0.81 dB and peak occupancy was 24 of 28 voices. `review/2026-12-30/media-sound-world/mix.json` records each pass. Independent check remains task 3.4. |
-| Enemy cue coverage | `tests/unit/audio/worldRecordings.test.ts` checks all five roles and sectors against existing routing and generated fallbacks | task 3.3 | Pass. Four takes per cue. |
-| Weather candidate seams | `assets-src/sounds/world/texture.py` checks each decoded 6 s file against its adjacent-sample steps | task 3.3 | Six passed. `review/2026-12-30/media-sound-world/textures/seams.csv` records measurements. Textures and distant machinery await listening. |
+- Measured recording (task 3.3): `assets-src/sounds/world/review.py` decoded Opus and checked duration, LUFS, true peak, DC and edges. 428 enemy and machine takes passed. `review/2026-12-30/media-sound-world/measurements.csv` includes the old cues and band energy.
+- Size of the recordings (task 3.3): `tests/unit/audio/recordings.test.ts` includes core and the loaded Sector. All five fit below 1.5 MB.
+- Crowded fight (task 3.3): `assets-src/sounds/world/offline-review.mjs` and `review.py` drove 30 positioned enemies and the recorded combat library through the game audio graph. Five representative cues measured 3.45 to 7.87 dB above the bed in their own bands. The largest limiter reduction was 0.81 dB and peak occupancy was 24 of 28 voices. `review/2026-12-30/media-sound-world/mix.json` records each pass. Independent check remains task 3.4.
+- Enemy cue coverage (task 3.3): `tests/unit/audio/worldRecordings.test.ts` checks all five roles and sectors against existing routing and generated fallbacks. Pass. Four takes per cue.
+- Weather candidate seams (task 3.3): `assets-src/sounds/world/texture.py` checks each decoded 6 s file against its adjacent-sample steps. Six passed. `review/2026-12-30/media-sound-world/textures/seams.csv` records measurements. Textures and distant machinery await listening.
 
 ### Independent third check (task 3.4 · Collex-py2s.7)
 
-| Scenario | Verification | Bead | Evidence |
-|---|---|---|---|
-| Measured recording (all 512 + 10 candidates) | `tests/unit/audio/tripleCheckAudit.test.ts` (independent ITU-R BS.1770-4 + 4× true peak + `OpusHead` check) + `ffmpeg ebur128` cross-check | Collex-py2s.7 | All 512 packaged mono 48 kHz Ogg Opus files pass (−18.90 to −17.72 LUFS, ≤ −1.501 dBTP, \|DC\| ≤ 0.00099, \|edge\| ≤ 0.00139, ≤ 10,965 B; 0 B pre-title; core + Sector ≤ 1,019,102 B active). All 6 review-only weather loops pass seam ≤ p99 but measure −33.74 to −20.33 LUFS and stay review-only. |
-| Comparison & review panel | `tests/browser/audioSamples.browser.test.ts` + `src/game/overlays/soundComparison.ts` | Collex-py2s.7 | All 128 packaged cues + 6 weather loops + `distant_machinery` grouped and playable OLD vs NEW in `Debug → REVIEW → sound-comparison`. No agent can listen; owner's ear decides. |
-| Crowded fight (all 5 Sectors, all 20 warnings) | Independent Chromium `OfflineAudioContext` 30-enemy mix with combat + enemy + machine banks active | Collex-py2s.7 | Calibrated 6 under-gained Sector 2/4/5 telegraphs in `world.data.ts`; all 20 active warnings clear bed by +3.03 to +10.68 dB (`telegraph_runner` confirmed masked at −9.65 dB recorded and stays `reviewOnly: true` with +8.30 dB generated fallback). Max limiter reduction 0.247 dB, max 25/28 voices, 0 steals. Full table in `review/2026-12-30/media-sound-audit/REPORT.md`. |
+- Comparison & review panel (Collex-py2s.7): `tests/browser/audioSamples.browser.test.ts` + `src/game/overlays/soundComparison.ts`. All 128 packaged cues + 6 weather loops + `distant_machinery` grouped and playable OLD vs NEW in `Debug → REVIEW → sound-comparison`. No agent can listen; owner's ear decides.
+- Crowded fight (all 5 Sectors, all 20 warnings) (Collex-py2s.7): Independent Chromium `OfflineAudioContext` 30-enemy mix with combat + enemy + machine banks active. Calibrated 6 under-gained Sector 2/4/5 telegraphs in `world.data.ts`; all 20 active warnings clear bed by +3.03 to +10.68 dB (`telegraph_runner` confirmed masked at −9.65 dB recorded and stays `reviewOnly: true` with +8.30 dB generated fallback). Max limiter reduction 0.247 dB, max 25/28 voices, 0 steals. Full table in `review/2026-12-30/media-sound-audit/REPORT.md`.

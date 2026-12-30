@@ -69,13 +69,16 @@ One row per scenario. Rows of the other capabilities are added by the tasks that
 | Crew told apart from above | `tests/browser/crewOutlines.browser.test.ts` | Collex-xohe | Passed 2026-12-30: 15 pairs from four sides, each differs by 0.25 to 0.62 of the joint area |
 | Cost of the crew | `tests/unit/engine/hubBatchPerf.test.ts`: "hubNpcView renders 7 people with their lamps and 3 beacons in 2 draw calls total" | Collex-xohe | Passed 2026-12-30 |
 | Who works where | `tests/unit/actors/people.test.ts`: "each post is held by the person the story puts there" | Collex-xohe | Passed 2026-12-30 |
-| Whole person in view | `tests/unit/level/operatorSight.test.ts`: "the camera sees the whole person" | Collex-xohe | Passed 2026-12-30, 15 posts; five of them fail with the lamps at their old places |
+| Whole person in view | `tests/unit/level/operatorSight.test.ts`: "the camera sees the whole person" | Collex-xohe | Passed 2026-12-30, 15 posts; with the lamps at their old places five posts are not in full view |
 | Post stays lit | `tests/unit/level/operatorSight.test.ts`: "a lamp still lights the post" | Collex-xohe | Passed 2026-12-30 |
 | Free walk | `tests/unit/level/operatorSight.test.ts`: "no lamp stands in the way of the crew" | Collex-xohe | Passed 2026-12-30 |
-| Joints move, Work and rest, Different start | `tests/browser/outpostOperators.browser.test.ts`, `tests/unit/view/operatorMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Joints move | `tests/browser/outpostOperators.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Work and rest | `tests/unit/view/operatorMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Different start | `tests/unit/view/operatorMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Work fits the station | `tests/unit/view/operatorMotion.test.ts`: "Work fits the station: the four tasks move, stay small and never jump" | Collex-xohe | Passed 2026-12-30 |
 | Held things stay whole | `tests/unit/actors/people.test.ts`: "hangs every corner on one joint", `tests/browser/outpostOperators.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
-| Models in every outpost, Colours of the Sector | `tests/browser/outpostStations.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Models in every outpost | `tests/browser/outpostStations.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Colours of the Sector | `tests/browser/outpostStations.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | One drawing for all stations | `tests/unit/view/stationAtlas.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Nothing inside the models | `tests/browser/sector3.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Staff works | `tests/browser/outpostOperators.browser.test.ts` | Collex-xohe | Passed 2026-12-30 |
@@ -93,7 +96,20 @@ Checked beyond the scenarios:
 | Own light on near-black floors | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Ruby light | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Other tilesets are unchanged | `tests/unit/level/keyLight.test.ts` | Collex-xohe | Passed 2026-12-30 |
-| Saturation of an object | `tests/unit/level/objectColours.test.ts`: every drawn object in each of its Zones | Collex-xohe | Passed 2026-12-30, 78 files; without the Zone colours 51 of its cases fail |
-| Wear has the colour of the Zone, Wood stays in Sector II | `tests/unit/level/coldMaterial.test.ts` | Collex-xohe | Passed 2026-12-30 |
-| Grain per material, Worn edges | `tests/unit/level/objectGrain.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Saturation of an object | `tests/unit/level/objectColours.test.ts`: every drawn object in each of its Zones | Collex-xohe | Passed 2026-12-30, 78 files; without the Zone colours 51 cases are over the limit |
+| Wear has the colour of the Zone | `tests/unit/level/coldMaterial.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Wood stays in Sector II | `tests/unit/level/coldMaterial.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Worn edges | `tests/unit/level/objectGrain.test.ts` | Collex-xohe | Passed 2026-12-30 |
 | Regular play | `tests/unit/engine/grade.test.ts`: "Regular play: no colour filter"; before and after in `review/2026-12-30/palette/filter-before-after.jpg` | Collex-xohe.17 | Passed 2026-12-30 |
+| Normal hit | `tests/unit/engine/hitSquash.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Maps of the suits | `tests/unit/engine/crewDetail.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| Far people cost less | `tests/unit/engine/crewDetail.test.ts` | Collex-xohe | Passed 2026-12-30 |
+| The crew works while it stands | `tests/unit/actors/crewMotion.test.ts` | Collex-xohe | Passed 2026-12-30 |
+
+Open, no test or only part of the scenario:
+
+- Grain per material: that lamps get no grain is not checked (only glass).
+- Killing blow: no test shows that a killing hit starts no squash or flinch.
+- Heads turn to the player: `tests/unit/actors/crewMotion.test.ts` does not check that the head turns back when the player is gone.
+- Loose ends follow late: the swing past rest is checked to happen, not to stay within half a radian.
+- Zones keep their own look: `tests/browser/surfaceWear.browser.test.ts` checks the distances between Zones, not the mean colour of each Zone.
