@@ -134,6 +134,8 @@ test('three drawings for all screens and two for the gate, which take it along; 
     const meshes = all.children.filter((o) => o !== gate);
     expect(meshes.length, id).toBeLessThanOrEqual(3);
     expect(gate.children.length, id).toBe(2);
+    const signBounds = new THREE.Box3().setFromObject(gate);
+    expect(signBounds.min.y, id).toBeCloseTo(0.04, 2);
     let triangles = 0;
     all.traverse((o) => {
       if (o instanceof THREE.Mesh)

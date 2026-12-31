@@ -110,7 +110,7 @@ export function createStations(level: Level, material: THREE.Material, detail = 
   const built = level.stations.flatMap((s) => {
     const build = STATION_BUILDERS[s.kind];
     if (!build) return [];
-    const piece = kitGeometry(s, build);
+    const piece = kitGeometry(s, () => build(tileset));
     recolour(piece, ZONE_PALETTES[tileset]);
     return [piece];
   });

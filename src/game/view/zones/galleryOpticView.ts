@@ -36,6 +36,7 @@ import { castModel } from '../actors/foundry';
 import { screenPlate, volume } from '../atmosphere';
 import { mountDevices, waitingDevice } from '../level/devices/deviceModels';
 import { createBloomGlassMaterial, createCrystalRefractionMaterial } from './crystalMaterial';
+import { triptychGlass } from './triptychGlass';
 
 const MAX_OPTIC_EMISSIVE = 2.8;
 const DEFAULT_MAX_LASER_BEAMS = 48;
@@ -187,35 +188,6 @@ function createMonolithCoreMaterial(
   return mat;
 }
 
-function createLightWallBarrierMaterial(
-  uTime: THREE.UniformNode<'float', number>,
-  uOpenProgress: THREE.UniformNode<'float', number>,
-): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    roughness: 0.14,
-    metalness: 0.2,
-    side: THREE.DoubleSide,
-    forceSinglePass: true,
-  });
-  mat.name = 'triptych_light_wall_barrier_mat';
-  const scan = sin(uv().y.mul(28.0).add(uTime.mul(6.0)))
-    .mul(0.2)
-    .add(0.8);
-  const closedFactor = clamp(float(1).sub(uOpenProgress), 0, 1);
-  const wallColor = mix(color(0x9d4edd), color(0xffc857), scan.mul(0.4));
-  const alpha = clamp(closedFactor.mul(0.72).mul(scan), 0, 0.85);
-  mat.colorNode = vec4(wallColor, alpha);
-  mat.emissiveNode = wallColor
-    .mul(closedFactor)
-    .mul(scan)
-    .mul(1.35)
-    .min(vec3(MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE, MAX_OPTIC_EMISSIVE));
-  mat.opacityNode = alpha;
-  return mat;
-}
-
 function createLaserBeamMaterial(uTime: THREE.UniformNode<'float', number>): THREE.MeshBasicNodeMaterial {
   const mat = new THREE.MeshBasicNodeMaterial({
     color: 0xff2a6d,
@@ -324,7 +296,8 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
 
   const gateBarrierGeo = bag.geometry(screenPlate(7.2, 3.8));
   const uGateOpenProgress = uniform(0);
-  const gateBarrierMat = bag.material(createLightWallBarrierMaterial(uTime, uGateOpenProgress));
+  const alignment = new THREE.Vector3();
+  const gateBarrierMat = bag.material(triptychGlass(uTime, uGateOpenProgress, alignment));
 
   const gateRoot = makeGroup('triptych_light_wall_gate_root', true);
   gateRoot.position.set(gatePos[0], 0, gatePos[1]);
@@ -493,7 +466,10 @@ export function createGalleryOpticView(options: GalleryOpticViewOptions = {}): G
       }
       flushInstances(mBodiesMesh, shown, posDirty);
       flushInstances(mCoresMesh, shown, posDirty);
-      if (alignedDirty) mAlignedAttr.needsUpdate = true;
+      if (alignedDirty) {
+        alignment.fromArray(mAlignedArr);
+        mAlignedAttr.needsUpdate = true;
+      }
       if (pulseDirty) mPulseAttr.needsUpdate = true;
 
       const openProgress = Math.max(0, Math.min(1, state.gate.openProgress));

@@ -1,6 +1,6 @@
 /**
  * Where the pictures hang: a pure function of the level. Screens on brackets in front of a straight piece of wall
- * that the resting camera sees from the front, and one sign under the far beam of the exit gate. Nobody bumps into
+ * that the resting camera sees from the front, and one sign on the far edge of the exit deck. Nobody bumps into
  * them; the level, the paths and the minimap know nothing of them.
  */
 import { hexToWorld, worldToHex } from '../../../../sim/core';
@@ -112,13 +112,13 @@ export function placeScreens(level: Level, keep: readonly Disc[], taken: readonl
   return places;
 }
 
-/** Under the beam of the exit gate that lies behind the player's way in, turned to the resting camera. */
+/** The lift sign stands on the far edge of the deck, turned to the resting camera. */
 export function gateSign(level: Level): PicturePlace | null {
   const exit = level.stations.find((s) => s.kind === 'exit');
   if (!exit) return null;
   const { width, height, middle, beam } = PLACES.sign;
   const turn = (exit.rot * Math.PI) / 2;
-  // Two beams face each other: the one whose inner side looks to the camera.
+  // Choose the edge whose inner side faces the camera.
   const yaw = Math.sin(turn) + Math.cos(turn) > 0 ? turn : turn + Math.PI;
   return {
     x: exit.x - Math.sin(yaw) * beam,

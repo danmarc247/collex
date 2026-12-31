@@ -21,7 +21,7 @@ The simulation and renderer SHALL construct `triptych_monolith` with three massi
 #### Scenario: Triptych monolith light wall blocks path until synchronized
 - **GIVEN** the player is in `triptych_monolith` facing a closed light wall gate
 - **WHEN** all three alignment monoliths are activated in correct sequence
-- **THEN** the light wall gate opens and emits a transition success event
+- **THEN** the light wall gate opens and emits a transition success event. Each pane shows a filled centre while its corresponding monolith is aligned
 
 ### Requirement: Polarized Prism Laser Hazards and Mirror Floor
 The simulation and renderer SHALL construct `polarized_prism` with rotating crystal prism laser beam hazards and mirror-floor reflective physics (`roughness: 0.05`, `metalness: 0.95`).

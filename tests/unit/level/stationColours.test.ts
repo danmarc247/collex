@@ -29,7 +29,7 @@ describe('colours of stations', () => {
   test.each(TILESET_IDS)('gate and exit in %s', (zone) => {
     const limit = limitsOf(zone);
     for (const [kind, build] of Object.entries(STATION_BUILDERS)) {
-      const piece = (build as () => THREE.BufferGeometry)().toNonIndexed();
+      const piece = build(zone).toNonIndexed();
       recolour(piece, ZONE_PALETTES[zone]);
       const surf = piece.getAttribute('aSurf');
       const glow = Float32Array.from({ length: surf.count * 3 }, (_, i) =>

@@ -162,6 +162,9 @@ describe('Sector III Hub & Gallery Optic Views (?forceWebGL=1)', () => {
     let triptych = createTriptychMonolithState(42, { syncDurationTicks: 2 });
     opticView.updateTriptych(triptych, 0.25);
     expect(opticView.lightWallGateMesh.visible).toBe(true);
+    await raf();
+    renderer.render(scene, camera);
+    expect(renderer.info.render.triangles).toBeGreaterThan(0);
 
     triptych = activateTriptychMonolith(triptych, 'left_panel').state;
     triptych = activateTriptychMonolith(triptych, 'center_panel').state;
@@ -186,4 +189,40 @@ describe('Sector III Hub & Gallery Optic Views (?forceWebGL=1)', () => {
     expect(opticView.group.parent).toBeNull();
     expect(errors).toEqual([]);
   });
+});
+
+test('the three gate panes fill separately as their monoliths align', async () => {
+  const view = createGalleryOpticView({});
+  const glass = view.lightWallGateMesh;
+  const glassScene = new THREE.Scene();
+  const pane = new THREE.Mesh(glass.geometry, glass.material);
+  glassScene.add(pane);
+  const front = new THREE.OrthographicCamera(-3.6, 3.6, 1.9, -1.9, 0.1, 10);
+  front.position.z = 3;
+  const target = new THREE.RenderTarget(192, 96);
+  const read = async (state: ReturnType<typeof createTriptychMonolithState>) => {
+    view.updateTriptych(state, 0.25);
+    await raf();
+    renderer.setRenderTarget(target);
+    renderer.render(glassScene, front);
+    renderer.setRenderTarget(null);
+    const px = await renderer.readRenderTargetPixelsAsync(target, 0, 0, 192, 96);
+    return [32, 96, 160].map((x) => Number(px[4 * (48 * 192 + x)]));
+  };
+  try {
+    let state = createTriptychMonolithState(42, { syncDurationTicks: 2 });
+    const off = await read(state);
+    for (const [index, id] of (['left_panel', 'center_panel', 'right_panel'] as const).entries()) {
+      state = activateTriptychMonolith(state, id).state;
+      const on = await read(state);
+      for (const [i, v] of on.entries()) {
+        if (i <= index) expect(v).toBeGreaterThan((off[i] ?? 0) + 30);
+        else expect(v).toBe(off[i]);
+      }
+    }
+  } finally {
+    renderer.setRenderTarget(null);
+    target.dispose();
+    view.dispose();
+  }
 });

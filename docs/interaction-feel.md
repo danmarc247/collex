@@ -24,6 +24,8 @@ A new arrival needs a person, a destination and one explanation. Keep advanced b
 
 The three floors of Corroded Noir form a learnable route. Each has a distinct plan, repeated on new runs. Hubs and the final arena stay fixed. Other campaign zones retain the same floor plans during an unfinished run and can change on a new run. At the last kill, look for the open gate and use F or click. After death, Retry Floor is the primary choice. Return to Outpost is available separately. In a campaign zone T and Return take the player home. In hubs T opens the stash when available. A custom action binding takes priority.
 
+The exit keeps its illuminated floor ring in every sector. The surrounding supports change shape, with low arms in the Wet Room to leave the centre clear. At the Triptych gate each hollow diamond fills when its corresponding monolith aligns. Only the open gate lets the player through.
+
 ## A reload should cost little
 
 A browser session can end at any moment. Preserve frequent saves without interrupting combat. The [save controller](../src/game/game/saving.ts) normally requests a write after 12 seconds of play. During combat it checks again every quarter second for up to 18 more seconds. Floor transitions, successful purchases, repairs and deaths trigger saves independently. Hiding the tab requests a save and pauses normal play. Page exit makes another best-effort attempt. A browser can terminate a write in progress. Two consecutive failures surface a warning, and a conflicting tab must not overwrite the active character.

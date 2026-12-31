@@ -21,7 +21,11 @@ const meshes = kit.meshes.map(([coordinates, topology, soft]) => {
 });
 const flags: Record<string, number> = { Filament: 1, Nucleus: 2, Alarm: 3, Fume: 4 };
 
-export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry {
+export function castModel(
+  key: string,
+  luminous?: boolean,
+  shape?: (positions: Float32Array) => void,
+): THREE.BufferGeometry {
   const model = kit.models[key];
   const parts =
     luminous === undefined
@@ -70,6 +74,7 @@ export function castModel(key: string, luminous?: boolean): THREE.BufferGeometry
       i++;
     }
   }
+  shape?.(position);
   const geo = new THREE.BufferGeometry();
   geo.name = key;
   if (luminous !== undefined) geo.userData.parts = parts.map(([id, finish]) => `${key}_${finish}_${id}`);

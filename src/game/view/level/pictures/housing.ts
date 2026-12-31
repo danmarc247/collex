@@ -73,7 +73,7 @@ function tail(out: TubeBuilder, x: number, half: number, skins: Skins): void {
 }
 
 /** One housing round a glass that lies at z = 0 and looks along +z. */
-function build({ width, height, kind }: PicturePlace, skins: Skins): THREE.BufferGeometry {
+function build({ width, height, kind, y, lean }: PicturePlace, skins: Skins): THREE.BufferGeometry {
   const { wide, proud, deep } = FRAME;
   const [w, h] = [width / 2, height / 2];
   const rail = proud + deep;
@@ -91,7 +91,16 @@ function build({ width, height, kind }: PicturePlace, skins: Skins): THREE.Buffe
     ),
   ];
   if (kind === 'sign') {
-    for (const x of [-0.8, 0.8]) parts.push(box([0.05, 0.42, 0.05], [x, h + wide + 0.16, -0.05], skins.dark));
+    // The glass leans toward the player. Keep both stanchions plumb, on
+    // the deck's rear corner plates and behind the face of the display.
+    const length = y - 0.04;
+    for (const x of [wide - w, w - wide]) {
+      parts.push(
+        box([0.076, length, 0.094], [x, -length / 2, -0.151], skins.frame).rotateX(lean),
+        box([0.137, 0.29, 0.143], [x, -length + 0.145, -0.151], skins.body).rotateX(lean),
+        box([0.108, 0.052, 0.126], [x, -0.49, -0.151], skins.bright).rotateX(lean),
+      );
+    }
   } else {
     parts.push(
       box([width + 0.3, 0.03, 0.27], [0, h + wide + 0.03, 0.03], skins.body, 0.14),

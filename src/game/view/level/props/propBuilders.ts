@@ -13,8 +13,12 @@ export function buildPropGeometry(kind: PropKind, variant = 0, compact = false):
 }
 
 /** Match the kit shader's attribute layout so static pieces can be merged in a single draw. */
-export function castKit(name: string, effect: number): THREE.BufferGeometry {
-  const geo = castModel(name);
+export function castKit(
+  name: string,
+  effect: number,
+  shape?: (positions: Float32Array) => void,
+): THREE.BufferGeometry {
+  const geo = castModel(name, undefined, shape);
   const flag = geo.getAttribute('flag');
   const uv = geo.getAttribute('uv');
   const pos = geo.getAttribute('position');
