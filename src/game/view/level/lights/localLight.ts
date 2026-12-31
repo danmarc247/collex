@@ -54,13 +54,12 @@ export function bakeLocalLight(level: Pick<Level, 'w' | 'h' | 'tiles' | 'lights'
   const h = Math.min(L.maxProbes, Math.max(1, Math.ceil(worldH / L.spacing)));
   const cells = w * h;
   const open = new Uint8Array(cells);
-  const at = (i: number) => ({
-    x: (((i % w) + 0.5) / w) * worldW,
-    z: ((Math.floor(i / w) + 0.5) / h) * worldH,
-  });
+  const xs = Float64Array.from({ length: w }, (_, i) => ((i + 0.5) / w) * worldW);
+  const zs = Float64Array.from({ length: h }, (_, i) => ((i + 0.5) / h) * worldH);
+  const cell = { col: 0, row: 0 };
+  const p = { x: 0, z: 0 };
   for (let i = 0; i < cells; i++) {
-    const p = at(i);
-    const { col, row } = worldToHex(p.x, p.z);
+    const { col, row } = worldToHex(xs[i % w] ?? 0, zs[Math.floor(i / w)] ?? 0, cell);
     if (
       col >= 0 &&
       row >= 0 &&
@@ -84,17 +83,25 @@ export function bakeLocalLight(level: Pick<Level, 'w' | 'h' | 'tiles' | 'lights'
     const x1 = Math.min(w - 1, Math.ceil(((from.x + reach) / worldW) * w));
     const z0 = Math.max(0, Math.floor(((from.z - reach) / worldH) * h));
     const z1 = Math.min(h - 1, Math.ceil(((from.z + reach) / worldH) * h));
+    const dy = Math.max(0.4, lamp.y) - L.height;
+    const reachSquared = reach * reach;
     for (let j = z0; j <= z1; j++) {
+      p.z = zs[j] ?? 0;
+      const dz = from.z - p.z;
       for (let k = x0; k <= x1; k++) {
         const i = j * w + k;
         if (!open[i]) continue;
-        const p = at(i);
-        const [dx, dy, dz] = [from.x - p.x, Math.max(0.4, lamp.y) - L.height, from.z - p.z];
+        p.x = xs[k] ?? 0;
+        const dx = from.x - p.x;
+        if (dx * dx + dy * dy + dz * dz >= reachSquared) continue;
         const d = Math.hypot(dx, dy, dz);
         if (d >= reach || !lineOfSight(level, p, from)) continue;
+        open[i] = 2; // Lit. Open but unlit neighbours still contribute to the filter weight.
         const e = (1 - (d / reach) ** 4) ** 2 / (1 + (d / L.half) ** 2);
         const n = Math.max(d, 0.5);
-        const [ux, uy, uz] = [dx / n, dy / n, dz / n];
+        const ux = dx / n;
+        const uy = dy / n;
+        const uz = dz / n;
         basis[0] = 0.282095 * e;
         basis[1] = 0.488603 * uy * e;
         basis[2] = 0.488603 * uz * e;
@@ -123,20 +130,25 @@ function spread(raw: Float32Array, open: Uint8Array, w: number, h: number): Floa
   const out = new Float32Array(raw.length);
   const cells = w * h;
   for (let i = 0; i < cells; i++) {
-    const [x, z] = [i % w, Math.floor(i / w)];
+    const x = i % w;
+    const z = Math.floor(i / w);
+    let lit = false;
     let weight = 0;
     const base = i * SH_FLOATS;
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
-        const [nx, nz] = [x + dx, z + dz];
+        const nx = x + dx;
+        const nz = z + dz;
         if (nx < 0 || nz < 0 || nx >= w || nz >= h || !open[nz * w + nx]) continue;
         const f = dx === 0 && dz === 0 ? 4 : dx === 0 || dz === 0 ? 2 : 1;
         weight += f;
+        if (open[nz * w + nx] !== 2) continue;
+        lit = true;
         const from = (nz * w + nx) * SH_FLOATS;
         for (let s = 0; s < SH_FLOATS; s++) out[base + s] = (out[base + s] ?? 0) + (raw[from + s] ?? 0) * f;
       }
     }
-    if (weight > 0) for (let s = 0; s < SH_FLOATS; s++) out[base + s] = (out[base + s] ?? 0) / weight;
+    if (lit) for (let s = 0; s < SH_FLOATS; s++) out[base + s] = (out[base + s] ?? 0) / weight;
   }
   return out;
 }
@@ -156,7 +168,8 @@ function packProbeAtlas(grid: LocalGrid): THREE.Data3DTexture {
       const start = t * 4;
       for (let k = 0; k < 4; k++) {
         const idx = start + k;
-        half[o + k] = idx < SH_FLOATS ? hf(sh[b + idx] ?? 0) : 0;
+        const value = idx < SH_FLOATS ? sh[b + idx] : 0;
+        if (value) half[o + k] = hf(value);
       }
     }
   };

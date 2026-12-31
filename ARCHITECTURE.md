@@ -899,6 +899,17 @@ opaque progress screen stays up through scene compilation and post-process
 warm-up. The optional orbital effect starts on arrival so its animation clock
 runs alongside the camera move.
 
+Before the title, character and environment assets prepare in parallel. Later sector maps wait until the outpost is visible, behind the next likely destination. The first scene
+rehearses the arrival pose once. A matching start takes it from the scene shelf and
+draws the entry frame without another shader warm-up. A different destination builds
+and warms normally. During Sector I play, [floor prediction](src/sim/systems/earlyFloor.ts)
+reads the checkpoint or current descent without opening a run. The generation worker
+prepares the predicted floor in the three-entry cache. Only the exact theme, seed, floor
+and zone can consume it. A miss still uses the normal deterministic generator.
+
+K-04 combines the KayKit rig with procedural foot planting and weapon grips. On death
+the procedural layer fades out to a timed animation clip. See the [local BVH comparison](docs/engineering/motion-2026-12-31.md).
+
 The [Chromium soak test](tests/browser/assetMemorySoak.browser.test.ts) checks
 loader estimates and renderer geometry and texture counts after 20 unloads.
 It does not measure total driver memory.

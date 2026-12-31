@@ -96,8 +96,9 @@ export function createLevelViews(deps: {
     for (const v of views) v.update(sim, events, frame);
   };
 
-  const arrivalKind = (): keyof typeof ARRIVALS | null => {
-    if (ctx.testMode || flow.state !== 'playing' || ctx.reducedMotion || isReducedMotion()) return null;
+  const arrivalKind = (preparing = false): keyof typeof ARRIVALS | null => {
+    if (ctx.testMode || (!preparing && flow.state !== 'playing') || ctx.reducedMotion || isReducedMotion())
+      return null;
     return sim.level.zoneId === 'zone0_prologue'
       ? deps.previousOpening
         ? 'previousOpening'
@@ -268,7 +269,8 @@ export function createLevelViews(deps: {
     updateViews([]);
     if (travelling) await loadingScreen.step('shaders');
     if (disposed) return;
-    await warm();
+    // A shelved scene already compiled its hidden variants. Still draw the arrival pose below.
+    if (!kept) await warm();
     if (disposed) return;
     if (travelling) await loadingScreen.step('settle');
     if (disposed) return;
@@ -303,6 +305,8 @@ export function createLevelViews(deps: {
       views = prepared;
       const at = hero.at(1);
       rig.snap(at.x, at.z);
+      const kind = arrivalKind(true);
+      if (kind) rig.previewFlybyStart?.(at.x, at.z, kind);
       frame.focus = at;
       frame.dt = 0;
       updateViews([]);

@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **Authoritative Campaign Scaling Rule (`owner-fixed-15-zone-levels-then-dynamic-scaling`):**
 > 1. **Initial Campaign Pass (Zones 1–15):** Every Zone runs at its **fixed canonical Zone Level** below (dynamic scaling is **OFF** during the first pass through the 15 Zones, even though the engine supports a `dynamicScaling` flag for future Endless mode).
-> 2. **Post-15-Zones Unlock (~Unit Level 27):** The moment **all 15 Campaign Zones have been cleared once**, **dynamic player-level scaling activates** across all 15 Zones (including earlier Outposts' Zones), so three or four repeated Zone clears lead from **Lv 27 to Lv 30**. After the finale the Zones keep following the player's level.
+> 2. **Post-15-Zones Unlock (~Unit Level 27):** The moment **all 15 Campaign Zones have been cleared once**, **dynamic player-level scaling activates** across all 15 Zones (including earlier Outposts' Zones), and repeat clears lead from **Lv 27 to Lv 30**. The [31 December run](campaign-2026-12-31.md) took two. After the finale the Zones keep following the player's level.
 > 3. **Finale Boss Stage (`wet_room_finale`):** Strictly gated behind **Unit Level 30** (Finale Boss spawns at `30 + 3 = Lv 33`).
 > 4. **Within Any Zone:** Non-boss enemies roll `-2..+2` around the Zone's active level (clamped `>= 1`, frozen at spawn); Bosses spawn at `activeLevel + 3`.
 > 5. **XP per Zone is fixed**, whatever the number of enemies: 1.15 times the XP between the entry and exit level, shared by the kills. Code: `src/sim/systems/campaignXp.ts`; rules: `openspec/changes/campaign-level-pacing`.
@@ -34,12 +34,16 @@ as the final encounter there. A floor boss alone does not count as a Zone clear.
 | **13** | **V — Signal Collapse** | Outpost V (`hub_collapse`) | `splintered_web` | 3 | **Lv 24** | Lv 24 → Lv 25 | SPLINTERED WEAVER (Lv 27) |
 | **14** | **V — Signal Collapse** | Outpost V | `astrolabe_abyss` | 4 | **Lv 25** | Lv 25 → Lv 26 | CELESTIAL PARALLAX (Lv 28) |
 | **15** | **V — Signal Collapse** | Outpost V | `synaptic_cortex` | 5 | **Lv 26** | Lv 26 → **Lv 27** | CORTEX NODE ZERO (Lv 29) |
-| **—** | **Post-15 Repeatable Push** | Any Outpost I–V | Any of Zones 1–15 | 3–5 | **Dynamic (`= Player Level`)** | **Lv 27 → Lv 30** *(3–4 Zones)* | Zone Boss (`Player + 3`) |
+| **—** | **Post-15 Repeatable Push** | Any Outpost I–V | Any of Zones 1–15 | 3–5 | **Dynamic (`= Player Level`)** | **Lv 27 → Lv 30** *(two clears in the measured run)* | Zone Boss (`Player + 3`) |
 | **16** | **Finale Boss Stage** | Outpost V *(Lv 30 Gate)* | `wet_room_finale` | Finale | **Lv 30** *(strict Lv 30 gate)* | **Lv 30** | **THE PALE SOVEREIGN (Lv 33)** |
 
 ---
 
 ## Rarity & Affix Milestones Across the Table
+
+Common equipment has **no affixes**. Green has one. Rare has two, with a 20% chance of a third from item level 20. Epic has four. Legendary has one unique effect and one regular affix, rising to two regular affixes on level 30 gear. Artifact effects are fixed with no random additions. The enemy affixes below belong to monsters.
+
+Each return teaches at most one lesson. Profiles, modifiers, presets and the workshop wait until at least levels 20, 21, 22 and 23 respectively. Clearing all 15 distinct maps opens the full service list in every hub, including hubs revisited later.
 
 Item rarity unlocks by **character level** and nothing else (owner, 21 Dec 2026). Clearing a zone or a boss never opens a tier. The zone names below only show where a player normally reaches that level.
 

@@ -71,3 +71,20 @@ test('startup downloads the shared rig once alongside the possible starting plac
   expect(urls.length).toBeGreaterThan(1);
   downloads.dispose();
 });
+
+test('later Sector I files wait for the outpost instead of competing with the title', async () => {
+  const list = vi.fn(async (place: string) => [`${place}.glb`]);
+  const downloads = createPlaceDownloads(list, 'mid', {
+    base: '/',
+    fetchFile: async () => new Response('ok'),
+  });
+  await downloads.prepare(sim, false, (step) => {
+    if (step === 'models') downloads.pause();
+  });
+  list.mockClear();
+  downloads.shown(sim, { onTitle: true, hasProgress: false });
+  expect(list.mock.calls.map(([id]) => id)).not.toContain('subdeck_media');
+  downloads.shown(sim, { onTitle: false, hasProgress: true });
+  expect(list.mock.calls.map(([id]) => id)).toContain('subdeck_media');
+  downloads.dispose();
+});

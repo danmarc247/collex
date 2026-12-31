@@ -11,9 +11,10 @@ import type { createEngine } from '../../engine/renderer';
 import { resolveTileset } from '../../shared/tilesets';
 import { warmCombatOnce } from '../../sim/combatWarmup';
 import { listSectorModules } from '../../sim/content/registry';
+import { earlyFloor } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import { nextPlaces, sectorPlaces } from '../nextPlaces';
-import { disposeLevelGenWorker, pregenerateLevel } from './levelGenAsync';
+import { disposeLevelGenWorker, pregenerateLevel, prepareEarlyFloor } from './levelGenAsync';
 import type { GameModules } from './modules';
 
 export interface PlaceDownloads {
@@ -119,9 +120,13 @@ export function createPlaceDownloads(
     };
 
     const warmCoreRigsAndSurfaces = async (): Promise<void> => {
-      const assets = await import('../../engine/assets/loader');
+      const [assets, hero] = await Promise.all([
+        import('../../engine/assets/loader'),
+        import('../view/actors/heroFile'),
+      ]);
       if (!active()) return;
       const tasks: Promise<unknown>[] = [
+        hero.loadHero('play'),
         assets.loadCharacter('auditor', 'core'),
         assets.loadCharacter('standin', 'core'),
         assets.loadCharacter('actor', 'core'),
@@ -224,11 +229,18 @@ export function createPlaceDownloads(
         await files.fetchNow(wanted, (share) => report('files', share));
         const slices = buildTitleWarmupSlices(request, hasProgress, place, sim.level.seed);
         report('models', 0);
-        for (const [i, slice] of slices.entries()) {
-          if (disposed || request !== generation) break;
-          await slice().catch(() => {});
-          report('models', (i + 1) / slices.length);
-        }
+        // Independent decoders and the generation worker can run while other models are in flight.
+        let completed = 0;
+        await Promise.allSettled(
+          slices.map(async (slice) => {
+            if (disposed || request !== generation) return;
+            try {
+              await slice();
+            } finally {
+              if (!disposed && request === generation) report('models', ++completed / slices.length);
+            }
+          }),
+        );
         return 'done';
       };
       prepared = (await Promise.race([load(), late])) === 'done';
@@ -242,8 +254,16 @@ export function createPlaceDownloads(
         place: currentPlace,
         clearedZones: new Set(listSectorModules().flatMap((m) => m.getHudSummary(sim).clearedZones)),
       });
-      // The first places are here already: the title is the time to fetch the rest of the Sector.
-      if (now.onTitle && prepared) places.push(...sectorPlaces(currentPlace));
+      if (!now.onTitle && sim.level.zoneId !== 'zone0_prologue') {
+        const next = earlyFloor(sim, sim.level.theme === 'hub' ? (places[0] ?? '') : currentPlace);
+        if (next) prepareEarlyFloor(next);
+      }
+      // The first two places are ready. Let the outpost prefetch later maps after its arrival.
+      if (prepared && !now.onTitle && sim.level.theme === 'hub') {
+        for (const id of sectorPlaces(currentPlace)) {
+          if (id !== currentPlace && !places.includes(id)) places.push(id);
+        }
+      }
       const request = ++generation;
       cancelIdle();
       files.setPaused(true);

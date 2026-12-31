@@ -194,3 +194,16 @@ export function disposeLevelGenWorker(): void {
   inFlightPregen.clear();
   clearPregeneratedLevels();
 }
+
+/** Speculative work during gameplay must never start a synchronous build on the main thread. */
+export function prepareEarlyFloor({
+  seed,
+  floor,
+  zone,
+}: {
+  seed: number;
+  floor: number;
+  zone: string;
+}): void {
+  if (getOrCreateWorker()) void pregenerateLevel('tenement', seed, floor, zone);
+}

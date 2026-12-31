@@ -2,6 +2,7 @@
  * Zones of Sectors I to III: start, next floor, way out. The parts are in `flow/`, one folder per Sector;
  * this file keeps the import path. Sectors IV and V: `lateSectorFlow.ts`.
  */
+export { earlyFloor } from './earlyFloor';
 export { getActiveFloorDescent } from './flow/activeDescent';
 export { deploySector1Zone } from './flow/sector1/deploy';
 export { descendSector1Floor } from './flow/sector1/descend';

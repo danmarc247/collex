@@ -53,11 +53,17 @@ function recordOf(sim: Sim, zoneId: string): ZoneRunRecord {
   return s.zoneRuns[zoneId];
 }
 
+/** Pure lookup for the level generation worker. */
+export function previewZoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: string): number {
+  const record = (sim as SimWithZoneRuns).zoneRuns?.[zoneId];
+  const firstSeed = deriveSeed(worldSeed, label);
+  return record?.seed ?? (record?.finished ? deriveSeed(firstSeed, `run:${record.finished}`) : firstSeed);
+}
+
 /** Seed of the Zone's open run. Without one, a run starts and gets its seed from `label`. */
 export function zoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: string): number {
   const record = recordOf(sim, zoneId);
-  const firstSeed = deriveSeed(worldSeed, label);
-  record.seed ??= record.finished === 0 ? firstSeed : deriveSeed(firstSeed, `run:${record.finished}`);
+  record.seed ??= previewZoneRunSeed(sim, zoneId, worldSeed, label);
   return record.seed;
 }
 

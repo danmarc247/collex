@@ -1,5 +1,10 @@
 # Campaign survival
 
+## Latest compact route
+
+The [31 December run](campaign-2026-12-31.md) took 4 h 38 min through the finale, including two repeat clears.
+The older runs below predate the 27 December change to compact routes.
+
 ## Nine runs on 24 December 2026
 
 **All nine characters finished.** Hammer, rifle and shotgun with seeds 7, 11 and 23 each cleared all

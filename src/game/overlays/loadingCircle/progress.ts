@@ -65,7 +65,10 @@ export function createLoadProgress(steps: readonly LoadStep[]): LoadProgress {
       spent += dt * 1000;
       const goal = finishing ? 100 : from + (to - from) * (counted ?? stepCurve(spent / ms));
       const gap = goal - shown;
-      if (gap > 0) shown += Math.min(gap, gap * (1 - Math.exp(-dt * EASE)) + dt * 8, TOP_SPEED * dt);
+      // Once the first frame is ready, stop easing towards a moving estimate.
+      // Keep the remaining sweep below three points per 60 Hz frame.
+      if (finishing) shown += Math.min(gap, 165 * dt);
+      else if (gap > 0) shown += Math.min(gap, gap * (1 - Math.exp(-dt * EASE)) + dt * 8, TOP_SPEED * dt);
       if (!finishing) shown = Math.min(shown, 99);
       return shown;
     },

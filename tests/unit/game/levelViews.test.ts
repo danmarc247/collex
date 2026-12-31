@@ -77,9 +77,11 @@ describe('level change', () => {
     expect(levels.built).toBe(false);
     await levels.travel('ZONE 0');
     expect(log.filter((entry) => entry === 'make view')).toHaveLength(1);
+    expect(log.filter((entry) => entry === 'warm')).toHaveLength(1);
     expect(log).not.toContain('dispose view');
     await levels.travel('ZONE 0', () => deployPrologueZone0(sim));
     expect(log.filter((entry) => entry === 'make view')).toHaveLength(2);
+    expect(log.filter((entry) => entry === 'warm')).toHaveLength(2);
     levels.dispose();
     expect(log.filter((entry) => entry === 'dispose view')).toHaveLength(2);
   });

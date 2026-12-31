@@ -6,6 +6,10 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 31 December 2026 — early play
+
+[Current campaign measurement](docs/engineering/campaign-2026-12-31.md) covers the compact maps and final boss. [Early loading](docs/engineering/early-loading-2026-12-31.md) records three paired starts. Title time remains open under Collex-sc6h. Kroll, Pell and Solis have revised first-hub lines and radio exchanges with the same Ink IDs, choices and progression. The [BVH test](docs/engineering/motion-2026-12-31.md) retained the current K-04 movement.
+
 ## 30 December 2026 — integration after 9d89148a6
 
 The shared checkout is ahead of the published game. The 258 direct worker records include older passes over the same files. Use the current files and the final captures when an earlier report disagrees.

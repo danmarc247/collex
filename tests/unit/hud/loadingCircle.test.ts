@@ -23,6 +23,14 @@ const largestStep = (values: readonly number[]) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('progress', () => {
+  test('a prepared place opens within 650 ms even from zero, without skipping numbers', () => {
+    const p = createLoadProgress(TRAVEL_STEPS);
+    p.finish();
+    const seen = [0, ...run(p, 0.65)];
+    expect(largestStep(seen)).toBeLessThan(3);
+    expect(p.full).toBe(true);
+  });
+
   // Scenario: No jumps
   test.each([
     ['usual times', 1],
