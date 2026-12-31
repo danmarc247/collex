@@ -461,7 +461,8 @@ There's a thing on this drawing. The wall between the Optic Sanctuary and the Bl
 * [Board the Sector Four lift #line:hub3_ludo_all_zones_clear_010]
     That's all of them. Going down to Outpost IV. #speaker:k04 #line:hub3_ludo_all_zones_clear_011
     Pins are out. It's very bright over there, so open your eyes slowly. That's what I do. #speaker:gate #line:hub3_ludo_all_zones_clear_012
-- -> DONE
+- There. Choose Transit to Outpost IV. Give your eyes a second when the doors open. #speaker:gate #line:hub3_ludo_all_zones_clear_020
+-> DONE
 
 === hub3_odalys_post_story ===
 { ending == "renewal":

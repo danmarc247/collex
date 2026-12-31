@@ -560,3 +560,20 @@ test('routine telescreen calls leave varied quiet stretches while a gate alert c
   }
   expect(samples.size).toBeGreaterThan(1);
 });
+
+test.each([
+  ['hub_kroll_all_zones_clear', 'Talk to me again'],
+  ['hub_outpost2_telemetry_seal', 'Transit to Outpost II'],
+  ['hub2_ludo_all_zones_clear', 'Transit to Outpost III'],
+  ['hub3_ludo_all_zones_clear', 'Transit to Outpost IV'],
+  ['hub4_ludo_all_zones_clear', 'Transit to Outpost V'],
+])('%s points every reply at the next real step', (knot, text) => {
+  for (let branch = 0; branch < 3; branch++) {
+    const d = make();
+    d.speakKnot(knot, ctx({ scene: 'hub', tick: 1000 }));
+    const choice = d.conversation()?.choices[branch];
+    if (!choice) throw new Error('Missing departure choice');
+    d.choose(choice.index);
+    expect(d.conversation()?.lines.at(-1)?.line).toContain(text);
+  }
+});

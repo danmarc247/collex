@@ -35,7 +35,8 @@ export const gate = {
   outpost2: 'TRANSIT // OUTPOST II SODIUM SANCTUARY',
   outpost2Locked: {
     zones: 'Clear all three zones of Sector I to open the transit.',
-    exit_lore: 'Sector I is clear. The supervisor still has to sign the transfer and seal the telemetry.',
+    exit_lore:
+      'Vesper Kroll has your token and seal. Speak to her at the supervisor desk, then return here for Transit to Outpost II.',
   },
 } as const;
 

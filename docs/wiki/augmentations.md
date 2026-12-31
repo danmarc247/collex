@@ -8,7 +8,7 @@ summary: Assign active abilities and check the modifiers that affect them.
 
 # Augmentations and skills
 
-After Solis shows you your first move, press **K** to open Skills. The top row separates primary attack, alternate attack and dodge from your four numbered skill slots.
+After Solis shows you your first move, press **K** to open Skills. Start with one move in an empty numbered slot. Right-click stands still and attacks.
 
 ![Skill configurator showing a selected attack, its cooldown and its modifier nodes.](media/augmentations--skills.webp)
 
@@ -21,6 +21,10 @@ After Solis shows you your first move, press **K** to open Skills. The top row s
 
 ## Read the modifiers
 
-Look under **Augmentation & Modifier Nodes** for active effects. A passive bonus such as extra stagger buildup applies without occupying a numbered slot. If an ability disappears after a gear change, inspect its source in [your equipment](items-and-rarities.md). A locked [profile ability](chassis-profiles.md) shows the required Unit Level.
+Look under **Augmentations** for active effects. A passive bonus such as extra stagger buildup applies without occupying a numbered slot. If an ability disappears after a gear change, inspect its source in [your equipment](items-and-rarities.md). A locked [profile ability](chassis-profiles.md) shows the required Unit Level.
+
+## Fit a gem
+
+After scaling opens, select a worn item with an empty socket in your bag. Choose **Augmentations** and fit a matching gem. **Unsocket** returns it to your bag.
 
 [Back to the field guide](index.md)

@@ -24,6 +24,5 @@ function modifierNode(node: SkillAugmentationNode): HTMLElement {
 export function renderSkillModifiers(list: HTMLElement, nodes: readonly SkillAugmentationNode[]): void {
   clear(list);
   if (nodes.length > 0) list.append(...nodes.map(modifierNode));
-  else
-    list.append(h('div', { class: 'slc-modifier-summary', text: 'No augmentation modifiers registered.' }));
+  else list.append(h('div', { class: 'slc-modifier-summary', text: 'No active bonuses for this move.' }));
 }

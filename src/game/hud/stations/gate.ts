@@ -18,23 +18,23 @@ export function buildGate(c: StationCtx): HTMLElement[] {
   if (s.outpostGate) return [...board, ...buildOutpostGate(c, s.outpostGate)];
 
   const gate = s.sector1Gate;
+  // Departure depends on the route, even if a player skipped the optional lessons.
+  const firstTrip = training === 0 && !gate?.zones.some((z) => z.status === 'cleared') && !gate?.outpost2Open;
   const zones = h('div', { class: 'gate', 'data-testid': 'gate-sector1-zones' });
   gate?.zones.forEach((z, i) => {
-    if (training === 0 && i !== 0) return;
+    if (firstTrip && i !== 0) return;
     zones.append(
       ui.button(
-        training === 0
-          ? `Enter ${z.label}`
-          : `Z-0${i + 1} // ${z.label} (${z.floors} FLOORS) [${zoneBadge(z)}]`,
+        firstTrip ? `Enter ${z.label}` : `Z-0${i + 1} // ${z.label} (${z.floors} FLOORS) [${zoneBadge(z)}]`,
         () => intents.command({ type: 'deploy_sector1_zone', zoneId: z.id }),
         { key: `gate:sector1:${z.id}`, testid: `gate-zone-${z.id}`, cls: 'btn-big', disabled: !z.unlocked },
       ),
     );
   });
-  if (training === 0) return [zones];
+  if (firstTrip) return [zones];
   const stage = s.onboardingStage ?? 3;
   const sections: HTMLElement[] = [...board, section(STR.gate.sector1Title, zones)];
-  if (stage !== 1 && (training >= 4 || gate?.outpost2Open)) {
+  if (gate?.outpost2Open || gate?.outpost2Reason === 'exit_lore' || (stage !== 1 && training >= 4)) {
     const transit = h('div', { class: 'gate', 'data-testid': 'gate-hub-transit' });
     transit.append(
       ui.button(STR.gate.outpost2, () => intents.command({ type: 'travel_hub', hubId: 'hub_foundry' }), {

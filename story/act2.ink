@@ -463,7 +463,8 @@ The pressure gauge hasn't moved since last shift. If your ears start to hurt, pu
     It's all green up here. I'm going down to Sector Three. #speaker:k04 #line:hub2_ludo_all_zones_clear_011
     ~ comply(2)
     She's clear. It's all mirrors in Outpost III, so give yourself a minute before you believe any of it. #speaker:gate #line:hub2_ludo_all_zones_clear_012
-- -> DONE
+- I've signed you through. Choose Transit to Outpost III on this panel. Mind the mirrors. #speaker:gate #line:hub2_ludo_all_zones_clear_020
+-> DONE
 
 // ---------------------------------------------------------------------------
 // POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost II Triad.

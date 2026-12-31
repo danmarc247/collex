@@ -286,22 +286,23 @@ That leaves Sub-Deck Media and Cyanotype Vault. #speaker:kroll #line:hub_kroll_c
 
 === hub_kroll_all_zones_clear ===
 Corroded Noir, Sub-Deck, Cyanotype. All green. First time on my watch. #speaker:kroll #sfx:clank #line:hub_kroll_all_zones_clear_002
-Freight token for Outpost II is yours. Sign the departure seal at the gate console. #speaker:kroll #line:hub_kroll_all_zones_clear_003
+Here's your freight token. I keep the seal here at my desk. #speaker:kroll #line:hub_kroll_all_zones_clear_003
 Sodium Sanctuary's forty degrees hotter. Slag vents, hard lamps, zero rain. #speaker:kroll #line:hub_kroll_all_zones_clear_004
 * [Accept transit token #line:hub_kroll_all_zones_clear_005]
     I'll have the token for the shaft. #speaker:k04 #line:hub_kroll_all_zones_clear_006
     ~ bump(trust_kroll, 2)
     ~ learn(2)
-    Yours. Hit the console, pull the pins, drop straight to Sodium Sanctuary. #speaker:kroll #line:hub_kroll_all_zones_clear_007
+    There you go. Still warm from the press. #speaker:kroll #line:hub_kroll_all_zones_clear_007
 * [Ask about the heat #line:hub_kroll_all_zones_clear_008]
     What goes first in that heat? #speaker:k04 #line:hub_kroll_all_zones_clear_009
     ~ bump(trust_kroll, 1)
     ~ learn(2)
     Seals go first, then glass, then people. Find Pell down in Foundry. #speaker:kroll #line:hub_kroll_all_zones_clear_010
 * [Ask for the shaft #line:hub_kroll_all_zones_clear_011]
-    Get the shaft ready. I'm going to the console. #speaker:k04 #line:hub_kroll_all_zones_clear_012
-    Cage is coming up. Gate console arms the drop. #speaker:kroll #line:hub_kroll_all_zones_clear_013
-- -> DONE
+    Can you bring the lift up? #speaker:k04 #line:hub_kroll_all_zones_clear_012
+    Already on its way. Hear the chains? #speaker:kroll #line:hub_kroll_all_zones_clear_013
+- One last thing, K. Talk to me again before you go. I need your name on the seal. #speaker:kroll #line:hub_kroll_all_zones_clear_020
+-> DONE
 
 === hub_pell_arrival ===
 Hold still a second. You've got your stims tucked round the back of your belt. #speaker:merchant #line:hub_pell_arrival_002
@@ -422,7 +423,8 @@ Shaft clock reads 04:04. Stuck since I transferred in. Uplink logs it "received.
 * [Step onto the lift #line:hub_outpost2_telemetry_seal_010]
     All green. I'm going down. #speaker:k04 #line:hub_outpost2_telemetry_seal_011
     Armed. Watch the slag vents at the bottom. I'll stay on comms till the cable drops. #speaker:kroll #line:hub_outpost2_telemetry_seal_012
-- -> DONE
+- Head to the gate. Choose Transit to Outpost II, Sodium Sanctuary. I'll see you on the other side. #speaker:kroll #line:hub_outpost2_telemetry_seal_020
+-> DONE
 
 // ---------------------------------------------------------------------------
 // POST-STORY (POST-SECTOR V FINALE) EPILOGUE KNOTS: Outpost-04 Triad.
@@ -551,8 +553,8 @@ That buckled plate's worth more in pieces. Mark it as junk in your bag. Salvage 
 - -> DONE
 
 === teach_skills ===
-You know that move you keep practising? Give it an empty slot in Skills. Much easier to reach in a fight. #speaker:solis #line:teach_skills_001
-* [I'll try it on the next run. #line:teach_skills_002]
+See the empty slots in Skills? Pick one move and put it in the first slot. Try it on your next run. #speaker:solis #line:teach_skills_001
+* [Just one. I can do that. #line:teach_skills_002]
 - -> DONE
 
 === teach_stash ===
@@ -576,8 +578,8 @@ If the rig feels wrong, I can change its profile at my calibration bench in Outp
 - -> DONE
 
 === teach_modifier ===
-See that extra line on a green plate? That's its modifier. Put two side by side in your bag and you'll see what changes. #speaker:solis #line:teach_modifier_001
-* [Same plate, different bonus? #line:teach_modifier_002]
+Look under Augmentations in Skills. See the bonus marked Active? Your rig does that on its own. #speaker:solis #line:teach_modifier_001
+* [So I can leave my slots alone. #line:teach_modifier_002]
 - -> DONE
 
 === teach_preset ===
@@ -611,8 +613,8 @@ That machine at Outpost-04 gave me boots three times running. Gear comes out at 
 - -> DONE
 
 === teach_socket ===
-An empty socket? Try a matching gem from your bag. If you don't like the fit, you can take it straight back out. #speaker:solis #line:teach_socket_001
-* [Good. I've only got the one in mind. #line:teach_socket_002]
+Pick a piece you're wearing with an empty socket. Open Augmentations and fit a matching gem. You can take it out again. #speaker:solis #line:teach_socket_001
+* [Good. I'll try one. #line:teach_socket_002]
 - -> DONE
 
 === teach_trial ===

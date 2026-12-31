@@ -221,7 +221,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   const modifiersSectionEl = h(
     'div',
     { class: 'slc-modifiers-section' },
-    h('h4', { class: 'slc-section-heading', text: 'Augmentation & Modifier Nodes' }),
+    h('h4', { class: 'slc-section-heading', text: 'Augmentations' }),
     modifierListEl,
   );
 

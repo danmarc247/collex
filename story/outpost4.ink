@@ -226,7 +226,8 @@ Twenty-two years I've done doors. I stood and looked at it for a good while. The
     Lend me that. #speaker:k04 #line:hub4_ludo_all_zones_clear_012
     ~ learn(2)
     Keep it. If you get stuck somewhere with no way out, well. You know what a door looks like. #speaker:ludo #line:hub4_ludo_all_zones_clear_013
-- -> DONE
+- Choose Transit to Outpost V. I'll hold the door. #speaker:ludo #line:hub4_ludo_all_zones_clear_020
+-> DONE
 
 // ---------------------------------------------------------------------------
 // STATION GREETINGS, OUTPOST IV

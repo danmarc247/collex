@@ -258,6 +258,47 @@ describe('HUD', () => {
     expect(q('[data-testid=station-greeting]').textContent).toBe('Also final.');
   });
 
+  test('skipping hub lessons never hides a cleared sector transfer', () => {
+    setup({
+      flow: 'playing',
+      openStation: 'gate',
+      training: 0,
+      onboardingStage: 1,
+      sector1Gate: {
+        zones: [
+          {
+            id: 'corroded_noir',
+            label: 'CORRODED NOIR',
+            status: 'cleared',
+            unlocked: true,
+            floors: 3,
+            nextFloor: 1,
+          },
+          {
+            id: 'subdeck_media',
+            label: 'SUB-DECK MEDIA',
+            status: 'cleared',
+            unlocked: true,
+            floors: 4,
+            nextFloor: 1,
+          },
+          {
+            id: 'cyanotype_vault',
+            label: 'CYANOTYPE VAULT',
+            status: 'cleared',
+            unlocked: true,
+            floors: 5,
+            nextFloor: 1,
+          },
+        ],
+        outpost2Open: true,
+        outpost2Reason: null,
+        suggestedZoneId: 'cyanotype_vault',
+      },
+    });
+    q<HTMLButtonElement>('[data-testid=gate-hub-hub_foundry]').click();
+    expect(calls.commands).toContainEqual({ type: 'travel_hub', hubId: 'hub_foundry' });
+  });
   test('station panel: gate travel, vending gamble, esc closes via intent', () => {
     setup({
       flow: 'playing',
