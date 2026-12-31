@@ -45,7 +45,10 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
 
   // Gear that does not fit stays on the floor, else the bot asks for the same item on every step.
   const bagHasRoom = (sim.world.get(Inventory)?.items.length ?? 0) < INVENTORY_CAPACITY;
-  const nearestItemDrop = bagHasRoom ? findNearestItemDrop(sim, px, pz, botState.dropApproaches) : null;
+  if (botState.campaign && sim.prologue?.prologueCompleted !== false) botState.appraisals ??= new Map();
+  const nearestItemDrop = bagHasRoom
+    ? findNearestItemDrop(sim, px, pz, botState.dropApproaches, botState.appraisals)
+    : null;
   const weapon = WEAPONS[player.weaponClass ?? 'baton'];
   const isRanged = weapon.projectile !== null;
   // Pellet spread makes maximum range unreliable for the shotgun.
@@ -99,6 +102,7 @@ export function lookAround(sim: Sim, botState: AutoplayBotState, actions: Action
     pressing,
     canAttackNow,
     canDodge,
+    canTravel: canDodge && player.energy >= DODGE.cost * 2,
     floorHazards,
     hazardCells,
   };

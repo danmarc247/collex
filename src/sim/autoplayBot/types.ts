@@ -27,8 +27,11 @@ export interface DropApproach {
 }
 
 export interface AutoplayBotState {
+  campaign?: boolean;
+  appraisals?: Map<number, boolean>;
   /** Pursuit time is counted per drop so alternating targets cannot hide a loop. */
   dropApproaches: Map<number, DropApproach>;
+  bagCheck?: { size: number; level: number; tick: number };
   mode: AutoplayMode;
   visitedCells: Set<number>;
   blacklistedCells: Set<number>;
@@ -49,6 +52,7 @@ export interface AutoplayBotState {
   cachedGoalCell: number;
   repathCooldown: number;
   interactToggle: boolean;
+  gateSteps?: number;
   lastObservedTick: number;
   lastLevelKey: string;
 }

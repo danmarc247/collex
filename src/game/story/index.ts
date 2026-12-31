@@ -9,6 +9,7 @@ import { tagValue } from '../contracts/storyTag';
 import type { StoryContext } from './context';
 import { createInkInputs } from './inkInputs';
 import {
+  ACTIVE,
   CHAPTERS,
   type ChapterDef,
   GREETING_STATIONS,
@@ -78,6 +79,7 @@ interface DirectorState {
   ink: string;
   draws: number;
   lastBark: number;
+  nextAlert?: number;
   lastChapter: number;
   lastK04: number;
   lastStreak: number;
@@ -89,18 +91,6 @@ interface DirectorState {
   convo: Conversation | null;
   tick: number;
 }
-
-/** Events that prove the player is doing something. */
-const ACTIVE: ReadonlySet<string> = new Set([
-  'step',
-  'swing',
-  'shot',
-  'dodge',
-  'hit',
-  'pickup',
-  'equip',
-  'stim',
-]);
 
 const SECTORS: readonly SceneId[] = ['tenement', 'foundry', 'stacks'];
 
@@ -128,6 +118,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
   const chance = (p: number): boolean => rollRng().chance(p);
 
   let lastBark = -1e9;
+  let nextAlert = 0;
   let lastChapter = -1e9;
   let lastK04 = -1e9;
   let lastStreak = -1e9;
@@ -387,6 +378,8 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       const best = pickBest(list);
       if (!best) return [];
       if (waited < T.windowSteps && best.priority < T.bypassPriority) return [];
+      const routine = best.knot === 'bark_wake' || best.knot === 'bark_camera' || best.knot === 'bark_streak';
+      if (routine && ctx.tick < nextAlert) return [];
       let lines: StoryLine[];
       if (best.knot === '') {
         const next = queue.shift();
@@ -398,7 +391,10 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       if (best.k04) lastK04 = ctx.tick;
       if (best.knot === 'bark_streak') lastStreak = ctx.tick;
       if (best.knot === 'bark_still') stillFired = true;
-      if (lines.length > 0) lastBark = ctx.tick;
+      if (lines.length > 0) {
+        lastBark = ctx.tick;
+        if (routine) nextAlert = ctx.tick + T.alertMinSteps + roll(T.alertJitterSteps);
+      }
       return lines;
     },
 
@@ -518,6 +514,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
         ink: story.state.ToJson(),
         draws,
         lastBark,
+        nextAlert,
         lastChapter,
         lastK04,
         lastStreak,
@@ -539,6 +536,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
       inputs.inkRan();
       draws = s.draws;
       lastBark = s.lastBark;
+      nextAlert = s.nextAlert ?? 0;
       lastChapter = s.lastChapter;
       lastK04 = s.lastK04;
       lastStreak = s.lastStreak;

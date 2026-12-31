@@ -31,14 +31,31 @@
   border-bottom: 1px solid var(--ui-border-subtle);
   padding-bottom: 10px;
 }
+.hud .dbg-auto[aria-pressed="true"] {
+  color: var(--ui-accent-primary);
+  border-color: currentColor;
+}
+.hud .dbg-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.hud .dbg-tools > span {
+  width: 8ch;
+  font: 600 12px var(--font-mono);
+  text-transform: uppercase;
+  color: var(--ui-ink-soft);
+}
 .hud .dbg-tab {
   background: var(--ui-surface-base);
   color: var(--ui-ink-soft);
   border: 1px solid var(--ui-border-subtle);
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  padding: 6px 12px;
+  letter-spacing: 0.05em;
+  padding: 5px 8px;
   cursor: pointer;
 }
 .hud .dbg-tab.active,
@@ -229,6 +246,11 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     padding-bottom: 6px;
+  }
+  .hud .dlg-debug .dbg-tools {
+    flex: none;
+    width: auto;
+    flex-wrap: nowrap;
   }
   .hud .dlg-debug .dbg-tab {
     flex: none;

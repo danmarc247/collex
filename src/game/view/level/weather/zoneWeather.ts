@@ -12,7 +12,7 @@ import type { LevelUniforms } from '../uniforms';
 import { createArcs } from './arcs';
 import { createChasms } from './chasms';
 import { type FaultPlace, faultPlaces } from './faultPlaces';
-import { createFaultSounds, type FaultSounds } from './faultSounds';
+import { createFaultSounds, createShaftSounds, type FaultSounds } from './faultSounds';
 import { sparkThrows } from './faults';
 import { createLeaks } from './leaks';
 import { createRain, type WeatherPart } from './rain';
@@ -25,7 +25,7 @@ const STEAM_ZONE = 2.4;
 export interface ZoneAir {
   readonly weather: readonly WeatherPart[];
   readonly steam: AirPart;
-  /** What of it is heard. Nothing in rain, in still air and without air effects. */
+  /** What of it is heard. Rain can carry the hiss of a broken pipe. */
   readonly sounds?: FaultSounds;
 }
 
@@ -63,7 +63,11 @@ export function createZoneWeather(
   );
   const vents = steamCells(level, plan.vents, plan.outlets);
   const steam = vents.length > 0 ? createSteam(vents, u, kind === 'steam' ? STEAM_ZONE : 1) : NO_AIR;
-  if (!on || (kind !== 'arcs' && kind !== 'sparks' && kind !== 'steam')) return { weather, steam };
+  if (!on || (kind !== 'arcs' && kind !== 'sparks' && kind !== 'steam')) {
+    if (on && kind === 'rain' && plan.outlets.length)
+      return { weather, steam, sounds: createFaultSounds({ kind: 'steam', places, owns: [], vents }) };
+    return { weather, steam };
+  }
   const owns = sparkThrows(places.length, level.seed).map((s) => s.own);
   return { weather, steam, sounds: createFaultSounds({ kind, places, owns, vents }) };
 }
@@ -90,6 +94,15 @@ export const createLevelWeather = (
       : null;
   const shaft = createChasms(tileset, level, sites, u);
   if (drips) weather.push(drips);
-  if (shaft) weather.push(shaft);
-  return { ...air, weather };
+  if (!shaft) return { ...air, weather };
+  weather.push(shaft);
+  const below = createShaftSounds(shaft.hot, shaft.mouths);
+  return {
+    ...air,
+    weather,
+    sounds(clocks, hero, out) {
+      air.sounds?.(clocks, hero, out);
+      below(clocks, hero, out);
+    },
+  };
 };

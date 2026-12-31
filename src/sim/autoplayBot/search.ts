@@ -1,7 +1,8 @@
 /** Nearest enemy, boss telegraph, item on the floor and incoming projectile. */
 
 import type { Sim } from '../world/sim';
-import { Drop, Enemy, Health, Position, Projectile } from '../world/traits';
+import { Drop, Enemy, Health, Inventory, Position, Projectile, Run } from '../world/traits';
+import { improves, isGear } from './gear';
 import {
   BOSS_TELEGRAPH_DODGE_RADIUS,
   COMBAT_ENGAGE_RADIUS,
@@ -107,12 +108,37 @@ export function findNearestItemDrop(
   px: number,
   pz: number,
   approaches: ReadonlyMap<number, DropApproach>,
+  appraisals?: Map<number, boolean>,
 ): DropCandidate | null {
   let best: DropCandidate | null = null;
+  const bag = appraisals ? sim.world.get(Inventory) : undefined;
   for (const e of sim.world.query(Drop, Position)) {
     const d = e.get(Drop);
     const p = e.get(Position);
     if (!d || !p || d.what !== 'item' || !d.item) continue;
+    // Leave room for later sectors. Value each candidate once per loadout.
+    if (
+      appraisals &&
+      bag &&
+      bag.items.length >= 5 &&
+      (d.item.tier < 5 || (bag.items.length >= 26 && d.item.tier < 6))
+    ) {
+      const item = d.item;
+      let useful = appraisals.get(item.id);
+      if (useful === undefined) {
+        useful =
+          isGear(item) &&
+          (!bag.equipped[item.kind] ||
+            improves(
+              bag.equipped,
+              item,
+              sim.world.get(Run)?.level ?? 1,
+              bag.equipped.weapon?.weaponClass ?? 'baton',
+            ));
+        appraisals.set(item.id, useful);
+      }
+      if (!useful) continue;
+    }
     const dist = Math.hypot(p.x - px, p.z - pz);
     const entityId = e as number;
     const approach = approaches.get(entityId);

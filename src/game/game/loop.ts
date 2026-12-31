@@ -184,6 +184,8 @@ export function createLoop(deps: {
       void audio.unlock().catch(() => {});
 
     if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
+    if (autoplay.enabled && !levels.rebuilding && !deps.collapsing?.() && !deps.halted?.())
+      autoplay.frame?.(dt);
     const playing = flow.state === 'playing' && !levels.rebuilding;
     const halted = playing && Boolean(deps.halted?.());
     const pace = deps.pace?.();

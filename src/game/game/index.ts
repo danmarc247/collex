@@ -58,7 +58,6 @@ export type { GameModules, Narrator, ViewFactory } from './modules';
 export { bindPreloadRenderer } from './placeDownloads';
 export { GAME } from './tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './types';
-
 export async function createGame(opts: GameOptions): Promise<Game> {
   const [panels, terminalMod, hubMod, preloadMod, cursorMod, sculptureMod, musicMod, autoplayMod, envMod] =
     await Promise.all([
@@ -89,7 +88,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   });
   const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
   renderer.info.autoReset = false;
-
   const ctx: ViewContext = {
     loot,
     renderer,
@@ -130,7 +128,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   applyUiSkin(settings.current.uiSkin);
   applyReducedMotionAttr(settings.current.reducedMotion);
   audioMix.applyVolumes(audio, () => undefined, settings.current);
-
   const controls = { sim, flow, command };
   const debug = createDebugIntent({
     ...controls,
@@ -233,7 +230,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     flow.send({ type: 'START' });
     collapse.start();
   }
-
   const hero = createHeroPosition(sim);
   const playerInput = createPlayerInput({
     reviewWalk: opts.review?.id === 'walk',
@@ -255,7 +251,17 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     reducedMotion: () => settings.current.reducedMotion,
   });
   let disposed = false;
-  const autoplay = autoplayMod.createAutoplay({ sim, flow, releaseControls: playerInput.release });
+  const autoplay = autoplayMod.createAutoplay({
+    sim,
+    flow,
+    releaseControls: playerInput.release,
+    campaign: {
+      intents,
+      story: () => modules.narrator,
+      interact: () => hubAccess.openNearStation(),
+      panel: () => Boolean(store.getState().openStation),
+    },
+  });
   const tension = createZoneTension({
     audio,
     sim,
@@ -282,7 +288,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   await (await import('./openView')).openView(rig, hero.focus, opts.review);
   const arrival = arrivalWork({ audio, figure: hud.prepareFigure });
   if (!testMode) modules.views = [...modules.views, arrival];
-
   const levels = createLevelViews({
     sim,
     scene,
@@ -302,7 +307,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     persist,
     onFatal: (reason) => opts.onFatal(reason),
   });
-
   const hubAccess = hubMod.createHubAccess({
     sim,
     hud,
@@ -317,7 +321,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       isUiCaptured() || flow.state !== 'playing' || levels.rebuilding || rig.arrivalProgress < 1,
     persist,
   });
-
   const steps = createSimSteps({
     sim,
     openStation: () => store.getState().openStation,
@@ -329,7 +332,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     persist,
     autoPickupScrip: () => settings.current.autoPickupScrip,
   });
-
   const entrance = bossEntrances(opts, {
     ...{ sim, rig, input, audio },
     settings: () => settings.current,
@@ -400,7 +402,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     }),
     showTitle: createTitleView({ scene, camera: rig.camera, sculpture: titleSculpture, levels, input }),
   });
-
   const shared = { ...core, autoplay, present };
   const loop = createLoop({
     ...shared,
@@ -425,7 +426,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     onFatal: (reason) => opts.onFatal(reason),
   });
   const unwatchPage = watchPage({ flow, audio, collapse, testMode, persist });
-
   let started = false;
   const hooks =
     testMode || import.meta.env.DEV
@@ -482,7 +482,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       destroyLocalSession(sim);
     },
   };
-
   return startSession(game, opts.fatalSignal, async () => {
     const request = !opts.review && !testMode && takeStartRequest() && !notice;
     if (opts.review && 'zone' in opts.review) await levels.travel('ZONE 0');

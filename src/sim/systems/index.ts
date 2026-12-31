@@ -1,4 +1,3 @@
-/** Systems that run on the world in each step, and the rules other layers read from them. The only entry for other folders, next to its contract files. */
 export {
   type Act2FoundryHazardState,
   calibrateOutpost2HeatShield,
@@ -46,6 +45,7 @@ export {
   getBossInvulnTicks,
   getBossPhase,
   getLiveBossState,
+  isPointInBossAttack,
   type LiveBossAttackTelegraph,
   type PhaseShiftRingTelegraph,
   type Sector1ZoneBossId,

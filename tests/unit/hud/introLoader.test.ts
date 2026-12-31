@@ -425,6 +425,11 @@ describe('Intro Loader & Outpost-04 Title Telemetry', () => {
     expect(windowListeners.get('resize')?.size ?? 0).toBe(1);
     expect(root?.querySelector('.logo')?.textContent).toBe('COLLEX');
 
+    expect(root?.querySelector('.boot-count')?.textContent).toBe('004');
+    loader.step('game');
+    expect(root?.querySelector('.boot-count')?.textContent).toBe('001');
+    loader.step('files');
+    expect(root?.classList.contains('is-counting')).toBe(false);
     loader.step('shaders');
     expect(root?.querySelector('.intro-loader-stage')?.textContent).toBe(BOOT_TEXT.shaders);
     for (const text of Object.values(BOOT_TEXT)) expect(text).not.toMatch(BANNED_TERMS);

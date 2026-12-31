@@ -70,7 +70,8 @@ describe('story director: reactive lines', () => {
     expect(d.onEvents([wake()], c(1000))).toHaveLength(1);
     expect(d.onEvents([wake()], c(1100))).toHaveLength(0);
     expect(d.onEvents([wake()], c(1359))).toHaveLength(0);
-    expect(d.onEvents([wake()], c(1360))).toHaveLength(1);
+    expect(d.onEvents([wake()], c(1360))).toEqual([]);
+    expect(d.onEvents([{ type: 'exitOpen', x: 0, z: 0 }], c(1360))).toHaveLength(1);
     expect(d.onEvents([wake()], c(1400))).toHaveLength(0);
     const dead = d.onEvents([{ type: 'playerDeath', x: 0, z: 0 }], c(1401));
     expect(dead).toHaveLength(1);
@@ -541,4 +542,21 @@ describe('narrator: title cards', () => {
       destroySim(sim);
     }
   });
+});
+
+test('routine telescreen calls leave varied quiet stretches while a gate alert can still play', () => {
+  const samples = new Set<number>();
+  for (let seed = 1; seed < 8; seed++) {
+    const d = make(seed);
+    const at = (tick: number) => d.onEvents([wake()], ctx({ scene: 'tenement', tick }));
+    if (!at(1000)[0]?.id.startsWith('bark_wake')) continue;
+    const saved = d.save();
+    const next = JSON.parse(saved).nextAlert;
+    expect(next - 1000).toBeGreaterThanOrEqual(1440);
+    expect(next - 1000).toBeLessThanOrEqual(2880);
+    d.load(saved);
+    expect(at(next - 1).some((l) => l.id.startsWith('bark_wake'))).toBe(false);
+    samples.add(next);
+  }
+  expect(samples.size).toBeGreaterThan(1);
 });

@@ -53,7 +53,7 @@ export function createChasms(
   level: Level,
   sites: readonly Mouth[],
   u: LevelUniforms,
-): WeatherPart | null {
+): (WeatherPart & { mouths: readonly Mouth[]; hot: boolean }) | null {
   const hot = id === 'ferrofluid_forge' || id === 'sodium_lightbox';
   if (!hot && id !== 'splintered_web' && id !== 'synaptic_cortex') return null;
   const mouths = shaftSites(level, sites);
@@ -121,6 +121,8 @@ export function createChasms(
   const steel = vec3(0.038, 0.042, 0.044).add(glow.mul(0.28));
   m.colorNode = light.add(bright).mul(mouth).mul(girder.oneMinus()).add(steel.mul(flange));
   return {
+    mouths,
+    hot,
     mesh: quadMesh(batch, m, hot ? 'furnace-shafts' : 'acid-shafts'),
     dispose() {
       batch.dispose();

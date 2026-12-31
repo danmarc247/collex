@@ -48,6 +48,7 @@ export interface Narrator {
   /** Reached ending id: '' | 'quiet' | 'courtesy' | 'audit' | 'renewal'. */
   ending?(): string;
   finaleFacts?(): FinaleFacts;
+  readyStation?(sim: Sim, skip?: ReadonlySet<StationKind>): StationKind | undefined;
   /** Next echo lines during the finale collapse. */
   collapse?(): readonly { speaker: string; line: string; sfx?: string; mood?: string }[];
   /** 0..1 share of interface decay that comes from story progress. */

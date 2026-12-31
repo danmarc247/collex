@@ -1,10 +1,4 @@
-/**
- * Tab-Toggled WIP Debug, Live Sandbox & World Atlas Console (`Tab` / `F9` / `[DBG]`, `Esc` to close).
- *
- * Clinical Swiss monochrome overlay with instantaneous Tab show/hide so you can summon any enemy,
- * swarm pack, rare elite, super-large boss, item tier (1–6), weapon class, currency, paint burst,
- * or special sequence and immediately tap Tab to inspect the live 3D result.
- *
+/** Debug tools open with 0 or F9 once revealed.
  * Loaded by ../debugAtlas.ts when the view is first opened, so players do not download it.
  * SANDBOX and LIVE STATE live here; every other tab is a module next to this file (one file per tab,
  * see ./types.ts), loaded with a dynamic import when first opened and disposed when the tab
@@ -92,7 +86,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       : 'sandbox';
   let open = false;
   let lastState: HudState | null = null;
-  let lastLog = 'READY — PRESS [TAB] ANYTIME TO SHOW / HIDE INSTANTLY';
+  let lastLog = '[0 / F9] DEBUG    [9] AUTO-PLAY    [ESC] CLOSE';
 
   const tabs: readonly [DebugTab, string][] = [
     ['sandbox', 'SANDBOX / SUMMON'],
@@ -121,19 +115,38 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
   const content = h('div', { class: 'dbg-content' });
   const logBar = h('div', { class: 'dbg-log mono', text: lastLog });
 
+  const groups = new Map<string, HTMLElement>();
   for (const [id, label] of tabs) {
+    const group = ['sandbox', 'review', 'autoplay', 'stress', 'state', 'inspector'].includes(id)
+      ? 'Play'
+      : ['libraries', 'beads', 'openspec', 'ink'].includes(id)
+        ? 'Project'
+        : 'World';
+    let row = groups.get(group);
+    if (!row) {
+      row = h('div', { class: 'dbg-tools', role: 'group', 'aria-label': group }, h('span', { text: group }));
+      groups.set(group, row);
+      tabBar.append(row);
+    }
     const b = h('button', { type: 'button', class: 'dbg-tab', text: label, 'data-tab': id });
     b.addEventListener('click', () => {
       activeTab = id;
       renderTab();
     });
     tabBtns.set(id, b);
-    tabBar.append(b);
+    row.append(b);
   }
 
-  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'HIDE [TAB / ESC]' });
+  const closeBtn = h('button', { type: 'button', class: 'btn', text: 'HIDE [0 / ESC]' });
   closeBtn.addEventListener('click', close);
-  dialog.header.append(closeBtn);
+  const auto = h('button', {
+    type: 'button',
+    class: 'btn dbg-auto',
+    text: 'AUTO-PLAY [9] OFF',
+    'aria-pressed': 'false',
+  });
+  auto.addEventListener('click', () => dispatchAutoplayToggle());
+  dialog.header.append(auto, closeBtn);
   dialog.body.append(tabBar, content, logBar);
   dialog.body.addEventListener('collex:debug-close', close);
   // Arrow Up / Down also reach disclosure rows and graph nodes (the dialog's own handler skips them).
@@ -161,7 +174,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
 
   function fire(action: DebugAction): void {
     const msg = intents?.debugAction?.(action) ?? 'No live game binding';
-    lastLog = `> ${msg}  —  [PRESS TAB TO SEE LIVE]`;
+    lastLog = `> ${msg}  —  [PRESS 0 TO SEE LIVE]`;
     setText(logBar, lastLog);
     intents?.uiSound('click');
   }
@@ -193,6 +206,8 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
   let sandboxAutoplayReadout: HTMLElement | null = null;
 
   function syncSandboxAutoplayUi(): void {
+    setText(auto, autoplayState.enabled ? 'AUTO-PLAY [9] ON' : 'AUTO-PLAY [9] OFF');
+    auto.setAttribute('aria-pressed', String(autoplayState.enabled));
     if (sandboxAutoplayBtn) {
       setText(sandboxAutoplayBtn, autoplayState.enabled ? 'AUTO-PLAY: ON' : 'AUTO-PLAY: OFF');
       sandboxAutoplayBtn.className = `dbg-btn ${autoplayState.enabled ? 'danger' : 'accent'}`;
@@ -370,38 +385,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       liveSlot,
     );
 
-    const statusList = h(
-      'ul',
-      { class: 'dbg-roadmap' },
-      h('li', {
-        text: '[DONE] True Odd-R Hexagonal Engine (coords, 6-dir nav, circle-vs-hex collision, 3D hex geometry, circular radar)',
-      }),
-      h('li', {
-        text: '[DONE] Swiss Monochrome Design System (Cormorant Garamond, Inter, IBM Plex Mono, Newsreader, redaction pills)',
-      }),
-      h('li', {
-        text: '[DONE] Moire Ribbon Intro Loader + Live 3D Splintered-Web Title Sculpture + Zone Fly-By',
-      }),
-      h('li', {
-        text: '[DONE] 16 Regional Hex Tilesets + 5 Sector Hubs + 5-Level Detail Options (Minimal -> Ultra High)',
-      }),
-      h('li', {
-        text: '[DONE] Couture-Sci-Fi Unit K-04 Rig + Acoustic Sonic Hammer + Tab Live Sandbox Console',
-      }),
-      h('li', {
-        text: '[DONE] Solid Opaque Ground, Pure Black Outside + 6-12x Macro Hex Maps + 6 Layout Archetypes (Maze/Prairie/Cave)',
-      }),
-      h('li', {
-        text: '[COMING SOON] Bespoke per-tileset furniture, 10-30 instanced swarm creatures, 6 Boss rigs & Finale scene',
-      }),
-    );
-    box.append(
-      grid,
-      landmarkList(),
-      musicControls.musicRow,
-      h('h4', { text: 'PROJECT PROGRESS' }),
-      statusList,
-    );
+    box.append(grid, landmarkList(), musicControls.musicRow);
     return box;
   }
 
@@ -415,6 +399,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
     unmount();
     for (const [id, btn] of tabBtns) {
       btn.classList.toggle('active', id === activeTab);
+      btn.setAttribute('aria-pressed', String(id === activeTab));
       btn.setAttribute('aria-pressed', String(id === activeTab));
     }
     const loader = MODULE_TABS[activeTab];

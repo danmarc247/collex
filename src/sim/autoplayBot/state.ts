@@ -35,6 +35,8 @@ export function levelKey(sim: Sim): string {
 export function resetNavigationForLevel(bot: AutoplayBotState, key: string): void {
   bot.lastLevelKey = key;
   bot.visitedCells.clear();
+  bot.appraisals?.clear();
+  bot.bagCheck = undefined;
   bot.dropApproaches.clear();
   bot.blacklistedCells.clear();
   bot.stallTicks = 0;
@@ -48,6 +50,7 @@ export function resetNavigationForLevel(bot: AutoplayBotState, key: string): voi
   bot.cachedGoalCell = -1;
   bot.repathCooldown = 0;
   bot.interactToggle = false;
+  bot.gateSteps = 0;
 }
 
 export function observeEvents(sim: Sim, bot: AutoplayBotState): void {

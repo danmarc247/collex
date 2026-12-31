@@ -31,7 +31,9 @@ export interface OutpostGateState {
 }
 
 /** What the story knows about the last gate. A chapter counts as told once its talk is over. */
-export function finaleStory(narrator: Narrator | null | undefined): FinaleStory {
+export function finaleStory(
+  narrator: Pick<Narrator, 'conversation' | 'finaleFacts'> | null | undefined,
+): FinaleStory {
   const facts = narrator?.finaleFacts?.();
   if (!facts) return { chapter15Told: false, knowledge: 0 };
   const talking = Boolean(narrator?.conversation?.());

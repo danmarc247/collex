@@ -90,3 +90,42 @@ test('a stalled drop stays ignored when walking slightly closer on the way to an
     dropEntityId: stalledDrop,
   });
 });
+
+test('autoplay loots, fills an empty slot and swaps only for better gear without changing class', () => {
+  const sim = refSim(),
+    bag = inv(sim),
+    bot = createAutoplayBotState();
+  const pos = playerPos(sim);
+  const first = gear(sim, pos.x, pos.z);
+  step(sim, stepAutoplayBot(sim, bot));
+  expect(sim.world.has(first)).toBe(false);
+  step(sim, stepAutoplayBot(sim, bot));
+  const worn = must(bag.equipped.boots);
+  const weapon = must(bag.equipped.weapon);
+  const boots = generateItem(sim.rng.loot, bag, { kind: 'boots', level: 25, tier: 4 });
+  const other = generateItem(sim.rng.loot, bag, {
+    kind: 'weapon',
+    weaponClass: weapon.weaponClass === 'rifle' ? 'baton' : 'rifle',
+    level: 25,
+    tier: 4,
+  });
+  bag.items.push(other, boots);
+  step(sim, stepAutoplayBot(sim, bot));
+  expect(bag.equipped.boots?.id).toBe(boots.id);
+  expect(bag.items).toContain(worn);
+  expect(bag.equipped.weapon?.id).toBe(weapon.id);
+  expect(stepAutoplayBot(sim, bot).commands.some((c) => c.type === 'equip')).toBe(false);
+});
+
+test('campaign dashes on a clear approach, then stops to pick up the item', () => {
+  const sim = refSim(),
+    bot = createAutoplayBotState();
+  bot.campaign = true;
+  placePlayer(sim, 5, 12);
+  const drop = gear(sim, 18, 12);
+  const start = stepAutoplayBot(sim, bot);
+  expect(start.dodge).toBe(true);
+  step(sim, start);
+  for (let i = 0; i < 180 && sim.world.has(drop); i++) step(sim, stepAutoplayBot(sim, bot));
+  expect(sim.world.has(drop)).toBe(false);
+});

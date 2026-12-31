@@ -7,15 +7,17 @@ import { castMetal } from './castings';
 
 type Anchor = { x: number; z: number; yaw: number };
 export function presses(id: TilesetId | undefined, sites: readonly Anchor[]) {
-  if (id !== 'subdeck_media' && id !== 'cyanotype_vault') return;
-  const mounts = sites.filter((s) => facesCamera(s.yaw)).slice(0, 4);
+  const pump = id === 'corroded_noir';
+  const booth = id === 'projection_sanctuary';
+  if (!pump && !booth && id !== 'subdeck_media' && id !== 'cyanotype_vault') return;
+  const mounts = sites.filter((s) => facesCamera(s.yaw)).slice(0, pump || booth ? 3 : 4);
   if (!mounts.length) return;
   const tape = id === 'subdeck_media';
   const dark = 0x171d24,
     edge = 0xb9b8a7,
     copper = 0xb97946,
     steel = 0x54606b,
-    paint = tape ? 0x853724 : 0x264f68;
+    paint = pump ? 0x662429 : booth ? 0x266261 : tape ? 0x853724 : 0x264f68;
   const points: number[] = [],
     colors: number[] = [],
     lamps: number[] = [];
@@ -56,7 +58,51 @@ export function presses(id: TilesetId | undefined, sites: readonly Anchor[]) {
   plate(steel, 0, 2.46, 0.041, 0.88, 0.056, 0.21);
   for (let i = 0; i < 8; i++)
     plate(i < 3 ? copper : edge, -0.29 + i * 0.038, 1.486, 0.059, 0.02, 0.045, 0.02, 0, i < 3 ? 1 : 0);
-  if (tape) {
+  if (pump) {
+    // Bleed manifold. The enamel dial has a short red danger sector and a bent pointer.
+    pin(copper, 0, 2.117, 0.089, 0.235, 0.047);
+    pin(dark, 0, 2.117, 0.118, 0.217, 0.024);
+    pin(edge, 0, 2.117, 0.135, 0.182, 0.014);
+    for (let i = 0; i < 17; i++) {
+      const a = ((i - 8) * Math.PI) / 12;
+      plate(
+        i > 13 ? 0x9d1619 : dark,
+        0.147 * Math.sin(a),
+        2.117 + 0.147 * Math.cos(a),
+        0.145,
+        0.012,
+        i % 4 === 0 ? 0.049 : 0.025,
+        0.005,
+        -a,
+      );
+    }
+    plate(0x9d1619, 0.053, 2.154, 0.154, 0.172, 0.019, 0.009, 0.61);
+    pin(dark, 0, 2.117, 0.161, 0.032, 0.024);
+    for (const side of [-1, 1]) {
+      const x = side * 0.209;
+      part(new THREE.CylinderGeometry(0.053, 0.053, 0.273, 10), steel, x, 1.746, 0.119);
+      for (const y of [1.64, 1.84])
+        part(new THREE.CylinderGeometry(0.067, 0.067, 0.036, 10), copper, x, y, 0.119);
+      plate(edge, x, 1.741, 0.177, 0.019, side === 1 ? 0.066 : 0.136, 0.01, 0, 1);
+    }
+    pin(copper, 0, 1.729, 0.118, 0.069, 0.086);
+    plate(paint, 0, 1.729, 0.177, 0.19, 0.04, 0.027, -0.43);
+  } else if (booth) {
+    // Portrait monitor, deep louvres and jack patch with one short loop.
+    plate(steel, 0, 2.13, 0.089, 0.61, 0.41, 0.054);
+    plate(dark, 0, 2.13, 0.122, 0.56, 0.365, 0.022);
+    for (let i = 0; i < 21; i++) {
+      const amp = 0.03 + 0.245 * Math.exp(-(((i - 7) / 3) ** 2)) + 0.149 * Math.exp(-(((i - 15) / 2) ** 2));
+      plate(edge, (i - 10) * 0.024, 2.13, 0.14, 0.012, amp, 0.007, 0, i === 12 ? 0.1 : 0.67);
+    }
+    for (let i = 0; i < 6; i++) plate(steel, 0.116, 1.64 + 0.046 * i, 0.118, 0.334, 0.021, 0.086, 0.04);
+    for (const x of [-0.26, -0.136])
+      for (const y of [1.735, 1.85]) {
+        pin(copper, x, y, 0.109, 0.043, 0.088);
+        pin(dark, x, y, 0.157, 0.025, 0.014);
+      }
+    part(new THREE.TorusGeometry(0.062, 0.014, 5, 12, Math.PI).rotateZ(Math.PI), paint, -0.198, 1.735, 0.167);
+  } else if (tape) {
     // Two worn five-spoke spools. The tape runs around the lower guide and returns up the right edge.
     for (const sign of [-1, 1]) {
       const x = sign * 0.147,
@@ -110,12 +156,20 @@ export function presses(id: TilesetId | undefined, sites: readonly Anchor[]) {
   });
   const clock = uniform(0);
   const phase = positionWorld.x.mul(4).add(positionWorld.z.mul(2)).add(clock.mul(1.7));
-  material.emissiveNode = (tape ? vec3(0.69, 0.24, 0.055) : vec3(0.12, 0.52, 0.73))
+  material.emissiveNode = (
+    pump
+      ? vec3(0.6, 0.063, 0.029)
+      : booth
+        ? vec3(0.055, 0.54, 0.42)
+        : tape
+          ? vec3(0.69, 0.24, 0.055)
+          : vec3(0.12, 0.52, 0.73)
+  )
     .mul(attribute('pilot', 'float'))
     .mul(sin(phase).mul(0.22).add(0.78))
-    .add(attribute('color', 'vec3').mul(tape ? 0.17 : 0.07));
+    .add(attribute('color', 'vec3').mul(tape || pump || booth ? 0.17 : 0.07));
   const mesh = new THREE.InstancedMesh(geometry, material, mounts.length);
-  mesh.name = tape ? 'tape-transport' : 'contact-printer';
+  mesh.name = pump ? 'bleed-manifold' : booth ? 'booth-monitor' : tape ? 'tape-transport' : 'contact-printer';
   const matrix = new THREE.Matrix4();
   mounts.forEach(({ x, z, yaw }, i) => {
     mesh.setMatrixAt(i, matrix.makeRotationY(yaw).setPosition(x, 0, z));

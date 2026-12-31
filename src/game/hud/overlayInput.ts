@@ -1,3 +1,4 @@
+import { dispatchAutoplayToggle } from '../contracts/autoplayBridge';
 import {
   createRapidDebugRevealDetector,
   DEBUG_TRIGGER_KEY,
@@ -204,6 +205,20 @@ export function captureOverlayInput(signal: AbortSignal) {
       const isDebugZero =
         (e.key === DEBUG_TRIGGER_KEY || e.code === 'Digit0') && !e.ctrlKey && !e.altKey && !e.metaKey;
       if (debugKeysOn && !isFormFieldTarget(e.target)) {
+        if (
+          !onTitle &&
+          (e.code === 'Digit9' || e.key === '9') &&
+          !e.shiftKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          !e.metaKey &&
+          isDebugButtonRevealed()
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) dispatchAutoplayToggle();
+          return;
+        }
         if (isDebugZero) {
           if (lockedByConversation) {
             e.preventDefault();

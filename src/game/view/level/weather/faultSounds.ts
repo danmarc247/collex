@@ -10,7 +10,7 @@ import { dischargeAt, FAULTS, showerAt } from './faults';
 
 export const FAULT_SOUND = {
   /** Metres from the hero. */
-  reach: 13,
+  reach: 6.5,
   /** Seconds between two starts, whatever makes them. */
   gap: 0.5,
   /** A longer step in time is a jump, not a picture. */
@@ -72,5 +72,35 @@ export function createFaultSounds({ kind, places, owns, vents }: FaultSoundPlan)
     // Time may start again with a new visit.
     if (step < 0) last = Number.NEGATIVE_INFINITY;
     before = t;
+  };
+}
+
+/** One breath from the closest opening. No running loop or voice to carry across a change of floor. */
+export function createShaftSounds(hot: boolean, mouths: readonly { x: number; z: number }[]): FaultSounds {
+  let before = Number.NaN,
+    wait = 0.24,
+    turn = 0;
+  return ({ airTime }, hero, out) => {
+    const t = airTime.value,
+      dt = t - before;
+    before = t;
+    if (!out || !(dt > 0 && dt <= FAULT_SOUND.jump)) return;
+    wait -= dt;
+    if (wait > 0) return;
+    let nearest: (typeof mouths)[number] | undefined;
+    let range = 6.9;
+    for (const mouth of mouths) {
+      const d = Math.hypot(mouth.x - hero.x, mouth.z - hero.z);
+      if (d < range) {
+        range = d;
+        nearest = mouth;
+      }
+    }
+    if (!nearest) {
+      wait = 0.22;
+      return;
+    }
+    out.push({ name: hot ? 'fault_fire' : 'fault_sump', x: nearest.x, z: nearest.z });
+    wait = (hot ? 2.45 : 3.26) + ((++turn * 1.73) % 1.46);
   };
 }

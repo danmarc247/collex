@@ -142,3 +142,7 @@ impulse responses are synthesized locally. No recordings or music were used.
 Original mechanical studies for Sectors I–V and the finale. Local AILAB OpenSCAD generation via `python3 assets-src/machines/condenser/bake.py <fresh-output-directory>`, no third-party meshes or textures. The fifteen regional castings and the finale escapement total 7,420 triangles in `src/game/view/level/props/castings.kit`.
 
 The Subdeck twin-spool transport and Cyanotype contact printer are original assemblies in `src/game/view/level/props/presses.ts`. The two spools use the AILAB condenser reel master. The Outpost II distributor in `hubLandmarks/outpost2/distributor.ts` is an original radial inlay drawn from the seven station coordinates. All three are built in memory with no external textures.
+
+### Service equipment and shaft sounds, 31 December 2026
+
+Original pressure manifold and oscilloscope geometry in src/game/view/level/props/presses.ts, built from the game's materials. Original local AILAB ChucK and Csound synthesis in assets-src/sounds/signal/shafts.py and stems.orc produces the eight fault_fire and fault_sump mono Opus clips in public/assets/sounds/machine. No external samples.

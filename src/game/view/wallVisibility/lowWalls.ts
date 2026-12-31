@@ -11,9 +11,9 @@ export const LOW = {
   /** Height that stays, in metres. */
   edge: 0.35,
   /** Floor this close to the player comes into view, in metres. */
-  clear: 2.1,
+  clear: 1.05,
   /** Metres of walking in which a wall goes down, and the same with reduced motion. */
-  fade: 1.2,
+  fade: 0.8,
   calmFade: 0.3,
   /** Walls are down from here on towards the camera; the wall behind the player stays up. */
   front: 0.34,

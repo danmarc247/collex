@@ -98,7 +98,7 @@ export const mountAutoplayTab: DebugTabMount = (ctx) => {
     kv,
     h('p', {
       class: 'muted small',
-      text: 'Drives player actions deterministically from Sim state (combat, dodge, loot pickup, BFS exploration, stall backtracking, exit extraction). Toggling OFF returns manual control immediately.',
+      text: 'Plays the campaign on this save, chooses dialogue and retries after death. Picks up gear and equips clear upgrades within your weapon class. Skips optional hub stops. Leaves gear on the floor when the bag is full. Never sells or scraps. Press 9 to take over.',
     }),
   );
   el.dataset.testid = 'dbg-autoplay';

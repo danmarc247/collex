@@ -18,10 +18,8 @@ import {
   resolveGreetingKnot,
   resolveIntercomKnot,
 } from './table';
-
 /** Share of interface decay that the story can add on its own when fully told. */
 export const STORY_DECAY = 0.4;
-
 const HUB_OPERATOR_LEADS: Record<StationKind, readonly string[]> = {
   merchant: [
     'Counter is open. Keep wet boots off the slat board.',
@@ -60,7 +58,6 @@ const HUB_OPERATOR_LEADS: Record<StationKind, readonly string[]> = {
   ],
   exit: ['Outpost-04 perimeter bulkhead sealed.'],
 };
-
 const STATION_ORDINAL: Record<StationKind, number> = {
   merchant: 1,
   gaffer: 2,
@@ -71,7 +68,6 @@ const STATION_ORDINAL: Record<StationKind, number> = {
   gate: 7,
   exit: 8,
 };
-
 /**
  * Deterministic gritty Outpost-04 Hub I ambient operator bark fallback backed by `tracery-grammar`
  * (via `src/sim/lore/traceryLore.ts`). Pure hard sci-fi telemetry & hardware chatter.
@@ -90,7 +86,6 @@ export function hubAmbientBark(station: StationKind, seed: number): NarratorLine
     line: `${lead} ${traceryLine}`,
   };
 }
-
 /** A single line returned by the narrator, keeping any chapter title card and audio cues attached by ink. */
 export interface NarratorLine {
   speaker: string;
@@ -486,6 +481,13 @@ export function createNarrator(
       pendingFrictionDelta,
     }),
     ending: () => director.ending(),
+    readyStation(sim, skip) {
+      const ctx = context(sim);
+      if (ctx?.scene !== 'hub') return;
+      if (isTalkChapterReady('supervisor', ctx)) return 'supervisor';
+      if (knowledgeOf(safeNumVar('knowledge'), ctx) < 80)
+        return sim.level.stations.find((s) => !skip?.has(s.kind) && isTalkChapterReady(s.kind, ctx))?.kind;
+    },
     finaleFacts: () => finaleFacts(director, safeNumVar),
     collapse: () => out(director.collapse()),
     decay: () => Math.min(1, Math.max(0, director.progress())) * STORY_DECAY,

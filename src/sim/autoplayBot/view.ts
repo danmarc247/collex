@@ -12,7 +12,7 @@ export interface BotView {
   botState: AutoplayBotState;
   /** The frame this step returns. */
   actions: Actions;
-  run: { scene: SceneId; exitOpen: boolean; nearStation: StationKind | '' };
+  run: { level: number; scene: SceneId; exitOpen: boolean; nearStation: StationKind | '' };
   px: number;
   pz: number;
   playerCell: number;
@@ -25,6 +25,7 @@ export interface BotView {
   pressing: boolean;
   canAttackNow: boolean;
   canDodge: boolean;
+  canTravel?: boolean;
   floorHazards: FloorHazardZone[];
   hazardCells: Set<number> | null;
 }

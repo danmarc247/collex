@@ -177,6 +177,7 @@ The implementation lives in [enemy tables](src/sim/items/tuning.ts), [campaign f
 | World Sector Atlas | `N`, D-pad down |
 | Field Guide | `H` |
 | Debug Sandbox & Library Graph (hidden) | Tap `0` three times quickly, then `0` or `F9` |
+| Toggle campaign autoplay (Debug unlocked) | `9` during play, including with the menu closed |
 | Orbit camera | `Z` / `X` or middle-mouse drag |
 | Zoom | Mouse wheel |
 | Pause / close panel | `Esc` |

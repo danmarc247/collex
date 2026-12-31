@@ -113,7 +113,7 @@ export function registerPlayWidgets(
     },
   };
 
-  add('tl', 10, 'currencies', createCurrencies());
+  add('tr', 5, 'currencies', createCurrencies());
   add('overlay', 15, 'action-combat', createActionAnnouncement());
   add('tc', 10, 'place', createPlace(reveal));
   add('tc', 15, 'contract', createContractChip());

@@ -4,6 +4,8 @@
  */
 export interface AirSound {
   readonly name:
+    | 'fault_fire'
+    | 'fault_sump'
     | 'fault_arc'
     | 'fault_sparks'
     | 'fault_steam'

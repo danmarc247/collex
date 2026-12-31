@@ -260,7 +260,8 @@ describe('autoplay-bot-playthrough-suite', () => {
       const start = sim.world.queryFirst(Player, Position)?.get(Position);
       const inv = sim.world.get(Inventory);
       if (!start || !inv) throw new Error('no player');
-      const item = generateItem(createRng(7), inv, { level: 1, tier: 1 });
+      const item = generateItem(createRng(7), inv, { level: 1, tier: 1, kind: 'boots' });
+      inv.equipped.boots = { ...item, id: 8999 };
       sim.world.spawn(
         Drop({ what: 'item', amount: 1, tier: 1, item, age: 0 }),
         Position({ x: start.x + 1, z: start.z }),

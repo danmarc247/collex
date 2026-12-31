@@ -1,7 +1,6 @@
 /** EXTRACT: leaves the zone through the open exit. */
 
 import { cellAt } from '../../world/nav';
-import { EXIT_APPROACH_RADIUS } from '../limits.data';
 import { steerAlongPath } from '../steering';
 import type { BotView } from '../view';
 
@@ -17,15 +16,21 @@ export function extract(view: BotView): boolean {
     actions.aimX = ex;
     actions.aimZ = ez;
     const distToExit = Math.hypot(ex - px, ez - pz);
-    if (run.nearStation === 'exit' || distToExit <= EXIT_APPROACH_RADIUS) {
-      botState.interactToggle = !botState.interactToggle;
-      actions.interact = botState.interactToggle;
-      // Keep nudging gently toward exit center if not yet within nearStation.
-      if (run.nearStation !== 'exit' && distToExit > 0.4) {
+    if (run.nearStation === 'exit') {
+      const elapsed = botState.gateSteps ?? 0;
+      // A blocked threshold must still be usable from interaction range.
+      if (distToExit > 1.1 && elapsed < 60) {
+        botState.gateSteps = elapsed + 1;
         actions.moveX = (ex - px) / distToExit;
         actions.moveZ = (ez - pz) / distToExit;
+        return true;
       }
+      botState.gateSteps = Math.max(60, elapsed) + 1;
+      if (botState.gateSteps <= 84) return true;
+      botState.interactToggle = !botState.interactToggle;
+      actions.interact = botState.interactToggle;
     } else {
+      botState.gateSteps = 0;
       const steer = steerAlongPath(sim, px, pz, ex, ez, botState, exitCell, floorHazards, hazardCells);
       actions.moveX = steer.moveX;
       actions.moveZ = steer.moveZ;

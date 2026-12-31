@@ -5,7 +5,11 @@ import { SOUNDS } from '../../../src/engine/audio/sounds';
 import { steamBreath } from '../../../src/game/view/level/air/steam';
 import { viewRng } from '../../../src/game/view/level/rng';
 import type { AirSound } from '../../../src/game/view/level/weather/airSound';
-import { createFaultSounds, FAULT_SOUND } from '../../../src/game/view/level/weather/faultSounds';
+import {
+  createFaultSounds,
+  createShaftSounds,
+  FAULT_SOUND,
+} from '../../../src/game/view/level/weather/faultSounds';
 import { dischargeAt, FAULTS, showerAt, sparkThrows } from '../../../src/game/view/level/weather/faults';
 
 const places = [
@@ -109,5 +113,27 @@ test('the three sounds have at least six takes, are quiet and carry only a short
     expect(sound.gain * sample.gain).toBeLessThan(0.45);
     expect(sound.maxDist).toBeLessThanOrEqual(16);
     expect(sound.maxPerFrame).toBe(1);
+  }
+});
+
+test('shaft voices follow the nearest visible mouth, stay local and sleep on a frozen clock', () => {
+  for (const hot of [true, false]) {
+    const step = createShaftSounds(hot, [
+      { x: 0, z: 0 },
+      { x: 2, z: 0 },
+    ]);
+    const out: AirSound[] = [];
+    for (let i = 0; i < 180; i++) step(clocks(0, i / 10), { x: 12, z: 0 }, out);
+    expect(out).toEqual([]);
+    for (let i = 180; i < 360; i++) step(clocks(0, i / 10), { x: 3, z: 0 }, out);
+    expect(out.length).toBeGreaterThan(1);
+    expect(out.length).toBeLessThan(9);
+    const name = hot ? 'fault_fire' : 'fault_sump';
+    expect(out.every((e) => e.x === 2 && e.name === name)).toBe(true);
+    out.length = 0;
+    for (let i = 0; i < 50; i++) step(clocks(0, 35.9), { x: 3, z: 0 }, out);
+    expect(out).toEqual([]);
+    expect(SAMPLES[name]?.scope).toBe(hot ? 'sector-2' : 'sector-5');
+    expect(SOUNDS[name]?.maxDist).toBeLessThanOrEqual(8);
   }
 });

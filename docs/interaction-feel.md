@@ -51,3 +51,11 @@ Sector I elites have an Uncommon floor and Sector II elites a Rare floor. Zone b
 The finale opens on the chair from 30 m out, then takes three seconds to turn 45 degrees and return to the character. The opening camera and the shader warm-up share a pose. Reduced motion skips the move.
 
 In Subdeck Media, the lit wall slits carry moving tape meters. Cyanotype Vault has a slow exposure line on registration marks. On higher detail settings, some service clamps carry a twin-spool tape transport or a contact printer. Neighbouring screens sample different regions of the film or survey. Hub 2 has seven colour-coded feeds from the brass distributor to the stations. The sockets and strips sit flush with the walking surface. Faults remain on the exposed lead. Broken return pipes release steam at their mouths. Water drips in Subdeck, Cyanotype, Amber Dew and Frost Monolith. On higher detail settings, the roofs beyond the walkable route contain furnace shafts in Sodium Lightbox and Ferrofluid Forge, and green sumps in Splintered Web and Synaptic Cortex. They have no collision or combat effect.
+
+### Debug autoplay and arrival
+
+Tap 0 three times to reveal Debug. Open or hide it with 0 or F9. Press 9 to start or stop autoplay during play. It plays on the current save and makes dialogue choices. In a hub it takes the first open uncleared map, stopping only for required clearance. At a floor exit it walks to the gate, pauses for 0.4 seconds and interacts. A blocked threshold still works within manual range.
+
+Autoplay saves a dash for danger, collects nearby gear and fills empty slots. A replacement must improve estimated sustained weapon damage times effective health by more than 5%. The selected weapon class stays the same. The bot becomes selective with bag space and never sells, stores or scraps gear. A full bag stops pickups.
+
+The startup countdown shares the title frame and runs from 004 to 001 as the first modules arrive. The preloader then shows progress. Travel uses the radial display alone. During play the small currency strip sits below the minimap. Routine pack, camera and streak calls share a seeded pause of 24 to 48 seconds. Story, exit and death cues retain their own rules.

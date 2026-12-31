@@ -1,7 +1,7 @@
 /** The key list on the pause screen, built from the active bindings. */
 
 import { type ActionName, mergeBindings, standKeys } from '../../engine/input';
-import { debugViewAvailable } from '../contracts/debugAccess';
+import { debugViewAvailable, isDebugButtonRevealed } from '../contracts/debugAccess';
 import { h } from './dom';
 import { keyLabel } from './keyHints';
 import { STR } from './strings';
@@ -18,7 +18,8 @@ type Keybinds = Parameters<typeof mergeBindings>[0];
 export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
   const bindings = mergeBindings(keybinds);
   const text = STR.controlsHelp;
-  const taken = new Set(debugViewAvailable() ? ['Digit0'] : []);
+  const debug = isDebugButtonRevealed();
+  const taken = new Set(debug ? ['Digit0', 'Digit9', 'F9'] : debugViewAvailable() ? ['Digit0'] : []);
   const row = (label: string, actions: ActionName[], fixed: string[] = []): ControlsHelpRow => {
     const keys = actions.flatMap((a) => bindings[a].filter((code) => !taken.has(code)).map(keyLabel));
     return { keys: [...new Set([...keys, ...fixed])].join(' / '), label, actions };
@@ -56,6 +57,13 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
     ...panelRow('Field Guide', 'guide'),
     row(text.rotate, ['camLeft', 'camRight'], [text.middleDrag]),
     { keys: text.wheel, label: text.zoom, actions: [] },
+    { keys: 'T', label: 'Return to hub / Open stash in hub', actions: [] },
+    ...(debug
+      ? [
+          { keys: '0 / F9', label: 'Debug menu', actions: [] },
+          { keys: '9', label: 'Toggle autoplay', actions: [] },
+        ]
+      : []),
     row(single.pause, ['pause']),
   ];
 }
@@ -66,11 +74,13 @@ export function createControlsHelp() {
   let shown: string | null = null;
   let lastKeybindsRef: Keybinds | undefined;
   let initialized = false;
+  let debug = false;
   const update = (keybinds?: Keybinds) => {
-    if (initialized && keybinds === lastKeybindsRef) return;
+    if (initialized && keybinds === lastKeybindsRef && debug === isDebugButtonRevealed()) return;
+    debug = isDebugButtonRevealed();
     initialized = true;
     lastKeybindsRef = keybinds;
-    const key = JSON.stringify(keybinds ?? {});
+    const key = JSON.stringify([debug, keybinds ?? {}]);
     if (key === shown) return;
     shown = key;
     el.replaceChildren(

@@ -28,7 +28,7 @@ export function formatAutoplayTarget(t: AutoplayTelemetrySnapshot): string {
   return `${t.targetLabel} (${t.targetX.toFixed(1)}, ${t.targetZ.toFixed(1)})`;
 }
 
-export function dispatchAutoplayToggle(enabled: boolean): void {
+export function dispatchAutoplayToggle(enabled?: boolean): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(AUTOPLAY_TOGGLE_EVENT, { detail: { enabled } }));
 }

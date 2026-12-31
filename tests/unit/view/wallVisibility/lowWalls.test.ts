@@ -50,7 +50,7 @@ function floorOf(level: Level): { x: number; z: number }[] {
 
 describe('Low wall in front of the player', () => {
   test.each(Object.keys(TILESETS) as TilesetId[])(
-    '%s: the player and the floor within 2 m, beside them and towards the camera, are in view',
+    '%s: the player and the floor within 1 m, beside them and towards the camera, are in view',
     (id) => {
       const level = levelOf(id);
       if (isFinaleArena(level)) return;
@@ -60,7 +60,7 @@ describe('Low wall in front of the player', () => {
       let before = 0;
       for (let i = 0; i < cells.length; i += Math.ceil(cells.length / 60)) {
         const at = cells[i] as { x: number; z: number };
-        const near = cells.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) <= 2);
+        const near = cells.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) <= 1);
         for (let turn = 0; turn < 8; turn++) {
           const eye = eyeOver(at, (turn * Math.PI) / 4);
           placeLowWalls(low, eye, at, top, false);
@@ -135,6 +135,7 @@ describe('Calm lowering', () => {
     placeLowWalls(low, eyeOver(at), at, TOP, true);
     const side = (d: number) => lowShare(low, at.x + (1 + d) * Math.SQRT1_2, at.z + (1 - d) * Math.SQRT1_2);
     expect(side(LOW.clear)).toBe(1);
+    expect(side(2)).toBe(0);
     expect(side(LOW.clear + 0.3)).toBe(0);
   });
 });
@@ -189,7 +190,8 @@ test('behind the lowered part nothing has an outline, behind the full part it st
   const beside = (d: number) => ({ x: at.x + d * dir.x, z: at.z - d * dir.z });
   for (const [d, covered] of [
     [0, false],
-    [1.5, false],
+    [1, false],
+    [1.5, true],
     [8, true],
   ] as const) {
     const enemy = beside(d);

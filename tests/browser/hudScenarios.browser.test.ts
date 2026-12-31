@@ -100,6 +100,13 @@ test('Debug reveal and test mode: 0×3 reveals debug in live play, never under ?
       resetDebugButtonReveal();
       const { shown, press } = mount();
       expect(shown('[data-testid=debug-trigger]'), `hidden initially, test=${testMode}`).toBe(false);
+      let toggles = 0;
+      const toggle = () => {
+        toggles++;
+      };
+      window.addEventListener('collex:autoplay-toggle', toggle);
+      press('9');
+      expect(toggles).toBe(0);
       // Tab and F9 before reveal never open debug.
       press('Tab');
       press('F9');
@@ -110,6 +117,10 @@ test('Debug reveal and test mode: 0×3 reveals debug in live play, never under ?
       }
       expect(shown('[data-testid=debug-trigger]'), `after 0×3, test=${testMode}`).toBe(!testMode);
       expect(shown('[data-testid=debug-atlas]'), `0×3 reveals button only, test=${testMode}`).toBe(false);
+      press('9');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit9', key: '9', repeat: true }));
+      expect(toggles).toBe(testMode ? 0 : 1);
+      window.removeEventListener('collex:autoplay-toggle', toggle);
       // Pressing 0 or F9 after reveal opens the debug view only outside ?test=1.
       window.dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -122,4 +133,17 @@ test('Debug reveal and test mode: 0×3 reveals debug in live play, never under ?
       for (const clean of cleanups.splice(1)) clean();
     }
   }
+});
+
+test('balances form a compact strip below the minimap', () => {
+  const { root, store } = mount();
+  store.setState({ currencies: { scrip: 4321, tape: 52, redactions: 4 } });
+  const strip = root.querySelector<HTMLElement>('.zone-tr .currencies');
+  const radar = root.querySelector<HTMLElement>('[data-testid=hud-minimap]');
+  expect(strip).toBeTruthy();
+  expect(radar).toBeTruthy();
+  if (!strip || !radar) return;
+  expect(strip.getBoundingClientRect().top).toBeGreaterThanOrEqual(radar.getBoundingClientRect().bottom);
+  expect(strip.getBoundingClientRect().height).toBeLessThan(42);
+  expect(strip.querySelectorAll('.cur')).toHaveLength(3);
 });

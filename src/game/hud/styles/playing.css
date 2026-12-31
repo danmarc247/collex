@@ -58,17 +58,20 @@
 
 .currencies {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: min(212px, 30vw);
+  gap: 3px 10px;
+  font: 500 max(var(--font-min), 0.8em) / 1.25 var(--font-mono);
   background: var(--night);
   border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--amber);
-  padding: 5px 10px;
+  padding: 3px 7px;
 }
 .cur {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 .cur-scrip {
   color: var(--amber);
@@ -80,13 +83,16 @@
   color: var(--ui-ink-soft);
 }
 .cur-val {
-  min-width: 4ch;
+  min-width: 1ch;
   text-align: right;
   color: var(--ink);
 }
-.cur-name {
-  font-size: max(var(--font-min), 0.86em);
-  color: var(--muted);
+.currencies .cur-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
 .icon {
   flex: none;

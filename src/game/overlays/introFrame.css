@@ -28,3 +28,56 @@
   opacity: 0;
   transition: opacity 480ms ease;
 }
+
+/* Keep the preloader's frame in place while the four launch stages count down. */
+.intro-loader.is-counting :is(.loading-circle, .intro-loader-log, .intro-loader-pct) {
+  display: none;
+}
+.boot-count {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(45vmin, 440px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font:
+    200 clamp(48px, 12vmin, 118px) / 1 "Inter",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #f5f5f7;
+  border: 1px solid #3a3d45;
+  border-radius: 50%;
+}
+.boot-count::before,
+.boot-count::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+}
+.boot-count::before {
+  inset: -7px;
+  background: repeating-conic-gradient(#8c8c94 0deg 0.45deg, transparent 0.45deg 2.5deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), black calc(100% - 4px));
+}
+.boot-count::after {
+  inset: 5px;
+  background: conic-gradient(#ff2442 var(--remaining), #3a3d45 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 2px), black calc(100% - 2px));
+}
+.intro-loader:not(.is-counting) > .boot-count {
+  display: none;
+}
+@media (max-width: 720px), (max-height: 480px) {
+  .intro-loader.is-counting .intro-loader-header {
+    transform: scale(0.7);
+    transform-origin: top left;
+  }
+  .boot-count {
+    width: 36vmin;
+    top: 8vmin;
+    font-size: 9vmin;
+  }
+}

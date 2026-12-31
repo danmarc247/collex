@@ -38,6 +38,10 @@ function mount(): Mounted | null {
   root.className = 'intro-loader';
   root.setAttribute('data-testid', 'intro-loader');
   root.setAttribute('role', 'status');
+  const count = document.createElement('span');
+  count.className = 'boot-count';
+  count.setAttribute('aria-hidden', 'true');
+  root.append(count);
   const { stage, progress } = introFrame(root);
   // Quiet until the stored settings allow flicker.
   const circle: LoadingCircle = mountLoadingCircle(root, {
@@ -70,6 +74,12 @@ function mount(): Mounted | null {
     root.remove();
   };
   const begin = (id: BootStep) => {
+    const remaining = 4 - BOOT_STEPS.findIndex((s) => s.id === id);
+    if (remaining > 0) {
+      root.classList.add('is-counting');
+      count.style?.setProperty?.('--remaining', `${remaining * 25}%`);
+      count.textContent = String(remaining).padStart(3, '0');
+    } else root.classList.remove('is-counting');
     step = id;
     stage.textContent = BOOT_TEXT[id];
     circle.begin(id);
@@ -91,6 +101,7 @@ function mount(): Mounted | null {
       finish() {
         if (over || ending) return;
         ending = true;
+        root.classList.remove('is-counting');
         void circle.finish().then(async () => {
           if (over) return;
           silence();

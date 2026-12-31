@@ -102,6 +102,9 @@ export {
 export const BARK_TUNING = {
   /** At most one bark per this many steps, unless the candidate priority reaches `bypassPriority`. */
   windowSteps: 360,
+  /** Routine pack, camera and streak calls share a seeded 24–48 second pause. */
+  alertMinSteps: 24 * 60,
+  alertJitterSteps: 24 * 60,
   bypassPriority: 90,
   /** A kill streak is this many kills inside `streakWindowSteps`. */
   streakKills: 5,
@@ -225,3 +228,15 @@ export const BARK_KNOTS = [
   ...Object.values(SECTOR2_INTERCOM_KNOTS),
   ...Object.values(DEEP_SECTOR_INTERCOM_KNOTS),
 ] as const;
+
+/** Events that prove the player is doing something. */
+export const ACTIVE: ReadonlySet<string> = new Set([
+  'step',
+  'swing',
+  'shot',
+  'dodge',
+  'hit',
+  'pickup',
+  'equip',
+  'stim',
+]);

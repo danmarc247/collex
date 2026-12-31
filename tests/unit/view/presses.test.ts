@@ -3,8 +3,8 @@ import { presses } from '../../../src/game/view/level/props/presses';
 
 const sites = Array.from({ length: 12 }, (_, i) => ({ x: i * 6, z: 0, yaw: 0, variant: i % 2 }));
 it('keeps archive machinery clear of the service pipes, in one batch per floor', () => {
-  expect(presses('corroded_noir', sites)).toBeUndefined();
-  for (const zone of ['subdeck_media', 'cyanotype_vault'] as const) {
+  expect(presses('amber_dew', sites)).toBeUndefined();
+  for (const zone of ['corroded_noir', 'projection_sanctuary', 'subdeck_media', 'cyanotype_vault'] as const) {
     const batch = presses(zone, sites);
     if (!batch) throw new Error(zone);
     const { geometry, count } = batch.mesh;

@@ -206,3 +206,24 @@ instr 12
  aOut=aBody*aEnv
  outs aOut,aOut
 endin
+
+; Short bubble rising through the return sump, narrow air cavity above it.
+instr 13
+ kHz expseg p4,p3*.55,p4*1.63,p3*.45,p4*1.8
+ aBody oscili 1,kHz,giSine
+ aSkin oscili .21,kHz*2.08,giSine
+ aEnv linseg 0,.006,1,p3*.35,.46,p3*.65-.006,0
+ aOut=(aBody+aSkin)*aEnv
+ outs aOut,aOut
+endin
+
+; Furnace draft behind a steel lip, no pitched alarm-like partials.
+instr 14
+ aAir rand 1,p4/65536
+ kGust oscili .27,1.3,giSine
+ aHollow reson aAir,235+89*kGust,178,1
+ aFibre reson aAir,810-310*kGust,530,1
+ aEnv linseg 0,p3*.25,1,p3*.38,.7,p3*.37,0
+ aOut=(aHollow+.38*aFibre)*aEnv*(.7+kGust)
+ outs aOut,aOut
+endin
