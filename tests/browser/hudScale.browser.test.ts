@@ -41,13 +41,25 @@ test.each([
     expect(root.style.getPropertyValue('--hud-scale')).toBe(String(scale));
     expect(parseFloat(getComputedStyle(root).fontSize)).toBeCloseTo(Math.max(12, scale * 14));
     expect(root.dataset.hud).toBe(layout);
+    expect(root.dataset.hudCompact).toBe(String(layout === 'compact'));
     const select = host.querySelector<HTMLSelectElement>('[data-testid=set-uiScale]');
     expect(select?.value).toBe(String(uiScale));
-    const label = root.querySelector('.cur-name');
-    if (!label) throw new Error('missing currency label');
-    expect(getComputedStyle(label).display === 'none').toBe(layout === 'compact');
+    const checkCurrencyNames = () => {
+      const labels = root.querySelectorAll('.currencies .cur-name');
+      expect(labels).toHaveLength(3);
+      for (const label of labels) {
+        const style = getComputedStyle(label);
+        expect(style.position).toBe('absolute');
+        expect(style.clipPath).toBe('inset(50%)');
+        expect(style.display).not.toBe('none');
+        expect(label.textContent?.trim()).toBeTruthy();
+        expect(label.parentElement?.title).toBe(label.textContent);
+      }
+    };
+    checkCurrencyNames();
     store.setState((s) => ({ settings: { ...s.settings, compactHud: true } }));
-    expect(getComputedStyle(label).display).toBe('none');
+    expect(root.dataset.hudCompact).toBe('true');
+    checkCurrencyNames();
     const mutations: MutationRecord[] = [];
     const observer = new MutationObserver((records) => mutations.push(...records));
     observer.observe(root, { attributes: true, attributeFilter: ['style', 'data-hud'] });

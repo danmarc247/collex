@@ -32,7 +32,7 @@ for (const stop of ROUTE.slice(0, 4)) {
     if (stop.signsAt === 'supervisor') {
       await use(page, 'gate');
       await expect(onward).toBeDisabled();
-      await expect(transit).toContainText(/still has to sign/i);
+      await expect(transit).toContainText(/Vesper Kroll.*supervisor desk.*Transit to Outpost II/i);
       await closePanel(page);
       for (let i = 0; i < 6; i++) {
         await use(page, 'supervisor');
