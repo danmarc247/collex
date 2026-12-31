@@ -4,7 +4,7 @@ import { h, setAttr, setHidden, setText, toggleClass } from '../dom';
 import { sanitizeCount } from './numbers';
 import type { FloorDescentHudState } from './types';
 
-const DESCENT_GATE_OPEN_TEXT = 'DESCENT GATE OPEN — NO BACKTRACK';
+const DESCENT_GATE_OPEN_TEXT = 'DESCENT GATE OPEN';
 const EXTRACTION_GATE_UNLOCKED_TEXT = 'EXTRACTION GATE UNLOCKED';
 
 /** What a status line says that repeats an open-gate pill. */

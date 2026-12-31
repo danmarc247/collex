@@ -30,7 +30,7 @@ import { pictureHues, pictureRow } from './table.data';
 const SPILL = { reach: 2.6, extra: 0.8, strength: 0.1 } as const;
 
 /** One pane per place. `aAt` counts in heights of a screen, so that a line is as thick on the sign of a gate. */
-function buildPanes(places: readonly PicturePlace[]): THREE.BufferGeometry {
+function buildPanes(places: readonly PicturePlace[], zone: ZoneTileset): THREE.BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const at: number[] = [];
@@ -38,6 +38,11 @@ function buildPanes(places: readonly PicturePlace[]): THREE.BufferGeometry {
   const index: number[] = [];
   const v = new THREE.Vector3();
   places.forEach((place, k) => {
+    // Neighbouring readers show different sections of the same survey or microfilm.
+    // Keep the gate and the first screen on the master drawing.
+    const film = zone === 'subdeck_media' || zone === 'cyanotype_vault';
+    const dx = film ? ([0, 0.26, -0.22, 0.09][k % 4] ?? 0) : 0;
+    const dy = film ? ([0, -0.12, 0.14, 0.22][k % 4] ?? 0) : 0;
     const matrix = matrixOf(place);
     const out = new THREE.Vector3(0, 0, 1).transformDirection(matrix);
     for (const [x, y] of [
@@ -49,7 +54,7 @@ function buildPanes(places: readonly PicturePlace[]): THREE.BufferGeometry {
       v.set(x * place.width, y * place.height, 0).applyMatrix4(matrix);
       position.push(v.x, v.y, v.z);
       normal.push(out.x, out.y, out.z);
-      at.push((x * place.width) / PLACES.height, (y * place.height) / PLACES.height);
+      at.push((x * place.width) / PLACES.height + dx, (y * place.height) / PLACES.height + dy);
       uv.push(x + 0.5, y + 0.5);
     }
     index.push(...[0, 1, 2, 0, 2, 3].map((i) => k * 4 + i));
@@ -124,7 +129,7 @@ export function createNeonPictures(
     const housings = new THREE.Mesh(batch.geometry, steel);
     housings.name = 'neon-pictures-housing';
     housings.receiveShadow = true;
-    const panes = new THREE.Mesh(buildPanes(set), glass);
+    const panes = new THREE.Mesh(buildPanes(set, zone), glass);
     panes.name = 'neon-pictures';
     owned.push(housings.geometry, panes.geometry);
     for (const m of [housings, panes]) {

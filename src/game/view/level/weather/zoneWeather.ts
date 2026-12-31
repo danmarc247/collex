@@ -10,9 +10,11 @@ import type { TilesetId } from '../tilesets';
 import { TIER } from '../tuning';
 import type { LevelUniforms } from '../uniforms';
 import { createArcs } from './arcs';
+import { createChasms } from './chasms';
 import { type FaultPlace, faultPlaces } from './faultPlaces';
 import { createFaultSounds, type FaultSounds } from './faultSounds';
 import { sparkThrows } from './faults';
+import { createLeaks } from './leaks';
 import { createRain, type WeatherPart } from './rain';
 import { createSparks } from './sparks';
 import { createSplashes } from './splashes';
@@ -54,7 +56,11 @@ export function createZoneWeather(
   const on = tier.steamVents > 0 && places.length > 0;
   if (on && kind === 'arcs') weather.push(createArcs(places, u, color));
   if (on && kind === 'sparks') weather.push(createSparks(places, u, color, level.seed));
-  const plan = steamPlan(kind, tier.steamVents, places);
+  const plan = steamPlan(
+    kind,
+    tier.steamVents,
+    places.flatMap((p) => (p.pipe ? [p.pipe] : [])),
+  );
   const vents = steamCells(level, plan.vents, plan.outlets);
   const steam = vents.length > 0 ? createSteam(vents, u, kind === 'steam' ? STEAM_ZONE : 1) : NO_AIR;
   if (!on || (kind !== 'arcs' && kind !== 'sparks' && kind !== 'steam')) return { weather, steam };
@@ -70,4 +76,20 @@ export const createLevelWeather = (
   u: LevelUniforms,
   quality: Quality,
   sites: Parameters<typeof faultPlaces>[1],
-): ZoneAir => createZoneWeather(tileset, level, mask, u, quality, faultPlaces(level.lights, sites));
+): ZoneAir => {
+  const places = faultPlaces(level.lights, sites);
+  const air = createZoneWeather(tileset, level, mask, u, quality, places);
+  if (!TIER[quality.tier].detail || level.theme === 'hub') return air;
+  const weather = [...air.weather];
+  const drips =
+    tileset === 'subdeck_media' ||
+    tileset === 'cyanotype_vault' ||
+    tileset === 'amber_dew' ||
+    tileset === 'frost_monolith'
+      ? createLeaks(places, u)
+      : null;
+  const shaft = createChasms(tileset, level, sites, u);
+  if (drips) weather.push(drips);
+  if (shaft) weather.push(shaft);
+  return { ...air, weather };
+};

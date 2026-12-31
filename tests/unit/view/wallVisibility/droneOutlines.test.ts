@@ -54,3 +54,46 @@ test('drone silhouettes follow the live pose and never reveal sleeping, distant 
     sim.world.destroy();
   }
 });
+
+test('only a wall across the torso triggers the player silhouette', () => {
+  const sim = galleryArena();
+  const group = new THREE.Group();
+  const markers = new DecalBatch(2, false, 'test');
+  const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+  const outlines = new WallOutlines(group, {
+    batches: { shape: () => undefined },
+    droneGeometry: mesh.geometry,
+    markers,
+    bossLines: [],
+  });
+  const { x, z } = playerPos(sim);
+  const wall = worldToHex(x + 1.6, z);
+  sim.level.tiles[cellIndex(sim.level, wall.col, wall.row)] = Tile.WALL;
+  const eye = new THREE.Vector3(x + 10, 6, z);
+  const actor = {
+    type: 'player',
+    ent: 0,
+    corpse: false,
+    onScreen: true,
+    dist2: 0,
+    x,
+    z,
+    rig: { mesh },
+    heroVisual: { mesh },
+  };
+  try {
+    outlines.begin(sim.level, eye, { x, z });
+    outlines.finish(sim, [actor]);
+    const silhouette = mesh.getObjectByName('behind-wall');
+    expect(silhouette?.visible).toBe(false);
+    outlines.begin(sim.level, eye, { x, z: z + 10 });
+    outlines.finish(sim, [actor]);
+    expect(silhouette?.visible).toBe(true);
+  } finally {
+    outlines.dispose();
+    markers.dispose();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    sim.world.destroy();
+  }
+});

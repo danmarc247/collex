@@ -38,6 +38,18 @@ describe('orders of the left button', () => {
   });
   afterEach(() => destroySim(sim));
 
+  test('dragging over the feet stops once and does not restart on small pointer movements', () => {
+    orders.hold(NOTHING, GROUND, CLICK);
+    for (const x of [0.6, 0.82, -0.87, 0.7, 1.02]) {
+      orders.hold(NOTHING, { x, z: 0 }, HELD);
+      expect(actions.moveTo).toBeNull();
+    }
+    orders.hold(NOTHING, { x: 1.3, z: 0 }, HELD);
+    expect(actions.moveTo?.x).toBe(1.3);
+    orders.hold(NOTHING, { x: 0.6, z: 0 }, CLICK);
+    expect(actions.moveTo?.x).toBe(0.6);
+  });
+
   test('the ground is followed while the button is held', () => {
     expect(orders.hold(NOTHING, GROUND, HELD)).toBe(false);
     expect(actions.moveTo).toEqual({ ...GROUND, smooth: true });

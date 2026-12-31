@@ -194,7 +194,7 @@ describe('createHints onboarding auto-hide', () => {
     hints.update(makeHudState());
     expect(texts()).toEqual([
       'LMB/U move / attack',
-      'RMB/J or Shift+LMB attack',
+      'RMB/J or Shift+LMB stand and attack',
       'WASD move',
       'Space dodge',
       'F interact',
@@ -213,7 +213,12 @@ describe('createHints onboarding auto-hide', () => {
     });
     hints.update(makeHudState({ settings: { ...DEFAULT_SETTINGS, bindings } }));
     expect(texts()[0]).toBe('LMB move / attack');
-    expect(texts().slice(1, 5)).toEqual(['RMB or Ctrl+LMB attack', '↑ASD move', 'V dodge', 'G interact']);
+    expect(texts().slice(1, 5)).toEqual([
+      'RMB or Ctrl+LMB stand and attack',
+      '↑ASD move',
+      'V dodge',
+      'G interact',
+    ]);
   });
 
   test('auto-hides on position delta or explicit moved=true flag', () => {

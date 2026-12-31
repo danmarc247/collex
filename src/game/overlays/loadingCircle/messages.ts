@@ -22,10 +22,12 @@ export type CircleOrder =
   | { type: 'stop' };
 
 /** What the painter tells the page. */
-export type CircleNews = 'full' | 'gone';
+export type CircleNews = 'full' | 'gone' | number;
 
 export interface CircleLook {
   readonly seed: number;
+  readonly boot?: boolean;
+  readonly externalDigits?: boolean;
   /** No flicker: the ring and the number only. */
   readonly calm: boolean;
   /** Reduced motion: nothing turns, and the circle does not open. */

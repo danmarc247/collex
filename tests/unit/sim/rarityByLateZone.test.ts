@@ -5,10 +5,10 @@ import { createRarityCount, TOLERANCE } from '../fixtures/rarityRun';
 const TARGET: readonly [zone: string, percent: number][] = [
   ['white_void', 53],
   ['schematic_vellum', 58],
-  ['frost_monolith', 61],
-  ['splintered_web', 62],
-  ['astrolabe_abyss', 63],
-  ['synaptic_cortex', 65],
+  ['frost_monolith', 59],
+  ['splintered_web', 66],
+  ['astrolabe_abyss', 65],
+  ['synaptic_cortex', 68],
 ];
 const zones = TARGET.map(([zone]) => zone);
 const count = createRarityCount();
@@ -24,7 +24,7 @@ describe('rarity from zone to zone in Sectors 4 and 5', () => {
 
   test.each(TARGET)('%s: about %i percent above Common', (zone, percent) => {
     expect(count.items(zone)).toBeGreaterThan(100);
-    expect(Math.abs(count.share(zone) - percent)).toBeLessThanOrEqual(TOLERANCE);
+    expect(Math.abs(count.share(zone) - percent), String(count.share(zone))).toBeLessThanOrEqual(TOLERANCE);
   });
 
   // Two or three points lie between these zones, less than chance moves one of them.

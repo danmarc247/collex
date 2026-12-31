@@ -32,6 +32,7 @@ describe('world-space UI: TerminalReadModel', () => {
         inv.currencies.scrip = 410;
         inv.currencies.tape = 19;
         inv.currencies.redactions = 3;
+        inv.stimCooldown = 61;
       }
 
       const equippedBefore = JSON.stringify(inv?.equipped);
@@ -50,6 +51,7 @@ describe('world-space UI: TerminalReadModel', () => {
       expect(model.scrip).toBe(410);
       expect(model.tape).toBe(19);
       expect(model.redactions).toBe(3);
+      expect(model.stimCooldown).toBe(2);
 
       // Authoritative equipped items match and were not modified
       const expectedWeapon = inv?.equipped.weapon;

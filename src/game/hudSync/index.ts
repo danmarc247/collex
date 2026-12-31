@@ -14,6 +14,7 @@ import type { Sim } from '../../sim/world/sim';
 import { createPassivesFeed } from '../combatHudFeed';
 import { createCampaignFeed } from '../contracts/campaignProgress';
 import type { HudState } from '../contracts/hudState';
+import { stimSeconds } from '../contracts/stim';
 import { createActionCombat } from './actionCombat';
 import { createAilmentsFeed } from './ailments';
 import { createBossFeed } from './boss';
@@ -192,7 +193,7 @@ export function createHudSync(
       patch.streak = run.streak;
       if (levelChanged || inOutpost || vitals.hp <= 0) actionCombat.reset();
       patch.actionStamp = inOutpost || vitals.hp <= 0 ? null : actionCombat.read(world.tick, events, run);
-      patch.stims = inv.stims;
+      patch.stimCooldown = stimSeconds(inv.stimCooldown);
       patch.currencies = inventory.currencies(inv.currencies);
       patch.kills = run.kills;
       patch.workshop = inv.workshop;
@@ -230,7 +231,7 @@ export function createHudSync(
         options.alwaysShowHubNames?.() ?? true,
         rig,
         vp,
-        inOutpost && run.depth === 0 ? options.getHubCrew?.() : undefined,
+        hubCrew,
         focus,
         run.depth === 0 && run.sectorsCleared === 0,
         run.depth <= 1 ? sim.shiftIntro?.beat : undefined,
@@ -238,7 +239,10 @@ export function createHudSync(
         onboardingStage,
         training,
         run.depth,
+        inOutpost ? options.getHubOperators?.() : undefined,
+        patch.prompt?.text.startsWith('F  Talk to ') ? patch.prompt.station : undefined,
       );
+      if (patch.hubLabels.some((l) => l.talkKey)) patch.prompt = null;
       patch.loot = loot.labels;
       patch.nearbyScrip = loot.nearbyScrip;
       patch.ailments = ailmentsFeed.read(ailments);

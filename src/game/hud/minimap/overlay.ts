@@ -500,6 +500,7 @@ export function createOverlay(deps: OverlayDeps) {
       }
     }
     for (const d of s.dots) {
+      if (d.kind === 'drop' && (d.tier ?? 0) < 5) continue;
       const kind = dotIcon(d);
       if (HOSTILES.has(d.kind) || hiddenCategories.has(kind)) continue;
       viewToPixel(view, d.x, d.z, p);

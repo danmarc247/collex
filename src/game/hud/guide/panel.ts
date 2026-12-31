@@ -30,7 +30,7 @@ function lessonNotes(id: GuideArticleId, training: number): string | undefined {
       if (training < 23)
         return [
           '# At the outpost',
-          'Talk to Kroll for directions. Pell has stims. Use one when you are hurt.',
+          'Talk to Kroll for directions. Use a stim when you’re hurt. It recharges in 15 seconds.',
           training >= 3 ? 'Leave spare gear in the **Stash Locker**.' : '',
           training >= 4 ? 'Claim completed jobs at the bounty board.' : '',
           training >= 7 ? 'Pell buys spare gear at the supply counter.' : '',
@@ -45,7 +45,7 @@ function lessonNotes(id: GuideArticleId, training: number): string | undefined {
       break;
     case 'controls-and-ui':
       if (training < 20)
-        return '# Controls\n\nMove with **W A S D**. Aim with the pointer. Click to attack and press **Space** to dodge.\n\nPress **F** to interact, **Q** to heal or **I** to open your bag. Check the dock for your current bindings.';
+        return '# Controls\n\nMove with **W A S D**. Aim with the pointer. Left-click to attack, right-click to attack in place and press **Space** to dodge.\n\nPress **F** to interact, **Q** to heal or **I** to open your bag. Use **T** to return from a zone or open the stash in a hub. Check the dock for your current bindings.';
       break;
   }
 }

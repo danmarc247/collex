@@ -23,21 +23,25 @@ export const TRAVEL_STEPS = [
 export type BootStep = (typeof BOOT_STEPS)[number]['id'];
 export type TravelStep = (typeof TRAVEL_STEPS)[number]['id'];
 
-/** What the page says about each step. */
-export const BOOT_TEXT: Readonly<Record<BootStep, string>> = {
-  code: 'READING THE GAME',
-  card: 'WAKING THE GRAPHICS CARD',
-  modules: 'LOADING SOUND AND STORY',
-  game: 'PREPARING THE TITLE',
-  files: 'DOWNLOADING THE FIRST PLACE',
-  models: 'UNPACKING FIGURES AND SURFACES',
-  build: 'BUILDING THE FIRST PLACE',
-  shaders: 'COMPILING LIGHT AND MATERIALS',
-};
+/** Cosmetic only. Each trip shuffles the operations without touching campaign randomness. */
+const verbs = ['PHASING', 'FOLDING', 'TUNING', 'PURGING', 'SPLICING', 'DAMPING', 'TRACING', 'LOCKING'];
+const signals = [
+  'GHOST CARRIER',
+  'PARALLAX BUS',
+  'NULL RELAY',
+  'PHANTOM CLOCK',
+  'ION MESH',
+  'STATIC FIELD',
+  'ECHO STACK',
+  'VOID CHANNEL',
+];
 
-export const TRAVEL_TEXT: Readonly<Record<TravelStep, string>> = {
-  place: 'DRAWING THE MAP',
-  build: 'BUILDING THE PLACE',
-  shaders: 'COMPILING LIGHT AND MATERIALS',
-  settle: 'FIRST PICTURE',
-};
+export function machineLines<T extends string>(steps: readonly { id: T }[]): Record<T, string> {
+  const result = {} as Record<T, string>;
+  const operations = [...verbs];
+  const targets = [...signals];
+  const draw = (items: string[]) => items.splice(Math.floor(Math.random() * items.length), 1)[0];
+  for (const step of steps) result[step.id] = `${draw(operations)} ${draw(targets)}`;
+  return result;
+}
+export const BOOT_TEXT = machineLines(BOOT_STEPS);

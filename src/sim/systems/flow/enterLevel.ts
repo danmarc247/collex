@@ -4,7 +4,6 @@ import { deriveSeed } from '../../core';
 import { restock, restockContext, unlockOutpostsForSector } from '../../economy';
 import { floorGuardHp, speciesById } from '../../enemies';
 import { buildLevel, campaignPopulation, isAmbush, type Level } from '../../level';
-import { STIM } from '../../tuning';
 import type { SceneId } from '../../world/actions';
 import { prepareBossRoutes } from '../../world/bossRoute';
 import { buildNav, invalidateFlow } from '../../world/nav';
@@ -305,7 +304,6 @@ export function enterLevel(
   if (scene === 'hub') {
     const inv = inventory(world);
     restock(sim.rng.loot, vendorStock(sim), inv, restockContext(r, restockLevel(sim)));
-    inv.stims = Math.max(inv.stims, STIM.minAfterHub);
     clearPassingEffects(sim);
     refreshStats(sim);
     const h = must(pe.get(Health));

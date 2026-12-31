@@ -276,3 +276,10 @@ test('the tower file is read after an earlier failure', async () => {
     vi.unstubAllGlobals();
   }
 });
+
+test('the skyline behind a walking player keeps its roof and facade', () => {
+  const tower = { x: 1, z: -6, radius: 2 };
+  const behind = new Float32Array(48).fill(4);
+  for (let x = -6; x <= 6; x += 0.1)
+    expect(sightCut(tower, behind, { x, y: 12, z: 10 }, { x, z: 0 })).toBe(100);
+});

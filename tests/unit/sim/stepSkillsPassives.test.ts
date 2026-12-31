@@ -270,11 +270,12 @@ describe('step() and combat wiring for survival passives', () => {
     }
     expect(passives.carapaceStacks).toBe(0);
 
-    // 2. Auto-Stim Injector fires during step() when HP drops below 20% and stims > 0.
+    // Scenario: Auto-Stim Injector fires the reusable injector below 20 percent HP
     inv(sim).stims = 2;
     pe.set(Health, { hp: Math.floor(maxHp * 0.15), max: maxHp });
     step(sim, noActions());
-    expect(inv(sim).stims).toBe(1);
+    expect(inv(sim).stims).toBe(2);
+    expect(inv(sim).stimCooldown).toBe(900);
     expect(passives.cooldowns.auto_stim_injector).toBe(PASSIVE_DEFS.auto_stim_injector.cooldownSteps);
     expect(hpOf(pe)).toBeGreaterThan(Math.floor(maxHp * 0.15));
     expect(

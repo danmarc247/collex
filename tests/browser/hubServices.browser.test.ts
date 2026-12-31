@@ -209,11 +209,11 @@ describe('Outpost II Hub Services: TSL Terminal Holograms, Foundry Diorama & Sta
       expect(commands).toContainEqual({ type: 'outpost2_repair' });
     });
 
-    test('the merchant sells one stim only and says what the current and the next tier give', () => {
+    test('the merchant omits stim purchases and says what the current and the next tier give', () => {
       const base = baseOutpost2State();
       store.setState({ ...base, openStation: 'merchant' });
       const panel = () => host.querySelector('[data-testid=outpost2-merchant-services]')?.textContent ?? '';
-      expect(host.querySelector('[data-testid=buy-stim]')).not.toBeNull();
+      expect(host.querySelector('[data-testid=buy-stim]')).toBeNull();
       expect(host.textContent).not.toMatch(/slag-guard|canister|condenser/i);
       expect(panel()).toContain('Repairs 15% cheaper, heat shield up to MK-II');
       expect(panel()).toContain('Tier 3: Repairs 30% cheaper, heat shield up to MK-III');

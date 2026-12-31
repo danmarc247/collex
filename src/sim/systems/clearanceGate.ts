@@ -1,14 +1,19 @@
 import { HEX_DIRS, hexToWorld } from '../core';
+import { POINT } from '../level';
+import { PLAYER } from '../tuning';
 import { cellAt } from '../world/nav';
 import { Position } from '../world/traits';
 import { emit, type SimInternal } from './internal';
 
-/** Pick the most open pad four steps away. A short flood keeps it on this side of walls. */
+/** Pick the most open pad within interaction range. A short flood keeps it on this side of walls. */
 export function openClearanceGate(sim: SimInternal) {
   const { level, nav } = sim;
   const p = sim.player?.get(Position);
   const station = level.stations.find((s) => s.kind === 'exit');
   if (p && station) {
+    // Keep F available to a nearby offer. The gate can stand one more step away there.
+    const offer = level.point;
+    const atOffer = offer?.kind === 'offer' && Math.hypot(offer.x - p.x, offer.z - p.z) <= POINT.reach;
     const start = cellAt(nav, p.x, p.z);
     const queue = [start],
       seen = new Set(queue);
@@ -30,7 +35,12 @@ export function openClearanceGate(sim: SimInternal) {
           }
         }
         const value = depth * 2 + free;
-        if (nav.walk[cell] && value > score) {
+        const point = hexToWorld(cell % nav.w, row);
+        if (
+          nav.walk[cell] &&
+          value > score &&
+          (atOffer || Math.hypot(point.x - p.x, point.z - p.z) <= PLAYER.stationRange - 0.2)
+        ) {
           best = cell;
           score = value;
         }

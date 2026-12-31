@@ -50,7 +50,7 @@ describe('Sector Floor Descent (3–5 Sequential One-Way Floors)', () => {
     expect(MIN_SECTOR_FLOORS).toBe(3);
     expect(MAX_SECTOR_FLOORS).toBe(5);
     expect(DEFAULT_SECTOR_FLOORS).toBe(4);
-    expect(FLOOR_DESCENT_GATE_ALERT).toBe('FLOOR CLEARED — DESCENT GATE OPEN (NO BACKTRACK)');
+    expect(FLOOR_DESCENT_GATE_ALERT).toBe('FLOOR CLEARED — DESCENT GATE OPEN');
     expect(FINAL_FLOOR_ALERT).toBe('FINAL DECK — CLEAR HOSTILES TO SUMMON LOCAL BOSS');
     expect(FLOOR_DESCENT_FOLEY_CUE).toBe('sector_floor_descent_gate_open');
   });

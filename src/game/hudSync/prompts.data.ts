@@ -17,7 +17,7 @@ export const PROMPTS: Record<StationKind, StationPrompt> = {
   proptable: { station: 'proptable', text: `F  Use ${stationName('proptable')}` },
   dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing')}` },
   gate: { station: 'gate', text: 'F  Open the gate schedule' },
-  exit: { station: 'exit', text: 'F  Leave the sector' },
+  exit: { station: 'exit', text: 'F  Use gate' },
 };
 
 export const PROMPTS_OUTPOST2: Record<StationKind, StationPrompt> = {
@@ -28,7 +28,7 @@ export const PROMPTS_OUTPOST2: Record<StationKind, StationPrompt> = {
   proptable: { station: 'proptable', text: `F  Use ${stationName('proptable', 1)}` },
   dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing', 1)}` },
   gate: { station: 'gate', text: `F  Talk to ${stationName('gate', 1)}` },
-  exit: { station: 'exit', text: 'F  Leave the sector' },
+  exit: { station: 'exit', text: 'F  Use gate' },
 };
 
 /** The wall belongs to Kroll's wing. L is its key in every outpost (`hubShortcuts.data.ts`). */

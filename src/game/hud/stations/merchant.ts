@@ -1,7 +1,7 @@
-/** Merchant: stock with BUY, BUY STIM, bag SELL, plus Outpost II restock tiers & repair. */
+/** Merchant: stock with BUY, bag SELL, plus Outpost II restock tiers & repair. */
 import { h } from '../dom';
 import { itemActionButtons } from '../itemActions';
-import { buyOffer, emptyStockText, offer, stimOffer } from '../prices';
+import { buyOffer, emptyStockText, offer } from '../prices';
 import { STR } from '../strings';
 import {
   itemRow,
@@ -109,7 +109,7 @@ function buildOutpost2MerchantSections(c: StationCtx): HTMLElement[] {
   return [supplySec, buildFieldSupplies(c), section(STR.outpost2.sectionRepair, repairRow)];
 }
 
-const ZERO_SCRIP_STARTER_HINT = 'Earn Scrip in Corroded Noir (Zone 1) to buy supplies and stims.';
+const ZERO_SCRIP_STARTER_HINT = 'Earn Scrip in Corroded Noir (Zone 1) to buy supplies.';
 
 function buildStarterStockList(
   c: StationCtx,
@@ -145,30 +145,8 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
   const stage = s.onboardingStage ?? 3;
   const isStarter = stage === 1;
   const quietZeroScrip = isStarter && s.currencies.scrip === 0;
-  const stimPrice = stimOffer(s);
-  const stim = offerButton(
-    c,
-    STR.actions.buyStim,
-    stimPrice,
-    () => intents.command({ type: 'buy', station: 'merchant', index: -1 }),
-    {
-      key: 'buy:merchant:stim',
-      testid: 'buy-stim',
-    },
-  );
-  const stimRow = h(
-    'div',
-    { class: 'row stim-row' },
-    h(
-      'div',
-      { class: 'row-main' },
-      h('span', { class: 'row-name', text: STR.merchant.stim }),
-      h('span', { class: 'row-extra', text: STR.merchant.stimNote }),
-      quietZeroScrip ? null : refusalLine(stimPrice),
-    ),
-    h('div', { class: 'row-actions' }, priceTag(s.stock.stimPrice, 'scrip'), stim),
-  );
-  if ((s.training ?? 30) < 7 && s.depth === 0) return [section(STR.merchant.stim, stimRow)];
+  if ((s.training ?? 30) < 7 && s.depth === 0)
+    return [section(STR.merchant.stim, h('p', { text: STR.merchant.stimNote }))];
   const sections: HTMLElement[] = [];
   if (s.depth === 1 || s.outpost2) {
     sections.push(...buildOutpost2MerchantSections(c));
@@ -185,7 +163,7 @@ export function buildMerchant(c: StationCtx): HTMLElement[] {
         text: ZERO_SCRIP_STARTER_HINT,
       })
     : null;
-  sections.push(section(STR.merchant.stock, hintBanner, stimRow, stockEl, expandBtn));
+  sections.push(section(STR.merchant.stock, hintBanner, stockEl, expandBtn));
   if (s.items.length > 0) {
     const bag = h('ul', { class: 'rows' });
     for (const it of s.items) {

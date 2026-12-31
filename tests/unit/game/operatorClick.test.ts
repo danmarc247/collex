@@ -8,7 +8,7 @@ function setup(pose: { angle: number } | null = null) {
   onTestFinished(() => destroySim(sim));
   const station = sim.level.stations.find((s) => s.kind === 'gaffer');
   if (!station) throw new Error('Missing optics');
-  const focus = { x: station.x, z: station.z };
+  const focus = { x: 0, z: 0 };
   const openNearStation = vi.fn(() => true);
   const input = {
     pollGamepad() {},
@@ -57,7 +57,7 @@ test('a quick click on a staffed character opens the station once', () => {
 });
 
 test('clicking a roaming operator keeps the destination while held and talks on arrival', () => {
-  const { player, input, focus, station, openNearStation, crew, operators } = setup();
+  const { player, input, focus, openNearStation, crew, operators } = setup();
   operators.length = 0;
   crew.push({ id: 'solis', x: 0, z: 0 });
   focus.x += 12;
@@ -66,9 +66,9 @@ test('clicking a roaming operator keeps the destination while held and talks on 
   input.leftPressed = false;
   crew.length = 0;
   player.read(0);
-  expect(player.actions.moveTo).toEqual({ x: station.x, z: station.z });
+  expect(player.actions.moveTo).toEqual({ x: 0, z: 0 });
   expect(openNearStation).not.toHaveBeenCalled();
-  focus.x = station.x;
+  focus.x = 0;
   player.read(0);
   expect(openNearStation).toHaveBeenCalledTimes(1);
 });
@@ -95,20 +95,20 @@ test('shift attack takes precedence over a conversation', () => {
 });
 
 test('Keys cancel click-move: a held movement key clears the move target and the station click', () => {
-  const { player, input, focus, station, openNearStation, operators, crew } = setup();
+  const { player, input, focus, openNearStation, operators, crew } = setup();
   operators.length = 0;
   crew.push({ id: 'solis', x: 0, z: 0 });
   focus.x += 12;
   input.leftPressed = true;
   player.read(0);
   input.leftPressed = false;
-  expect(player.actions.moveTo).toEqual({ x: station.x, z: station.z });
+  expect(player.actions.moveTo).toEqual({ x: 0, z: 0 });
 
   input.held = (action: string) => action === 'up';
   player.read(0);
   expect(player.actions.moveTo).toBeNull();
   input.held = () => false;
-  focus.x = station.x;
+  focus.x = 0;
   player.read(0);
   expect(openNearStation).not.toHaveBeenCalled();
 });
@@ -127,4 +127,15 @@ test('Gamepad in hand: a resting mouse does not aim until it moves', () => {
   input.pointer.x = 0.2;
   player.read(0);
   expect(player.aim).toEqual({ x: 0, z: -1 });
+});
+
+test('right-click stops a walk even with a movement key held', () => {
+  const { player, input, focus } = setup();
+  focus.x += 12;
+  input.leftPressed = true;
+  player.read(0);
+  expect(player.actions.moveTo).not.toBeNull();
+  Object.assign(input, { leftPressed: false, rightHeld: true, held: (key: string) => key === 'up' });
+  player.read(0);
+  expect(player.actions).toMatchObject({ moveTo: null, moveX: 0, moveZ: 0, attack: true });
 });

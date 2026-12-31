@@ -240,8 +240,8 @@ A travel, exit or respawn command SHALL build the next level inside the step tha
 - **THEN** none of them exists in the next level
 
 #### Scenario: Hub arrival heals
-- **WHEN** the player arrives in the hub with 31 of 100 health, 0 energy and 1 stim
-- **THEN** health is full, stims are 2 and the vendors are restocked
+- **WHEN** the player arrives in the hub with 31 of 100 health, 0 energy and a recharging stim
+- **THEN** health is full, the injector keeps recharging and the vendors are restocked
 
 #### Scenario: Seed of a level
 - **WHEN** the tenement is entered with master seed 7 and 0 sectors cleared

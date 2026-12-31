@@ -604,15 +604,15 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
       sim.events.some((e) => e.type === 'vendor' && e.station === 'merchant' && e.action === 'buy'),
     ).toBe(true);
 
-    // Buy stims up to MAX_STIMS (5), then denied
+    // The old purchase command is rejected without charging scrip.
     inv(sim).currencies.scrip = 500;
     inv(sim).stims = 4;
     step(sim, actions({ commands: [{ type: 'buy', station: 'merchant', index: -1 }] }));
-    expect(inv(sim).stims).toBe(5);
-    expect(inv(sim).currencies.scrip).toBe(500 - stock.stimPrice);
+    expect(inv(sim).stims).toBe(4);
+    expect(inv(sim).currencies.scrip).toBe(500);
     step(sim, actions({ commands: [{ type: 'buy', station: 'merchant', index: -1 }] }));
-    expect(inv(sim).stims).toBe(5);
-    expect(inv(sim).currencies.scrip).toBe(500 - stock.stimPrice);
+    expect(inv(sim).stims).toBe(4);
+    expect(inv(sim).currencies.scrip).toBe(500);
     expect(sim.events.some((e) => e.type === 'vendor' && e.action === 'denied')).toBe(true);
 
     // Sell bag item & prop brick (0 value); refuse equipped item
@@ -886,8 +886,8 @@ describe('economy stations — Scrip, Alloy & Bolts, and Cipher Key transactions
     run(sim, actions(), 19);
     expect(sim.p.stimSteps).toBe(40);
     step(sim, actions({ commands: [{ type: 'useStim' }] }));
-    expect(inv(sim).stims).toBe(0);
-    expect(sim.p.stimSteps).toBe(59);
+    expect(inv(sim).stims).toBe(2);
+    expect(sim.p.stimSteps).toBe(39);
   });
 });
 

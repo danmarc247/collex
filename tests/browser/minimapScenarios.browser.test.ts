@@ -27,6 +27,7 @@ const advance = () => {
 function state(over: Partial<HudState> = {}): HudState {
   return {
     ...initialHudState(),
+    scene: 'tenement',
     flow: 'playing',
     map: { w: W, h: W, tiles: TILES, rev: 1 },
     me: { ...at(6, 6), angle: 0 },
@@ -144,6 +145,8 @@ test('Large level: a 120 x 120 zone starts unexplored at 8 px per metre, a large
     expect(revealed).toBe(0);
   }
   fog.reset({ w: 44, h: 44, tiles: new Array(44 * 44).fill(1) }, []);
+  expect(fog.isRevealed(43, 43)).toBe(false);
+  fog.reset({ w: 44, h: 44, tiles: new Array(44 * 44).fill(1) }, [], true);
   expect(fog.isRevealed(43, 43)).toBe(true);
 });
 

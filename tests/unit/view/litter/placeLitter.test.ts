@@ -110,9 +110,9 @@ test('the hazards of a running Zone are the ones the litter keeps clear of', () 
 // Scenario: Same level, same litter
 test('one seed gives the same parts, another seed others, and the simulation does not notice', () => {
   const run = (withLitter: boolean, seed = 7) => {
-    const sim = zoneSim('corroded_noir', seed);
+    const sim = zoneSim('subdeck_media', seed);
     const before = JSON.stringify(sim.level);
-    const lying = withLitter ? plan(sim.level, keepClear(sim), 'corroded_noir') : null;
+    const lying = withLitter ? plan(sim.level, keepClear(sim), 'subdeck_media') : null;
     expect(JSON.stringify(sim.level)).toBe(before);
     for (let i = 0; i < 120; i++) step(sim, { ...noActions(), moveX: 1 }, 1 / 60);
     return { lying, after: JSON.stringify(summarize(sim)) };

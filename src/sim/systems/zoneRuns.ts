@@ -56,6 +56,8 @@ function recordOf(sim: Sim, zoneId: string): ZoneRunRecord {
 /** Pure lookup for the level generation worker. */
 export function previewZoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: string): number {
   const record = (sim as SimWithZoneRuns).zoneRuns?.[zoneId];
+  // Keep old checkpoints loadable. Every new first Zone uses the same three floor plans.
+  if (zoneId === 'corroded_noir') return record?.seed ?? deriveSeed(2, 'sector1:corroded_noir:0');
   const firstSeed = deriveSeed(worldSeed, label);
   return record?.seed ?? (record?.finished ? deriveSeed(firstSeed, `run:${record.finished}`) : firstSeed);
 }

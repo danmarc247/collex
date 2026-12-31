@@ -325,6 +325,16 @@ export const AFFIXES: readonly AffixDef[] = [
     text: '{v}% of damage returned as Retention',
   },
 
+  {
+    id: 'stim_efficiency',
+    stat: 'stimHealPct',
+    group: 'plain',
+    kinds: ['chest'],
+    min: 10,
+    max: 20,
+    perLevel: 0,
+    text: '+{v}% Stim healing',
+  },
   ...RESIST_AFFIXES,
 ];
 

@@ -24,7 +24,17 @@ export function dressProp(
   palette: ZonePalette,
   tilesetId?: TilesetId,
 ): PropOverride {
-  const geometry = subpixel(tpl.geometry.clone());
+  return dressGeometry(kind, tpl.geometry.clone(), palette, tilesetId, tpl);
+}
+
+export function dressGeometry(
+  kind: PropKind,
+  source: THREE.BufferGeometry,
+  palette: ZonePalette,
+  tilesetId?: TilesetId,
+  tpl?: PropTemplate,
+): PropOverride {
+  const geometry = subpixel(source);
   const shadow = shadowFaces(geometry) ?? undefined;
   const finished = hasFinishes(geometry);
   if (finished) {
@@ -34,7 +44,7 @@ export function dressProp(
     twoFinishes(geometry, { name: 'aPbr', skip });
     if (contoursOn()) withContour(geometry, { skip, crowd: true });
   }
-  const material = finished ? fieldSurface(`prop-glb-${kind}`, palette) : mappedSurface(kind, tpl);
+  const material = finished || !tpl ? fieldSurface(`prop-glb-${kind}`, palette) : mappedSurface(kind, tpl);
   if (finished && tilesetId) applyObjectPattern(material, tilesetId, 'housing');
   if (finished) inked(material);
   // Streaming completes behind the loading screen, so warm the final solid variant.

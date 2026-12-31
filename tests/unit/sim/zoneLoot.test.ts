@@ -51,7 +51,7 @@ describe('zone loot', () => {
     for (const e of enemiesOf(s)) {
       const isElite = e.get(Enemy)?.elite === true;
       const { items, material } = campaignLootMult(s, e, isElite);
-      expect(items).toBe(isElite ? 1 : zone === 'bloom_gallery' ? 0.045 : 0.015);
+      expect(items).toBe(isElite ? 1 : zone === 'sodium_lightbox' ? 0.021 : 0.045);
       if (isElite) elite += material;
       else normal += material;
     }

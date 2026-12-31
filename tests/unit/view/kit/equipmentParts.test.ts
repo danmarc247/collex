@@ -19,6 +19,16 @@ const boxes = JSON.parse(readFileSync('scripts/blender/kit/footprints.json', 'ut
 >;
 const REBUILT =
   /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|d4_pedestal$|(table|locker|cart|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth|crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$)/;
+test('the preview builds its disc and takes only the light ring from the kit', () => {
+  expect(Object.keys(kit.models).filter((key) => key.startsWith('suit_'))).toEqual(['suit_inlay']);
+});
+
+test('every mesh and triangle list in the kit belongs to a shipped part', () => {
+  const used = new Set(Object.values(kit.models).flatMap((rows) => rows.map(([id]) => id)));
+  expect(used).toEqual(new Set(kit.meshes.keys()));
+  expect(new Set(kit.meshes.map(([, id]) => id))).toEqual(new Set(kit.faces.keys()));
+});
+
 /** Millimetres by which a part is slimmer than before: a dent on the fire drum, the hidden back of three panels. */
 const THINNER: Record<string, number> = {
   fixture_barrel_fire: 20,

@@ -147,7 +147,7 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     set: 'forge_drafting_vellum',
     tint: 0xf0efea,
     seamColor: 0x141416,
-    seam: 0.58,
+    seam: 0.16,
   }),
   // Outpost V, Triptych & Finale: dark honed slate with sharp wet rain puddles (ref-19).
   hub_collapse: look({
@@ -273,7 +273,7 @@ export const TILESET_FLOOR: Record<TilesetId, TilesetFloorLook> = {
     contrast: 0.8,
     roughness: 1.05,
     seamColor: 0x484450,
-    seam: 0.35,
+    seam: 0.04,
   }),
   // Astrolabe Abyss: weathered gunmetal steel plates (ref-25).
   astrolabe_abyss: look({

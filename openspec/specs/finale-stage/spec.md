@@ -265,7 +265,7 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 
 #### Scenario: Return after a refusal
 - **WHEN** a character that refused enters `wet_room_finale` in free roam and defeats the Pale Sovereign
-- **THEN** it gets the full first-defeat rewards, the boss is recorded as defeated, the exit opens, and no ending or Collapse starts
+- **THEN** it gets normal boss loot and the one-time currency and stat bonuses without the story pair, the boss is recorded as defeated, the exit opens, and no ending or Collapse starts
 
 #### Scenario: Standing still in free roam
 - **WHEN** the player stands still for 2000 steps in a free roam fight at friction 100
@@ -276,11 +276,11 @@ In free roam the gate of Outpost V SHALL lead to `wet_room_finale` again, after 
 - **THEN** its story ending is still `quiet`
 
 ### Requirement: First-defeat rewards
-The first Pale Sovereign defeat per character, in story or free roam, SHALL count as a boss kill and grant five tier 5 or 6 items, currency, 35 permanent maximum HP and 10% damage. Positive Friction at victory SHALL also grant 25% critical damage and guarantee at least one tier 6 item. At zero Friction all five items SHALL be tier 5. The bonuses SHALL survive reloading and changes in Friction. Later defeats SHALL use normal boss loot.
+Every Pale Sovereign victory SHALL roll normal boss loot. Only a story victory SHALL add one Artifact and one Legendary, including at zero Friction. Show the dropped gear after the closing lines. Saving or leaving SHALL send uncollected gear to the recovery shelf under its usual capacity rules. The first actual defeat per character SHALL also grant currency, 35 permanent maximum HP and 10% damage. Positive Friction at victory SHALL also grant 25% critical damage. These bonuses SHALL survive reload and changes in Friction. Free roam SHALL skip refusal and omit both bonus items, including after a refusal ending.
 
 #### Scenario: Repeat fight
 - **WHEN** a character that has already defeated the Pale Sovereign defeats it again
-- **THEN** the drops follow normal boss loot and no first-defeat reward is given
+- **THEN** the drops follow normal boss loot with a Legendary floor, without the story pair, another stat grant or a refusal choice
 
 ### Requirement: Save state after the ending
 No ending SHALL delete or reset a save. When a refusal ending starts the Collapse, the game SHALL first save the character at Outpost V with level, items, progress and story state unchanged, and SHALL add the ending to the stored list `endings` (unique values of quiet, courtesy, audit). After the Collapse the title screen SHALL show the existing character roster. Selecting the saved character SHALL resume that character. An empty slot SHALL offer + NEW CHARACTER.

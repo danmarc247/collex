@@ -1,7 +1,7 @@
 /** One simulation step of all passives: timers run, buffs start and end. */
 import type { Level } from '../../level';
 import { round2 } from '../../math/rounding';
-import { STIM } from '../../tuning';
+import { STIM, stimDose } from '../../tuning';
 import { isNearCover } from './cover';
 import { emitPassiveEvent, type PassiveEventSink, type PassiveProcEvent } from './events';
 import { PASSIVE_DEFS, SURVIVAL_PASSIVE_IDS } from './passives.data';
@@ -19,6 +19,7 @@ export interface SurvivalStepInput {
   readonly x?: number;
   readonly z?: number;
   readonly stims?: number;
+  readonly stimHealPct?: number;
   readonly stimActive?: boolean;
   readonly dodgeCooldown?: number;
 }
@@ -145,7 +146,7 @@ export function survivalPassiveStep(
   ) {
     stims--;
     stimTriggered = true;
-    stimTotalHeal = maxHp * STIM.healShare;
+    stimTotalHeal = stimDose(maxHp, input.stimHealPct);
     stimInstantHeal = stimTotalHeal * 0.35;
     stimSteps = STIM.steps;
     stimPerStep = (stimTotalHeal - stimInstantHeal) / STIM.steps;

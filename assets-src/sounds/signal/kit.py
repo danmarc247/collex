@@ -159,7 +159,7 @@ def loudness(x):
     return loud(*x)
 
 
-def master(x, path, bitrate='72k', target=-18., ceiling=-2.4, low=30):
+def master(x, path, bitrate='72k', target=-18., ceiling=-2.4, low=30, frame_ms=10):
     """Cut the rumble, round the crests until the level fits below the peak limit, fade the edges, encode, measure again."""
     stereo = len(x) == 2
     if stereo:
@@ -183,7 +183,7 @@ def master(x, path, bitrate='72k', target=-18., ceiling=-2.4, low=30):
             if max(peak(s) for s in z) > ceiling:
                 break
             sp.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '48000', '-ac', str(len(z)), '-i', '-',
-                    '-c:a', 'libopus', '-b:a', bitrate, '-frame_duration', '10', str(path)],
+                    '-c:a', 'libopus', '-b:a', bitrate, '-frame_duration', str(frame_ms), str(path)],
                    input=z.T.astype('<f4').tobytes(), check=True)
             got = read(path, len(z))
             level = loudness(got)

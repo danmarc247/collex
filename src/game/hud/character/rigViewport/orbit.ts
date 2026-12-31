@@ -130,7 +130,7 @@ export function createRigOrbitState(options: RigOrbitOptions = {}): RigOrbitStat
       const sdx = Number.isFinite(dx) ? dx : 0;
       const sdy = Number.isFinite(dy) ? dy : 0;
       if (sdx === 0 && sdy === 0) return;
-      targetYaw += sdx * dragSensitivity;
+      targetYaw -= sdx * dragSensitivity;
       targetPitch = clamp(targetPitch + sdy * dragSensitivity, minPitch, maxPitch);
       snapIfReduced(reducedMotionOverride);
     },

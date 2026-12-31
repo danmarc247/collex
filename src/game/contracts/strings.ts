@@ -149,6 +149,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
   moveSpeedPct: 'Move speed %',
   dodgeDistancePct: 'Dodge distance %',
   cooldownPct: 'Dodge cooldown %',
+  stimHealPct: 'Stim healing %',
   leechPct: 'Leech %',
   splatterPct: 'Splatter spread %',
   scripPct: 'Scrip found %',

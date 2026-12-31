@@ -235,14 +235,20 @@ export class AudioEngineCore implements AudioEngine {
         this.lastFrameCountTick = listener.tick;
       }
       let plays = 0;
+      let bestDrop = 0;
+      for (const e of events)
+        if (e.type === 'drop' && e.what === 'item') bestDrop = Math.max(bestDrop, e.tier);
       const cap = Math.min(MAX_BURST_PLAYS, T.maxPlaysPerHandle);
       for (const e of events) {
         this.effects.hear(e);
         this.breakUp(e, listener);
-        if (plays >= cap && !((e.type === 'hit' && e.player) || e.type === 'playerDeath')) continue;
+        const grade = e.type === 'drop' && e.what === 'item' && e.gear ? e.tier : 0;
+        if (grade && bestDrop >= 5 && grade < bestDrop) continue;
+        if (plays >= cap && grade < 4 && !((e.type === 'hit' && e.player) || e.type === 'playerDeath'))
+          continue;
         const name = pickEventSound(e, S.EVENT_SOUNDS, this.scratch.keys, this.rnd);
         if (!name) continue;
-        const pos = S.eventPosition(e);
+        const pos = grade >= 5 ? undefined : S.eventPosition(e);
         if (this.play(name, listener, pos?.x, pos?.z, S.throwFor(e), S.pitchFor(e), recordingFor(e, name)))
           plays++;
       }

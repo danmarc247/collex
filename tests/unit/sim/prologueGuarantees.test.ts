@@ -8,7 +8,6 @@ import { travelToSectorHub } from '../../../src/sim/systems/flow/sector1/hub';
 import type { SimInternal } from '../../../src/sim/systems/internal';
 import { advancePrologue, isZone1UnlockedByPrologue } from '../../../src/sim/systems/prologueOnboarding';
 import { skipTutorial } from '../../../src/sim/systems/sessionState';
-import { STIM } from '../../../src/sim/tuning';
 import { type Command, noActions } from '../../../src/sim/world/actions';
 import type { Sim } from '../../../src/sim/world/sim';
 import { Drop, Enemy, Health, Inventory, Player, Position, Run } from '../../../src/sim/world/traits';
@@ -188,18 +187,18 @@ describe('stims on the first arrival at the outpost', () => {
   it('a new character starts the prologue without any', () => {
     expect(inv(prologue()).stims).toBe(0);
   });
-  // Scenario: Skipping gives only the arrival stims
-  it('Skip Tutorial gives the two of every hub arrival and nothing else', () => {
+  // Scenario: Skipping gives no stock
+  it('Skip Tutorial grants no consumable stock', () => {
     const sim = prologue();
     const { equipped, items, currencies } = structuredClone(inv(sim));
     // What the pause menu's Skip Tutorial does.
     skipTutorial(sim);
     travelToSectorHub(sim, 'projection_sanctuary');
     expect(run(sim).scene).toBe('hub');
-    expect(inv(sim).stims).toBe(STIM.minAfterHub);
+    expect(inv(sim).stims).toBe(0);
     expect(inv(sim)).toMatchObject({ equipped, items, currencies });
   });
-  it('walking out of the exit gives the same two', () => {
+  it('walking out of the exit grants no consumable stock', () => {
     const sim = prologue();
     kill(sim, 3);
     step(sim, noActions());
@@ -208,7 +207,7 @@ describe('stims on the first arrival at the outpost', () => {
     step(sim, noActions());
     step(sim, { ...noActions(), interact: true });
     expect(run(sim).scene).toBe('hub');
-    expect(inv(sim).stims).toBe(STIM.minAfterHub);
+    expect(inv(sim).stims).toBe(0);
   });
 });
 

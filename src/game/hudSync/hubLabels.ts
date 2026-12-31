@@ -5,7 +5,12 @@ import { PLAYER } from '../../sim/tuning';
 import type { ShiftIntroStateId } from '../../sim/world/shiftIntro';
 import type { CameraRig } from '../camera';
 import type { HubLabel } from '../contracts/hudState';
-import { crewServices, type HubCrewAnchor, shiftContact } from '../contracts/shiftContact';
+import {
+  crewServices,
+  type HubCrewAnchor,
+  type HubOperatorAnchor,
+  shiftContact,
+} from '../contracts/shiftContact';
 import type { Project } from './project';
 import type { HudSyncOptions, Viewport } from './types';
 
@@ -27,6 +32,8 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     onboardingStage: 0 | 1 | 2 | 3 = 3,
     training = 30,
     depth = 0,
+    operators?: readonly HubOperatorAnchor[],
+    talk?: StationKind,
   ) => {
     labels.length = 0;
     if (!inHub) return labels;
@@ -36,7 +43,10 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
     for (let i = 0; i < stations.length + (crew?.length ?? 0); i++) {
       const anchor = stations[i] ?? crew?.[i - stations.length];
       if (!anchor) continue;
-      const { x, z } = anchor;
+      // One label per speaker. A desk must not acquire a second talk icon when its owner walks away.
+      if ('kind' in anchor && crew?.some((person) => crewServices[person.id] === anchor.kind)) continue;
+      const operator = 'kind' in anchor ? operators?.find((o) => o.kind === anchor.kind) : undefined;
+      const { x, z } = operator ?? anchor;
       const kind = 'kind' in anchor ? anchor.kind : null;
       const service = 'id' in anchor ? crewServices[anchor.id] : undefined;
       const guided = target !== null && (moving ? service === target : kind === target);
@@ -83,7 +93,8 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       }
       label.name = name;
       label.idleLine = idleLine;
-      label.speaker = Boolean(service);
+      label.speaker = Boolean(service || operator);
+      label.talkKey = !!talk && !outside && (kind ?? service) === talk && label.speaker;
       label.footY = guided ? base.y : undefined;
       label.kind = kind;
       label.x = left;

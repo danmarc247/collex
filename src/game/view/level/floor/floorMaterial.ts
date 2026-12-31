@@ -36,6 +36,7 @@ import { tintedAlbedo } from '../../../../engine/materials';
 import { createWetConcreteWearNode } from '../../../../engine/materials/tslTextures';
 import { HEX_ROW, HEX_W } from '../../../../sim/core';
 import { Surface } from '../../../../sim/level';
+import { condenserInlay } from '../finaleHall/inlay';
 import { WEAR_BALANCE } from '../harmony/wearBalance';
 import { SURFACE_WEAR } from '../harmony/wearTable';
 import type { PaintLayer } from '../paint/paintLayer';
@@ -241,6 +242,30 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
   let rough: FloatNode = isAsphalt && !white ? g.rough.mul(1.08).clamp(dryMinimum(o), 1) : g.rough;
   let metal: FloatNode = g.metal;
 
+  // Large marks under the paint stay legible from the normal gameplay camera.
+  if (ts?.id === 'white_void') {
+    // Bleached survey field. Pairs of graphite registration dots, no ruled grid.
+    const d = p.mul(0.52).fract().sub(0.5).abs();
+    const pin = float(1).sub(smoothstep(0.012, 0.024, d.length()));
+    const cross = float(1)
+      .sub(smoothstep(0.007, 0.012, d.x.min(d.y)))
+      .mul(float(1).sub(smoothstep(0.045, 0.06, d.x.max(d.y))));
+    albedo = mix(albedo, vec3(0.07, 0.055, 0.085), pin.max(cross.mul(0.65)));
+  } else if (ts?.id === 'schematic_vellum') {
+    // Overlapping ivory drawing sheets with petrol rules and a red binding margin.
+    const sheetUv = p.div(vec2(6.4, 4.2)).fract();
+    const rule = float(1).sub(smoothstep(0.002, 0.006, sheetUv.x.min(sheetUv.y)));
+    const margin = float(1).sub(smoothstep(0.002, 0.005, sheetUv.x.sub(0.065).abs()));
+    albedo = mix(albedo.mul(vec3(1, 0.91, 0.76)), vec3(0.045, 0.14, 0.19), rule.mul(0.78));
+    albedo = mix(albedo, vec3(0.5, 0.08, 0.05), margin.mul(0.64));
+  } else if (ts?.id === 'frost_monolith') {
+    // Broad tilted ice strata with milky ridges. Vary width along each fault.
+    const tilt = p.x.mul(0.27).add(p.y.mul(0.14)).add(p.y.mul(0.62).sin().mul(0.09)).fract();
+    const frost = smoothstep(0.05, 0.91, tilt);
+    albedo = albedo.mul(mix(vec3(0.45, 0.72, 0.92), vec3(1, 1, 1), frost));
+    rough = mix(rough, float(0.32), float(1).sub(frost).mul(0.68));
+  }
+
   if (o.detail && !white) {
     // Subtle micro-wear concrete grime & roughness variation on dark brutalist floors (WebGPU + WebGL 2 parity).
     const wear = createWetConcreteWearNode({
@@ -288,6 +313,11 @@ export function createFloorMaterial(o: FloorMaterialOptions): THREE.MeshStandard
     rough = mix(rough, float(0.95), plates.crack);
   }
 
+  if (ts?.id === 'wet_room_finale') {
+    const inlay = condenserInlay(p, albedo, rough);
+    albedo = inlay.albedo;
+    rough = inlay.rough;
+  }
   const color = mix(albedo.mul(mix(vec3(1), pigment.stain, lying)), pigment.color, floorCoverage);
   const wetRough = Math.max(t?.wetRoughness ?? look.wetRoughness, PUDDLE_MIN_ROUGHNESS);
   let roughWet = mix(rough, float(wetRough), max(wetSpec.mul(0.8), hexGroove.mul(white ? 0.1 : 0.25))).clamp(

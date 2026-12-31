@@ -53,7 +53,7 @@ const CARDINAL_LETTERS: readonly (readonly [string, number, number])[] = [
   ['S', 0, 1],
   ['W', -1, 0],
 ];
-const MOVING_DOTS = new Set(['enemy', 'elite', 'boss', 'drop', 'pack']);
+const MOVING_DOTS = new Set(['enemy', 'elite', 'boss', 'pack']);
 
 export function createRadarPainter() {
   let frame: HTMLCanvasElement | null = null;
@@ -254,7 +254,7 @@ export function createRadarPainter() {
     farGuided.length = 0;
     for (let i = 0; i < s.dots.length; i++) {
       const d = s.dots[i];
-      if (!d) continue;
+      if (!d || (d.kind === 'drop' && (d.tier ?? 0) < 4)) continue;
       if (d.kind === 'exit') exit = d;
       worldToHex(d.x, d.z, hex);
       const visNow = fog.isVisible(hex.col, hex.row);
@@ -269,7 +269,7 @@ export function createRadarPainter() {
         continue;
       }
       if (d.guided) drawGuidedHalo(ctx, x, y, inp.pulse, tokens);
-      if (marks) drawFogMark(ctx, fog, d, x, y, tokens, d.guided ? true : visNow);
+      if (marks && d.kind !== 'drop') drawFogMark(ctx, fog, d, x, y, tokens, d.guided ? true : visNow);
       else drawFogIcon(ctx, fog, dotIcon(d), d, x, y, 1, tokens, d.guided ? true : visNow);
       if (d.unread) drawPin(ctx, x, y, tokens);
     }

@@ -313,7 +313,7 @@ describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', (
     expect(burnChip?.querySelector('.status-chip-glyph')?.textContent).toBe('●');
 
     const poisonChip = root.querySelector('[data-testid=ailment-chip-poison]');
-    expect(poisonChip?.hidden).toBe(false);
+    expect(poisonChip?.hidden).toBe(true);
     expect(poisonChip?.classList.contains('is-immune')).toBe(true);
     expect(poisonChip?.getAttribute('data-active')).toBe('false');
     expect(poisonChip?.getAttribute('data-immune')).toBe('true');
@@ -325,7 +325,7 @@ describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', (
     expect(poisonChip?.querySelector('.status-chip-glyph')?.textContent).toBe('◇');
 
     const shockChip = root.querySelector('[data-testid=ailment-chip-shock]');
-    expect(shockChip?.hidden).toBe(false);
+    expect(shockChip?.hidden).toBe(true);
     expect(shockChip?.classList.contains('is-buildup')).toBe(true);
     expect(shockChip?.getAttribute('data-active')).toBe('false');
     expect(shockChip?.getAttribute('data-buildup-pct')).toBe('65');
@@ -357,7 +357,7 @@ describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', (
     chips.dispose();
   });
 
-  test('renders all 8 survival passives with short codes, active highlights, stack/shield (SHD, OVR) readouts, and cooldown countdowns', () => {
+  test('renders only active survival passives with full names, active highlights, stack/shield (SHD, OVR) readouts, and cooldown countdowns', () => {
     installDom();
     expect(PASSIVE_CHIP_ORDER).toEqual(SURVIVAL_PASSIVE_IDS);
 
@@ -407,15 +407,15 @@ describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', (
     state.adrenalineActive = true;
     state.cooldowns.auto_stim_injector = 600; // 10.0s
 
-    chips.update(makeAilmentsSnapshot({ burn: { buildup: 25 } }), state);
+    chips.update(makeAilmentsSnapshot({ burn: { active: true, remainingSteps: 90, buildup: 25 } }), state);
 
     expect(passivesStrip?.hidden).toBe(false);
     for (const id of SURVIVAL_PASSIVE_IDS) {
       const chip = root.querySelector(`[data-testid=passive-chip-${id}]`);
-      expect(chip?.hidden).toBe(false);
+      expect(chip?.hidden).toBe(id === 'auto_stim_injector');
       expect(chip?.getAttribute('data-unlocked')).toBe('true');
       expect(chip?.querySelector(`[data-testid=passive-chip-${id}-code]`)?.textContent).toBe(
-        PASSIVE_DEFS[id].code,
+        PASSIVE_DEFS[id].name,
       );
     }
 
@@ -488,6 +488,7 @@ describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', (
     chips.update(makeAilmentsSnapshot(), state);
 
     expect(evdChip?.querySelector('[data-testid=passive-chip-evade_phase-detail]')?.textContent).toBe('1.0s');
+    expect(capChip?.hidden).toBe(true);
     expect(capChip?.classList.contains('is-active')).toBe(false);
     expect(capChip?.classList.contains('is-cooldown')).toBe(true);
     expect(capChip?.querySelector('[data-testid=passive-chip-emergency_capacitor-detail]')?.hidden).toBe(

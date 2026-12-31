@@ -1,4 +1,4 @@
-import { createRng, hexToWorld } from '../../sim/core';
+import { createRng, deriveSeed, hexToWorld } from '../../sim/core';
 import { askReviewInspector, spotBeforeInspector } from '../../sim/debugInspectors';
 import { askReviewPartner, stagePartnerReview } from '../../sim/debugPartners';
 import { lineUpRanks } from '../../sim/debugRankMarks';
@@ -10,6 +10,7 @@ import { ACTION_GEAR, addItem, BASE_BY_ID, BASES, equip, generateItem, makeGem }
 import { LevelBuilder, rectCenter } from '../../sim/level';
 import { Surface } from '../../sim/level/schema';
 import {
+  applyZoneRuns,
   ENEMY_AILMENT_IDS,
   ensureSector1State,
   enterLevel,
@@ -116,6 +117,11 @@ export function prepareReview(sim: Sim, review: Review) {
   if (review.id.startsWith('partner-')) askReviewPartner(sim, review.id);
   if (isReplayReview(review)) signReviewReplay(sim, review.id, 'look' in review ? review.look : null);
   askReviewInspector(sim, review.id);
+  // These staging positions were authored against the original lamp rows and cable trunk.
+  if (review.issue === 'impossible-arsenal' || review.id === 'landmark-cables') {
+    const seed = deriveSeed(review.seed, 'sector1:corroded_noir:0');
+    applyZoneRuns(sim, { corroded_noir: { seed, finished: 0, opened: {} } });
+  }
   if ('zone' in review && !jumpToZone(sim, review.zone)) throw Error('Missing review zone');
   if (
     'look' in review &&

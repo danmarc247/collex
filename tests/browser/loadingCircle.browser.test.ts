@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { type IntroLoader, startIntroLoader } from '../../src/game/overlays/introLoader';
 import { mountLoadingCircle } from '../../src/game/overlays/loadingCircle';
-import { BOOT_TEXT, TRAVEL_STEPS, TRAVEL_TEXT } from '../../src/game/overlays/loadingCircle/plans';
+import { BOOT_TEXT, TRAVEL_STEPS } from '../../src/game/overlays/loadingCircle/plans';
 import { createZonePreloadOverlay } from '../../src/game/overlays/zonePreloadOverlay';
 
 let loader: IntroLoader | undefined;
@@ -78,6 +78,10 @@ test('the number runs on while the page is blocked', async () => {
 
 test('between two places: covered until 100, then it opens and can be used again', async () => {
   const screen = createZonePreloadOverlay(true);
+  const hud = document.createElement('div');
+  hud.className = 'layer-play';
+  hud.style.cssText = 'visibility:hidden;opacity:0';
+  document.body.append(hud);
   try {
     for (const name of ['Zone 0', 'Outpost']) {
       await screen.show(name, name === 'Outpost');
@@ -85,16 +89,25 @@ test('between two places: covered until 100, then it opens and can be used again
       expect(cover().querySelectorAll('canvas')).toHaveLength(1);
       expect(cover().querySelector('[data-testid="zone-preload-destination"]')?.textContent).toBe(name);
       await screen.step('shaders');
-      expect(cover().querySelector('[data-testid="zone-preload-status"]')?.textContent).toBe(
-        TRAVEL_TEXT.shaders,
+      expect(cover().querySelector('[data-testid="zone-preload-status"]')?.textContent).toMatch(
+        /^[A-Z]+ [A-Z]+ [A-Z]+$/,
       );
-      await screen.finish();
+      expect(getComputedStyle(hud).visibility).toBe('hidden');
+      await screen.step('settle');
+      expect(getComputedStyle(hud).visibility).toBe('visible');
+      expect(getComputedStyle(hud).opacity).toBe('0.004');
+      expect(getComputedStyle(hud).pointerEvents).toBe('none');
+      await screen.finish(name === 'Outpost');
+      expect(cover().querySelector('[data-testid=travel-percent]')?.textContent).toBe('100');
+      expect(getComputedStyle(hud).visibility).toBe('hidden');
+      expect(getComputedStyle(hud).opacity).toBe('0');
       expect(cover().dataset.state).toBe('opening');
       expect(getComputedStyle(cover()).pointerEvents).toBe('none');
       await expect.poll(() => cover().dataset.state, { timeout: 4000 }).toBe('hidden');
       expect(cover().checkVisibility()).toBe(false);
     }
   } finally {
+    hud.remove();
     screen.dispose();
   }
   expect(document.querySelector('.zone-preload-overlay')).toBeNull();

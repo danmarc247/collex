@@ -165,10 +165,10 @@ describe('Defence and movement keys', () => {
       return { cooldown, distance: playerPos(sim).x - 4 };
     };
     expect(dodge({ dodgeDistancePct: 10 }).distance).toBeCloseTo(dodge({}).distance * 1.1, 6);
-    expect(DODGE.cooldown).toBe(22);
-    expect(dodge({}).cooldown).toBe(22);
-    expect(dodge({ cooldownPct: 50 }).cooldown).toBe(11);
-    expect(dodge({ cooldownPct: 200 }).cooldown).toBe(Math.round(22 * 0.2));
+    expect(DODGE.cooldown).toBe(28);
+    expect(dodge({}).cooldown).toBe(28);
+    expect(dodge({ cooldownPct: 50 }).cooldown).toBe(14);
+    expect(dodge({ cooldownPct: 200 }).cooldown).toBe(Math.round(28 * 0.2));
   });
 });
 

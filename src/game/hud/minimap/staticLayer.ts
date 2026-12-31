@@ -20,8 +20,6 @@ export const FOG = {
   revealRadius: 15,
   /** Floor within this many hexes of the player's path counts as visited. */
   pathRadius: 3,
-  /** Maps up to this many cells a side start fully remembered (hub, reference). */
-  smallMap: 44,
   /** Bright look (in view). */
   view: { wall: '#9aa3ae', seen: '#151a21', dot: 'rgba(255,255,255,0.5)', visited: '#38404b' },
   /** Dim, desaturated look (remembered). */
@@ -52,7 +50,11 @@ export interface FogLayer {
   readonly paints: { count: number; ms: number };
   /** Field-of-view computations and their total cost, ms. */
   readonly fovCost: { count: number; ms: number };
-  reset(map: { w: number; h: number; tiles: ArrayLike<number> }, rooms: readonly MinimapRoom[]): void;
+  reset(
+    map: { w: number; h: number; tiles: ArrayLike<number> },
+    rooms: readonly MinimapRoom[],
+    known?: boolean,
+  ): void;
   /** Recomputes the view and memory when the player entered a new hex; else does nothing. */
   update(x: number, z: number, feather?: boolean): void;
   /** Seen at some time (remembered or in view). */
@@ -87,6 +89,7 @@ export function createFogLayer(): FogLayer {
   let lastFeather = true;
   let viewBox: [number, number, number, number] | null = null;
   const visits = createVisits();
+  let explore = true;
   const paints = { count: 0, ms: 0 };
   const fovCost = { count: 0, ms: 0 };
   const pt = { x: 0, z: 0 };
@@ -212,7 +215,8 @@ export function createFogLayer(): FogLayer {
     visits,
     paints,
     fovCost,
-    reset(map, roomList) {
+    reset(map, roomList, known = false) {
+      explore = !known;
       w = map.w;
       h = map.h;
       tiles = map.tiles;
@@ -249,7 +253,7 @@ export function createFogLayer(): FogLayer {
       roomOf = new Int16Array(w * h).fill(-1);
       for (let row = 0; row < h; row++)
         for (let col = 0; col < w; col++) roomOf[row * w + col] = roomAt(rooms, col, row);
-      if (Math.max(w, h) <= FOG.smallMap) {
+      if (known) {
         const all: number[] = [];
         for (let i = 0; i < w * h; i++) {
           if (tiles[i] === TILE_FLOOR || tiles[i] === TILE_WALL) {
@@ -270,6 +274,7 @@ export function createFogLayer(): FogLayer {
       lastRow = hpRow;
       lastFeather = feather;
 
+      const ri = visits.enter(rooms, x, z);
       // Line of sight.
       const t0 = performance.now();
       for (let idx = 0; idx < visList.length; idx++) vis[visList[idx] as number] = 0;
@@ -278,6 +283,8 @@ export function createFogLayer(): FogLayer {
       for (let idx = 0; idx < fovCells.length; idx++) {
         const i = fovCells[idx] as number;
         if (tiles[i] !== TILE_FLOOR && tiles[i] !== TILE_WALL) continue;
+        const room = roomOf[i] ?? -1;
+        if (explore && room >= 0 && rooms[room]?.kind !== 'corridor' && !visits.visited.has(room)) continue;
         vis[i] = 1;
         visList.push(i);
       }
@@ -322,7 +329,7 @@ export function createFogLayer(): FogLayer {
           }
         }
       }
-      const ri = visits.enter(rooms, x, z);
+
       if (ri >= 0) {
         const rm = rooms[ri];
         if (rm) {
@@ -359,7 +366,7 @@ export function createFogLayer(): FogLayer {
 }
 
 /** Markers of things that move (or vanish) are shown only in view; fixed ones once seen. */
-const MOVING = new Set(['enemy', 'elite', 'boss', 'drop', 'pack']);
+const MOVING = new Set(['enemy', 'elite', 'boss', 'pack']);
 
 /** Whether a marker of `kind` at world (x, z) is drawn under the fog of war. */
 export function shownUnderFog(fog: FogLayer, kind: string, x: number, z: number): boolean {

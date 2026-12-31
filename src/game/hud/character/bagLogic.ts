@@ -53,6 +53,7 @@ const STAT_POWER_WEIGHTS: Record<StatKey, number> = {
   moveSpeedPct: 2.5,
   dodgeDistancePct: 1.5,
   cooldownPct: 3,
+  stimHealPct: 1,
   leechPct: 4,
   splatterPct: 1.5,
   scripPct: 1,

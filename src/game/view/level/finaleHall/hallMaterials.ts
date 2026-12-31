@@ -36,13 +36,14 @@ export function createSlabMaterial(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial();
   m.name = 'finale-hall-slabs';
   const out = attribute('aOut', 'vec2');
-  m.positionNode = sunkPosition(out, HALL.slab);
 
   const part = attribute('aPart', 'vec3');
+  const bird = float(1).sub(step(0.5, abs(part.z.sub(PART.bird))));
+  m.positionNode = sunkPosition(out, HALL.slab);
   const at = varying(part.xy);
   const kind = varying(part.z);
   const isOpen = float(1).sub(step(0.5, kind));
-  const isBird = step(PART.bird - 0.5, kind);
+  const isBird = varying(bird);
   // How far a face looks back at the chair (1), or stands across like the inside of an opening (0).
   const facing = varying(normalLocal.xz.dot(out).negate().max(0));
   const upward = varying(normalLocal.y);
@@ -68,7 +69,9 @@ export function createSlabMaterial(): THREE.MeshBasicNodeMaterial {
     .mul(float(1).sub(smoothstep(0.5, 0.9, upward.abs()).mul(0.6)));
   const reveal = mix(concrete.mul(low).mul(1.25), tone(0x6d6455).mul(grain.add(0.9)), grazed.mul(0.7));
   const slab = mix(reveal, front, smoothstep(0.3, 0.7, facing));
-  m.colorNode = mix(slab, tone(0x1b2126), isBird);
+  const register = mix(tone(0x73303a), tone(0xc8a873), step(PART.brass - 0.5, kind));
+  const lit = register.mul(facing.mul(0.65).add(0.2).add(upward.max(0).mul(0.4))).mul(grain.add(1));
+  m.colorNode = mix(mix(slab, tone(0x1b2126), isBird), lit, step(PART.enamel - 0.5, kind));
   return m;
 }
 
@@ -90,22 +93,18 @@ export function createViewMaterial(u: LevelUniforms): THREE.MeshBasicNodeMateria
       mx_noise_float(vec3(way.x.mul(21).add(drift), y.mul(2.1), way.y.mul(21))).mul(0.4),
     ),
   );
-  const sky = mix(tone(0xd9d6c4), tone(0x7fb0d2), smoothstep(1, 4.6, y));
-  const clouded = mix(sky, tone(0xe4e4dc), cloud.mul(0.7));
-  // A green shore with an uneven crest, and calm water with still, flat bands of light.
-  const crest = mx_noise_float(vec3(way.x.mul(14), 0, way.y.mul(14)))
-    .mul(0.28)
-    .add(1.35);
-  const green = mix(
-    tone(0x3b4f2c),
-    tone(0x71844c),
-    mx_noise_float(vec3(way.x.mul(60), y.mul(5), way.y.mul(60)))
-      .add(0.5)
-      .clamp(0, 1),
-  );
+  const sky = mix(tone(0xbdb9b2), tone(0x596875), smoothstep(1, 4.6, y));
+  const clouded = mix(sky, tone(0xc8cbcc), cloud.mul(0.7));
+  // Distant breakwater. Quantise direction before sampling to keep each roof level.
+  const quay = way.mul(52).floor();
+  const mass = mx_noise_float(vec3(quay.x.mul(0.39), 0.7, quay.y.mul(0.39))).clamp(-0.65, 0.65);
+  const crest = mass.mul(0.68).add(1.34);
+  const band = smoothstep(0.015, 0.035, abs(y.sub(crest).add(0.12)));
+  const facade = mix(tone(0x33373f), tone(0x636771), mass.add(0.5).clamp(0, 1));
+  const pier = mix(tone(0xa18677), facade, band.max(step(mass, 0.26)));
   const ripple = mx_noise_float(vec3(way.x.mul(16), y.mul(9), way.y.mul(16)));
-  const water = mix(tone(0x3f6f86), tone(0xa9c4c8), smoothstep(0.1, 0.55, ripple).mul(0.55));
-  const land = mix(water, green, smoothstep(0.7, 0.74, y));
+  const water = mix(tone(0x313a44), tone(0x87919b), smoothstep(0.1, 0.55, ripple).mul(0.55));
+  const land = mix(water, pier, smoothstep(0.7, 0.74, y));
   m.colorNode = mix(land, clouded, smoothstep(crest.sub(0.03), crest.add(0.03), y)) as Vec3Node;
   return m;
 }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { STASH_SLOTS_PER_TAB, scrapQuote } from '../../../src/sim/economy/stash';
-import { addItem, generateItem, INVENTORY_CAPACITY, type Item, MAX_STIMS } from '../../../src/sim/items';
+import { addItem, generateItem, INVENTORY_CAPACITY, type Item } from '../../../src/sim/items';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
 import { applyAilmentBuildup, getAilmentState } from '../../../src/sim/systems/ailments';
@@ -203,14 +203,14 @@ describe('loadouts', () => {
 });
 
 describe('services', () => {
-  test('quick prep fills stims and clears ailments for the shown price', () => {
+  test('Cleansing ailments without buying stims', () => {
     const sim = hub();
     inv(sim).currencies.scrip = 5000;
     inv(sim).stims = 0;
     applyAilmentBuildup(sim, 'burn', 500, 'test');
     expect(getAilmentState(sim).burn.active).toBe(true);
     send(sim, { type: 'quick_prep' });
-    expect(inv(sim).stims).toBe(MAX_STIMS);
+    expect(inv(sim).stims).toBe(0);
     expect(getAilmentState(sim).burn.active).toBe(false);
     expect(inv(sim).currencies.scrip).toBeLessThan(5000);
     const left = inv(sim).currencies.scrip;
@@ -222,6 +222,7 @@ describe('services', () => {
     const sim = hub();
     inv(sim).currencies.scrip = 0;
     inv(sim).stims = 0;
+    applyAilmentBuildup(sim, 'burn', 500, 'test');
     send(sim, { type: 'quick_prep' });
     expect(inv(sim).stims).toBe(0);
     expect(sim.stashStatusMessage).toMatch(/NOT ENOUGH SCRIP/);

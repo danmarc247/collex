@@ -3,6 +3,7 @@
  * nobody asks for before that screen opens. Both stay loaded once they are there; all users share them.
  */
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../engine/assets';
 
 export type HeroLevel = 'play' | 'portrait';
 
@@ -53,7 +54,7 @@ async function body(file: string): Promise<THREE.BufferGeometry> {
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
   ]);
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(address(file));
+  const { scene } = await loadPackedGltf(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), address(file));
   let found: THREE.Mesh | undefined;
   scene.traverse((o) => {
     if (o instanceof THREE.Mesh) found = o;

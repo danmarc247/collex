@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
+import { createSim, destroySim } from '../../../src/sim/create';
 import { ACT5_RELIC_CATALOG } from '../../../src/sim/enemies/act5CollapseRoster';
 import type { DropRoll } from '../../../src/sim/items';
 import { ItemSchema } from '../../../src/sim/items/itemSchema';
-import { inventory } from '../../../src/sim/systems/internal';
+import type { SimInternal } from '../../../src/sim/systems/internal';
 import { addSignatureRelic } from '../../../src/sim/systems/signatureDrop';
 import { createSkillLoadout, skillsStep, syncGrantedSkills } from '../../../src/sim/systems/skills';
 import { grantSovereignVictory } from '../../../src/sim/systems/sovereignVictory';
@@ -11,41 +12,46 @@ import { clearZone } from '../fixtures/campaignRun';
 import { makeSim, refSim, spawn } from './helpers';
 
 function trophies(zone: string, friction: number, seed = 7) {
-  const sim = refSim(seed);
-  sim.world.set(Run, { friction });
-  if (zone === 'finale') {
-    expect(grantSovereignVictory(sim, { x: 0, z: 0 })).toBe(true);
-    expect(grantSovereignVictory(sim, { x: 0, z: 0 })).toBe(false);
-    return inventory(sim.world).items;
+  const sim = createSim({ scene: 'reference', seed }) as SimInternal;
+  try {
+    sim.world.set(Run, { friction });
+    if (zone === 'finale') {
+      expect(grantSovereignVictory(sim, { x: 0, z: 0 }, [], true)).toBe(true);
+      expect(grantSovereignVictory(sim, { x: 0, z: 0 }, [], true)).toBe(false);
+      const rewards = [...sim.world.query(Drop)].flatMap((e) => e.get(Drop)?.item ?? []);
+      expect(rewards).toHaveLength(2);
+      return rewards;
+    }
+    const drops: DropRoll[] = [];
+    addSignatureRelic(sim, drops, zone, 55);
+    return drops.flatMap((d) => (d.item ? [d.item] : []));
+  } finally {
+    destroySim(sim);
   }
-  const drops: DropRoll[] = [];
-  addSignatureRelic(sim, drops, zone, 55);
-  return drops.flatMap((d) => (d.item ? [d.item] : []));
 }
 
 test('Zone trophies', () => {
   expect(trophies('splintered_web', 0)[0]?.name).toBe('Splintered Weaver\u2019s Badge');
   expect(trophies('synaptic_cortex', 0)[0]?.name).toBe('Cortex Node Zero Coat');
   expect(trophies('astrolabe_abyss', 49).map((i) => i.name)).toEqual(['Celestial Parallax Visor']);
-  expect(trophies('astrolabe_abyss', 50).map((i) => i.name)).toEqual([
-    'Celestial Parallax Visor',
-    'Astrolabe Abyss Goggles',
-  ]);
+  const outcomes = Array.from({ length: 64 }, (_, i) => trophies('astrolabe_abyss', 50, i + 1));
+  expect(outcomes.some((items) => items.some((i) => i.name === 'Astrolabe Abyss Goggles'))).toBe(true);
+  expect(outcomes.some((items) => items.every((i) => i.tier < 6))).toBe(true);
 });
 test('Finale trophies', () => {
-  const base = trophies('finale', 0);
-  expect(base.filter((i) => i.name === 'Pale Sovereign\u2019s Hammer')).toHaveLength(1);
-  expect(base.some((i) => i.tier === 6)).toBe(false);
-  for (const f of [1, 24]) {
+  for (const f of [0, 1, 24]) {
     const loot = trophies('finale', f);
+    expect(loot.filter((i) => i.name === 'Pale Sovereign\u2019s Hammer')).toHaveLength(1);
     expect(loot.some((i) => i.name === 'Pale Sovereign\u2019s Vest')).toBe(false);
-    expect(loot.filter((i) => i.name === 'Sub-Level 00 Vortex Hammer')).toHaveLength(1);
+    expect(loot.filter((i) => i.name === 'Sub-Level 00 Vortex Hammer').length).toBeLessThanOrEqual(1);
   }
 });
 test('Bind trophy', () => {
   const items = [
-    ...['splintered_web', 'synaptic_cortex', 'astrolabe_abyss'].flatMap((z) => trophies(z, 50)),
-    ...Array.from({ length: 5 }, (_, i) => trophies('finale', 25, i + 1)).flat(),
+    ...trophies('splintered_web', 50),
+    ...trophies('synaptic_cortex', 50),
+    ...Array.from({ length: 64 }, (_, i) => trophies('astrolabe_abyss', 50, i + 1)).flat(),
+    ...Array.from({ length: 8 }, (_, i) => trophies('finale', 25, i + 1)).flat(),
   ];
   const ids = new Set<string>();
   for (const meta of ACT5_RELIC_CATALOG) {

@@ -13,6 +13,7 @@ export type SampleGroup =
   | 'machine'
   | 'weather'
   | 'room'
+  | 'loot'
   | 'entrance';
 
 export interface SampleDef {

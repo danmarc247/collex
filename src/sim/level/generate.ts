@@ -57,7 +57,11 @@ export function generateSector(
   const size = p.size;
   const b = new LevelBuilder(size, size);
 
-  const { plots, links, roles } = sweep(size, rLayout);
+  const { plots, links, roles } = sweep(
+    size,
+    rLayout,
+    ecologyId && ecologyId !== 'corroded_noir' ? createRng(deriveSeed(levelSeed, 'branches')) : undefined,
+  );
   const rooms = placeRooms(plots, theme, p, rLayout);
 
   // 3. Carve rooms, corridors, templates; then walls

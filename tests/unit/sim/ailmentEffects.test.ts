@@ -82,7 +82,7 @@ describe('ailments change the fight, not only the character sheet', () => {
     expect(inv(sim).stims).toBe(2);
     ail(sim, 'poison');
     run(sim, stim(), 1);
-    expect(inv(sim).stims).toBe(1);
+    expect(inv(sim).stims).toBe(2);
     expect(getAilmentState(sim).poison.active).toBe(false);
   });
 
@@ -93,7 +93,7 @@ describe('ailments change the fight, not only the character sheet', () => {
     ail(sim, 'poison');
     setHp(sim, 10);
     run(sim, actions(), 1);
-    expect(inv(sim).stims).toBe(0);
+    expect(inv(sim).stims).toBe(1);
     expect(getAilmentState(sim).poison.active).toBe(false);
   });
 

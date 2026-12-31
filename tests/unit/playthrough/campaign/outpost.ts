@@ -1,4 +1,4 @@
-/** What the scripted player does in an outpost: sells, buys what is better, fills up on stims, improves gear. */
+/** What the scripted player does in an outpost: sells, buys what is better, improves gear. */
 
 import { calibrateCost } from '../../../../src/sim/economy';
 import { ITEM_SLOTS } from '../../../../src/sim/items';
@@ -8,8 +8,6 @@ import { equipBetter, isBetter } from './gear';
 import type { ScriptedPlayer } from './scriptedPlayer';
 
 const WALK_LIMIT_STEPS = 60 * 60;
-/** Keeps this much for stims before it buys gear. */
-const STIMS_KEPT = 5;
 
 function visit(p: ScriptedPlayer, kind: 'merchant' | 'proptable'): boolean {
   const station = p.sim.level.stations.find((s) => s.kind === kind);
@@ -41,10 +39,9 @@ function trade(p: ScriptedPlayer): void {
     const inv = inventoryOf(p);
     const stock = p.sim.world.get(VendorStock);
     if (!inv || !stock) return;
-    const reserve = stock.stimPrice * STIMS_KEPT;
     const index = stock.merchant.findIndex(
       ({ item, price, currency }) =>
-        currency === 'scrip' && price + reserve <= inv.currencies.scrip && isBetter(p.sim, item, p.weapon),
+        currency === 'scrip' && price <= inv.currencies.scrip && isBetter(p.sim, item, p.weapon),
     );
     if (index < 0) break;
     send(p, { type: 'buy', station: 'merchant', index });

@@ -69,7 +69,7 @@ export function normalizePanelState(
     equipped: input.equipped as unknown as EquippedItemsMap,
     sovereignCatalysts: input.character?.sovereignCatalysts,
     weaponClassName: (weaponClass ? WEAPON_CLASS_NAMES[weaponClass] : 'Primary').toUpperCase(),
-    secondaryLabel: 'HEAVY / ALT',
+    secondaryLabel: 'STAND AND ATTACK',
     dashLabel: 'DODGE',
   };
 }
@@ -180,7 +180,7 @@ export function createLoadoutDirtyGuard(): LoadoutDirtyGuard {
         profileId,
         state.sovereignCatalysts ?? '',
         state.weaponClassName ?? 'PRIMARY',
-        state.secondaryLabel ?? 'HEAVY / ALT',
+        state.secondaryLabel ?? 'STAND AND ATTACK',
         state.dashLabel ?? 'DODGE',
         equippedSignature(state.equipped),
         lastEligSig,

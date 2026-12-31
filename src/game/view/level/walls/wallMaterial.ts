@@ -157,6 +157,7 @@ export function createWallMaterial(
   tileset?: TilesetSpec,
   testMode?: boolean,
   foot?: WallFoot,
+  uniforms?: import('../uniforms').LevelUniforms,
 ): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.name = `walls-${tileset?.id ?? 'default'}`;
@@ -302,7 +303,23 @@ export function createWallMaterial(
       wallNoise(vec2(wuv.x.mul(0.45), float(4.3)) as unknown as Vec2Node, 'b'),
     );
     sideColor = mix(sideColor, priCol.mul(0.35), cellSlit.mul(cellActive).mul(0.4));
-    if (detail) sideEmissive = priCol.mul(cellSlit).mul(cellActive).mul(0.22);
+    if (detail) {
+      // A faded row of tape meters. Only lit slits carry the tracking line.
+      const clock = uniforms?.airTime ?? float(0);
+      const reel = wuv.x.mul(1.4).floor();
+      const bar = cellU.mul(11);
+      const bias = bar.floor().mul(2.4).add(reel.mul(3.1));
+      const level = clock.mul(1.15).add(bias).sin().mul(0.052).add(bias.sin().mul(0.079)).add(2.07);
+      const bars = revSmooth(0.28, 0.46, bar.fract().sub(0.5).abs())
+        .mul(smoothstep(1.9, 1.94, y))
+        .mul(revSmooth(0, 0.036, y.sub(level)));
+      const head = clock.mul(0.43).add(reel).sin().mul(0.16).add(2.1);
+      const scan = revSmooth(0.01, 0.05, y.sub(head).abs());
+      sideEmissive = priCol
+        .mul(cellSlit)
+        .mul(cellActive)
+        .mul(bars.mul(0.19).add(scan.mul(0.1)).add(0.15));
+    }
   } else if (wallMode === 'cyanotype_wall') {
     // Cyanotype Vault (ref-33): crisp chalk-white polygonal formwork seams on deep Prussian-blue concrete.
     const hSeamA = revSmooth(0.006, 0.024, y.sub(1.18).abs());
@@ -310,6 +327,22 @@ export function createWallMaterial(
     const vSeam = revSmooth(0.008, 0.04, cornerDist);
     const chalkSeam = hSeamA.add(hSeamB).add(vSeam.mul(0.7)).clamp(0, 1);
     sideColor = mix(sideColor, edgeCol, chalkSeam.mul(0.62));
+    if (detail) {
+      // Broken registration circles stamped on selected panels, with a slow sweep of exposure light.
+      const clock = uniforms?.airTime ?? float(0);
+      const panel = wuv.x.sub(uEdge.mul(HEX_R));
+      const stamp = smoothstep(0.56, 0.88, panel.mul(1.7).sin());
+      const dx = uEdge.sub(0.5).mul(HEX_R);
+      const dy = y.sub(1.76);
+      const radius = vec2(dx, dy).length();
+      const ring = revSmooth(0.006, 0.024, radius.sub(0.19).abs()).mul(smoothstep(0.012, 0.043, dx.abs()));
+      const cross = revSmooth(0.005, 0.017, dx.abs().min(dy.abs())).mul(revSmooth(0.05, 0.085, radius));
+      const proof = ring.max(cross).mul(stamp);
+      const line = clock.mul(0.56).add(panel).sin().mul(0.39);
+      const wash = revSmooth(0.02, 0.14, dy.sub(line).abs());
+      sideColor = mix(sideColor, edgeCol, proof.mul(0.39));
+      sideEmissive = edgeCol.mul(proof).mul(wash.mul(0.26).add(0.09));
+    }
   } else if (wallMode === 'waterfall_projection') {
     // Outpost-04 Projection Sanctuary (ref-16): dark architectural mullions + subtle cyan louver slits.
     const rib = revSmooth(0.02, 0.08, fract(wuv.x.mul(1.6)).sub(0.5).abs());

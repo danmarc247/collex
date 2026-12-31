@@ -29,7 +29,7 @@ The hub SHALL hold seven stations, identified by kind id (merchant, gaffer, supe
 
 | Station (kind id) | Commands it serves | Currency used |
 |---|---|---|
-| Merchant-09 (merchant) | buy (stock index, or -1 for a stim), sell | Scrip |
+| Merchant-09 (merchant) | buy (stock index), sell | Scrip |
 | The Optics Lab | buy lens gems | Scrip |
 | The Telemetry Archive | buy cue cores; shows the telemetry log | Cipher Keys |
 | Fabricator | gamble | Scrip |
@@ -46,7 +46,7 @@ Reasons for refusal, shared by all stations:
 | Not enough of the currency | 40 Scrip against a 63 Scrip item |
 | Bag full (40 items) for any command that adds an item | buy, gamble |
 | Item id not found where the command needs it | sell of an equipped item |
-| Rule limit reached | calibrate at 15, stim at 5, reroll with no alternative affix |
+| Rule limit reached | calibrate at 15, reroll with no alternative affix |
 | Flow is dead | any command but respawn |
 
 The panel titles are QUARTERMASTER-09 // SUPPLY, OPTICS LAB // MODULES, TELEMETRY ARCHIVE // LOGS, FABRICATOR // SUPPLY CACHE, CALIBRATION BENCH // UPGRADES, REFORGE TERMINAL // RECALIBRATION and TRANSIT GATE // ZONES. The kind ids are older than the names and stay as they are. This Outpost has no station that strips paint. Taking a module out of a frame and putting another in is offered at Outpost III (`outpost-trade-and-bench-access`).
@@ -74,7 +74,7 @@ The game SHALL use three currencies with ids scrip, tape and redactions, shown a
 
 | Currency | Sources | Sinks |
 |---|---|---|
-| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items and stims, the Fabricator, Reforge Terminal rerolls and imprints, the death penalty of 10 percent from Unit Level 20 on |
+| Scrip | enemy drops, crates (2 to 6), selling items at Merchant-09 | buying items, the Fabricator, Reforge Terminal rerolls and imprints, the death penalty of 10 percent from Unit Level 20 on |
 | Alloy & Bolts | enemy drops (round(1 plus 0.5 times level)), scrapping items | calibrating items, extracting and protecting affixes at the Reforge Terminal |
 | Cipher Keys | Friction-driven enemy drops, camera posts | cue cores at the Telemetry Archive, overclocks at the Reforge Terminal |
 
@@ -127,7 +127,7 @@ Price examples (value times 2.5, rounded up):
 Worked purchase with 40 Scrip: the Tier 1 level 1 item with one affix costs 23. After the purchase Scrip is 17, the bag holds the item, the stock has one entry fewer, and a vendor event with action buy is emitted. The two-affix item at 25 would also have been affordable; two such items would not (50 against 40).
 
 ### Requirement: Selling and stims
-Merchant-09 SHALL buy items from the bag for their value (no markup) and sell stims. A stim SHALL cost round(25 times (1 plus 0.1 times (restock level minus 1))) Scrip. The player SHALL hold at most 5 stims. Equipped items SHALL not be sold directly.
+Merchant-09 SHALL pay bag item value and reject stim purchases. Equipped items SHALL not be sold directly.
 
 #### Scenario: Sell a bag item
 - **WHEN** a sell command names a bag item of value 147 near the merchant
@@ -137,11 +137,11 @@ Merchant-09 SHALL buy items from the bag for their value (no markup) and sell st
 - **WHEN** a sell command names an equipped item
 - **THEN** it is denied
 
-#### Scenario: Buy a stim
+#### Scenario: Reject obsolete stim purchases
 - **WHEN** a buy command with index -1 is applied at restock level 1 with 30 Scrip and 2 stims
-- **THEN** Scrip is 5 and stims are 3
+- **THEN** Scrip stays 30 and the injector is unchanged
 
-#### Scenario: Stim cap
+#### Scenario: Legacy stim cap
 - **WHEN** the player holds 5 stims and buys another
 - **THEN** it is denied
 
@@ -151,13 +151,7 @@ Merchant-09 SHALL buy items from the bag for their value (no markup) and sell st
 
 #### Reference: Selling and stims
 
-| Restock level | Stim price | Sale value of a 147 item (Tier 3 level 5, three affixes) |
-|---|---|---|
-| 1 | 25 | 147 |
-| 3 | 30 | 147 |
-| 5 | 35 | 147 |
-| 10 | 48 | 147 |
-| 20 | 73 | 147 |
+The reusable injector has no purchase price.
 
 Spread: an item bought for 368 sells for 147, which is 40 percent.
 
@@ -414,7 +408,7 @@ All three vendors SHALL be restocked on every hub arrival, which includes the fi
 | 9 | 93 percent | 5 | plus 50 percent |
 
 ### Requirement: Inventory commands
-The commands equip, unequip, drop and useStim SHALL work anywhere, not only at stations. Equip SHALL move a bag item of a gear kind into its slot and return the previous occupant to the bag at the same index. Unequip SHALL need a free bag slot. Drop SHALL place a bag item on the floor beside the player. A stim SHALL heal 45 percent of maximum health (35 percent instantly and the remaining 65 percent over 60 steps) and cost one stim.
+The commands equip, unequip, drop and useStim SHALL work anywhere, not only at stations. Equip SHALL move a bag item of a gear kind into its slot and return the previous occupant to the bag at the same index. Unequip SHALL need a free bag slot. Drop SHALL place a bag item on the floor beside the player. A stim SHALL heal 45 percent of maximum health (35 percent instantly and the remaining 65 percent over 60 steps) and start a 900-step cooldown.
 
 #### Scenario: Equip swaps
 - **WHEN** an equip command names a bag halberd while another weapon is equipped
@@ -425,16 +419,16 @@ The commands equip, unequip, drop and useStim SHALL work anywhere, not only at s
 - **THEN** nothing changes
 
 #### Scenario: Stim at half health
-- **WHEN** useStim is commanded at 50 of 100 health with 2 stims
-- **THEN** stims are 1 and health reaches 95 after 60 steps
+- **WHEN** useStim is commanded at 50 of 100 health with a ready injector
+- **THEN** the injector is cooling down and health reaches 95 after 60 steps
 
 #### Scenario: Stim at full health is refused
 - **WHEN** useStim is commanded at 100 of 100 health
 - **THEN** stims are unchanged
 
-#### Scenario: Second stim restarts the timer
+#### Scenario: Second stim during cooldown
 - **WHEN** a stim is used 20 steps after another
-- **THEN** the heal timer is 60 steps again from that moment
+- **THEN** the second request is refused and the original heal continues
 
 #### Reference: Inventory commands
 

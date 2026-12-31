@@ -30,6 +30,7 @@ export const STAT_KEYS = [
   'moveSpeedPct',
   'dodgeDistancePct',
   'cooldownPct', // dodge cooldown reduction
+  'stimHealPct',
   'leechPct', // damage returned as HP
   'splatterPct', // paint radius ("Splatter Spread")
   'scripPct', // extra scrip found
@@ -199,7 +200,9 @@ export interface InventoryState {
   workshop?: WorkshopState;
   items: Item[];
   equipped: Record<ItemSlot, Item | null>;
+  /** Legacy supply count, retained for older saves. */
   stims: number;
+  stimCooldown?: number;
   currencies: Currencies;
   /** Next item id. */
   nextId: number;

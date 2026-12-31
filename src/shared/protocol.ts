@@ -114,6 +114,7 @@ export type SimEvent<TItem extends ItemRef = ItemRef> =
   | { type: 'wake'; pack: number; x: number; z: number; count: number }
   | {
       type: 'drop';
+      gear?: 'weapon' | 'armor';
       entity: number;
       x: number;
       z: number;

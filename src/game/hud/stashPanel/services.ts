@@ -48,7 +48,7 @@ export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () 
   const quickPrepDetailEl = h('span', {
     class: 'quick-prep-detail',
     'data-testid': 'quick-prep-detail',
-    text: 'STIMS +0 · AILMENTS 0',
+    text: '0 AILMENTS',
   });
   const quickPrepCostEl = h('span', {
     class: 'service-subtext',
@@ -124,7 +124,7 @@ export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () 
       h(
         'div',
         { class: 'quick-prep-meta' },
-        h('span', { class: 'quick-prep-service-title', text: 'STIM & AILMENT SERVICE' }),
+        h('span', { class: 'quick-prep-service-title', text: 'AILMENT SERVICE' }),
         quickPrepDetailEl,
       ),
       quickPrepBtn,
@@ -151,17 +151,9 @@ export function createServiceBar(callbacks: StashPanelCallbacks, isDisposed: () 
       const totalCost = Number.isFinite(quickPrep.totalCost)
         ? Math.max(0, Math.round(quickPrep.totalCost))
         : 0;
-      const stimsNeeded = Number.isFinite(quickPrep.stimsNeeded)
-        ? Math.max(0, Math.floor(quickPrep.stimsNeeded))
-        : 0;
       const ailmentCount = Array.isArray(quickPrep.activeAilments) ? quickPrep.activeAilments.length : 0;
 
-      setText(
-        quickPrepDetailEl,
-        quickPrep.nothingToPrep
-          ? 'STIMS FULL · 0 AILMENTS'
-          : `STIMS +${stimsNeeded} · AILMENTS ${ailmentCount}`,
-      );
+      setText(quickPrepDetailEl, quickPrep.nothingToPrep ? '0 AILMENTS' : `AILMENTS ${ailmentCount}`);
       setText(quickPrepCostEl, `COST: ${totalCost} SCRIP`);
       setAttr(quickPrepBtn, 'aria-disabled', quickPrepAffordable ? 'false' : 'true');
       setAttr(quickPrepBtn, 'data-affordable', quickPrepAffordable ? 'true' : 'false');

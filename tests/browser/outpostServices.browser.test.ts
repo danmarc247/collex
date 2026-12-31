@@ -330,7 +330,7 @@ test('Outpost II merchant offers repair, restock and only the supplies that work
   arrive(1, 8);
   show(1, 'merchant');
   expect(document.querySelector('[data-testid=stock-empty-merchant]')?.textContent).toBe('No gear in stock.');
-  expect(document.querySelector<HTMLButtonElement>('[data-testid=buy-stim]')?.disabled).toBe(false);
+  expect(document.querySelector('[data-testid=buy-stim]')).toBeNull();
   for (const button of buttons()) button.click();
   const commands = sent.map((c) => c.type);
   expect(commands).toContain('outpost2_upgrade_restock');

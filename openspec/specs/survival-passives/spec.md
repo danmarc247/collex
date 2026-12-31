@@ -74,12 +74,12 @@ With `evade_phase` unlocked, starting a dodge SHALL open a `1.5 s` (`90`-step) w
 - **AND** the second projectile deals `70%` of normal post-armor damage (`30%` damage reduction)
 
 ### Requirement: Auto-Stim Injector and Reinforced Bulkhead
-With `auto_stim_injector` unlocked, dropping below `20%` HP while carrying `stims >= 1` and off internal cooldown SHALL automatically trigger a stimpack heal without `useStim` input. With `reinforced_bulkhead` unlocked, standing still or fighting adjacent to solid cover (a wall or an unbroken solid prop) SHALL regenerate Over-Shield up to cap.
+With `auto_stim_injector` unlocked, dropping below `20%` HP with the injector ready and off internal cooldown SHALL automatically trigger a stimpack heal without `useStim` input. With `reinforced_bulkhead` unlocked, standing still or fighting adjacent to solid cover (a wall or an unbroken solid prop) SHALL regenerate Over-Shield up to cap.
 
-#### Scenario: Auto-Stim Injector fires a carried stimpack below 20 percent HP
-- **GIVEN** K-04 has `auto_stim_injector` unlocked, `stims: 2`, `hp: 30 / 100`, and no active stim heal
+#### Scenario: Auto-Stim Injector fires the reusable injector below 20 percent HP
+- **GIVEN** K-04 has `auto_stim_injector` unlocked, a ready injector, `hp: 30 / 100`, and no active stim heal
 - **WHEN** an enemy hit lowers HP to `15` and `step()` finishes
-- **THEN** `stims` decrements to `1`, stim healing activates automatically, and `sim.events` contains `passiveProc` (`passiveId: 'auto_stim_injector'`)
+- **THEN** the shared injector cooldown starts, stim healing activates automatically, and `sim.events` contains `passiveProc` (`passiveId: 'auto_stim_injector'`)
 
 #### Scenario: Reinforced Bulkhead regenerates over-shield while still or near cover
 - **GIVEN** K-04 has `reinforced_bulkhead` unlocked and `overShield === 0`

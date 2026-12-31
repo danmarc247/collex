@@ -455,7 +455,7 @@ describe('Sector Clearance HUD', () => {
     });
     expect(floorBadge()?.textContent).toBe('FLOOR 1/4');
     expect(descentPill()?.hidden).toBe(false);
-    expect(descentPill()?.textContent).toBe('DESCENT GATE OPEN — NO BACKTRACK');
+    expect(descentPill()?.textContent).toBe('DESCENT GATE OPEN');
     expect(extractionPill()?.hidden).toBe(true);
     expect(floorBanner()?.hidden).toBe(false);
     expect(floorBanner()?.textContent).toBe('PROCEED TO ELEVATOR');

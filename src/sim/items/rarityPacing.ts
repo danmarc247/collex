@@ -33,7 +33,7 @@ export const BOSS_MILESTONE_TIER: Record<BossMilestoneId, Tier> = {
   inst2_foundry: 4,
   inst3_gallery: 5,
   inst4_bleach: 5,
-  inst5_finale: 6,
+  inst5_finale: 5,
 };
 
 export interface PityState {
@@ -132,7 +132,7 @@ export function recordDropForPity(
   chaseTier: Tier,
   eligible = true,
 ): PityRollOutcome {
-  const targetChase = clampTier(chaseTier);
+  const targetChase = clampTier(Math.min(5, chaseTier));
   const clampedRoll = clampTier(rolledTier);
 
   if (!eligible) {

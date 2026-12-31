@@ -168,12 +168,14 @@ async function mapPool<T, R>(items: readonly T[], limit: number, fn: (item: T) =
 }
 
 describe('independent triple-check audit of all generated recordings', () => {
-  test('manifest covers every packaged Ogg Opus file with mono 48 kHz headers (two channels only where the table says stereo), >=4 takes, and valid fallbacks', () => {
+  test('manifest covers every packaged Ogg Opus file with mono 48 kHz headers (two channels only where the table says stereo), identified takes, and valid fallbacks', () => {
     const expected = new Set<string>();
     for (const [name, def] of Object.entries(SAMPLES)) {
       expect(SOUNDS[name], `missing generated fallback for ${name}`).toBeDefined();
-      // A boss makes its entrance once, so its sound has one take; everything heard again and again has four.
-      expect(def.variants, `${name} variants`).toBeGreaterThanOrEqual(def.group === 'entrance' ? 1 : 4);
+      // Boss entrances and loot signatures have a single recognisable take.
+      expect(def.variants, `${name} variants`).toBeGreaterThanOrEqual(
+        def.group === 'entrance' || def.group === 'loot' ? 1 : 4,
+      );
       const effectiveGain = (SOUNDS[name]?.gain ?? 0) * def.gain;
       expect(effectiveGain, `${name} effective gain`).toBeGreaterThan(0);
       if (/telegraph/.test(name)) {
@@ -265,7 +267,11 @@ describe('independent triple-check audit of all generated recordings', () => {
       }
       const dc = sum / x.length;
       const edge = Math.max(...sides.flatMap((s) => [Math.abs(s[0] ?? 0), Math.abs(s[length - 1] ?? 0)]));
-      const maxDur = WORLD_GROUPS.has(def.group) ? 6 : def.group === 'entrance' ? 3.1 : 2;
+      const maxDur = WORLD_GROUPS.has(def.group)
+        ? 6
+        : def.group === 'entrance' || def.group === 'loot'
+          ? 3.1
+          : 2;
       if (
         !finite ||
         dur < 0.04 ||

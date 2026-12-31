@@ -50,7 +50,7 @@ function kill(sim: SimInternal, e: Entity) {
   damageEnemy(sim, e, 1e9, { angle: 0, crit: false, stagger: 0, knockback: 0 } as never);
 }
 
-test('Guards dead: the store opens with the last guard and drops one item and one stim', () => {
+test('Guards dead: the store opens with the last guard and drops one item without a consumable', () => {
   const { sim, point } = enter('store');
   const guards = inPack(sim, point.pack);
   expect(guards.length).toBeGreaterThanOrEqual(2);
@@ -64,13 +64,13 @@ test('Guards dead: the store opens with the last guard and drops one item and on
   step(sim, noActions());
   expect(observeWorld(sim).point).toMatchObject({ used: true, guards: [] });
   const paid = drops(sim);
-  expect(paid.map((d) => d?.what).sort()).toEqual(['item', 'stim']);
+  expect(paid.map((d) => d?.what).sort()).toEqual(['item']);
   const item = paid.find((d) => d?.what === 'item')?.item;
   expect(item?.level).toBe(3);
   expect(item?.tier).toBeLessThanOrEqual(POINT.maxTier);
 
   for (let i = 0; i < 30; i++) step(sim, noActions());
-  expect(drops(sim)).toHaveLength(2);
+  expect(drops(sim)).toHaveLength(1);
 });
 
 test('a guard that dies in a fight counts', () => {

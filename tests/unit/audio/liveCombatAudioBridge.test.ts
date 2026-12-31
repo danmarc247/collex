@@ -228,7 +228,7 @@ describe('live combat, boss, affix, drop & furniture audio-event bridge', () => 
       assertSynthesizes(`drop_t${tier}`);
     }
 
-    for (const what of ['scrip', 'tape', 'stim', 'redaction'] as const) {
+    for (const what of ['scrip', 'tape', 'redaction'] as const) {
       sim.events.length = 0;
       spawnDrops(sim, start.x, start.z, [{ what, amount: 1, tier: 0, item: null }]);
       const resolved = resolvedSoundIds(sim.events);

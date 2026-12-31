@@ -24,7 +24,7 @@ test.each([true, false])(
       getPassiveSkillsState(sim).unlocked.auto_stim_injector = auto;
       run(sim, auto ? actions() : actions({ commands: [{ type: 'useStim' }] }), 1);
       expect(hpOf(player(sim))).toBeGreaterThan(1);
-      expect(inv(sim).stims).toBe(inside ? 2 : 1);
+      expect(inv(sim).stims).toBe(2);
     }
   },
 );

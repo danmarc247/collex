@@ -5,6 +5,7 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../../engine/assets';
 import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import type { Level } from '../../../../sim/level';
 import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
@@ -39,10 +40,8 @@ export function loadTowerParts(): Promise<PartShapes> {
 
 /** Own fetch: after an address that cannot be read, a second load by three's `FileLoader` never ends. */
 async function readParts(): Promise<PartShapes> {
-  const response = await fetch(`${import.meta.env?.BASE_URL ?? '/'}${TOWER_FILE}`);
-  if (!response.ok) throw new Error(`${TOWER_FILE}: ${response.status}`);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await loader.parseAsync(await response.arrayBuffer(), '');
+  const { scene } = await loadPackedGltf(loader, `${import.meta.env?.BASE_URL ?? '/'}${TOWER_FILE}`, true);
   return partShapes(scene);
 }
 

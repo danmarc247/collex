@@ -47,20 +47,21 @@ export interface SteamCell {
   readonly x: number;
   readonly z: number;
   readonly phase: number;
+  readonly height?: number;
 }
 
 /** Shares the tier's particle budget between intact grates and damaged pipes. */
 export function steamCells(
   level: Level,
   vents: number,
-  outlets: readonly { x: number; z: number }[] = [],
+  outlets: readonly { x: number; z: number; height?: number }[] = [],
 ): SteamCell[] {
   if (vents <= 0) return [];
   const leaks = Math.min(outlets.length, Math.ceil(vents / 2));
-  const cells = pickVents(level, vents - leaks);
+  const cells: { x: number; z: number; height?: number }[] = pickVents(level, vents - leaks);
   cells.push(...outlets.slice(0, vents - cells.length));
   const rng = viewRng(level.seed ^ 0x5733);
-  return cells.map(({ x, z }) => ({ x, z, phase: rng() }));
+  return cells.map(({ x, z, height }) => ({ x, z, height, phase: rng() }));
 }
 
 /** Vents breathe: radians a second, and how far two vents are apart. */
@@ -80,9 +81,15 @@ export function createSteam(
 ): AirPart {
   if (cells.length === 0) return NO_AIR;
   const n = cells.length * PUFFS;
-  const batch = new QuadBatch(n, [{ name: 'aVent', size: 4 }]);
+  const batch = new QuadBatch(n, [
+    { name: 'aVent', size: 4 },
+    { name: 'aBase', size: 1 },
+  ]);
   cells.forEach((c, v) => {
-    for (let p = 0; p < PUFFS; p++) batch.set('aVent', v * PUFFS + p, c.x, c.z, p / PUFFS, c.phase);
+    for (let p = 0; p < PUFFS; p++) {
+      batch.set('aVent', v * PUFFS + p, c.x, c.z, p / PUFFS, c.phase);
+      batch.set('aBase', v * PUFFS + p, c.height ?? 0.1);
+    }
   });
   const a = attribute('aVent', 'vec4');
   const t = u.airTime;
@@ -93,7 +100,7 @@ export function createSteam(
   const ph = fract(a.z.add(t.mul(0.32)).add(a.w));
   const rise = ph.mul(2.6);
   const lean = vec2(WEATHER.wind.x, WEATHER.wind.z).mul(ph.mul(ph).mul(0.35));
-  const centre = vec3(a.x.add(lean.x), rise.add(0.1), a.y.add(lean.y));
+  const centre = vec3(a.x.add(lean.x), rise.add(attribute('aBase', 'float')), a.y.add(lean.y));
   const size = ph.mul(1 + 0.35 * strength).add(0.3);
   const corner = cornerAttr();
   const mat = createAdditiveMaterial('steam');

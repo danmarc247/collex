@@ -1,7 +1,7 @@
 /**
  * Floor guide of the tutorial (`zone0_prologue`), drawn along the way `prologueRoute()` gives:
  *  - cyan chevrons that point along each leg, round both corners,
- *  - bands across the floor where the steps happen (dash, combat, exit),
+ *  - paired floor brackets where the steps happen (dash, combat, exit),
  *  - an upright cyan ring at the exit gate.
  *
  * At most 3 draw calls, no textures. Purely visual; never mutates simulation state.
@@ -31,8 +31,14 @@ const CHEVRON_SPACING = 2.4;
 const CHEVRON_MARGIN = 1.2;
 /** Metres before the drop, southwards, where the encounter bay begins. */
 const FIGHT_REACH = 4.5;
-const BAND_THICKNESS = 0.24;
-const BAND_SPAN = 4;
+/** Local metres along and across the route. Mirror each stroke to leave a 1.2 m lane.
+ * The short return points into the next section, with a detached tick at the outer edge. */
+const BRACKET = [
+  // forward, side, length, width
+  [0, 1.12, 0.18, 1.04],
+  [0.29, 0.69, 0.4, 0.18],
+  [0, 1.89, 0.18, 0.22],
+] as const;
 
 interface Marker {
   readonly x: number;
@@ -44,6 +50,8 @@ interface Marker {
 /** Chevrons on every leg of the way, except where the fight happens. */
 export function prologueChevrons(): Marker[] {
   const route = prologueRoute();
+  // Centre the last arrow between the exit seam and the raised gate deck.
+  route.splice(route.length - 1, 0, prologuePlaces().exit);
   const drop = prologueDropPoint();
   const out: Marker[] = [];
   for (let i = 1; i < route.length; i++) {
@@ -134,18 +142,10 @@ export function createPrologueMarkers(parent: THREE.Group, level: Level): Prolog
   chevrons.receiveShadow = false;
 
   const matrix = new THREE.Matrix4();
-  const pos = new THREE.Vector3();
-  const quat = new THREE.Quaternion();
-  const scale = new THREE.Vector3(1, 1, 1);
-
-  const place = (mesh: THREE.InstancedMesh, markers: readonly Marker[]) => {
-    markers.forEach((m, i) => {
-      pos.set(m.x, FLOOR_Y, m.z);
-      quat.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, m.yaw);
-      mesh.setMatrixAt(i, matrix.compose(pos, quat, scale));
-    });
-  };
-  place(chevrons, chevronMarkers);
+  chevronMarkers.forEach((m, i) => {
+    matrix.makeRotationY(m.yaw).setPosition(m.x, FLOOR_Y, m.z);
+    chevrons.setMatrixAt(i, matrix);
+  });
   chevrons.instanceMatrix.needsUpdate = true;
   chevrons.computeBoundingSphere();
   chevrons.updateMatrix();
@@ -167,13 +167,22 @@ export function createPrologueMarkers(parent: THREE.Group, level: Level): Prolog
   });
   thresholdMat.name = 'prologue-threshold-mat';
 
-  const thresholds = new THREE.InstancedMesh(thresholdGeo, thresholdMat, bands.length);
+  const thresholds = new THREE.InstancedMesh(thresholdGeo, thresholdMat, bands.length * BRACKET.length * 2);
   thresholds.name = PROLOGUE_THRESHOLDS_MESH_NAME;
   thresholds.castShadow = false;
   thresholds.receiveShadow = false;
 
-  scale.set(BAND_THICKNESS, 1, BAND_SPAN);
-  place(thresholds, bands);
+  const stroke = new THREE.Matrix4();
+  let index = 0;
+  for (const band of bands) {
+    matrix.makeRotationY(band.yaw).setPosition(band.x, FLOOR_Y, band.z);
+    for (const side of [-1, 1]) {
+      for (const [x, z, length, width] of BRACKET) {
+        stroke.makeScale(length, 1, width).setPosition(x, 0, side * z);
+        thresholds.setMatrixAt(index++, stroke.premultiply(matrix));
+      }
+    }
+  }
   thresholds.instanceMatrix.needsUpdate = true;
   thresholds.computeBoundingSphere();
   const exitBeaconGeo = buildExitBeaconGeometry();

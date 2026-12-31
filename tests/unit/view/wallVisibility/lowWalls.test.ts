@@ -86,7 +86,7 @@ describe('Low wall in front of the player', () => {
         placeLowWalls(low, eye, at, TOP, false);
         const flat = Math.hypot(eye.x - at.x, eye.z - at.z);
         const back = { x: (at.x - eye.x) / flat, z: (at.z - eye.z) / flat };
-        for (const d of [0.5, 1, 3])
+        for (const d of [0.05, 0.25, 0.5, 1, 3])
           expect(lowShare(low, at.x + back.x * d, at.z + back.z * d)).toBeCloseTo(0, 9);
         for (let k = 0; k < 24; k++) {
           const a = (k * Math.PI) / 12;
@@ -196,4 +196,12 @@ test('behind the lowered part nothing has an outline, behind the full part it st
     expect(isColumnCovered(level, TOP, eye, enemy.x, enemy.z)).toBe(true);
     expect(isColumnCovered(level, TOP, eye, enemy.x, enemy.z, low), `${d} m`).toBe(covered);
   }
+});
+
+test('the side return beside a pipe stays upright while the wall in the sight line drops', () => {
+  const low = createLowWalls();
+  placeLowWalls(low, { x: 0, y: 12, z: 10 }, { x: 0, z: 0 }, TOP, false);
+  for (const x of [-1.6, 1.6])
+    for (const z of [-1, -0.5, -0.1, 0]) expect(lowHeight(low, x, z, TOP)).toBe(TOP);
+  expect(lowHeight(low, 0, 1, TOP)).toBeCloseTo(LOW.edge);
 });

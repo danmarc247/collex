@@ -3,7 +3,6 @@ import { CURRENCY_NAMES } from '../../../sim/items';
 export const hud = {
   standKeyHint: (key: string) =>
     `Firefox opens its own menu on Shift + right click. Hold ${key} instead of Shift to stand still.`,
-  stims: 'STIMS',
   scrip: CURRENCY_NAMES.scrip.toUpperCase(),
   tape: CURRENCY_NAMES.tape.toUpperCase(),
   redactions: CURRENCY_NAMES.redactions.toUpperCase(),
@@ -12,7 +11,7 @@ export const hud = {
   /** `key` gives the label of an action from the live bindings. Mouse gestures are fixed. */
   controlsStrip: (key: (action: ActionName) => string, move: string, primary: string, attack: string) => [
     `LMB${primary ? `/${primary}` : ''} move / attack`,
-    `RMB${attack && attack !== 'LMB' && attack !== 'RMB' ? `/${attack}` : ''} or ${key('standGround')}+LMB attack`,
+    `RMB${attack && attack !== 'LMB' && attack !== 'RMB' ? `/${attack}` : ''} or ${key('standGround')}+LMB stand and attack`,
     `${move} move`,
     `${key('dodge')} dodge`,
     `${key('interact')} interact`,

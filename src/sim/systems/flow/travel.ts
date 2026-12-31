@@ -3,6 +3,7 @@ import type { SceneId } from '../../world/actions';
 import { Drop, Health, Player, Run } from '../../world/traits';
 import { isOutpostOpen } from '../campaignGate';
 import { settleDeath } from '../deathPenalty';
+import { enterFinale, finaleRuntime } from '../finaleRuntime';
 import {
   advancePrologueEvent,
   hubSector,
@@ -64,8 +65,8 @@ export function travel(sim: SimInternal, to: SceneId, depth?: number): boolean {
   return false;
 }
 
-/** Command respawn: back to the hub with full health. The death itself is booked already. */
-export function respawn(sim: SimInternal): boolean {
+/** Command respawn: retry the floor or return with full health. The death itself is booked already. */
+export function respawn(sim: SimInternal, retryFloor = false): boolean {
   if (run(sim.world).flow !== 'dead') return false;
   settleDeath(sim);
   for (const drop of sim.world.query(Drop)) drop.destroy();
@@ -97,6 +98,20 @@ export function respawn(sim: SimInternal): boolean {
     resumePrologue(sim);
     return true;
   }
+  const arena = retryFloor && finaleRuntime(sim)?.finale;
+  if (arena) {
+    const phase = arena.silenceFrom ?? arena.phase;
+    enterFinale(sim, {
+      freeRoam: arena.freeRoam,
+      chapterTold: phase !== 'approach' && phase !== 'address',
+      sovereignRisen: phase === 'sovereign',
+    });
+    return true;
+  }
+  const point = retryFloor && active?.travel?.playedFloor(sim);
+  // A death clears the saved checkpoint. Late sectors deploy from it directly.
+  if (point) active?.travel?.checkpoint(sim, point);
+  if (point && active?.travel?.deploy(sim, point.zoneId, { floorIndex: point.floor })) return true;
   loadLevel(sim, 'hub', destination);
   return true;
 }

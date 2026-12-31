@@ -25,12 +25,12 @@ Outpost-04 shops SHALL execute buy, sell, gamble, and calibration transactions d
 - **AND** zero console errors or transaction deadlocks occur
 
 ### Requirement: Stimpack Feedback and Healing
-Stimpack consumption SHALL provide immediate visual and audio feedback while healing HP according to inventory yield.
+A successful injection SHALL provide immediate visual and audio feedback while healing HP according to the reusable injector dose.
 
 #### Scenario: Stimpack heals with immediate visual and audio feedback
-- **GIVEN** the player is at partial HP and has `>=1` stim in inventory
+- **GIVEN** the player is at partial HP and the injector is ready
 - **WHEN** the `stim` action is triggered
-- **THEN** player HP increases by stim yield, inventory stim count decreases by 1, screen flash effect triggers, and sound playback fires
+- **THEN** player HP increases by stim yield, a 15-second cooldown begins, screen flash effect triggers, and sound playback fires
 - **AND** `snapshot().player.hp` reflects the heal on the next step
 
 ### Requirement: Readable UI Typography and Typewriter Dialogues

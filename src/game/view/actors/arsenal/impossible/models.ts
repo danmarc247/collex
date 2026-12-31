@@ -2,6 +2,7 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../../../engine/assets';
 import {
   estimateGeometryVramBytes,
   estimateTextureVramBytes,
@@ -49,7 +50,7 @@ export function watched(geometry: THREE.BufferGeometry, inverses: readonly THREE
 
 async function load(id: string): Promise<void> {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await loader.loadAsync(impossibleFile(id, 'glb'));
+  const { scene } = await loadPackedGltf(loader, impossibleFile(id, 'glb'));
   let mesh: THREE.SkinnedMesh | undefined;
   scene.traverse((o) => {
     if (o instanceof THREE.SkinnedMesh) mesh = o;

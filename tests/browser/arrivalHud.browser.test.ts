@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { ARRIVALS, createCameraRig } from '../../src/game/camera';
 import { createArrivalHud } from '../../src/game/overlays/arrival';
 
-test.each(['opening', 'zone', 'hub'] as const)(
+test.each(['opening', 'zone', 'hub', 'finale'] as const)(
   'HUD follows the %s camera and releases controls on bypass',
   (kind) => {
     const root = document.createElement('div');

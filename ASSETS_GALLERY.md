@@ -11,7 +11,7 @@
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
 | Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 27 GLBs (+ Unit K-04 rig) | 2.86 MB | Unit K-04, the people of the Outposts, one shared skeleton and its 51 clips |
 | Sector Bosses | `public/assets/bosses/` | 6 | 733.9 KB | 5 Sector Sovereigns + Finale Sovereign |
-| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.16 MB | Hard-surface & bio-mechanical combat units |
+| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.17 MB | Hard-surface & bio-mechanical combat units |
 | Biome Landmarks | `public/assets/landmarks/` | 36 | 5.46 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 41 | 3.56 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 20 | 2996.1 KB | Pictures of the landmark light walls: `amber_dew.webp`, `astrolabe_abyss.webp`, `bloom_gallery.webp`, `corroded_noir.webp`, `cyanotype_vault.webp`, `ferrofluid_forge.webp`, `frost_monolith.webp`, `hub_bleach.webp`, `hub_collapse.webp`, `hub_foundry.webp`, `hub_gallery.webp`, `polarized_prism.webp`, `projection_sanctuary.webp`, `schematic_vellum.webp`, `sodium_lightbox.webp`, `splintered_web.webp`, `subdeck_media.webp`, `synaptic_cortex.webp`, `triptych_monolith.webp`, `white_void.webp` |
@@ -19,7 +19,7 @@
 | Relief patterns | `public/assets/patterns/` | 3 | 1.04 MB | Fine relief on walls, landmark plates and machine housings |
 | Silent projections | `public/assets/transmissions/` | 8 | 4.01 MB | Shared wall and floor films |
 | Weapons, floor devices, towers and figure maps | `public/assets/` | 118 | 30.89 MB | Listed in 5.6 |
-| **Total Packaged Assets** | `public/assets/` | **407 files** | **69.12 MB** | WebGPU + WebGL 2 compatible |
+| **Total Packaged Assets** | `public/assets/` | **407 files** | **69.13 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -91,8 +91,8 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 |---|---|---|---|---|---|---|
 | **OUTPOST** (HIGH-KEY) | **OUTPOST IV // BLEACHED SANCTUARY**<br>`hub_bleach` | `#F0F0F3` `#EDEDF0` `#E2E2E6` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `outpost_bleach_fold.glb` (20.0 KB) | `crate`: `open_tray`<br>`barrel`: `cell_stack`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `fallen_duct` |
 | **ZONE** (HIGH-KEY) | **WHITE VOID**<br>`white_void` | `#EDEDF0` `#E6E6EA` `#DCDCE2` `#9C487C` `#8E8638` | `ph_rough_concrete` (white_pointcloud) | `ph_concrete_tiles` (white_stipple) | `biome_armillary_ring.glb` (210.8 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
-| **ZONE** (HIGH-KEY) | **SCHEMATIC VELLUM**<br>`schematic_vellum` | `#F4F4F2` `#F0F0EC` `#E4E4E0` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `biome_vellum_totem.glb` (26.1 KB) | `crate`: `gutted_rack`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `open_locker`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
-| **ZONE** (HIGH-KEY) | **FROST MONOLITH**<br>`frost_monolith` | `#E2E6EE` `#D0D6E0` `#BAC2D0` `#D8A030` `#8EA4C4` | `ph_cracked_concrete` (hairline_slab) | `ph_concrete_tiles` (amber_spore) | `biome_frost_gold_spire.glb` (37.1 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (HIGH-KEY) | **SCHEMATIC VELLUM**<br>`schematic_vellum` | `#F4F4F2` `#F0F0EC` `#DFD2B9` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `biome_vellum_totem.glb` (26.1 KB) | `crate`: `gutted_rack`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `open_locker`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
+| **ZONE** (HIGH-KEY) | **FROST MONOLITH**<br>`frost_monolith` | `#C3D7E5` `#D0D6E0` `#94B6CE` `#D8A030` `#8EA4C4` | `ph_cracked_concrete` (hairline_slab) | `ph_concrete_tiles` (amber_spore) | `biome_frost_gold_spire.glb` (37.1 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
 
 ### SECTOR V — SIGNAL COLLAPSE
 
@@ -131,7 +131,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `far/op_quartermaster.glb` | `op_quartermaster` | — | Person of the Outposts | 34.4 KB |
 | `far/op_records_clerk.glb` | `op_records_clerk` | — | Person of the Outposts | 35.1 KB |
 | `far/op_telemetry_archivist.glb` | `op_telemetry_archivist` | — | Person of the Outposts | 33.9 KB |
-| `hero/k04_portrait.glb` | `k04_portrait` | — | Person of the Outposts | 381.5 KB |
+| `hero/k04_portrait.glb` | `k04_portrait` | — | Person of the Outposts | 381.6 KB |
 | `hero/k04.glb` | `k04` | — | Person of the Outposts | 131.6 KB |
 | `op_lamp_rigger.glb` | `op_lamp_rigger` | — | Person of the Outposts | 94.4 KB |
 | `op_optics_tech.glb` | `op_optics_tech` | — | Person of the Outposts | 88.4 KB |
@@ -156,60 +156,60 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | File | Use | Size |
 |---|---|---:|
 | `crowd/astrolabe_arbiter.glb` | Part kit of a named enemy | 39.2 KB |
-| `crowd/chalk_standin.glb` | Part kit of a named enemy | 58.0 KB |
-| `crowd/court_enforcer.glb` | Part kit of a named enemy | 58.1 KB |
+| `crowd/chalk_standin.glb` | Part kit of a named enemy | 58.1 KB |
+| `crowd/court_enforcer.glb` | Part kit of a named enemy | 58.2 KB |
 | `crowd/court_heretic.glb` | Part kit of a named enemy | 57.9 KB |
-| `crowd/court_standin.glb` | Part kit of a named enemy | 57.7 KB |
+| `crowd/court_standin.glb` | Part kit of a named enemy | 57.8 KB |
 | `crowd/cryo_lock_warden.glb` | Part kit of a named enemy | 58.8 KB |
 | `crowd/drafting_drone.glb` | Part kit of a named enemy | 30.1 KB |
 | `crowd/ferrofluid_hound.glb` | Part kit of a named enemy | 53.4 KB |
 | `crowd/foundry_hand.glb` | Part kit of a named enemy | 59.1 KB |
 | `crowd/foundry_smelter.glb` | Part kit of a named enemy | 59.6 KB |
 | `crowd/gallery_usher.glb` | Part kit of a named enemy | 56.9 KB |
-| `crowd/meridian_enforcer.glb` | Part kit of a named enemy | 57.2 KB |
+| `crowd/meridian_enforcer.glb` | Part kit of a named enemy | 57.3 KB |
 | `crowd/monochrome_auditor.glb` | Part kit of a named enemy | 58.7 KB |
-| `crowd/monolith_warden.glb` | Part kit of a named enemy | 53.2 KB |
-| `crowd/noir_drone.glb` | Part kit of a named enemy | 33.6 KB |
+| `crowd/monolith_warden.glb` | Part kit of a named enemy | 53.3 KB |
+| `crowd/noir_drone.glb` | Part kit of a named enemy | 33.7 KB |
 | `crowd/noir_enforcer.glb` | Part kit of a named enemy | 60.3 KB |
 | `crowd/noir_heretic.glb` | Part kit of a named enemy | 59.1 KB |
-| `crowd/noir_runner.glb` | Part kit of a named enemy | 59.9 KB |
-| `crowd/noir_standin.glb` | Part kit of a named enemy | 59.7 KB |
-| `crowd/optic_stalker.glb` | Part kit of a named enemy | 54.1 KB |
+| `crowd/noir_runner.glb` | Part kit of a named enemy | 60.0 KB |
+| `crowd/noir_standin.glb` | Part kit of a named enemy | 59.8 KB |
+| `crowd/optic_stalker.glb` | Part kit of a named enemy | 54.2 KB |
 | `crowd/prism_caster.glb` | Part kit of a named enemy | 32.3 KB |
-| `crowd/refractive_sentinel.glb` | Part kit of a named enemy | 52.7 KB |
+| `crowd/refractive_sentinel.glb` | Part kit of a named enemy | 52.8 KB |
 | `crowd/slag_brute.glb` | Part kit of a named enemy | 59.2 KB |
 | `crowd/sodium_arc_drone.glb` | Part kit of a named enemy | 32.8 KB |
-| `crowd/splinter_standin.glb` | Part kit of a named enemy | 59.1 KB |
-| `crowd/synaptic_weaver.glb` | Part kit of a named enemy | 42.0 KB |
+| `crowd/splinter_standin.glb` | Part kit of a named enemy | 59.2 KB |
+| `crowd/synaptic_weaver.glb` | Part kit of a named enemy | 42.1 KB |
 | `crowd/vellum_phantom.glb` | Part kit of a named enemy | 59.6 KB |
-| `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 53.5 KB |
+| `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 53.6 KB |
 | `parts/astrolabe_arbiter.glb` | Part kit of a named enemy | 65.6 KB |
-| `parts/chalk_standin.glb` | Part kit of a named enemy | 117.4 KB |
-| `parts/court_enforcer.glb` | Part kit of a named enemy | 118.6 KB |
+| `parts/chalk_standin.glb` | Part kit of a named enemy | 117.5 KB |
+| `parts/court_enforcer.glb` | Part kit of a named enemy | 118.7 KB |
 | `parts/court_heretic.glb` | Part kit of a named enemy | 123.8 KB |
-| `parts/court_standin.glb` | Part kit of a named enemy | 107.7 KB |
+| `parts/court_standin.glb` | Part kit of a named enemy | 107.8 KB |
 | `parts/cryo_lock_warden.glb` | Part kit of a named enemy | 114.2 KB |
-| `parts/drafting_drone.glb` | Part kit of a named enemy | 59.1 KB |
+| `parts/drafting_drone.glb` | Part kit of a named enemy | 59.2 KB |
 | `parts/ferrofluid_hound.glb` | Part kit of a named enemy | 99.9 KB |
-| `parts/foundry_hand.glb` | Part kit of a named enemy | 107.7 KB |
-| `parts/foundry_smelter.glb` | Part kit of a named enemy | 111.9 KB |
-| `parts/gallery_usher.glb` | Part kit of a named enemy | 100.2 KB |
+| `parts/foundry_hand.glb` | Part kit of a named enemy | 107.8 KB |
+| `parts/foundry_smelter.glb` | Part kit of a named enemy | 112.0 KB |
+| `parts/gallery_usher.glb` | Part kit of a named enemy | 100.3 KB |
 | `parts/meridian_enforcer.glb` | Part kit of a named enemy | 110.4 KB |
-| `parts/monochrome_auditor.glb` | Part kit of a named enemy | 118.1 KB |
-| `parts/monolith_warden.glb` | Part kit of a named enemy | 95.8 KB |
-| `parts/noir_drone.glb` | Part kit of a named enemy | 66.2 KB |
-| `parts/noir_enforcer.glb` | Part kit of a named enemy | 116.6 KB |
+| `parts/monochrome_auditor.glb` | Part kit of a named enemy | 118.2 KB |
+| `parts/monolith_warden.glb` | Part kit of a named enemy | 95.9 KB |
+| `parts/noir_drone.glb` | Part kit of a named enemy | 66.3 KB |
+| `parts/noir_enforcer.glb` | Part kit of a named enemy | 116.7 KB |
 | `parts/noir_heretic.glb` | Part kit of a named enemy | 115.9 KB |
-| `parts/noir_runner.glb` | Part kit of a named enemy | 110.7 KB |
-| `parts/noir_standin.glb` | Part kit of a named enemy | 111.9 KB |
-| `parts/optic_stalker.glb` | Part kit of a named enemy | 106.2 KB |
-| `parts/prism_caster.glb` | Part kit of a named enemy | 45.6 KB |
+| `parts/noir_runner.glb` | Part kit of a named enemy | 110.8 KB |
+| `parts/noir_standin.glb` | Part kit of a named enemy | 112.0 KB |
+| `parts/optic_stalker.glb` | Part kit of a named enemy | 106.3 KB |
+| `parts/prism_caster.glb` | Part kit of a named enemy | 45.7 KB |
 | `parts/refractive_sentinel.glb` | Part kit of a named enemy | 112.5 KB |
-| `parts/slag_brute.glb` | Part kit of a named enemy | 108.5 KB |
+| `parts/slag_brute.glb` | Part kit of a named enemy | 108.6 KB |
 | `parts/sodium_arc_drone.glb` | Part kit of a named enemy | 60.0 KB |
-| `parts/splinter_standin.glb` | Part kit of a named enemy | 109.3 KB |
+| `parts/splinter_standin.glb` | Part kit of a named enemy | 109.4 KB |
 | `parts/synaptic_weaver.glb` | Part kit of a named enemy | 64.4 KB |
-| `parts/vellum_phantom.glb` | Part kit of a named enemy | 114.7 KB |
+| `parts/vellum_phantom.glb` | Part kit of a named enemy | 114.8 KB |
 | `parts/void_fracture_hound.glb` | Part kit of a named enemy | 95.4 KB |
 
 ### 5.4 Biome Landmarks (36 GLBs in `public/assets/landmarks/`)
@@ -312,10 +312,10 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/field/inventory.webp` | 98.4 KB |
 | `public/assets/field/press.webp` | 721.8 KB |
 | `public/assets/field/wear.webp` | 49.7 KB |
-| `public/assets/field/trace_mid.glb` | 124.3 KB |
-| `public/assets/field/trace.glb` | 278.8 KB |
-| `public/assets/field/witness_mid.glb` | 122.1 KB |
-| `public/assets/field/witness.glb` | 285.5 KB |
+| `public/assets/field/trace_mid.glb` | 124.4 KB |
+| `public/assets/field/trace.glb` | 279.0 KB |
+| `public/assets/field/witness_mid.glb` | 122.2 KB |
+| `public/assets/field/witness.glb` | 285.6 KB |
 | `public/assets/patterns/hgsdf_milled_ribs.webp` | 142.8 KB |
 | `public/assets/patterns/nb_woven_cables.webp` | 516.7 KB |
 | `public/assets/patterns/pd_chladni_plates.webp` | 402.1 KB |

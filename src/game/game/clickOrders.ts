@@ -50,6 +50,7 @@ export function createClickOrders(deps: {
   clickTerminal(): boolean;
 }): ClickOrders {
   const { sim, focus, actions, command } = deps;
+  let resting = false;
   let goal: Goal | null = null;
   const destination: Point & { smooth?: boolean } = { x: 0, z: 0 };
 
@@ -75,6 +76,7 @@ export function createClickOrders(deps: {
 
   return {
     hold({ enemy, gear, station }, ground, { pressed, shift }) {
+      if (pressed || enemy || shift) resting = false;
       if (shift) {
         cancel();
         return true;
@@ -98,7 +100,13 @@ export function createClickOrders(deps: {
           cancel();
         } else walkTo(station, { kind: 'station', x: station.x, z: station.z });
       } else if (pressed && deps.clickTerminal()) cancel();
-      else walkTo(ground, null, true);
+      else {
+        // Camera follow shifts the ground point under a held pointer. Leave room to settle
+        // before following it again. A fresh click can still take a single short step.
+        resting = !pressed && distance(ground) < (resting ? 1.1 : 0.75);
+        if (resting) cancel();
+        else walkTo(ground, null, true);
+      }
       return false;
     },
     arrive() {

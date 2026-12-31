@@ -64,7 +64,7 @@ describe('debugSandbox', () => {
     expect(describeDebugCommand(sim, { type: 'meters', complianceDelta: 150, frictionDelta: -20 })).toBe(
       'Meters -> Compliance 100, Friction 0',
     );
-    expect(describeDebugCommand(sim, { type: 'full_heal' })).toBe('Full HP, Energy & Stims restored');
+    expect(describeDebugCommand(sim, { type: 'full_heal' })).toBe('Health, energy and injector restored');
     expect(describeDebugCommand(sim, { type: 'open_exit' })).toBe('Exit portal unlocked');
     expect(describeDebugCommand(sim, { type: 'paint_burst', count: 8 })).toBe(
       'Triggered 8x expressionist paint bursts',
@@ -149,13 +149,13 @@ describe('debugSandbox', () => {
     pe.set(Health, { hp: 10, max: h.max });
     const p = must(pe.get(Player));
     pe.set(Player, { ...p, energy: 5, state: 'hit', stateSteps: 4 });
-    inv(sim).stims = 0;
+    inv(sim).stimCooldown = 750;
     const healMsg = applyDebugCommand(sim, { type: 'full_heal' });
-    expect(healMsg).toBe('Full HP, Energy & Stims restored');
+    expect(healMsg).toBe('Health, energy and injector restored');
     expect(must(pe.get(Health)).hp).toBe(h.max);
     expect(must(pe.get(Player)).energy).toBe(p.energyMax);
     expect(must(pe.get(Player)).state).toBe('idle');
-    expect(inv(sim).stims).toBe(MAX_STIMS);
+    expect(inv(sim).stimCooldown).toBeUndefined();
 
     // open_exit clears guard count and returns confirmation
     sim.guards = 2;

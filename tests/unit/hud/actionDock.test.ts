@@ -325,9 +325,9 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
     slot2?.click();
     expect(onToggleSkillLoadout).toHaveBeenCalledTimes(1);
 
-    // Single stim badge displays 4
+    // Ready stim shows no supply count.
     const stimEl = el.querySelector('[data-testid="hud-stims"]');
-    expect(stimEl?.textContent).toContain('4');
+    expect(stimEl?.textContent).not.toContain('4');
     stimEl?.click();
     expect(intents.command).toHaveBeenCalledWith({ type: 'useStim' });
 
@@ -344,7 +344,7 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
       ...initialHudState(),
       flow: 'playing',
       scene: 'hub',
-      stims: 5,
+      stimCooldown: 5,
       settings: {
         ...initialHudState().settings,
         hudAutoFade: true,
@@ -357,7 +357,7 @@ describe('Compact Unified Action + 4-Skill Dock (Variant A)', () => {
 
     const stimNodes = root.querySelectorAll('[data-testid="hud-stims"]');
     expect(stimNodes).toHaveLength(1);
-    expect(stimNodes[0]?.textContent).toContain('5');
+    expect(stimNodes[0]?.textContent).toContain('5s');
 
     store.setState({
       ...store.getState(),

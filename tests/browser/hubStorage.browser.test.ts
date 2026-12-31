@@ -149,14 +149,14 @@ describe('stash locker', () => {
     expect(inv().equipped.head?.id).toBe(worn.id);
   });
 
-  test('refill and scrap do what they say', () => {
+  test('prep skips reusable stims and scrap recovers materials', () => {
     give().junk = true;
     inv().currencies.scrip = 9000;
     inv().stims = 0;
     router.openStash();
     el('quick-prep-btn').click();
-    expect(inv().stims).toBeGreaterThan(0);
-    expect(inv().currencies.scrip).toBeLessThan(9000);
+    expect(inv().stims).toBe(0);
+    expect(inv().currencies.scrip).toBe(9000);
     const scrip = inv().currencies.scrip;
     el('bulk-scrap-btn').click();
     expect(inv().items).toHaveLength(1);

@@ -64,7 +64,7 @@ export function createTowerMaterial(
   const cuts = new Array<number>(MOST_TOWERS).fill(100);
   const heights = uniformArray<'float'>(cuts, 'float');
   const cut = heights.element(int(attribute('aTower', 'float'))) as unknown as FloatNode;
-  const y = min(positionLocal.y, cut);
+  const y = positionLocal.y;
 
   const from = new THREE.Vector3(KEY_LIGHT.from.x, KEY_LIGHT.from.y, KEY_LIGHT.from.z).normalize();
   const paint = attribute('color', 'vec3');
@@ -117,7 +117,7 @@ export function createTowerMaterial(
   material.name = 'towers';
   material.userData.cuts = cuts;
   material.fog = false;
-  material.positionNode = vec3(positionLocal.x, y, positionLocal.z);
+  material.maskNode = height.lessThanEqual(end);
   material.colorNode = vec4(mix(lit, light.mul(1.2), paint.g.max(lamp)).mul(seen), 1);
   return { material, cuts };
 }

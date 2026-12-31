@@ -103,3 +103,11 @@ describe('boot bundle', () => {
     }
   }, 120_000);
 });
+
+it('keeps gameplay registration out of the production generation worker', async () => {
+  if (!process.env.COLLEX_BUNDLE_MANIFEST) return;
+  const { readdirSync } = await import('node:fs');
+  const files = readdirSync('dist/assets').filter((name) => /^levelGen\.worker-.*\.js$/.test(name));
+  expect(files).toHaveLength(1);
+  expect(gzipSync(readFileSync(`dist/assets/${files[0]}`)).byteLength).toBeLessThan(85000);
+});

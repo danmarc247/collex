@@ -226,7 +226,7 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
     ctx.fillRect(cx - r * 0.46, cy - r * 0.23, r * 0.92, r * 0.46);
     ctx.globalAlpha = 1;
     ctx.fillStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
-    ctx.fillText(text, cx, cy + r * 0.02);
+    if (!look().externalDigits) ctx.fillText(text, cx, cy + r * 0.02);
   }
 
   return {

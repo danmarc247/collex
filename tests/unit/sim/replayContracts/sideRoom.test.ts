@@ -145,7 +145,7 @@ test('a first clear has no side room', () => {
 });
 
 describe('in play', () => {
-  test('breach: opens when its guards are dead, and pays materials and one stim', () => {
+  test('breach: opens when its guards are dead, and pays materials', () => {
     const sim = find('breach');
     const { pack } = sim.level.point ?? { pack: -1 };
     step(sim, noActions());
@@ -153,7 +153,7 @@ describe('in play', () => {
     for (const e of enemies(sim)) if (e.get(Enemy)?.pack === pack) e.destroy();
     step(sim, noActions());
     expect(observeWorld(sim).point?.used).toBe(true);
-    expect(drops(sim).map((d) => d?.what)).toEqual(['tape', 'stim']);
+    expect(drops(sim).map((d) => d?.what)).toEqual(['tape']);
   });
 
   // Scenario: Hold the ring

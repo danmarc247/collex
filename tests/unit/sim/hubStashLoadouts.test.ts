@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { createRng } from '../../../src/sim/core';
-import { stimPrice } from '../../../src/sim/economy';
 import {
   applyLoadoutPreset,
   createEmptyLoadouts,
@@ -25,7 +24,7 @@ import {
   withdrawFromStash,
 } from '../../../src/sim/economy/stash';
 import { generateItem, starterInventory } from '../../../src/sim/items';
-import { INVENTORY_CAPACITY, type InventoryState, MAX_STIMS } from '../../../src/sim/items/types';
+import { INVENTORY_CAPACITY, type InventoryState } from '../../../src/sim/items/types';
 
 function makeTestInventory(seed = 7): { inv: InventoryState; rng: ReturnType<typeof createRng> } {
   const rng = createRng(seed);
@@ -274,13 +273,12 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
     expect(inv.equipped.weapon).not.toBeNull();
   });
 
-  test('quickPrepSummary and executeQuickPrep refill stims and cleanse ailments deterministically', () => {
+  test('quickPrepSummary and executeQuickPrep only cleanse ailments deterministically', () => {
     const { inv } = makeTestInventory(53);
-    inv.stims = 2; // Needs 3 stims to reach MAX_STIMS (5)
+    inv.stims = 2;
     inv.currencies.scrip = 200;
 
-    const unitStim = stimPrice(1); // 25
-    const expectedStimCost = (MAX_STIMS - 2) * unitStim; // 75
+    const expectedStimCost = 0;
     const expectedCleanseCost = 2 * AILMENT_CLEANSE_COST_BASE; // 30
     const expectedTotal = expectedStimCost + expectedCleanseCost;
 
@@ -288,7 +286,7 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
       level: 1,
       activeAilments: { burn: { active: true }, poison: { active: false }, shock: true },
     });
-    expect(summary.stimsNeeded).toBe(3);
+    expect(summary.stimsNeeded).toBe(0);
     expect(summary.stimRefillCost).toBe(expectedStimCost);
     expect(summary.activeAilments).toEqual(['burn', 'shock']);
     expect(summary.ailmentCleanseCost).toBe(expectedCleanseCost);
@@ -306,7 +304,7 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
     expect(inv.stims).toBe(2);
     expect(inv.currencies.scrip).toBe(expectedTotal - 1);
 
-    // Sufficient scrip refills stims, reports cleansed ailments, deducts scrip
+    // The full price covers just the two ailments.
     inv.currencies.scrip = expectedTotal + 50;
     const applied = executeQuickPrep(inv, {
       level: 1,
@@ -315,11 +313,11 @@ describe('Outpost-04 Quick-Prep & Bulk-Scrap Services', () => {
     expect(applied.ok).toBe(true);
     if (applied.ok) {
       expect(applied.applied).toBe(true);
-      expect(applied.stimsAdded).toBe(3);
+      expect(applied.stimsAdded).toBe(0);
       expect(applied.cleansedAilments).toEqual(['burn', 'shock']);
       expect(applied.scripSpent).toBe(expectedTotal);
     }
-    expect(inv.stims).toBe(MAX_STIMS);
+    expect(inv.stims).toBe(2);
     expect(inv.currencies.scrip).toBe(50);
 
     // Nothing left to prep

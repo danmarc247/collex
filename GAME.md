@@ -70,6 +70,8 @@ The minimal and ultra presets use scales of 0.75 and 1.00 respectively.
 
 ### Feel (skill `game-feel`)
 
+See [Interaction feel](docs/interaction-feel.md) for the playtest baseline, controls, recovery and browser reload expectations.
+
 - Rendering interpolates between simulation steps.
 - Input to visible response: at most 2 frames.
 - Camera smoothing 0.08 to 0.2 s. Animation blends 0.15 to 0.25 s.

@@ -97,11 +97,12 @@ export function enterFinale(
   holdFinaleGate(s, false, false);
   const r = run(s.world);
 
-  const start = finaleStart(story);
+  const freeRoam = story.freeRoam || isFinaleBossDefeated(sim);
+  const start = finaleStart({ ...story, freeRoam });
   const rt: FinaleRuntime = {
     level: s.level,
-    refusalAllowed: r.friction >= FINALE_ARENA.refusalFriction,
-    finale: createFinale({ start, freeRoam: story.freeRoam }),
+    refusalAllowed: !freeRoam && r.friction >= FINALE_ARENA.refusalFriction,
+    finale: createFinale({ start, freeRoam }),
     operatives: [],
     boss: null,
     addressDone: false,
@@ -224,8 +225,12 @@ function stepOperatives(sim: SimInternal, rt: FinaleRuntime): number {
 function defeatSovereign(sim: SimInternal, boss: Entity): void {
   releaseBossFromCore(sim.world, boss);
   clearLiveBossState(sim.world, boss);
-  const first = !isFinaleBossDefeated(sim) && grantSovereignVictory(sim, boss.get(Position) ?? FINALE_CHAIR);
-  if (alive(sim, boss)) killEnemy(sim, boss, false, first ? 'paid' : 'normal');
+  const first = !isFinaleBossDefeated(sim);
+  const story = !finaleRuntime(sim)?.finale.freeRoam;
+  const pos = boss.get(Position) ?? FINALE_CHAIR;
+  if (alive(sim, boss)) {
+    killEnemy(sim, boss, false, first ? (rolls) => grantSovereignVictory(sim, pos, rolls, story) : undefined);
+  }
   if (first) refreshStats(sim);
   // What it called falls with it: the fight is over, and nothing may stay behind frozen.
   for (const e of [...sim.world.query(Enemy)]) killEnemy(sim, e, false);

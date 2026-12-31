@@ -33,6 +33,7 @@ test.each([
       passives: {
         ...createPassiveSkillsState({ kinetic_siphon: true, reinforced_bulkhead: true }),
         overShield: 48,
+        capacitorShield: 32,
       },
       dots: [{ kind: 'enemy', x: s.me.x, z: s.me.z }],
       settings: { ...s.settings, hudScale, subtitles: true },
@@ -90,7 +91,7 @@ test.each([
     store.setState({ loot: last });
     const remaining = host.querySelector<HTMLButtonElement>('.loot:not([hidden])');
     if (!remaining) throw new Error('lost final drop');
-    expect(remaining.getBoundingClientRect().right).toBeLessThan(width / 2 - 60);
+    expect(remaining.getBoundingClientRect().left).toBeCloseTo(width / 2, 0);
     remaining.click();
     expect(pickups).toEqual([7]);
     store.setState((s) => ({ nearbyScrip: 17, settings: { ...s.settings, autoPickupScrip: false } }));

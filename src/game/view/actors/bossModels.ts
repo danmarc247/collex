@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../engine/assets';
 import {
   type AssetScope,
   estimateGeometryVramBytes,
@@ -271,7 +272,7 @@ export function loadBossModel(spec: BossModelSpec, detail = true): Promise<BossM
         return null;
       })
     : Promise.resolve(null);
-  const promise = Promise.all([getLoader().loadAsync(runtimeUrlFor(spec.glbPath)), maps, paint])
+  const promise = Promise.all([loadPackedGltf(getLoader(), runtimeUrlFor(spec.glbPath)), maps, paint])
     .then(([gltf, skin, coat]) => {
       const { template, estimatedBytes } = normalizeBossScene(gltf.scene, gltf.animations, spec, skin, coat);
       if (entry.scope === undefined) {

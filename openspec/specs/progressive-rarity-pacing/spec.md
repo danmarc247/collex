@@ -7,7 +7,7 @@ Decide which item tiers a character may meet at which level, how fast the shares
 ## Requirements
 
 ### Requirement: One rarity ceiling for every item source
-The highest tier the player may meet SHALL depend only on the character's level: Common from 1, Uncommon from 3, Rare from 6, Epic from 12, Legendary from 18, Artifact from 25. Every item source SHALL obey it. Enemy level, elite rank, boss rank, zone, Friction and depth SHALL NOT raise it.
+The normal roll ceiling SHALL be Common from 1, Uncommon from 3, Rare from 6, Epic from 12, Legendary from 18 and Artifact from 25. Apply campaign elite and boss guarantees after the roll, as specified by zone-loot. The first Sovereign victory uses finale-stage.
 
 #### Scenario: Ceiling by character level
 - **WHEN** the ceiling is read at levels 1, 2, 3, 5, 6, 11, 12, 17, 18, 24, 25 and 30
@@ -20,19 +20,19 @@ The highest tier the player may meet SHALL depend only on the character's level:
 
 #### Scenario: Entering a later sector early gives no better loot
 - **GIVEN** a level 1 character
-- **WHEN** enemies, elites and bosses of the Foundry drop items
-- **THEN** every dropped item is tier 1
+- **WHEN** enemies, elites and bosses of the Foundry make their base rolls before campaign guarantees
+- **THEN** every base item is tier 1
 
 #### Scenario: Reforge stops at the ceiling
 - **WHEN** a reforge would raise an item above the ceiling
 - **THEN** it is refused, nothing is spent and the item is unchanged
 
 ### Requirement: Common-only opening
-At character levels 1 and 2 the game SHALL neither give nor show any item above tier 1. Items already owned in an older save SHALL stay as they are.
+At character levels 1 and 2 shops, ordinary rolls and previews SHALL stay at tier 1. Eligible enemy rewards follow zone-loot. Items already owned in an older save SHALL stay as they are.
 
 #### Scenario: Early drops are Common
 - **GIVEN** a character of level 1 or 2
-- **WHEN** 2000 drops each are rolled for normal enemies, elites and bosses
+- **WHEN** 2000 base drops each are rolled for normal enemies, elites and bosses
 - **THEN** every item is tier 1
 
 #### Scenario: First shop visit is Common
@@ -51,7 +51,7 @@ At character levels 1 and 2 the game SHALL neither give nor show any item above 
 - **THEN** the item is still tier 3
 
 ### Requirement: Slow rise after an unlock
-Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the character's level, and SHALL NOT depend on the zone. Item level and item power SHALL still follow the enemy.
+Base tier shares before rank guarantees SHALL come from the curve in `dynamicRarityScaling.ts`, read at the character's level, and SHALL NOT depend on the zone. Item level and item power SHALL still follow the enemy.
 
 #### Scenario: First Uncommon items are rare
 - **WHEN** the shares at character level 3 are computed for a normal enemy, an elite and a boss
@@ -62,15 +62,15 @@ Tier shares SHALL come from the curve in `dynamicRarityScaling.ts`, read at the 
 - **THEN** the share of tier 1 never rises
 
 #### Scenario: Slow rise from zone to zone
-- **GIVEN** one character that clears the nine zones of Sectors 1 to 3 in order, on seeds 7, 11 and 23
+- **GIVEN** one character that clears the nine zones of Sectors 1 to 3 in order, on the twenty fixed campaign test seeds
 - **WHEN** the items of each zone are counted without the boss
-- **THEN** 0, 4, 9, 15, 21, 28, 36, 42 and 49 percent of them are above tier 1, each within 3 points and the first exactly 0
-- **AND** no zone has a lower share than the zone before
+- **THEN** 83, 82, 83, 88, 89, 88, 33, 42 and 49 percent of them are above tier 1, each within 3 points across the twenty test seeds
+- **AND** the share rises through Sector III after the sector-specific elite guarantees end
 
 #### Scenario: Slow rise through Sectors 4 and 5
-- **GIVEN** one character of level 19 that clears the six zones of Sectors 4 and 5 in order, on seeds 7, 11 and 23
+- **GIVEN** one character of level 19 that clears the six zones of Sectors 4 and 5 in order, on the twenty fixed campaign test seeds
 - **WHEN** the items of each zone are counted without the boss
-- **THEN** 53, 58, 61, 62, 63 and 65 percent of them are above tier 1, each within 3 points
+- **THEN** 53, 58, 59, 66, 65 and 68 percent of them are above tier 1, each within 3 points
 - **AND** Sector 5 has a higher share than Sector 4
 
 ### Requirement: Uncommon green marks only Uncommon items
@@ -81,7 +81,7 @@ On item surfaces (bag, tooltips, comparison, shop, bounty board, drop labels) th
 - **THEN** no element uses the `--ui-rarity-uncommon` colour value, and each gain has a plus sign
 
 ### Requirement: Deterministic Bad-Luck Pity Protection
-The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold (60, 100, 200, 400 and 600 items for tiers 2 to 6) SHALL guarantee the chase tier without Math.random() or wall-clock timers.
+The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in SaveData, incrementing on eligible item rolls that miss the current campaign chase tier and resetting on a hit. The chase tier SHALL be the current ceiling capped at Legendary, and pity SHALL be off while that ceiling is tier 1. Reaching the tier's pity threshold (60, 100, 200 and 400 items for tiers 2 to 5) SHALL guarantee the chase tier without Math.random() or wall-clock timers.
 
 #### Scenario: Dry-spell counter increments on missed chase tier and triggers guaranteed pity drop
 - **GIVEN** a deterministic simulation initialized with `seed = 7` at character level 9 (`chaseTier = 3`, the current ceiling) with `pity.misses = PITY_THRESHOLD[3] - 1`
@@ -95,22 +95,22 @@ The simulation SHALL maintain a deterministic ECS dry-spell counter persisted in
 - **THEN** both simulations produce identical `pity` counters and identical drop tiers
 
 ### Requirement: Boss First-Kill Guaranteed Tier Milestone
-The simulation SHALL persist per-boss first-kill flags. The first kill of each capstone boss SHALL guarantee one item of its milestone tier (3, 4, 5, 5 and 6 for Sectors 1 to 5) or of the current ceiling, whichever is lower. Repeat kills SHALL use normal boss weights and pity.
+The simulation SHALL persist per-boss first-kill flags. Milestones can raise a roll as far as Legendary. Both first and repeat kills SHALL respect the zone-loot guarantees.
 
 #### Scenario: First kill of a sector boss guarantees its milestone tier
 - **GIVEN** a level 12 character that has not defeated the Foundry capstone boss
 - **WHEN** that boss dies
-- **THEN** its loot has at least one tier 4 item, and its first-kill flag is set
+- **THEN** its loot has at least one tier 5 item, and its first-kill flag is set
 
 #### Scenario: First kill below the level gate
 - **GIVEN** a level 5 character
 - **WHEN** the Sector 1 capstone boss dies for the first time
-- **THEN** its loot has at least one tier 2 item and none above tier 2
+- **THEN** its loot has an Epic at the level of the encounter
 
 #### Scenario: Subsequent kills of the same boss use normal boss drop weights and pity
 - **GIVEN** a run where `inst2_foundry` is already marked cleared in `bossMilestones`
 - **WHEN** the Foundry Capstone Boss is killed again
-- **THEN** loot drops roll through standard boss tier weights plus deterministic pity without forcing the first-kill guarantee
+- **THEN** loot drops roll through standard boss tier weights plus deterministic pity while retaining the Legendary minimum
 
 ### Requirement: Vendor Restock and Gamble Tier Gating
 Vendor restocks and Vending Machine pulls SHALL give no gear or gem above the current ceiling. The Vending Machine SHALL give tier 1 items while the ceiling is tier 1. The stations `gaffer` and `supervisor`, whose gems are tier 3, SHALL have no stock below a tier 3 ceiling.

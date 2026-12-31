@@ -273,6 +273,10 @@
 
 /* 640x360 and narrow viewport compaction: zero overlap with corner zones */
 @media (max-width: 780px), (max-height: 440px) {
+  .hud .dock-row {
+    gap: 2px;
+    padding-inline: 3px;
+  }
   .hud .dock-vitals {
     height: 16px;
     padding: 0 5px;

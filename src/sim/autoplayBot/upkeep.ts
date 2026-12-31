@@ -11,7 +11,7 @@ import type { AutoplayBotState } from './types';
 export function queueBagCommands(sim: Sim, hp: { hp: number; max: number }, actions: Actions): void {
   // Use stim when injured.
   const inv = sim.world.get(Inventory);
-  if (inv && inv.stims > 0 && hp.hp < hp.max * STIM_HP_RATIO) {
+  if (inv && !inv.stimCooldown && hp.hp < hp.max * STIM_HP_RATIO) {
     actions.commands.push({ type: 'useStim' });
   }
 

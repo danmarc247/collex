@@ -20,7 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -110,6 +110,7 @@ async function pack(version, file) {
   const node = doc.createNode(file).setMesh(doc.createMesh(file).addPrimitive(primitive));
   doc.createScene(file).addChild(node).setExtras({ parts: info.parts });
   await doc.transform(reorder({ encoder: MeshoptEncoder }));
+  doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)

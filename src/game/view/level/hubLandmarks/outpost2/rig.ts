@@ -7,6 +7,7 @@ import { sanitizeDt } from '../numbers';
 import type { FoundryHubLandmarksRig } from '../types';
 import { buildFoundryConduits } from './conduits';
 import { buildFoundryDiorama } from './diorama';
+import { buildDistributor } from './distributor';
 
 /**
  * Creates the Outpost II (`hub_foundry`) spatial diorama & wayfinding conduit strips
@@ -24,7 +25,7 @@ export function createFoundryHubLandmarksRig(parent?: THREE.Object3D): FoundryHu
   const diorama = buildFoundryDiorama(kit);
   const { dioramaGroup, dioramaPedestalMesh, dioramaHologramMesh } = diorama;
   const { dioramaZoneNodesMesh, dioramaCapstoneCoreMesh } = diorama;
-  group.add(conduitsMesh, dioramaGroup);
+  group.add(conduitsMesh, buildDistributor(kit), dioramaGroup);
 
   kit.instancesUnder(group);
   kit.track({ dispose: diorama.disposeHologram });

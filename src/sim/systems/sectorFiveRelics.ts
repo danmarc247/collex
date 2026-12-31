@@ -29,6 +29,7 @@ export function addSectorFiveRelics(sim: SimInternal, rolls: DropRoll[], zone: s
   for (const relic of ACT5_RELIC_CATALOG) {
     if (relic.sourceBossId !== boss || friction < relic.minFriction) continue;
     const rng = createRng(deriveSeed(seed, `trophy:${relic.id}:${inv.nextId}`));
+    if (relic.tier === 6 && !rng.chance(0.06)) continue;
     const item = makeSectorFiveRelic(rng, inv, relic, level);
     rolls.push({ what: 'item', amount: 1, tier: item.tier, item });
   }

@@ -103,7 +103,7 @@ export function describeDebugCommand(sim: Sim, cmd: DebugCommand): string {
     case 'meters':
       return projectMeters(r, cmd).message;
     case 'full_heal':
-      return 'Full HP, Energy & Stims restored';
+      return 'Health, energy and injector restored';
     case 'open_exit':
       return 'Exit portal unlocked';
     case 'paint_burst':
@@ -202,7 +202,7 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
       const item = generateItem(s.rng.loot, inv, {
         tier: action.tier,
         level: Math.max(1, r.depth || 1),
-        kind: action.weaponClass ? 'weapon' : undefined,
+        kind: action.weaponClass ? 'weapon' : action.armor ? 'chest' : undefined,
         weaponClass: action.weaponClass,
         friction: Math.max(r.friction, action.tier === 6 ? 50 : 0),
         allowExotic: action.weaponClass === 'proptool' || action.tier >= 4,
@@ -249,8 +249,8 @@ export function applyDebugCommand(s: SimInternal, action: DebugCommand): string 
         const p = must(pe.get(Player));
         pe.set(Player, { ...p, energy: p.energyMax, state: 'idle', stateSteps: 0 });
       }
-      inv.stims = MAX_STIMS;
-      return 'Full HP, Energy & Stims restored';
+      delete inv.stimCooldown;
+      return 'Health, energy and injector restored';
     }
 
     case 'open_exit': {

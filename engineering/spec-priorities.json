@@ -77,6 +77,7 @@
     "sector5-hub-and-collapse-zones",
     "sector5-route",
     "skill-kinds",
+    "stim-recovery",
     "story",
     "tactical-combat",
     "test-hooks",
@@ -85,7 +86,8 @@
     "world-space-interaction",
     "xp-leveling",
     "xstate-overlay-machines",
-    "zone-loot"
+    "zone-loot",
+    "zone-retry"
   ],
   "P2": [
     "actor-mesh-quality",
@@ -93,6 +95,7 @@
     "architecture-modularity-and-lifecycle",
     "audio-ducking",
     "boss-motion-and-edge-light",
+    "crew-and-recovery",
     "enemy-ailment-combos",
     "enemy-ecology",
     "enemy-support-roles",
@@ -147,7 +150,8 @@
     "world-combat-text",
     "world-sector-atlas",
     "world-space-ui",
-    "zone-points-of-interest"
+    "zone-points-of-interest",
+    "zone-rhythm"
   ],
   "P3": [
     "animated-mesh-lines-telegraphs",

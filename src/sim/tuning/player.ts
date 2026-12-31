@@ -38,7 +38,7 @@ export const DODGE = {
   distance: 7.8,
   iframes: 12,
   cost: 20,
-  cooldown: 22,
+  cooldown: 28,
   /** Evading a strike in this many first steps gives back this share of the maximum energy. */
   preciseSteps: 6,
   preciseRefund: 0.15,
@@ -47,4 +47,14 @@ export const DODGE = {
   decoyAggroRange: 8,
 } as const;
 
-export const STIM = { healShare: 0.45, steps: 60, minAfterHub: 2 } as const;
+export const STIM = {
+  healShare: 0.45,
+  steps: 60,
+  cooldown: 900,
+  recoveryPeriod: 300,
+  recoveryShare: 0.01,
+} as const;
+
+export function stimDose(maxHp: number, bonusPct = 0): number {
+  return maxHp * STIM.healShare * (1 + bonusPct / 100);
+}

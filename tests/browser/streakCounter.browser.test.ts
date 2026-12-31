@@ -221,6 +221,20 @@ test('the largest jump of a tear stays in the window', async () => {
   }
 });
 
+test('the digits use the loaded Bodoni Moda face at every growth step', async () => {
+  for (const count of [2, 10, 25, 50, 100]) {
+    show(count, 1, STILL);
+    const style = getComputedStyle(one('.ac-strip'));
+    expect(style.fontFamily.split(',')[0]).toBe('"Bodoni Moda"');
+    expect(style.fontVariantNumeric).toContain('tabular-nums');
+    const faces = await document.fonts.load(
+      `${style.fontWeight} ${style.fontSize} "Bodoni Moda"`,
+      '0123456789',
+    );
+    expect(faces.length).toBeGreaterThan(0);
+  }
+});
+
 // Scenario: Steps of growth
 test('10, 25, 50 and 100 are steps: larger, heavier, more rows, from one baseline', () => {
   const seen = [2, 10, 25, 50, 100].map((count) => {

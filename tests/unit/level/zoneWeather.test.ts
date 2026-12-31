@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { layerGains } from '../../../src/engine/audio/layers';
 import { AIR_LAYERS } from '../../../src/engine/audio/weatherAmbience';
 import { QUALITY } from '../../../src/engine/quality';
+import { steamCells } from '../../../src/game/view/level/air/steam';
 import { ZONE_PALETTES } from '../../../src/game/view/level/harmony/zonePalettes';
 import { serviceSites } from '../../../src/game/view/level/serviceDrops';
 import type { TilesetId } from '../../../src/game/view/level/tilesets';
@@ -87,6 +88,17 @@ describe('air of the Zones', () => {
       for (const t of rises) expect(rises.filter((r) => r >= t && r < t + 1).length).toBeLessThanOrEqual(2);
     }
     expect(FAULTS.rise + FAULTS.decay).toBeLessThan(FAULTS.slot);
+  });
+
+  test('spark and steam sources line up with the stripped lead and split return on mirrored fittings', () => {
+    const level = buildLevel('tenement', 12, 0);
+    for (const variant of [0, 1]) {
+      const [spot] = faultPlaces([], [{ x: 4, z: 6, yaw: 0, variant }]);
+      const hand = variant ? 1 : -1;
+      expect(spot).toMatchObject({ x: 4 - 0.035 * hand, z: 6.061, height: 0.886 });
+      const [vent] = steamCells(level, 1, spot?.pipe ? [spot.pipe] : []);
+      expect(vent).toMatchObject({ x: 4 + 0.118 * hand, z: 6.056, height: variant ? 0.787 : 0.625 });
+    }
   });
 
   test('Faults are where the player can see them, and no screen shows two at once', () => {

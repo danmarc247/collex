@@ -72,9 +72,9 @@ There SHALL be six map glyphs: `player`, `exit`, `station`, `boss`, `cache`, `un
 ### Requirement: Hotbar glyphs
 The hotbar SHALL show a glyph in each slot beside its key: `attack`, `dodge`, `stim`, `gear`. A slot's state SHALL be shown by one of the state glyphs `ready`, `cooling`, `empty` in its corner in addition to the existing dimming, so state does not rely on colour. The slot's accessible name SHALL keep its text label.
 
-#### Scenario: Stim slot with no stims
-- **WHEN** the stim count is 0
-- **THEN** the stim slot shows the `empty` state glyph, keeps the `hb-dim` class, and its accessible name still contains "STIM"
+#### Scenario: Recharging stim slot
+- **WHEN** the injector is cooling down
+- **THEN** the stim slot shows the `cooling` state glyph, keeps the `hb-dim` class, and its accessible name still contains "STIM"
 
 #### Scenario: Dodge cooling
 - **WHEN** the dodge is not ready

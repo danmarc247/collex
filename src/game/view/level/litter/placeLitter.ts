@@ -6,6 +6,7 @@
  * the walls. In the open, and above all where people walk, almost nothing stays.
  */
 import { type Level, levelRoute, type PropKind } from '../../../../sim/level';
+import { routeWearPlan } from '../floor/routeWear';
 import { seedOf, type ViewRng, viewRng } from '../rng';
 import { type Disc, DiscGrid, type Ground, readGround, type Spot } from './ground';
 import { type LitterPart, type LitterRow, PART_HABITS, partsOf } from './litterTable.data';
@@ -75,6 +76,7 @@ type Habit = 'heap' | 'trail' | 'roll' | 'drift';
 class Floor {
   readonly pieces: LitterPiece[] = [];
   readonly ground: Ground;
+  readonly street: Level | undefined;
   private readonly taken = new DiscGrid(1);
   private readonly free = new DiscGrid(4);
   private readonly sizes = new Map<LitterPart, PartSize>();
@@ -86,6 +88,7 @@ class Floor {
     keepFree: readonly Disc[],
     readonly rng: ViewRng,
   ) {
+    this.street = routeWearPlan(level);
     this.ground = readGround(level);
     this.parts = partsOf(row).map(([part]) => part);
     for (const part of this.parts) this.sizes.set(part, partSize(part));
@@ -108,8 +111,11 @@ class Floor {
     if (!size) return false;
     const reach = Math.max(size.halfX, size.halfZ) * scale;
     const { x, z } = at;
-    if (!this.ground.open(x, z) || this.ground.wallGap(x, z) < 0.03 + reach * 0.6) return false;
-    if (!this.free.clear(x, z, Math.hypot(size.halfX, size.halfZ) * scale)) return false;
+    // A tilted shard can put its far corner into a lowered wall even when its centre is clear.
+    const radius = Math.hypot(size.halfX, size.halfZ) * scale;
+    const inset = this.street ? radius : 0.03 + reach * 0.6;
+    if (!this.ground.open(x, z) || this.ground.wallGap(x, z) < inset) return false;
+    if (!this.free.clear(x, z, radius)) return false;
     if (!this.taken.clear(x, z, reach, crowd)) return false;
     this.taken.add({ x, z, radius: reach });
     this.pieces.push({ part, x, z, yaw, scale, tone: 0.78 + this.rng() * 0.3, rank: this.rng() });
@@ -199,7 +205,9 @@ function roll(floor: Floor, beside: readonly Spot[], amount: number): void {
     const part = floor.pick('roll');
     if (!cell || !part) continue;
     const { halfX, halfZ } = partSize(part);
-    const rest = 0.05 + Math.max(halfX, halfZ) * 0.75;
+    const rest = floor.street
+      ? 0.02 + Math.hypot(halfX, halfZ) * SIZE[1]
+      : 0.05 + Math.max(halfX, halfZ) * 0.75;
     let along = 0;
     for (let i = between(rng, [2, 4]); i > 0; i--) {
       const from = { x: cell.x, z: cell.z };
@@ -228,7 +236,7 @@ function drift(floor: Floor, beside: readonly Spot[], amount: number): void {
     floor.lay(floor.pick('drift'), at, floor.turn(), floor.size());
   }
   const way = new DiscGrid(4);
-  for (const p of levelRoute(floor.level)) way.add({ ...p, radius: WALKED });
+  for (const p of levelRoute(floor.street ?? floor.level)) way.add({ ...p, radius: WALKED });
   for (const cell of ground.cells) {
     if (rng() >= OFTEN.open * amount || ground.wallGap(cell.x, cell.z) < BESIDE) continue;
     if (!way.clear(cell.x, cell.z, 0) && rng() >= LEFT_ON_THE_WAY) continue;

@@ -459,7 +459,7 @@ describe('HUD scalar dirty guards skip all redundant DOM work on idle frames', (
       ...state,
       character: { level: 5, xp: 0, xpNext: 100, weaponClass: 'halberd', hasWeapon: true },
       hp: 50,
-      stims: 1,
+      stimCooldown: 1,
     });
     const root = dock.el as unknown as TrackingEl;
     expect(root.querySelector('[data-testid=dock-level]')?.peekAttr('data-level')).toBe('5');

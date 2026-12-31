@@ -13,7 +13,7 @@ export function dockGlyph(button: HTMLButtonElement, slot: Slot) {
   ready.classList.add('dock-ready');
   button.append(icon, ready);
   if (slot === 'stim' || slot === 'dodge') {
-    const unavailable = glyph(slot === 'stim' ? hotbarGlyphs.empty : hotbarGlyphs.cooling, 11);
+    const unavailable = glyph(hotbarGlyphs.cooling, 11);
     unavailable.classList.add('dock-unavailable');
     button.append(unavailable);
   }

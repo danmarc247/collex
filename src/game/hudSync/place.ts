@@ -44,7 +44,7 @@ function makeOutpostPrompts(depth: number): Record<StationKind, StationPrompt> {
     proptable: { station: 'proptable', text: `F  Use ${stationName('proptable', depth)}` },
     dubbing: { station: 'dubbing', text: `F  Enter ${stationName('dubbing', depth)}` },
     gate: { station: 'gate', text: 'F  Open the gate schedule' },
-    exit: { station: 'exit', text: 'F  Leave the sector' },
+    exit: { station: 'exit', text: 'F  Use gate' },
   };
 }
 

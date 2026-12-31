@@ -923,10 +923,10 @@ describe('Pickup, scatter and bag limits', () => {
     inv(sim).stims = 5;
     const p = playerPos(sim);
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'stim', amount: 1, tier: 0, item: null }]);
-    placePlayer(sim, must(must(d).get(Position)).x, must(must(d).get(Position)).z);
+    expect(d).toBeUndefined();
     run(sim, actions(), 30);
     expect(inv(sim).stims).toBe(5);
-    expect(sim.world.has(must(d))).toBe(true);
+    expect(inv(sim).stimCooldown ?? 0).toBe(0);
   });
 
   test('Dropped item is not re-taken automatically: it requires manual pickup when returning', () => {
@@ -968,15 +968,15 @@ describe('Starter kit', () => {
     expect(inv(refSim()).equipped.weapon?.name).toBe('Rebar Hammer');
   });
 
-  test('Stim floor in the hub: arriving in the hub with 0 stims gives 2', () => {
+  test('Hub arrival gives no stock', () => {
     const sim = refSim();
     inv(sim).stims = 0;
     expect(travel(sim, 'hub')).toBe(true);
     expect(runState(sim).scene).toBe('hub');
-    expect(inv(sim).stims).toBe(2);
+    expect(inv(sim).stims).toBe(0);
   });
 
-  test('Stim floor does not remove: arriving in the hub with 4 stims leaves 4', () => {
+  test('Legacy stock is retained: arriving in the hub with 4 stims leaves 4', () => {
     const sim = refSim();
     inv(sim).stims = 4;
     expect(travel(sim, 'hub')).toBe(true);

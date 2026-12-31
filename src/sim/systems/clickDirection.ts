@@ -84,6 +84,9 @@ export function clickDirection(
   let tx = goal.x;
   let tz = goal.z;
   if (targetCell < 0 || sim.nav.walk[targetCell] !== 1) {
+    // A nearby wall can snap back to the tile under our feet. Keep pushing toward
+    // the pointer and let collision slide along the face instead of reversing.
+    if (goal.smooth && d < 1.6) return { x: dx / d, z: dz / d };
     const snapped = nearestWalkableNeighbor(sim, goal.x, goal.z);
     if (snapped < 0) {
       if (!goal.smooth) {

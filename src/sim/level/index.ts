@@ -41,6 +41,7 @@ export { generateRotCaveMask, hexFov } from './rotAdapter';
 export { levelRoute } from './route';
 export * from './schema';
 export { lineOfSight, unsafeSpawn } from './spawnSafety';
+export { nearTelemetryWall, TELEMETRY_WALL_SPOT } from './telemetryWall';
 export { GALLERY_ZONE_NAMES, LABYRINTH, LATE_ZONE_NAMES, PLACE_NAMES } from './tuning';
 export { matchesLevelSchema, validateLevel } from './validate';
 export { buildWetRoomFinale, CHAMBER_RADIUS, FINALE_CHAIR, finaleOperativeStations } from './wetRoomFinale';

@@ -1,19 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { createRarityCount, TOLERANCE } from '../fixtures/rarityRun';
 
-/**
- * Items above Common, in percent of all items of one full clear without the boss. The limits are
- * decided: a slow start, and never a lower share than in the zone before. Change
- * `dynamicRarityScaling.ts` only so that they still hold. Sectors 4 and 5: `rarityByLateZone.test.ts`.
- */
+/** Includes the per-elite floors in Sectors I and II. */
 const TARGET: readonly [zone: string, percent: number][] = [
-  ['corroded_noir', 0],
-  ['subdeck_media', 4],
-  ['cyanotype_vault', 9],
-  ['sodium_lightbox', 15],
-  ['ferrofluid_forge', 21],
-  ['amber_dew', 28],
-  ['bloom_gallery', 36],
+  ['corroded_noir', 83],
+  ['subdeck_media', 82],
+  ['cyanotype_vault', 83],
+  ['sodium_lightbox', 88],
+  ['ferrofluid_forge', 89],
+  ['amber_dew', 88],
+  ['bloom_gallery', 33],
   ['triptych_monolith', 42],
   ['polarized_prism', 49],
 ];
@@ -32,14 +28,11 @@ describe('rarity from zone to zone', () => {
 
   test.each(TARGET)('%s: about %i percent above Common', (zone, percent) => {
     expect(count.items(zone)).toBeGreaterThan(100);
-    // The character reaches level 3 on the last kills of the first zone, so a stray Uncommon may drop there.
-    expect(Math.abs(count.share(zone) - percent), String(count.share(zone))).toBeLessThanOrEqual(
-      percent === 0 ? 1 : TOLERANCE,
-    );
+    expect(Math.abs(count.share(zone) - percent), String(count.share(zone))).toBeLessThanOrEqual(TOLERANCE);
   });
 
-  test('the share never falls from one zone to the next', () => {
-    const shares = zones.map((zone) => count.share(zone));
+  test('natural rarity rises through Sector III', () => {
+    const shares = zones.slice(6).map((zone) => count.share(zone));
     expect(shares).toEqual([...shares].sort((a, b) => a - b));
   });
 });

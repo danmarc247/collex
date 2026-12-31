@@ -294,6 +294,7 @@ export function createStoryDirector(storyJson: string | object, seed: number): S
     for (const e of events) {
       switch (e.type) {
         case 'level': {
+          if (convo?.station && e.scene !== 'hub') convo = null;
           active(ctx.tick);
           const knot = ctx.gallery && e.scene === 'foundry' ? undefined : SCENE_KNOTS[e.scene];
           if (knot) out.push({ priority: PRIORITY.scene, knot });

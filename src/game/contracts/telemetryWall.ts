@@ -4,18 +4,7 @@ import { observeRun } from '../../sim/observations';
 import { getSector1Progress } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 
-/** On the north wall of the west wing, right of Kroll's desk and outside the reach of that station. */
-export const TELEMETRY_WALL_SPOT = Object.freeze({ x: 8.9, z: 13.26 });
-const REACH_M = 2.2;
-
-/** Only Outpost I has the wall itself; the shortcut opens the panel in every outpost. */
-export function nearTelemetryWall(
-  run: { readonly scene: string; readonly depth: number },
-  at: { readonly x: number; readonly z: number },
-): boolean {
-  if (run.scene !== 'hub' || run.depth !== 0) return false;
-  return Math.hypot(at.x - TELEMETRY_WALL_SPOT.x, at.z - TELEMETRY_WALL_SPOT.z) <= REACH_M;
-}
+export { nearTelemetryWall, TELEMETRY_WALL_SPOT } from '../../sim/level';
 
 /** 3-bit mask of cleared Sector 01 Zones (bit i = SECTOR_01_ZONE_IDS[i]), zero allocations. */
 export function clearedSector1ZoneMask(sim: Sim): number {

@@ -33,6 +33,133 @@ You are **Unit K-04**, a field operative dispatched across the rain-slicked tene
 - **Interactive Branching Narrative:**
   - A full non-linear sci-fi story written in ink (`story/*.ink`, powered by `inkjs`) woven into terminal broadcasts, outpost conversations, and escalating telemetry.
 
+## Equipment drop rates
+
+A kill first rolls **whether equipment drops**. Each equipment roll then chooses **how rare it is**. A 0.70% Artifact share on an equipment roll does not mean 0.70% of ordinary kills drop Artifacts.
+
+| Rarity | Normal unlock | Level 25 ordinary | Level 25 elite | Level 25 Foundry elite | Level 25 boss |
+|---|---:|---:|---:|---:|---:|
+| ⬜ Common | 1 | 47.72% | 44.90% | 33.78% | 15.00% |
+| 🟩 Uncommon | 3 | 36.40% | 37.86% | 45.50% | 54.78% |
+| 🟦 Rare | 6 | 9.99% | 10.39% | 12.49% | 15.03% |
+| 🟪 Epic | 12 | 3.86% | 4.01% | 4.82% | 5.81% |
+| 🟧 Legendary | 18 | 1.33% | 1.38% | 1.66% | 2.00% |
+| 🟥 Artifact | 25 | 0.70% | 1.46% | 1.75% | 7.37% |
+
+These are single campaign rolls at zero Friction, before extra rolls, guarantees, contracts or named trophies. The boss column describes the underlying roll. The following rules determine what actually lands.
+
+| Eligible kill | Sector I | Sector II | Sectors III–V |
+|---|---|---|---|
+| Ordinary | May drop nothing | May drop nothing | May drop nothing |
+| Elite | 🟩 Uncommon or better | 🟦 Rare or better | Normal tier roll when gear drops |
+| Zone boss | 🟪 At least Epic | 🟧 At least one Legendary | 🟧 At least one Legendary |
+
+A guarantee upgrades an existing low roll where possible, even before the normal unlock level. Stronger natural rolls survive. Gear stays at encounter level. A kill already paid in the same run cannot pay again after reload. Summons and extra contract enemies have separate eligibility rules.
+
+**🟥 The first story victory over the Pale Sovereign is the only guaranteed Artifact.** In 24 simulated campaigns ending in that fight, the mean was **2.125**. Seven runs saw one, ten saw two, six saw three and one saw six. Choosing a refusal ending forfeits the story bonus.
+
+### How much fits in the bag?
+
+| Full clears | Items | ⬜ Common | 🟩 Uncommon | 🟦 Rare | 🟪 Epic | 🟧 Legendary | 🟥 Artifact |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Level 25+ average | 25.49 | 5.52 | 9.68 | 5.95 | 1.85 | 1.87 | 0.62 |
+| Final boss, story victory | 3.04 | 0 | 0 | 0 | 0 | 2.00 | 1.04 |
+
+The 168 level 25+ zone clears yielded 20–35 items each. Picking up everything filled about **64% of a 40-slot bag** on average. Two average clears would need about 51 slots. The sample counts enemy equipment only, with the finale measured separately. See [all fifteen zones, replay samples and level 30 odds](docs/engineering/campaign-payout.md).
+
+<details>
+<summary>Average equipment by zone and rarity · 24 seeds per row</summary>
+
+Each seed starts with a fresh character and clears all fifteen zones in order. The replay rows follow the campaign without equipping the ending reward. Counts include equipment left on the ground and exclude chests, vendors, crafting and optional contracts. A zero means the sample produced none. Rounding can make the columns differ slightly from the total.
+
+| Zone | Items | ⬜ Common | 🟩 Uncommon | 🟦 Rare | 🟪 Epic | 🟧 Legendary | 🟥 Artifact |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Corroded Noir | 25.50 | 4.46 | 20.04 | 0.00 | 1.00 | 0.00 | 0.00 |
+| Subdeck Media | 35.04 | 5.21 | 28.83 | 0.00 | 1.00 | 0.00 | 0.00 |
+| Cyanotype Vault | 44.62 | 6.50 | 36.25 | 0.88 | 1.00 | 0.00 | 0.00 |
+| Sodium Lightbox | 27.00 | 3.12 | 0.83 | 22.04 | 0.00 | 1.00 | 0.00 |
+| Ferrofluid Forge | 36.12 | 3.83 | 1.58 | 29.71 | 0.00 | 1.00 | 0.00 |
+| Amber Dew | 45.67 | 4.58 | 2.04 | 36.62 | 1.42 | 1.00 | 0.00 |
+| Bloom Gallery | 27.92 | 16.71 | 6.33 | 3.08 | 0.79 | 1.00 | 0.00 |
+| Triptych Monolith | 36.29 | 19.88 | 10.33 | 3.92 | 1.17 | 1.00 | 0.00 |
+| Polarized Prism | 45.88 | 23.00 | 15.58 | 5.12 | 1.17 | 1.00 | 0.00 |
+| White Void | 28.71 | 12.71 | 9.75 | 3.79 | 1.21 | 1.25 | 0.00 |
+| Schematic Vellum | 38.29 | 15.08 | 14.67 | 4.92 | 2.00 | 1.62 | 0.00 |
+| Frost Monolith | 47.96 | 16.42 | 20.29 | 6.58 | 2.92 | 1.75 | 0.00 |
+| Splintered Web | 29.58 | 10.46 | 10.92 | 3.71 | 1.92 | 2.42 | 0.17 |
+| Astrolabe Abyss | 26.29 | 7.88 | 10.67 | 3.08 | 1.50 | 2.79 | 0.38 |
+| Synaptic Cortex | 26.33 | 7.29 | 10.83 | 3.17 | 1.79 | 2.71 | 0.54 |
+| Pale Sovereign | 3.04 | 0 | 0 | 0 | 0 | 2.00 | 1.04 |
+| Replay · Corroded Noir | 21.83 | 0.08 | 14.29 | 3.92 | 2.42 | 0.46 | 0.67 |
+| Replay · Sodium Lightbox | 25.96 | 0.79 | 1.38 | 19.83 | 1.79 | 1.58 | 0.58 |
+| Replay · Triptych Monolith | 25.83 | 7.33 | 10.88 | 3.96 | 1.50 | 1.38 | 0.79 |
+| Replay · Schematic Vellum | 24.96 | 7.67 | 9.71 | 3.42 | 1.96 | 1.58 | 0.62 |
+| Replay · Synaptic Cortex | 27.25 | 7.58 | 10.04 | 4.29 | 1.96 | 2.58 | 0.79 |
+| All level 25+ zones | 25.49 | 5.52 | 9.68 | 5.95 | 1.85 | 1.87 | 0.62 |
+
+Sector II’s elite guarantee explains the jump in 🟦 Rare drops and the sharp fall from Amber Dew to Bloom Gallery. Sector III elites resume rolling normally.
+
+</details>
+
+### Equipment chance per kill
+
+For ordinary enemies on campaign floors outside the Foundry, use the enemy's base chance and the current Rating.
+
+```text
+gear chance = min(1, base × (1 + max(0, Rating) / 200)) × floor factor
+```
+
+| Enemy | Base | Sector I at Rating 0, below level 25 | Level 25+ at Rating 0 |
+|---|---:|---:|---:|
+| Stand-in | 8% | 0.36% | 0.048% |
+| Runner | 10% | 0.45% | 0.060% |
+| Drone | 12% | 0.54% | 0.072% |
+| Enforcer | 20% | 0.90% | 0.120% |
+| Heretic | 30% | 1.35% | 0.180% |
+
+- Below level 25, the factor is 0.045 in Sector I and from zone level 13 onward. In Sector II the ordinary Foundry profile rolls 28% inside a 0.021 factor, giving **0.588%**. Rating does not enter that profile.
+- At level 25+ the factor becomes 0.006 at floor entry, including replays. The ordinary Foundry chance becomes **0.168%**. An eligible elite gets one roll except in Sectors III–V at level 25+, where its chance is `min(1, 23 / floor count / max(1, elites on this floor))`.
+- Heretics keep the better of two tier rolls. For an Artifact share `p`, their chance per gear drop is `1 − (1 − p)²`. A level 25 ordinary runner at Rating 0 and zero Friction has a per-kill Artifact chance of `0.0006 × 0.007 = 0.0000042`, or **0.00042%**.
+
+### Rarity formula
+
+The character's level determines the base shares. Below a tier's unlock its share is zero. Between unlock and peak, use the following curve with percentages in the table converted to fractions.
+
+```text
+progress = ln(1 + curvature × (level − unlock)) / ln(1 + curvature × (peak − unlock))
+share    = start + (end − start) × clamp(progress, 0, 1)
+```
+
+| Tier | Unlock | Peak | Start | End | Curvature |
+|---|---:|---:|---:|---:|---:|
+| 🟩 Uncommon | 3 | 22 | 1.2% | 34% | 0.003 |
+| 🟦 Rare | 6 | 30 | 1% | 11% | 0.25 |
+| 🟪 Epic | 12 | 30 | 0.4% | 4.5% | 0.22 |
+| 🟧 Legendary | 18 | 30 | 0.15% | 1.8% | 0.2 |
+| 🟥 Artifact, campaign kills | 25 | 30 | 0.7% | 0.9% | 0.18 |
+
+Uncommon loses 1.4 percentage points at levels 13 and 15 and 2.8 at 14. After level 22 it grows linearly to 38% at 27. The general Artifact curve outside campaign kills starts at 0.04% and peaks at 0.45%.
+
+```text
+rank multiplier = 1 ordinary, 1.04 campaign elite, 1.25 Foundry elite, 2.8 boss
+weight          = share × rank multiplier
+Artifact weight = weight × (1 + 0.015 × Friction) × (1 ordinary, 2 elite, 7 boss)
+scale           = min(1, 0.85 / sum of non-Common weights)
+tier chance     = weight × scale
+Common chance   = 1 − sum of final non-Common chances
+```
+
+Campaign kills use a floor multiplier of 1. For sources that pass a floor index to the general rarity calculator, multiply each non-Common weight by `1 + 0.1 × max(0, floor index − 1)` before scaling. If all weights are zero, Common has 100%. Dry-spell protection stops at 🟧 Legendary. The thresholds are 60, 100, 200 and 400 eligible misses for Uncommon through Legendary.
+
+**Pale Sovereign** rolls the normal boss table on each defeat. The first story victory adds exactly one 🟥 Artifact and one 🟧 Legendary to that roll. The normal boss guarantee still applies, so the minimum is one Artifact and two Legendaries. A naturally rolled Artifact survives. Uncollected gear follows the normal recovery shelf rules on save or exit. In free roam the fight starts directly, with no refusal choice and no extra pair, even after a refusal ending.
+
+```text
+story victory = ordinary boss payout + 1 Legendary + 1 Artifact
+free roam     = ordinary boss payout
+```
+
+The implementation lives in [enemy tables](src/sim/items/tuning.ts), [campaign factors](src/sim/systems/campaignXp.ts), [tier weights](src/sim/items/dynamicRarityScaling.ts), [kill guarantees](src/sim/systems/killRolls.ts) and [finale rolls](src/sim/enemies/act5CollapseRoster/rewards.ts).
+
 ## Controls
 
 | Action | Input |

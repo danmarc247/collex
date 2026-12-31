@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { recordDropForPity, tierWeights } from '../../../src/sim/items';
 import { PITY_THRESHOLD } from '../../../src/sim/items/rarityPacing';
 import { parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
@@ -114,7 +115,7 @@ describe('Boss First-Kill Guaranteed Tier Milestone', () => {
   test('First kill of a sector boss guarantees its milestone tier', () => {
     const sim = hub();
     const tiers = killZoneBoss(sim, 'amber_dew', 12);
-    expect(Math.max(...tiers)).toBe(4);
+    expect(Math.max(...tiers)).toBe(5);
     expect(summarize(sim).bossMilestones).toEqual(['inst2_foundry']);
     const save = must(parseSave(JSON.parse(JSON.stringify(toSave(sim)))));
     const loaded = createSim({ seed: 7, scene: 'hub', save }) as SimInternal;
@@ -124,22 +125,22 @@ describe('Boss First-Kill Guaranteed Tier Milestone', () => {
 
   test('First kill below the level gate', () => {
     const sim = hub();
-    expect(Math.max(...killZoneBoss(sim, 'cyanotype_vault', 5))).toBe(2);
+    expect(Math.max(...killZoneBoss(sim, 'cyanotype_vault', 5))).toBe(4);
     expect(summarize(sim).bossMilestones).toEqual(['inst1_capstone']);
     destroySim(sim);
   });
 
-  test('Subsequent kills of the same boss use normal boss drop weights and pity', () => {
-    let withTier4 = 0;
+  test('Subsequent kills of the same boss still guarantee Legendary', () => {
+    let withTier5 = 0;
     const seeds = [1, 2, 3, 4, 5, 6];
     for (const seed of seeds) {
       const sim = hub(seed);
       const pacing = rarityPacingOf(sim);
       sim.rarityPacing = { ...pacing, bossMilestones: { ...pacing.bossMilestones, inst2_foundry: true } };
-      if (killZoneBoss(sim, 'amber_dew', 12).includes(4)) withTier4++;
+      if (killZoneBoss(sim, 'amber_dew', 12).includes(5)) withTier5++;
       destroySim(sim);
     }
-    expect(withTier4).toBeLessThan(seeds.length / 2);
+    expect(withTier5).toBe(seeds.length);
   });
 });
 
@@ -152,4 +153,35 @@ test('a level-up that raises the ceiling is announced once', () => {
   expect(unlocked()).toEqual([2]);
   grantXp(sim, xpForLevel(3));
   expect(unlocked()).toEqual([2]);
+});
+
+// Scenario: Rank rewards
+test('campaign equipment can reach Artifact for every rank and never by pity', () => {
+  const weights = ([false, true, 'boss'] as const).map(
+    (rank) =>
+      tierWeights({
+        level: 25,
+        elite: rank === true,
+        boss: rank === 'boss',
+        friction: 0,
+        campaignEliteSource: 'campaign_elite',
+      })[6],
+  );
+  const [common = 0, elite = 0, boss = 0] = weights;
+  expect(common).toBeGreaterThan(0);
+  expect(elite).toBeGreaterThan(common);
+  expect(boss).toBeGreaterThan(elite);
+  expect(recordDropForPity({ chaseTier: 6, misses: 999 }, 1, 6).tier).toBeLessThan(6);
+  for (const [zone, min] of [
+    ['corroded_noir', 2],
+    ['sodium_lightbox', 3],
+  ] as const) {
+    const sim = hub();
+    openZones(sim);
+    deployZone(sim, zone);
+    const tiers = killElites(sim, 1, 6);
+    expect(tiers.length).toBeGreaterThanOrEqual(6);
+    expect(Math.min(...tiers)).toBeGreaterThanOrEqual(min);
+    destroySim(sim);
+  }
 });

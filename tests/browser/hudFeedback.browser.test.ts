@@ -69,9 +69,10 @@ test('with reduced motion the number is there at once', () => {
 });
 
 test.each([false, true])(
-  'an empty stim slot refuses visibly and audibly (reduced motion %s)',
+  // Scenario: Recharging stim
+  'a recharging stim refuses visibly and audibly (reduced motion %s)',
   async (calm) => {
-    play({ stims: 0 }, calm);
+    play({ stimCooldown: 9 }, calm);
     const stim = one('[data-testid=hud-stims]');
     const before = getComputedStyle(stim).borderTopColor;
     stim.click();
@@ -108,4 +109,16 @@ test('the dock shows its keys, and the map keys open and Escape closes', async (
     press('Escape', 'Escape');
     await expect.poll(() => one('.hud').dataset.overlay).toBe('none');
   }
+});
+
+test('Leave voluntarily with the zone Return button, hidden at home and in the tutorial', () => {
+  play({ onboardingStage: 0 });
+  const button = one('[data-testid=dock-return]');
+  expect(button.hidden).toBe(true);
+  play({ onboardingStage: 1 });
+  expect(button.hidden).toBe(false);
+  button.click();
+  expect(command).toHaveBeenCalledWith({ type: 'travel', to: 'hub' });
+  play({ scene: 'hub' });
+  expect(button.hidden).toBe(true);
 });

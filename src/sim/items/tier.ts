@@ -16,6 +16,7 @@ export interface TierContext {
 export function tierWeights(ctx: TierContext): Record<Tier, number> {
   return computeDynamicRarityDistribution({
     characterLevel: ctx.level,
+    campaignKill: ctx.campaignEliteSource !== undefined,
     source: ctx.boss ? 'boss' : ctx.elite ? (ctx.campaignEliteSource ?? 'elite') : 'mob',
     friction: ctx.friction,
   });

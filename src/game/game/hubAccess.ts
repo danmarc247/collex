@@ -78,11 +78,18 @@ export function createHubAccess(deps: {
 
   const training = () => (deps.testMode || isCampaignCleared(sim) ? 30 : trainingLevel(seenBeatIds));
   const available = (kind: string) => stationAvailable(kind, observeRun(sim)?.depth ?? 0, training());
+  // The departure board also confirms arrival when the player goes straight to the gate.
+  const confirmArrival = () => {
+    if (sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
+      completePrologueHubBriefing(sim);
+    }
+  };
   const router = createHubInteractionRouter({
     training,
     sim,
     hud,
     openStationPanel(station, byShortcut) {
+      if (station === 'gate') confirmArrival();
       openedByShortcut = byShortcut ? station : null;
       store.setState({ openStation: station });
       audio?.ui('open');
@@ -91,16 +98,14 @@ export function createHubAccess(deps: {
     seenBeatIds,
     clearedZones,
     greetOperator(station, inkKnot) {
-      if (sim.prologue?.prologueCompleted && !sim.prologue.firstHubBriefingComplete) {
-        completePrologueHubBriefing(sim);
-      }
+      confirmArrival();
       const lines = modules.narrator?.greet?.(sim, station, inkKnot);
       const conv = modules.narrator?.conversation?.();
       const shown = conv ? new Set(conv.lines.map((l) => l.line)) : null;
       const played = new Set<string>();
       for (const l of lines ?? []) {
-        deps.bark(l.speaker, l.line);
         if (shown?.has(l.line)) continue;
+        deps.bark(l.speaker, l.line);
         if (l.sfx && !played.has(l.sfx)) {
           played.add(l.sfx);
           audio?.storySfx?.(l.sfx);
@@ -171,6 +176,27 @@ export function createHubAccess(deps: {
     if (e.defaultPrevented || e.repeat) return;
     // A key the player has bound to an action belongs to that action alone.
     if (actionOfKey(store.getState().settings.bindings, e.code)) return;
+    if (
+      e.code === 'KeyT' &&
+      !isHubActive() &&
+      sim.level.theme !== 'reference' &&
+      !e.altKey &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !deps.inputCaptured() &&
+      !(
+        typeof HTMLElement !== 'undefined' &&
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('input,textarea,select'))
+      ) &&
+      sim.prologue?.prologueCompleted !== false &&
+      observeRun(sim)?.flow === 'playing'
+    ) {
+      e.preventDefault();
+      command({ type: 'travel', to: 'hub' });
+      return;
+    }
     shortcuts.handleKeyDown(e);
   };
   window.addEventListener('keydown', onKey, { signal: listening.signal });

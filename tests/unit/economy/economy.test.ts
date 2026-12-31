@@ -148,16 +148,13 @@ describe('vendors', () => {
     expect(ctx.inv.items).toContain(other);
   });
 
-  test('stims: buy one for the stim price up to the maximum', () => {
+  test('stims: a retired purchase cannot spend scrip', () => {
     const ctx = makeCtx(4, 'merchant');
     ctx.inv.currencies.scrip = 1000;
     ctx.inv.stims = 2;
-    assert(
-      applyEconomyCommand({ type: 'buy', station: 'merchant', index: -1 }, ctx),
-      'a stim purchase must succeed while under the stim maximum',
-    );
-    expect(ctx.inv.stims).toBe(3);
-    expect(ctx.inv.currencies.scrip).toBe(1000 - ctx.stock.stimPrice);
+    assert(!applyEconomyCommand({ type: 'buy', station: 'merchant', index: -1 }, ctx), 'no stim purchases');
+    expect(ctx.inv.stims).toBe(2);
+    expect(ctx.inv.currencies.scrip).toBe(1000);
     ctx.inv.stims = MAX_STIMS;
     assert(!buyStim(ctx), 'should not hold: buyStim(ctx)');
     expect(ctx.inv.stims).toBe(MAX_STIMS);

@@ -148,6 +148,7 @@ export function createLevelView(
 
   const isHub = level.theme === 'hub';
   const key = new KeyLight(group, ctx.quality.shadowMapSize, tileset, {
+    everyFrame: ctx.quality.tier === 'ultra',
     testMode: ctx.testMode,
     inHub: isHub,
   });
@@ -284,14 +285,14 @@ export function createLevelView(
       if (!m) throw new Error(`level view: surface ${id} missing`);
       return m;
     };
-    await monoliths.prepare(get(wallSurfaceFor(tileset)));
+    const wallMaps = get(wallSurfaceFor(tileset));
+    await monoliths.prepare(wallMaps);
     if (disposed) return;
     floor = createFloor(level, maps, paint, uniforms, tier.detail, tileset, tier.chunkTiles);
-    walls = createWalls(level, get(wallSurfaceFor(tileset)), tier.detail, tileset, tier.chunkTiles, mask);
+    walls = createWalls(level, wallMaps, tier.detail, tileset, tier.chunkTiles, mask, uniforms);
     for (const mat of walls.materials) finaleHall?.lowerWalls(mat as THREE.MeshStandardNodeMaterial);
     kitMat = createKitMaterial('props', details, uniforms, palette);
   };
-
   const prepareProps = async () => {
     if (!sector) throw new Error(`No sector for ${tileset.id}`);
     sectors.unloadExcept(sector.id);
@@ -320,7 +321,7 @@ export function createLevelView(
     ]);
     if (disposed) return;
     if (!floor || !walls || !kitMat) throw new Error('level view: incomplete surface preparation');
-    props = createFurniture(level, kitMat, loadedProps, !tier.detail, palette, tileset.id);
+    props = createFurniture(level, kitMat, loadedProps, !tier.detail, palette, tileset.id, sites);
     if (props.contact) group.add(props.contact);
     stations = createStations(level, kitMat, tier.detail);
     fittings = growAtWalls(sim, sites, landmarkAnchor, palette).concat(mountFittings(sites, kitMat, palette));

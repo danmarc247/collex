@@ -70,7 +70,7 @@ function signatureOf(
     model.scrip,
     model.tape,
     model.redactions,
-    model.stims,
+    model.stimCooldown,
     model.bagCount,
     eqSig,
   ].join(';');

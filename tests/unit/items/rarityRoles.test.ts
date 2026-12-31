@@ -33,9 +33,9 @@ const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6];
 describe('Existing drops stay where they are', () => {
   test('the revised stream is stable across seeds', () => {
     expect([7, 11, 23].map(dropFingerprint)).toEqual([
-      'b4ab2feaa7c8b69d',
-      '72851f6d56479d95',
-      '7f89e7c12e1d31ba',
+      '4c7448f7da318f80',
+      '6fbfe465684f6dc4',
+      '6f67cd414a163e47',
     ]);
   });
 });

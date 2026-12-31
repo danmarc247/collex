@@ -1,7 +1,7 @@
 import { type Entity, getStore } from 'koota';
 import { entityIndex } from '../../core';
 import { computeLevelDeltaCombatModifiers } from '../../enemies';
-import type { DropContext } from '../../items';
+import type { DropContext, DropRoll } from '../../items';
 import { ENEMY, PAINT_RULES, PLAYER } from '../../tuning';
 import { Paint } from '../../world/events';
 import { Q_CORPSE_POS } from '../../world/queries';
@@ -33,7 +33,7 @@ export function killEnemy(
   sim: SimInternal,
   e: Entity,
   crit: boolean,
-  loot: 'normal' | 'paid' = 'normal',
+  deliver?: (rolls: DropRoll[]) => void,
 ): void {
   const E = must(e.get(Enemy));
   const pos = must(e.get(Position));
@@ -81,7 +81,7 @@ export function killEnemy(
   const effectiveEnemyLevel = live?.spawnLevel ?? E.level;
   const paidElite = paysAsElite(sim, e, E.elite);
   const summoned = Boolean(extra?.called || extra?.bossAdd);
-  if (loot === 'normal' && !summoned) {
+  if (!summoned) {
     // Placed floor bosses retain their material payout but use campaign elite gear.
     // The separately spawned zone boss keeps its full reward table.
     const budget = campaignLootMult(sim, e, paidElite);
@@ -111,7 +111,9 @@ export function killEnemy(
         })();
     settleKillRolls(sim, e, E.kind, rolls, effectiveEnemyLevel);
     // The guaranteed drop is the only gear in the prologue, so nothing can be mistaken for it.
-    spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
+    if (deliver) deliver(rolls);
+    else
+      spawnDrops(sim, pos.x, pos.z, inActivePrologue(sim) ? rolls.filter((d) => d.what !== 'item') : rolls);
   }
   if (!summoned) {
     const campaignXp = payCampaignKill(sim, e, E.kind, paidElite);

@@ -1,0 +1,30 @@
+.intro-loader-meta {
+  position: fixed;
+  left: 28px;
+  bottom: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  color: var(--ui-ink);
+}
+.intro-loader-pct {
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 200;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.intro-loader-stage {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--ui-ink-soft);
+}
+.intro-loader .loading-circle {
+  z-index: -1;
+}
+.intro-loader.is-opening {
+  background: #000;
+  opacity: 0;
+  transition: opacity 480ms ease;
+}

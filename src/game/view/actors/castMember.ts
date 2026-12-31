@@ -2,6 +2,8 @@ import type { Role } from './roles';
 
 /** One figure that is staged, not simulated. */
 export interface CastMember {
+  crew?: number;
+  visitor?: boolean;
   role: Role;
   x: number;
   z: number;

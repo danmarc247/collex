@@ -20,13 +20,14 @@ export interface LoadingCircle {
 export interface CircleOptions extends CircleLook {
   /** Name of the plan, to keep its times. */
   readonly plan: string;
+  progress?(percent: number): void;
   readonly steps: readonly LoadStep[];
 }
 
 /** A painter that has died must not lock the game. */
-const FULL_WAIT_MS = 1600;
+const FULL_WAIT_MS = 8000;
 const OPEN_WAIT_MS = 1500;
-const MAX_PIXELS_ACROSS = 2560;
+const MAX_PIXELS_ACROSS = 1920;
 
 type Order = Exclude<CircleOrder, { type: 'start' }>;
 
@@ -77,7 +78,13 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
   canvas.setAttribute('aria-hidden', 'true');
   parent.append(canvas);
   const { seed, calm, still, plan } = opts;
-  const look: CircleLook = { seed, calm, still };
+  const look: CircleLook = {
+    seed,
+    calm,
+    still,
+    boot: plan === 'boot',
+    externalDigits: plan === 'travel' && !!opts.progress,
+  };
   const steps = rememberedSteps(plan, opts.steps);
   const listeners = new AbortController();
   const waiting = new Map<CircleNews, () => void>();
@@ -85,6 +92,10 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
   let disposed = false;
 
   const news = (what: CircleNews): void => {
+    if (typeof what === 'number') {
+      opts.progress?.(what);
+      return;
+    }
     heard.add(what);
     waiting.get(what)?.();
   };
@@ -115,6 +126,10 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
     Object.assign(canvas, size());
     const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
     if (ctx) send = runCircle(ctx, look, steps, news);
+    else {
+      news('full');
+      news('gone');
+    }
   }
   window.addEventListener?.('resize', () => send({ type: 'size', ...size() }), { signal: listeners.signal });
 
@@ -141,7 +156,7 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
       step = '';
       rememberTimes(plan, times);
       send({ type: 'finish' });
-      return still ? Promise.resolve() : hear('full', FULL_WAIT_MS);
+      return hear('full', document.hidden ? 1600 : FULL_WAIT_MS);
     },
     open() {
       if (disposed || still) return Promise.resolve();

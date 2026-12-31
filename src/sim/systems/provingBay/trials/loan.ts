@@ -2,7 +2,7 @@
 
 import type { TrialLoan, TrialState } from '../../../world/provingTrials';
 import { Health, Player } from '../../../world/traits';
-import { must, type SimInternal } from '../../internal';
+import { inventory, must, type SimInternal } from '../../internal';
 
 export function fillUp(sim: SimInternal): void {
   const pe = sim.player;
@@ -19,9 +19,11 @@ export function borrow(sim: SimInternal): TrialLoan | null {
   const loan: TrialLoan = {
     hp: must(pe.get(Health)).hp,
     energy: must(pe.get(Player)).energy,
+    stimCooldown: inventory(sim.world).stimCooldown ?? 0,
     stimSteps: sim.p.stimSteps,
     stimPerStep: sim.p.stimPerStep,
   };
+  delete inventory(sim.world).stimCooldown;
   sim.p.stimSteps = 0;
   sim.p.stimPerStep = 0;
   fillUp(sim);
@@ -34,6 +36,8 @@ export function giveBack(sim: SimInternal, trial: TrialState): void {
   const pe = sim.player;
   trial.loan = null;
   if (!loan || !pe) return;
+  if (loan.stimCooldown) inventory(sim.world).stimCooldown = loan.stimCooldown;
+  else delete inventory(sim.world).stimCooldown;
   sim.p.stimSteps = loan.stimSteps;
   sim.p.stimPerStep = loan.stimPerStep;
   const P = must(pe.get(Player));

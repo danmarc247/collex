@@ -111,7 +111,6 @@ describe('floating text', () => {
       '+1 Cipher Key',
       '+2 Rating: kill streak',
       '+1 Rating: kill',
-      '-1 Rating: no kills',
       '+6 Entropy: standing still',
       '+8 Entropy: camera',
       '+15 Entropy: left without a kill',
@@ -229,7 +228,7 @@ describe('station prompt', () => {
   test('nothing in reach, a sealed exit, an open one, and the other names in Outpost II', () => {
     expect(at('')).toBeNull();
     expect(at('exit')?.text).toBe('Exit sealed. The sector is not finished.');
-    expect(at('exit', true)?.text).toBe('F  Leave the sector');
+    expect(at('exit', true)?.text).toBe('F  Use gate');
     expect(at('merchant')?.text).not.toBe(at('merchant', false, 1)?.text);
   });
 

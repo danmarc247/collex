@@ -12,7 +12,6 @@ import {
   Clock,
   Decoy,
   Facing,
-  Health,
   Player,
   Position,
   PrevPosition,
@@ -31,7 +30,9 @@ import { dodgeStepDistance, stepVelocityRamp } from './heroLocomotion';
 import { addStats, angleDiff, emit, inventory, must, run, type SimInternal, turnToward } from './internal';
 import { splatArc } from './paint';
 import { provingAilments, weaponAilments } from './playerAilments';
-import { healPlayer } from './playerRecovery';
+
+export { stimStep } from './playerRecovery';
+
 import { playerTraction } from './playerTraction';
 import { noteDodgeStart } from './preciseDodge';
 import { breakPropsInRadius, damagePropsInArc } from './props';
@@ -474,17 +475,6 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   pe.set(Position, pos);
   pe.set(Velocity, vel);
   pe.set(Facing, fac);
-}
-
-/** Stims heal over time. */
-export function stimStep(sim: SimInternal): void {
-  if (sim.p.stimSteps <= 0 || !sim.player) return;
-  sim.p.stimSteps--;
-  if (must(sim.player.get(Health)).hp <= 0) {
-    sim.p.stimSteps = 0;
-    return;
-  }
-  healPlayer(sim, sim.p.stimPerStep);
 }
 
 /** Decoys tick down and vanish: one dropped at tick T exists through T + decoySteps. Runs before playerStep. */

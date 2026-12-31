@@ -6,6 +6,7 @@ import { type Actor, figureScale } from './actorState';
 import type { SkinnedEnemy } from './anim-table';
 import { CLOAK } from './cloak';
 import { contactLean } from './contactLean';
+import { CrowdPressure } from './crowdPressure';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import { FlatPose } from './flatPose';
 import { HitFlashes } from './hitFlash';
@@ -159,6 +160,8 @@ export function createCrowdDraw(
   const viewProj = new THREE.Matrix4();
   const viewFrustum = new THREE.Frustum();
   const viewSphere = new THREE.Sphere(new THREE.Vector3(), CROWD.viewRadius);
+  const pressure = new CrowdPressure();
+  let visibleEnemies = 0;
   let lastShadows = 0;
   let poseCacheReplays = 0;
 
@@ -171,6 +174,8 @@ export function createCrowdDraw(
     const hide2 = CROWD.hideDistance * CROWD.hideDistance;
     viewProj.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse);
     viewFrustum.setFromProjectionMatrix(viewProj, ctx.camera.coordinateSystem, ctx.camera.reversedDepth);
+    const busy = !ctx.testMode && pressure.update(visibleEnemies, frame.dt);
+    visibleEnemies = 0;
     let full = 0;
     let shadows = 0;
     const skipSquash = ctx.reducedMotion || ctx.testMode;
@@ -185,6 +190,7 @@ export function createCrowdDraw(
       viewSphere.center.set(a.x, 1, a.z);
       const onScreen = a.type === 'player' || (!hidden && viewFrustum.intersectsSphere(viewSphere));
       a.onScreen = onScreen;
+      if (onScreen && a.type === 'enemy' && !a.corpse) visibleEnemies++;
       // Batched figures were already culled to the camera. Use spare shadow slots
       // at the far edge of the view, even when the nearest group is beyond 18 m.
       const inShadowRange = a.type === 'player' || (a.sciFiChassis ? onScreen : a.dist2 <= SHADOW_RANGE2);
@@ -230,8 +236,10 @@ export function createCrowdDraw(
         detailState.set(a, detail);
       }
       updateCrowdDetail(detail, Math.sqrt(a.dist2), withinFullBudget, frame.dt, Boolean(ctx.reducedMotion));
-      const every =
+      let every =
         a.type === 'player' ? 1 : resolveCrowdAnimStride(a.dist2, onScreen, withinFullBudget, ctx.testMode);
+      if (busy && onScreen && a.type === 'enemy' && !a.bossSpec && !a.rig.driven && a.dist2 > 10 * 10)
+        every = Math.max(2, every);
       const acc = a.rig.acc + frame.dt;
       const urgent = onScreen && a.reactions?.urgent;
       if (hidden || (every > 1 && !urgent && (frameNo + a.frameSkip) % every !== 0)) {

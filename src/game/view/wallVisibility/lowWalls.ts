@@ -11,12 +11,12 @@ export const LOW = {
   /** Height that stays, in metres. */
   edge: 0.35,
   /** Floor this close to the player comes into view, in metres. */
-  clear: 2.5,
+  clear: 2.1,
   /** Metres of walking in which a wall goes down, and the same with reduced motion. */
   fade: 1.2,
   calmFade: 0.3,
   /** Walls are down from here on towards the camera; the wall behind the player stays up. */
-  front: 0.3,
+  front: 0.34,
   /** At most this much floor lies behind one wall: 3.4 m at the flattest view. */
   most: 4.7,
 } as const;
@@ -68,7 +68,7 @@ export function lowShare({ at, span }: LowWalls, x: number, z: number): number {
   const along = dx * at.z + dz * at.w;
   const across = dx * at.w - dz * at.z;
   const beyond = Math.max(0, along - span.x);
-  const front = smooth(LOW.front - Math.min(span.y, 0.8), LOW.front, along);
+  const front = Math.min(1, Math.max(0, along / Math.min(LOW.front, span.y)));
   return front * (1 - smooth(LOW.clear, LOW.clear + span.y, Math.hypot(across, beyond)));
 }
 
@@ -86,7 +86,7 @@ export function lowShareNode(low: LowWalls): LowNode {
     const across = d.x.mul(at.w).sub(d.y.mul(at.z));
     const beyond = max(along.sub(span.x), 0);
     const off = across.mul(across).add(beyond.mul(beyond)).sqrt();
-    const front = smoothstep(float(LOW.front).sub(span.y.min(0.8)), LOW.front, along);
+    const front = along.div(span.y.min(LOW.front)).clamp(0, 1);
     const near = float(1).sub(smoothstep(LOW.clear, span.y.add(LOW.clear), off));
     return front.mul(near).mul(span.x.greaterThanEqual(0).select(1, 0)) as unknown as FloatNode;
   };

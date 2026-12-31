@@ -4,6 +4,7 @@ import { type Bindings, createInput, DEFAULT_BINDINGS, type InputState } from '.
 import { CAMERA, createCameraRig } from '../../../src/game/camera';
 import { applyCameraInput } from '../../../src/game/game/playerInput';
 import { rimAngle, toRadar } from '../../../src/game/hud/minimap/geometry';
+import { FINALE_CHAIR } from '../../../src/sim/level';
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { actions, equipWeapon, invulnerable, makeSim, spawn } from '../sim/helpers';
@@ -121,6 +122,25 @@ describe('Requirement: Camera frame and defaults', () => {
 // ---- Requirement: Fly-by on entering a sector ----------------------------------------------------
 
 describe('Requirement: Fly-by on entering a sector', () => {
+  test('the last arrival frames the entire dial before settling on the player', () => {
+    const rig = createCameraRig(1);
+    const hero = { x: FINALE_CHAIR.x, z: FINALE_CHAIR.z + 12 };
+    rig.previewFlybyStart(hero.x, hero.z, 'finale');
+    const before = rig.camera.position.clone();
+    rig.startFlyby(hero.x, hero.z, 'finale');
+    expect(before.distanceTo(rig.camera.position)).toBeLessThan(0.001);
+    expect(lookPoint(rig).z).toBeCloseTo(FINALE_CHAIR.z);
+    expect(lookPoint(rig).x).toBeCloseTo(FINALE_CHAIR.x);
+    expect(rig.view.distance).toBeCloseTo(30);
+    expect(rig.view.pitch).toBeCloseTo(1.18);
+    expect(rig.azimuth).toBeCloseTo(0);
+    settle(rig, hero, 180);
+    expect(lookPoint(rig).z).toBeCloseTo(hero.z);
+    expect(rig.view.distance).toBeCloseTo(CAMERA.distance);
+    expect(rig.view.pitch).toBeCloseTo(CAMERA.pitch);
+    expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth);
+  });
+
   test('Fly-by length: a quarter turn from further out and steeper to the play view in 2.2 s', () => {
     const rig = createCameraRig(1);
     rig.startFlyby(10, 10);
@@ -158,7 +178,10 @@ describe('Requirement: Fly-by on entering a sector', () => {
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
     rig.startFlyby(10, 10, 'hub');
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth - Math.PI / 4, 5);
+    expect(rig.view.pitch).toBeGreaterThan(CAMERA.pitch + 0.3);
     settle(rig, focus, 85, STEP);
+    expect(rig.arrivalProgress).toBeLessThan(1);
+    settle(rig, focus, 40, STEP);
     expect(rig.azimuth).toBeCloseTo(CAMERA.azimuth, 5);
     expect(distanceOf(rig)).toBeCloseTo(CAMERA.distance, 4);
   });
@@ -176,7 +199,7 @@ describe('Requirement: Fly-by on entering a sector', () => {
     expect(rig.azimuth).toBeLessThan(CAMERA.azimuth - Math.PI);
     rig.snap(4, 6);
     rig.startFlyby(4, 6, 'hub', clock);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 10; i++) {
       ms += 201;
       rig.update(focus, null, 0.05, 0);
     }

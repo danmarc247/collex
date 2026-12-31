@@ -40,7 +40,15 @@ export function spawnPrologueDrop(sim: SimInternal, item: Item, x: number, z: nu
     Position({ x, z }),
     PrevPosition({ x, z }),
   );
-  emit(sim, { type: 'drop', entity: e as number, x, z, tier: item.tier, what: 'item' });
+  emit(sim, {
+    type: 'drop',
+    entity: e as number,
+    x,
+    z,
+    tier: item.tier,
+    what: 'item',
+    gear: item.kind === 'weapon' ? 'weapon' : 'armor',
+  });
 }
 
 /**

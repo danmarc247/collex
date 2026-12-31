@@ -169,11 +169,14 @@ describe('prologue corridor floor markers', () => {
       }
       expect([...directions].sort()).toEqual(['east', 'south']);
 
-      // One band across the way at each place of the tutorial.
+      // A pair of three-stroke brackets straddles each seam.
       const { dash, combat, exit } = prologuePlaces();
-      expect(thresholds.count).toBe(3);
+      expect(thresholds.count).toBe(18);
       [dash, combat, exit].forEach((place, i) => {
-        const band = at(thresholds, i);
+        const left = at(thresholds, i * 6);
+        const right = at(thresholds, i * 6 + 3);
+        expect(Math.hypot(left.x - right.x, left.z - right.z)).toBeCloseTo(2.24, 2);
+        const band = { x: (left.x + right.x) / 2, z: (left.z + right.z) / 2, ahead: left.ahead };
         expect(Math.hypot(band.x - place.x, band.z - place.z)).toBeLessThan(0.01);
         expect(Math.abs(place.turned ? band.ahead.z : band.ahead.x)).toBeCloseTo(1, 3);
       });

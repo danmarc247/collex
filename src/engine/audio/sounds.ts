@@ -85,6 +85,14 @@ export const SOUNDS: Record<string, SoundDef> = {
   ...MOVEMENT_SOUNDS,
   ...LANDING_SOUNDS,
   ...LOOT_SOUNDS,
+  ...Object.fromEntries(
+    ([1, 2, 3, 4, 5, 6] as const).flatMap((tier) =>
+      (tier === 6 ? ['artifact'] : ['weapon', 'armor']).map((kind) => [
+        `drop_${kind}_${tier}`,
+        LOOT_SOUNDS[`drop_t${tier}`],
+      ]),
+    ),
+  ),
   ...SERVICES_SOUNDS,
   ...WORLD_SOUNDS,
   ...FINALE_SILENCE_SOUNDS,

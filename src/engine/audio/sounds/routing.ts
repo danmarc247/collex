@@ -327,6 +327,8 @@ export function throwFor(e: SimEvent): number {
 
 /** Keep generated routing and voice limits intact when selecting a more specific recording. */
 export function recordingFor(e: SimEvent, name: string): string {
+  if (e.type === 'drop' && e.what === 'item' && e.gear)
+    return e.tier === 6 ? 'drop_artifact_6' : `drop_${e.gear}_${e.tier}`;
   if (e.type === 'swing' && name === 'swing_proptool') {
     if (e.toolBase === 'rigged_megaphone') return 'swing_megaphone';
     if (e.toolBase === 'leaky_floodlight') return 'swing_floodlight';

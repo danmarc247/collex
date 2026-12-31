@@ -97,6 +97,7 @@ const FLOOR_BONUS_PER_INDEX = 0.1;
 const TIER6_FRICTION_BONUS_PER_POINT = 0.015;
 
 export interface DynamicRarityOptions {
+  campaignKill?: boolean;
   characterLevel: number;
   source?: DynamicDropSource;
   floorIndex?: number;
@@ -183,12 +184,18 @@ export function computeDynamicRarityDistribution(options: DynamicRarityOptions):
   let nonCommonSum = 0;
 
   for (const tier of NON_COMMON_TIERS) {
-    const base = computeBaseNonCommonShare(tier, level);
+    let base = computeBaseNonCommonShare(tier, level);
+    if (options.campaignKill && tier === 6 && base > 0) {
+      // Reuse the level curve while keeping non-kill sources on their original shares.
+      const { startShare, capShare } = DYNAMIC_RARITY_TIERS[6];
+      base = 0.007 + (0.002 * (base - startShare)) / (capShare - startShare);
+    }
     if (base <= 0) {
       shares[tier] = 0;
       continue;
     }
-    const tierMult = tier === 6 ? tier6FrictionBonus : 1;
+    const rank = !options.campaignKill ? 1 : source === 'boss' ? 7 : source.includes('elite') ? 2 : 1;
+    const tierMult = tier === 6 ? tier6FrictionBonus * rank : 1;
     const scaled = base * sourceMult * floorBonus * tierMult;
     shares[tier] = scaled;
     nonCommonSum += scaled;

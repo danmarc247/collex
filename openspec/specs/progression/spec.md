@@ -34,7 +34,7 @@ flowchart TD
 | Foundry | travel hub, or interact at the exit | exit open | hub |
 | Any sector | travel hub | nothing | hub |
 | Hub | travel hub | not allowed | unchanged |
-| Dead | respawn | flow is dead | hub |
+| Dead | Retry Floor or Return to Outpost | flow is dead | current floor or hub |
 
 #### Scenario: Gate to the tenement
 - **WHEN** a travel command to the tenement is processed while the player stands at the gate
@@ -229,7 +229,7 @@ When the player's health reaches zero the flow SHALL become dead, a playerDeath 
 - **THEN** the dead screen shows the run counters
 
 ### Requirement: Respawn
-A respawn command in the dead flow SHALL return the player to the hub with full health and energy, zero Static Charge and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
+Retry Floor SHALL restart the failed floor by default. Return to Outpost SHALL take the player home. Both choices restore the player with full health and energy, zero Static Charge and no streak. The death before it SHALL cost no Scrip below Unit Level 20 and one tenth of it, rounded down, from Unit Level 20 on. It SHALL cost no XP at any level, keep every item and every other currency, keep Compliance and Friction and all counters (deaths rises by 1), and restock the vendors. Scenes, paint and enemies of the old level SHALL be discarded.
 
 #### Scenario: Reference values <!-- scenario-id: progression-respawn-reference-values -->
 - **WHEN** the values of this requirement are read
@@ -247,7 +247,7 @@ A respawn command in the dead flow SHALL return the player to the hub with full 
 | 30 | 100 | 10 | 90 |
 
 #### Scenario: Die and respawn
-- **WHEN** the player's health reaches zero and respawn is commanded
+- **WHEN** the player's health reaches zero and Return to Outpost is chosen
 - **THEN** the scene is hub, health is full and the death count rose by one
 
 #### Scenario: Scrip penalty
@@ -283,7 +283,7 @@ A version 2 save SHALL store the master seed, inventory, run counters and any ca
 
 Inventory: bag, equipped items with their gems, stims, currencies, next item id. Run counters: kills, deaths, sectors cleared, Compliance, Friction, anomalies (`fellFor`). A best depth in an older save is read and not written again.
 
-Validity rules: at most 40 bag items; stims 0 to 5; calibration 0 to 15; tier 1 to 6; Compliance and Friction 0 to 100; item ids unique and below the next id; every equipped item sits in its own slot.
+Validity rules: at most 40 bag items; legacy stims 0 to 5, injector cooldown 0 to 900 steps; calibration 0 to 15; tier 1 to 6; Compliance and Friction 0 to 100; item ids unique and below the next id; every equipped item sits in its own slot.
 
 #### Scenario: Save round trip
 - **WHEN** a save is written, parsed by the save schema and loaded into a new simulation

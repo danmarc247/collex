@@ -148,7 +148,7 @@ test('an empty belt can still inject during a trial, and stays empty', () => {
   step(r.sim, actions({ commands: [LEAVE] }));
   expectReturned(r);
   step(r.sim, actions({ commands: [{ type: 'useStim' }] }));
-  expect(r.sim.p.stimSteps).toBe(0);
+  expect(r.sim.p.stimSteps).toBe(59);
 });
 
 test('the target setup of before comes back after the trial', () => {
@@ -170,7 +170,7 @@ test('only Outpost-04 offers a trial, and waiting for the hero borrows nothing',
   player(sim).set(Health, { hp: 23, max: must(player(sim).get(Health)).max });
   for (let i = 0; i < 300; i++) step(sim, actions(i === 0 ? { commands: [START] } : {}));
   expect(trialOf(sim)).toMatchObject({ phase: 'waiting', loan: null });
-  expect(hpOf(player(sim))).toBe(23);
+  expect(hpOf(player(sim))).toBe(24);
 });
 
 describe('saving', () => {

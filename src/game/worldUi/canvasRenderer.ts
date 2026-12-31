@@ -1,3 +1,4 @@
+import { stimStatus } from '../contracts/stim';
 import type {
   EntropyPresentationBand,
   TerminalHitTarget,
@@ -286,7 +287,7 @@ export function renderTerminalCanvas(
       valX,
       theme,
     );
-    drawKvRow(ctx, 'STIMS STOCKED', `${readModel.stims}`, left, 306, valX, theme);
+    drawKvRow(ctx, 'STIM', stimStatus(readModel.stimCooldown), left, 306, valX, theme);
 
     ctx.font = `600 22px ${theme.fontMono}`;
     ctx.fillStyle = theme.textPrimary;

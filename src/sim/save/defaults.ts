@@ -76,6 +76,7 @@ function resolveInventory(inv: InventoryState): ResolvedInventoryState {
       lanyard: inv.equipped.lanyard ? resolveItemDefaults(inv.equipped.lanyard) : null,
     },
     stims: inv.stims,
+    ...(inv.stimCooldown ? { stimCooldown: inv.stimCooldown } : {}),
     currencies: { ...inv.currencies },
     nextId: inv.nextId,
   };

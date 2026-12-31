@@ -42,9 +42,9 @@ export const PROVING_DUMMY_PRESETS: Readonly<Record<ProvingMode, ProvingDummyPre
   single_standin: Object.freeze({
     mode: 'single_standin',
     bodyScale: Object.freeze([1.0, 1.0, 1.0] as const),
-    armorHex: 0x4b5563,
+    armorHex: 0xffffff,
     armorRoughness: 0.34,
-    armorMetalness: 0.72,
+    armorMetalness: 0.1,
     ringHex: 0x18e0d0,
     ringBaseEmissive: 0.75,
     ringScaleMultiplier: 1.55,
@@ -52,9 +52,9 @@ export const PROVING_DUMMY_PRESETS: Readonly<Record<ProvingMode, ProvingDummyPre
   three_pack_cluster: Object.freeze({
     mode: 'three_pack_cluster',
     bodyScale: Object.freeze([0.9, 0.94, 0.9] as const),
-    armorHex: 0x353c48,
+    armorHex: 0xdce5f0,
     armorRoughness: 0.38,
-    armorMetalness: 0.68,
+    armorMetalness: 0.28,
     ringHex: 0xffb347,
     ringBaseEmissive: 0.78,
     ringScaleMultiplier: 1.45,
@@ -64,7 +64,7 @@ export const PROVING_DUMMY_PRESETS: Readonly<Record<ProvingMode, ProvingDummyPre
     bodyScale: Object.freeze([1.28, 1.24, 1.28] as const),
     armorHex: 0xc4ccd8,
     armorRoughness: 0.24,
-    armorMetalness: 0.84,
+    armorMetalness: 0.42,
     ringHex: 0xff2442,
     ringBaseEmissive: 1.05,
     ringScaleMultiplier: 1.65,
@@ -113,6 +113,12 @@ export interface ProvingDummiesRig {
   visibleCount(): number;
   dispose(): void;
 }
+
+// The foot pivots about the front edge of the bottom ring in proving.py.
+const FOOT_RADIUS = 0.372;
+const TIP = 0.24;
+const TIP_LIFT = FOOT_RADIUS * Math.sin(TIP);
+const TIP_ADVANCE = FOOT_RADIUS * (1 - Math.cos(TIP));
 
 let sharedCache: SharedProvingDummyCache | null = null;
 
@@ -349,7 +355,7 @@ export function createProvingDummiesRig(parent?: THREE.Object3D): ProvingDummies
         const mode: ProvingMode = target.mode ?? (target.elite ? 'armored_elite' : snapshot.mode);
         const preset = PROVING_DUMMY_PRESETS[mode];
         const [sx, sy, sz] = preset.bodyScale;
-        const rotX = target.defeated ? 0.24 : 0;
+        const rotX = target.defeated ? TIP : 0;
         const ring = Math.max(0.35, target.radius) * preset.ringScaleMultiplier;
         const groupParent = group.parent;
         const dirty =
@@ -368,7 +374,11 @@ export function createProvingDummiesRig(parent?: THREE.Object3D): ProvingDummies
 
         slot.bodyGroup.scale.set(sx, sy, sz);
         slot.bodyGroup.rotation.set(rotX, 0, 0);
-        slot.bodyGroup.position.set(0, target.defeated ? -0.06 : 0, 0);
+        slot.bodyGroup.position.set(
+          0,
+          target.defeated ? sz * TIP_LIFT : 0,
+          target.defeated ? sz * TIP_ADVANCE : 0,
+        );
         slot.standardPlates.visible = mode === 'single_standin';
         slot.clusterPlates.visible = mode === 'three_pack_cluster';
         slot.elitePlates.visible = mode === 'armored_elite';

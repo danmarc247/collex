@@ -169,10 +169,6 @@ export function createSim(opts: SimOptions): Sim {
     skipPrologue: opts.skipPrologue,
   });
   enterLevel(sim, level, scene, depth, { skipOutpostUnlock: pre.hasSavedOutpostServices });
-  // Arriving at a hub hands out stims; whoever is still in the prologue has not arrived yet.
-  if (!pre.canonical || (pre.canonical.prologue && !pre.prologue.prologueCompleted)) {
-    must(world.get(Inventory)).stims = pre.canonical?.inventory.stims ?? 0;
-  }
   refreshStats(sim);
   const pe = must(sim.player);
   const h = must(pe.get(Health));

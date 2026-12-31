@@ -22,7 +22,7 @@ test('the build packs the animation banks, and they unpack to the same bytes', a
       expect(Buffer.from(await unpack(packed)).equals(Buffer.from(plain))).toBe(true);
     }
     const model = buffer(join(dir, 'assets/characters/rig_medium.glb'));
-    expect(await unpack(model)).toBe(model);
+    expect(Buffer.from(await unpack(model))).toEqual(readFileSync('public/assets/characters/rig_medium.glb'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -50,3 +50,29 @@ test('enemy kits read the same hound clips from production and development banks
     vi.unstubAllEnvs();
   }
 });
+
+test('all shipping GLBs return byte for byte and share one station atlas', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { restoreModel } = await import('../../../src/engine/assets/packedGltf');
+  const dir = mkdtempSync(join(tmpdir(), 'collex-glbs-'));
+  const files = readdirSync('public/assets', { recursive: true, encoding: 'utf8' }).filter((f) =>
+    f.endsWith('.glb'),
+  );
+  const getAtlas = vi.fn(async (url: string) => new Response(buffer(url)));
+  vi.stubGlobal('fetch', getAtlas);
+  try {
+    cpSync('public/assets', join(dir, 'assets'), { recursive: true, filter: (f) => !f.includes('audio') });
+    packAnims(dir);
+    for (const file of files) {
+      const url = join(dir, 'assets', file);
+      expect(
+        Buffer.from(await restoreModel(buffer(url), url)).equals(readFileSync(join('public/assets', file))),
+        file,
+      ).toBe(true);
+    }
+    expect(getAtlas).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 30000);

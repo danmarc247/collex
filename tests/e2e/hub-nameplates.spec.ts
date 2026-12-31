@@ -65,12 +65,17 @@ test('the optics station identifies Dr. Solis and explains her dialogue controls
     g.setActions({ moveTo: null });
     await g.frame();
   });
-  await expect(page.getByTestId('hud-prompt')).toContainText('Talk to Dr. Maren Solis');
+  const talk = page
+    .locator('.hub-nameplate[data-role=speaker]')
+    .filter({ hasText: /F\s+Talk to Dr\. Maren Solis/ });
+  await expect(talk).toBeVisible();
+  await expect(page.getByTestId('hud-prompt')).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('talk.png') });
   await page.evaluate(async () => {
     window.__game?.setActions({ interact: true });
     await window.__game?.frame();
   });
+  await expect(talk).toBeHidden();
   await expect(page.getByTestId('story-close')).toHaveText(/(Later|Continue) \[Esc\]/);
   await expect(page.getByTestId('hud-prompt')).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('conversation.png') });

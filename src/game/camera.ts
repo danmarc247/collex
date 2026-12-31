@@ -4,6 +4,7 @@ import {
   createCameraRig as createEngineCameraRig,
   type CameraRig as EngineCameraRig,
 } from '../engine/cameraRig';
+import { FINALE_CHAIR } from '../sim/level';
 
 /**
  * Top-down camera that circles the map. It follows an interpolated focus point with smoothing,
@@ -46,8 +47,9 @@ export const CAMERA = {
 export const ARRIVALS = {
   opening: { seconds: 5, arc: Math.PI * 4, pullback: 12, rise: 0.24 },
   previousOpening: { seconds: 3, arc: Math.PI * 2, pullback: 12, rise: 0 },
+  finale: { seconds: 3, arc: Math.PI / 4, pullback: 30 - CAMERA.distance, rise: 1.18 - CAMERA.pitch },
   zone: { seconds: 2.2, arc: Math.PI / 2, pullback: 9, rise: 0.24 },
-  hub: { seconds: 1.4, arc: Math.PI / 4, pullback: 6, rise: 0.24 },
+  hub: { seconds: 2, arc: Math.PI / 4, pullback: 8, rise: 0.34 },
 } as const;
 /** A frame moves an arrival on by at most this many seconds, so a long first frame does not swallow the turn. */
 const LONGEST_FRAME = 0.25;
@@ -175,7 +177,13 @@ export function createCameraRig(aspect: number, opts?: CameraRigOptions): Camera
     const u = flybyT / flyby.seconds;
     const ease = u * u * (3 - 2 * u);
     center.set(x, 0, z);
-    distance = goalDistance + ease * flyby.pullback;
+    if (flyby === ARRIVALS.finale) {
+      // The entrance is twelve metres off centre. Open on the chair, then descend towards the hero.
+      center.x += (FINALE_CHAIR.x - x) * ease;
+      center.z += (FINALE_CHAIR.z - z) * ease;
+    }
+    const startDistance = flyby === ARRIVALS.finale ? CAMERA.distance : goalDistance;
+    distance = goalDistance + ease * (startDistance + flyby.pullback - goalDistance);
     azimuth = flybyBaseAz - ease * flyby.arc;
     pitch = Math.min(CAMERA.pitchMax, flybyBasePitch + ease * flyby.rise);
     place(0, 0, false);

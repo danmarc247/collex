@@ -3,8 +3,7 @@
  * ============================================================================ */
 
 .hud .currencies,
-.hud .vitals,
-.hud .stims {
+.hud .vitals {
   background: var(--ui-surface-base);
   border: 1px solid var(--ui-border-subtle);
   border-left: 2px solid var(--ui-ink-soft);

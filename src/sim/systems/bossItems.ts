@@ -25,6 +25,7 @@ function rerollBossItems(rng: Rng, inv: InventoryState, rolls: DropRoll[], ctx: 
       elite: ctx.elite,
       friction: ctx.friction,
       boss: true,
+      campaignEliteSource: 'campaign_elite',
     });
     return generateItem(rng, inv, { level: ctx.level, tier, friction: ctx.friction });
   };
@@ -78,4 +79,36 @@ export function focusBossReward(
       ...(weaponClass ? { weaponClass } : {}),
     },
   );
+}
+
+/** Preserve natural upgrades and reuse the low roll's ID, slot and level. */
+export function ensureGrade(
+  inv: InventoryState,
+  rolls: DropRoll[],
+  seed: number,
+  friction: number,
+  level: number,
+  minimum: 2 | 3 | 4 | 5,
+) {
+  const gear = rolls.filter((r) => r.item && ITEM_SLOTS.some((slot) => slot === r.item?.kind));
+  if (gear.some((r) => r.tier === minimum || (minimum < 5 && r.tier > minimum))) return;
+  const low =
+    gear.filter((r) => r.tier < minimum).sort((a, b) => a.tier - b.tier)[0] ??
+    rolls.find((r) => r.item && r.item.kind !== 'prop' && r.tier <= 3);
+  const old = low?.item;
+  const item = generateItem(
+    createRng(deriveSeed(seed, `grade:${old?.id ?? inv.nextId}`)),
+    old ? { nextId: old.id } : inv,
+    {
+      tier: minimum,
+      level: Math.min(level, old?.level ?? level),
+      friction,
+      kind: low && gear.includes(low) ? (old?.kind as ItemSlot) : undefined,
+      weaponClass: old?.weaponClass ?? undefined,
+    },
+  );
+  if (low) {
+    low.item = item;
+    low.tier = item.tier;
+  } else rolls.push({ what: 'item', amount: 1, tier: item.tier, item });
 }

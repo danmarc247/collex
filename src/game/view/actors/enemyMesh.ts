@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import type { EnemyKind } from '../../../sim/level';
 import type { CharacterRig } from './character';
+import { uniforms } from './crew';
 import type { FigureBatches, FigurePart } from './figureBatches';
 import type { Finish } from './finish';
 import { castModel } from './foundry';
@@ -156,9 +157,14 @@ function colorsOf(kind: string, pal: { body: number; plate: number; optic: numbe
 }
 
 /** Describes the chassis that is drawn on the bones of a rig. */
-export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast', look: KitLook): SciFiChassis {
-  const pal = ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
-  const colors = colorsOf(kind, pal, look);
+export function attachSciFiChassis(
+  rig: CharacterRig,
+  kind: EnemyKind | 'cast',
+  look: KitLook,
+  crew?: number,
+): SciFiChassis {
+  const pal = (crew === undefined ? undefined : uniforms[crew]) ?? ARCHETYPE_PALETTE[kind] ?? DEFAULT_PALETTE;
+  const colors = colorsOf(crew === undefined ? kind : `crew${crew}`, pal, look);
   const b = pal.bulk;
   const parts: FigurePart[] = [];
   const mount = (
@@ -183,6 +189,11 @@ export function attachSciFiChassis(rig: CharacterRig, kind: EnemyKind | 'cast', 
 
   mount(head, 'helm', [0, 0.22, 0], [0.7 * b, 0.93, 0.78 * b]);
   mount(head, 'visor', [0, 0.22, 0.105 * b], [0.72 * b, 0.8, 0.8 * b]);
+  if (crew === 0) mount(head, 'runnerCowl', [0, 0.27, -0.09], [0.68, 0.5, 0.68], -1.25);
+  if (crew === 1) mount(chest, 'enforcerPauldron', [0, 0.22, 0], [0.95, 0.7, 0.95]);
+  if (crew === 2) mount(head, 'hereticCrest', [0, 0.36, -0.03], [0.5, 0.36, 0.63]);
+  if (crew === 3) mount(head, 'runnerCowl', [0, 0.25, -0.065], [0.98, 0.82, 0.8], -0.8);
+  if (crew === 4) mount(chest, 'enforcerPauldron', [0, 0.17, -0.16], [0.7, 1.22, 0.5], Math.PI);
   // Role-distinct top-down silhouette markers.
   if (kind === 'runner') mount(head, 'runnerCowl', [0, 0.26, -0.12 * b], [0.8, 0.8, 0.8], -Math.PI * 0.38);
   else if (kind === 'heretic') mount(head, 'hereticCrest', [0, 0.42 * b, -0.02], [0.8, 0.8, 0.8]);

@@ -311,7 +311,7 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
       if (levelChanged) {
         mapRev = s.map.rev;
         mapKey = key;
-        fog.reset(s.map, raw.rooms);
+        fog.reset(s.map, raw.rooms, s.scene === 'hub' || s.scene === 'reference');
         packsSeenAwake.clear();
         prevRawFeed = null;
         prevPacksSeenSize = -1;

@@ -1,3 +1,4 @@
+import { SECTOR_CATALOG } from '../../shared/sectorCatalog';
 import type { Theme } from '../../shared/worldVocab';
 import {
   buildLevelSync,
@@ -205,5 +206,7 @@ export function prepareEarlyFloor({
   floor: number;
   zone: string;
 }): void {
-  if (getOrCreateWorker()) void pregenerateLevel('tenement', seed, floor, zone);
+  if (!getOrCreateWorker()) return;
+  const first = SECTOR_CATALOG[1].zoneTilesets.some((id) => id === zone);
+  void pregenerateLevel(first ? 'tenement' : 'foundry', seed, floor, zone);
 }

@@ -156,7 +156,7 @@ Subtitles SHALL show the speaker name that conversations show; stage directions 
 - **THEN** the first line shows THE PALE SOVEREIGN and the second shows no speaker
 
 ### Requirement: Status chips show only relevant states
-The HUD SHALL draw an ailment, passive or zone chip only while its state is relevant, and SHALL draw an unlocked passive that is neither active nor cooling down without a box.
+The HUD SHALL display only current effects by full name. Unlocked idle passives, cooldowns alone and normal traction SHALL take no space.
 
 #### Scenario: Nothing to report
 - **WHEN** no ailment, passive or zone hazard is present
@@ -164,7 +164,7 @@ The HUD SHALL draw an ailment, passive or zone chip only while its state is rele
 
 #### Scenario: Quiet passive
 - **WHEN** a passive is unlocked but idle and another passive is active
-- **THEN** the idle chip has a transparent border and the active chip has an accent border
+- **THEN** only the active chip appears, with its full name and an accent border
 
 ### Requirement: HUD regions do not overlap
 During play the currencies, place name, clearance panel, boss panel, prologue banner, minimap, status chips, subtitles and action dock SHALL NOT overlap each other or leave the viewport at 1280x720, 1920x1080 and 640x360.
@@ -199,9 +199,9 @@ Small buttons SHALL be visibly smaller than normal buttons, and keyboard focus S
 
 Pressing a control that is disabled or cannot be paid for, or the stim slot without a stim, SHALL show a refusal for 180 ms (border colour, and a shake unless motion is reduced) and play the `deny` sound. It SHALL change nothing else.
 
-#### Scenario: Empty stim slot
+#### Scenario: Recharging stim
 
-- **WHEN** the player clicks the Q slot with 0 stims
+- **WHEN** the player clicks the Q slot during the stim cooldown
 - **THEN** the slot shows the refusal, `deny` plays and no command is sent
 
 ### Requirement: Title screen controls are reachable
@@ -303,8 +303,8 @@ The badge on `I` SHALL show the number of carried items only when it is above 0.
 The HUD SHALL render the Stim counter once on the unified dock's `Q` slot (preserving `[data-testid="hud-stims"]`), render currencies in a single horizontal ticker row in `zone-tl`, and apply `data-hud-context="hub" | "combat"` for context-aware idle dimming that is disabled under `high-contrast-telemetry`.
 
 #### Scenario: Single stim counter updates in place
-- **WHEN** simulation state updates `stims` count to `4`
-- **THEN** exactly one `[data-testid="hud-stims"]` element exists in the HUD and displays `4`
+- **WHEN** the stim has four seconds left to recharge
+- **THEN** exactly one `[data-testid="hud-stims"]` element exists in the HUD and displays `4s`
 
 #### Scenario: High-contrast skin disables idle auto-fade
 - **WHEN** the active UI skin is `high-contrast-telemetry`

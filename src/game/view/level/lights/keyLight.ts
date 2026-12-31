@@ -37,6 +37,7 @@ export const HUB_SHADOW_INTERVAL_S = 1 / 15;
 export const SHADOW_JUMP_M = 2.0;
 
 export interface KeyLightOptions {
+  everyFrame?: boolean;
   /** Keep `shadow.autoUpdate = true` and `testHalfSize` so golden screenshots and `?test=1` remain bit-identical. */
   testMode?: boolean;
   /** Default hub cadence mode (15 Hz vs 30 Hz in combat). */
@@ -96,10 +97,10 @@ export class KeyLight {
     // The filter counts in pixels of the map, which are 4 to 14 cm wide.
     this.sun.shadow.radius = KEY_LIGHT.edge / this.texel;
     // Demand-driven / paced shadow map updates in WebGPURenderer (ShadowBaseNode checks
-    // `shadow.needsUpdate || shadow.autoUpdate`). Keep autoUpdate enabled in testMode for
+    // `shadow.needsUpdate || shadow.autoUpdate`). Keep autoUpdate enabled on Ultra and in testMode for
     // bit-identical golden screenshots; otherwise render immediately on frame 0 / warm-up
     // and pace refreshes at 30 Hz (combat) / 15 Hz (hub) unless the focus teleports >= 2 m.
-    if (this.testMode) {
+    if (this.testMode || options?.everyFrame) {
       this.sun.shadow.autoUpdate = true;
     } else {
       this.sun.shadow.autoUpdate = false;
@@ -172,7 +173,7 @@ export class KeyLight {
       }
     }
 
-    if (this.testMode) return;
+    if (this.sun.shadow.autoUpdate) return;
 
     const jumped =
       !Number.isFinite(this.lastShadowX) ||

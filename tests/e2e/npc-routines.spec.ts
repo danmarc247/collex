@@ -27,7 +27,7 @@ test('seed 7 hub starts at consoles and advances the quartermaster on fixed step
     if (!game) throw Error('missing game hooks');
     const station = game.probe().stations.find((s) => s.kind === 'merchant');
     if (!station) throw Error('no merchant');
-    game.setActions({ commands: [{ type: 'grant_currencies', scrip: 100 }] });
+    game.setActions({ commands: [{ type: 'grant_currencies', scrip: 1000 }] });
     game.step(1);
     for (let i = 0; i < 60; i++) {
       const target = game.probe().stations.find((s) => s.kind === 'merchant');
@@ -57,7 +57,7 @@ test('seed 7 hub starts at consoles and advances the quartermaster on fixed step
   expect(
     await page.evaluate(() => window.__game?.snapshot().npcs?.find((n) => n.id === 'quartermaster')?.x),
   ).toBeGreaterThan(16.5);
-  await page.getByTestId('buy-stim').click();
+  await page.getByTestId('buy-merchant-0').click();
   await page.evaluate(() => window.__game?.frame());
   expect(await page.evaluate(() => window.__game?.snapshot().scrip)).toBeLessThan(funds);
   expect(errors).toEqual([]);

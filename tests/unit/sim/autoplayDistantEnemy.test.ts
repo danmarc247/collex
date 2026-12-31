@@ -14,10 +14,10 @@ test('seed 23 Amber Dew: the bot gets past the bend between two distant packs', 
   const [first, second, ...rest] = sim.world.query(Enemy);
   for (const e of rest) e.destroy();
   must(first).set(Position, { x: 11.0514, z: 10.6008 });
-  must(second).set(Position, { x: 13.0062, z: 8.0046 });
+  must(second).set(Position, { x: 13.08, z: 8.0046 });
   must(first).set(Enemy, { awake: false });
   must(second).set(Enemy, { awake: false });
-  // Positions from the first floor after the Hydra fell. The nearest enemy
+  // Keep both samples on the open bend. The old 20.5 sample now has no body-width exit. The nearest enemy
   // changes as the player rounds the wall, sending it back the other way.
   const player = must(sim.player);
   player.set(Position, { x: 28.36, z: 22.76 });
@@ -26,7 +26,7 @@ test('seed 23 Amber Dew: the bot gets past the bend between two distant packs', 
   // is normal. Reversing along the same two routes repeatedly is not.
   const targets = [];
   for (let tick = 0; tick < 240; tick++) {
-    const z = tick % 40 < 20 ? 22.76 : 20.5;
+    const z = tick % 40 < 20 ? 22.76 : 21.8;
     player.set(Position, { x: 28.36, z });
     stepAutoplayBot(sim, bot);
     targets.push(bot.target?.pursuit?.id);

@@ -18,9 +18,8 @@ export const FAULTS = {
   /** Large bends of a discharge, and the share of the small jags on each segment. */
   bends: 5,
   jag: 0.35,
-  /** Metres: length along the wall, height above the floor, sideways throw of the kinks. */
+  /** Metres: length along the wall, sideways throw of the kinks. */
   span: 1.7,
-  height: 1.55,
   kink: 0.6,
   width: 0.06,
   arcGain: 5,

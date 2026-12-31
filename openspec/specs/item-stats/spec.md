@@ -7,7 +7,7 @@ Define the stats carried by equipment and how they affect the player.
 ## Requirements
 
 ### Requirement: Stat keys
-The item model SHALL define exactly these numeric stat keys, which add up over the equipped items: damage, damagePct, armor, retention, caffeine, critPct, critDamagePct, attackSpeedPct, moveSpeedPct, dodgeDistancePct, cooldownPct, leechPct, splatterPct, scripPct, detection, stillCritPct, staggerPct, resistBurnPct, resistPoisonPct and resistShockPct. Keys SHALL be applied by the systems as listed in the scenarios, and no other stat SHALL exist.
+The item model SHALL define exactly these numeric stat keys, which add up over the equipped items: damage, damagePct, armor, retention, caffeine, critPct, critDamagePct, attackSpeedPct, moveSpeedPct, dodgeDistancePct, cooldownPct, stimHealPct, leechPct, splatterPct, scripPct, detection, stillCritPct, staggerPct, resistBurnPct, resistPoisonPct and resistShockPct. Keys SHALL be applied by the systems as listed in the scenarios, and no other stat SHALL exist.
 
 #### Scenario: Offence keys
 - **WHEN** the sheet is read by the combat systems
@@ -15,7 +15,7 @@ The item model SHALL define exactly these numeric stat keys, which add up over t
 
 #### Scenario: Defence and movement keys
 - **WHEN** the sheet is read by the player systems
-- **THEN** armor reduces damage taken as 100 over (100 plus armor), retention adds to the 100 base maximum health, caffeine adds to the 100 base maximum energy, moveSpeedPct scales the 7.8 m/s speed, dodgeDistancePct scales the 7.8 m dodge distance and cooldownPct shortens the 22 step dodge cooldown part to at least 20 percent of it
+- **THEN** armor reduces damage taken as 100 over (100 plus armor), retention adds to the 100 base maximum health, caffeine adds to the 100 base maximum energy, moveSpeedPct scales the 7.8 m/s speed, dodgeDistancePct scales the 7.8 m dodge distance and cooldownPct shortens the 28 step dodge cooldown part to at least 20 percent of it
 
 #### Scenario: Economy keys
 - **WHEN** drops are rolled and picked up

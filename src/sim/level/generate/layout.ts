@@ -22,7 +22,7 @@ export interface Segment extends Rect {
 
 /** Start with a sweep. Connect its tail to a neighbouring plot and reverse
  * the intervening section. Each bend keeps a single visit to every plot. */
-export function sweep(size: number, rng: Rng) {
+export function sweep(size: number, rng: Rng, branches?: Rng) {
   const n = Math.max(4, Math.round((size - 2) / 21));
   const plots: Rect[] = [];
   const edge = (i: number) => 1 + Math.floor((i * (size - 2)) / n);
@@ -52,6 +52,15 @@ export function sweep(size: number, rng: Rng) {
   if (corners.length) {
     const a = rng.pick(corners);
     links.push([a, a + 3]);
+    // Fold one U into two short side rooms, keeping the entry and boss approach intact.
+    if (branches?.chance(0.35)) {
+      links.splice(a + 1, 1);
+      const loops = corners.filter((i) => Math.abs(i - a) > 3);
+      if (loops.length && branches.chance(0.42)) {
+        const b = branches.pick(loops);
+        links.push([b, b + 3]);
+      }
+    }
   }
   return { plots, links, roles: { start: 0, elite: plots.length - 2, exit: plots.length - 1 } };
 }

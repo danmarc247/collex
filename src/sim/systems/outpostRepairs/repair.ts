@@ -35,6 +35,15 @@ function siteHere(sim: Sim): RepairSite | null {
   return REPAIR_SITES.find((site) => site.id === id) ?? null;
 }
 
+/** Let the closest usable target take F when an operator walks past a broken site. */
+export function repairDistance(sim: Sim, at: { x: number; z: number }): number {
+  if (!unspentRepairs(sim)) return Infinity;
+  const site = siteHere(sim);
+  if (!site || isRepaired(sim, site.id)) return Infinity;
+  const distance = Math.hypot(at.x - site.x, at.z - site.z);
+  return distance <= REPAIR_REACH ? distance : Infinity;
+}
+
 function inReach(sim: Sim, site: RepairSite): boolean {
   const pe = (sim as SimInternal).player;
   const r = must(sim.world.get(Run));

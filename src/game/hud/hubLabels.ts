@@ -2,6 +2,7 @@ import './hubLabels.css';
 import type { StationKind } from '../../sim/level';
 import { isLightGroundPlace } from './currencies';
 import { h, setAttr, setHidden, setText } from './dom';
+import { keyHints } from './keyHints';
 import { operatorNames } from './operatorNames';
 import type { HudState } from './state';
 import { stationName } from './strings';
@@ -205,7 +206,12 @@ export function createHubNameplates(topPanels: readonly HTMLElement[] = [], dock
         const gateText = s.depth === 1 ? '\nSector II transit gate' : '\nStart Sector I';
         const title = speaker ? operator || place : place;
         const prefix = label.direction ? `${label.direction} ` : '';
-        const text = speaker ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}` : place;
+        const text =
+          label.talkKey && !s.conversation && !s.openStation
+            ? `${keyHints(s.settings).of('interact')}  Talk to ${title}`
+            : speaker
+              ? `${guided ? 'TALK TO' : 'TALK'}  ·  ${title}`
+              : place;
         const line = !s.openStation && !s.conversation ? label.idleLine : undefined;
         const subtitle = firstGate ? gateText : speaker && operator ? `\n${place}` : '';
         const fullText = prefix + text + subtitle + (line ? `\n${line}` : '');

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { type ExtendedSaveData, parseSave, toSave } from '../../../src/sim/save';
 import { step } from '../../../src/sim/step';
+import { earlyFloor } from '../../../src/sim/systems/earlyFloor';
 import {
   deployPrologueZone0,
   dropResume,
@@ -18,6 +19,7 @@ import type { SimInternal } from '../../../src/sim/systems/internal';
 import { playerDies } from '../../../src/sim/systems/playerDeath';
 import { breakProp } from '../../../src/sim/systems/props';
 import { xpForLevel } from '../../../src/sim/systems/rating';
+import { openRunSeed } from '../../../src/sim/systems/zoneRuns';
 import { noActions } from '../../../src/sim/world/actions';
 import { Drop, Inventory, Position, PropEntity, Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
@@ -124,7 +126,7 @@ describe('a floor pays once per Zone run', () => {
     expect(drops(sim)).toBe(0);
   });
 
-  test('Next run: a cleared Zone has a new seed and everything pays', () => {
+  test('Next run: Corroded Noir keeps its layout and everything pays', () => {
     const sim = start();
     deployZone(sim, ZONE);
     const layout = sim.level.seed;
@@ -133,7 +135,7 @@ describe('a floor pays once per Zone run', () => {
     const later = reopen(sim);
     expect(offeredResume(later)).toBeUndefined();
     deployZone(later, ZONE);
-    expect(later.level.seed).not.toBe(layout);
+    expect(later.level.seed).toBe(layout);
     const before = owned(later).xp;
     killAll(later, enemiesOf(later).slice(0, 5));
     expect(owned(later).xp).toBeGreaterThan(before);
@@ -249,3 +251,37 @@ test('Unfinished prologue reloads at the corridor entrance without a resume offe
   expect(offeredResume(again)).toBeUndefined();
   expect(resumeFloor(again)).toBe(false);
 });
+
+test.each(ROUTE.map((stop) => [stop.zones[0].id, stop.depth] as const))(
+  'Retry a campaign floor in %s without dropping the checkpoint or resetting the injector',
+  (zone, outpost) => {
+    const sim = start(saveAt(outpost));
+    deployZone(sim, zone);
+    toFloor(sim, 2);
+    const layout = sim.level.seed;
+    playerDies(sim);
+    expect(respawn(sim, true)).toBe(true);
+    expect(floorOf(sim)).toBe(2);
+    expect(sim.level.seed).toBe(layout);
+    const inv = sim.world.get(Inventory);
+    if (!inv) throw Error('missing inventory');
+    inv.stimCooldown = 478;
+    const saved = reopen(sim);
+    expect(offeredResume(saved)).toEqual({ zoneId: zone, floor: 2 });
+    expect(saved.world.get(Inventory)?.stimCooldown).toBe(478);
+  },
+);
+
+test.each(ROUTE.slice(1).map((stop) => [stop.zones[0].id, stop.depth] as const))(
+  'the worker forecast for %s matches deployment and descent without starting a run',
+  (zone, outpost) => {
+    const sim = start(saveAt(outpost));
+    const first = earlyFloor(sim, zone);
+    expect(openRunSeed(sim, zone)).toBeNull();
+    deployZone(sim, zone);
+    expect(first).toEqual({ zone, floor: 1, seed: sim.level.seed >>> 0 });
+    const second = earlyFloor(sim, zone);
+    toFloor(sim, 2);
+    expect(second).toEqual({ zone, floor: 2, seed: sim.level.seed >>> 0 });
+  },
+);

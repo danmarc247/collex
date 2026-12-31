@@ -106,8 +106,7 @@ test('credits, class selection and a fresh Zone 0 save survive the startup reset
   await page.getByTestId('credits-back').click();
   await page.getByTestId('roster-create-0').click();
   await expect(page.getByTestId('title-start')).toBeHidden();
-  await expect(page.getByTestId('roster-profile-arc_technician')).toBeHidden();
-  await page.getByTestId('roster-options').locator('summary').click();
+  await expect(page.getByTestId('roster-profile-arc_technician')).toBeVisible();
   await page.getByTestId('roster-profile-arc_technician').click();
   await expect(page.getByTestId('title-roster')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: info.outputPath('class.png') });

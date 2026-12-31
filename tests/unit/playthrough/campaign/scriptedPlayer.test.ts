@@ -118,7 +118,7 @@ describe('scripted player', () => {
     setHealth(0.3);
     p.play();
     p.play();
-    expect(inv.stims).toBe(4);
+    expect(inv.stims).toBe(5);
   });
 
   test('puts on a better weapon of its class and keeps it over another class', () => {

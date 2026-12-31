@@ -211,6 +211,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const sync = createHudSync(new THREE.Vector3(), {
     loot,
     getHubCrew: () => ctx.hubCrew,
+    getHubOperators: () => ctx.hubOperators,
     pointer: input.pointer,
     alwaysShowHubNames: () => settings.current.hubNameplates !== 'contextual',
     getEnemyNameplatesEnabled: () => settings.current.enemyNameplates !== false,
@@ -494,7 +495,6 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       notice?.show();
       if (request) intents.flow('start');
     }
-
     started = true;
   });
 }

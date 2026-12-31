@@ -399,14 +399,14 @@ describe('rulebook 1: game-loop — level change & command queue', () => {
     expect(a.level.props.length).toBe(b.level.props.length);
   });
 
-  test('hub arrival heals to full HP, refills stims to at least 2, and restocks vendors', () => {
+  test('hub arrival heals to full HP, leaves legacy stock unchanged, and restocks vendors', () => {
     const sim = makeSim({ scene: 'tenement' });
     player(sim).set(Health, { hp: 31, max: 100 });
     player(sim).set(Player, { ...playerRec(sim), energy: 0 });
     inv(sim).stims = 1;
     step(sim, actions({ commands: [{ type: 'travel', to: 'hub' }] }));
     expect(hpOf(player(sim))).toBe(must(player(sim).get(Health)).max);
-    expect(inv(sim).stims).toBe(2);
+    expect(inv(sim).stims).toBe(1);
     expect(must(sim.world.get(VendorStock)).merchant.length).toBeGreaterThan(0);
     expect(sim.events[0]).toEqual({ type: 'level', scene: 'hub', depth: 0 });
   });
@@ -623,6 +623,19 @@ describe('rulebook 2: player-movement — click-to-move', () => {
     expect(must(player(sim).get(Velocity)).x).toBeLessThan(vx);
   });
 
+  test('a held pointer just inside a wall never steers back to the floor hex centre', () => {
+    const sim = refSim();
+    const wall = 12 * sim.nav.w + 11;
+    sim.level.tiles[wall] = Tile.WALL;
+    sim.nav.walk[wall] = 0;
+    const floor = hexToWorld(10, 12);
+    const target = hexToWorld(11, 12);
+    placePlayer(sim, floor.x + 0.03, floor.z);
+    const a = actions({ moveTo: { ...target, smooth: true } });
+    step(sim, a);
+    expect(playerPos(sim).x).toBeGreaterThan(floor.x + 0.03);
+  });
+
   test('wall goal glides: moveTo inside wall hex walks toward it without overlap', () => {
     const sim = refSim();
     placePlayer(sim, 19, 12);
@@ -830,7 +843,7 @@ describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown'
     expect(hpOf(player(sim))).toBeLessThan(hpAt11);
   });
 
-  test('cooldown spacing: 37 steps base, 34 with 12% cooldown, 19 at 80% floor', () => {
+  test('cooldown spacing: 43 steps base, 40 with 12% cooldown, 21 at 80% floor', () => {
     const measureSpacing = (cooldownPct: number) => {
       const sim = refSim();
       placePlayer(sim, 4, 12);
@@ -857,14 +870,14 @@ describe('rulebook 2: player-movement — dodge roll motion, iframes & cooldown'
     };
 
     const base = measureSpacing(0);
-    expect(must(base[1]) - must(base[0])).toBe(37);
-    expect(must(base[2]) - must(base[1])).toBe(37);
+    expect(must(base[1]) - must(base[0])).toBe(43);
+    expect(must(base[2]) - must(base[1])).toBe(43);
 
     const cd12 = measureSpacing(12);
-    expect(must(cd12[1]) - must(cd12[0])).toBe(34);
+    expect(must(cd12[1]) - must(cd12[0])).toBe(40);
 
     const cd80 = measureSpacing(80);
-    expect(must(cd80[1]) - must(cd80[0])).toBe(19);
+    expect(must(cd80[1]) - must(cd80[0])).toBe(21);
   });
 
   test('dodge cancels halberd wind-up (step 6) and recovery (step 20)', () => {

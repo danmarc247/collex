@@ -12,7 +12,7 @@ export {
   type EnemyStats,
   staggerStepsOf,
 } from './enemies';
-export { DODGE, PLAYER, STIM } from './player';
+export { DODGE, PLAYER, STIM, stimDose } from './player';
 export {
   CALM_OPENING,
   CAMPAIGN_XP,

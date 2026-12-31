@@ -98,7 +98,7 @@ describe('Boss milestones and their save format', () => {
     const fresh = createRarityPacingState();
     expect(recordBossMilestoneKill(fresh, 'inst4_bleach', 25).state.actVFinaleCleared).toBe(false);
     const finale = recordBossMilestoneKill(fresh, 'inst5_finale', 25);
-    expect(finale.guaranteedTier).toBe(6);
+    expect(finale.guaranteedTier).toBe(5);
     expect(finale.state.actVFinaleCleared).toBe(true);
   });
 

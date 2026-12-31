@@ -297,13 +297,14 @@ describe('Status chips', () => {
     expect(drawn.map((el) => el.getAttribute('data-testid'))).toEqual([]);
   });
 
-  test('an idle passive is quiet while an active one is boxed', () => {
+  test('an idle passive is hidden while an active one is named', () => {
     playing({ passives: passives(2, 3) });
     const idle = getComputedStyle(one('[data-testid="passive-chip-emergency_capacitor"]'));
     const active = getComputedStyle(one('[data-testid="passive-chip-reactive_carapace"]'));
-    expect(idle.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(idle.display).toBe('none');
+    expect(one('[data-testid=passive-chip-reactive_carapace-code]').textContent).toBe('Reactive Carapace');
     expect(active.borderTopColor).toBe('rgb(255, 179, 71)');
-    expect([...host.querySelectorAll('.status-chip')].filter(shown)).toHaveLength(2);
+    expect([...host.querySelectorAll('.status-chip')].filter(shown)).toHaveLength(1);
   });
 });
 
@@ -441,14 +442,14 @@ test.each([
   [1280, 720, 0.85, 0.85],
   [1280, 720, 1.3, 1.3],
 ] as const)(
-  'busy HUD with six-digit balances and 99 stims fits %ix%i at text size %f',
+  'busy HUD with six-digit balances and a 15 second stim cooldown fits %ix%i at text size %f',
   async (w, h, textScale, scale) => {
     await page.viewport(w, h);
     await expect.poll(() => one('.hud').dataset.hud).toBe(w === 640 ? 'compact' : 'full');
     playing({
       settings: { ...initialHudState().settings, reducedMotion: true, hudScale: textScale, textScale },
       currencies: { scrip: 999999, tape: 888888, redactions: 777777 },
-      stims: 99,
+      stimCooldown: 15,
       actionStamp: { kind: 'blackout', count: 9999, remaining: 1 },
       place: 'CORRODED NOIR',
       sectorClearance: clearance(),
@@ -514,7 +515,7 @@ test.each([
         ).toBe(false);
       }
     }
-    expect(one('[data-testid=hud-stims]').textContent).toContain('99');
+    expect(one('[data-testid=hud-stims]').textContent).toContain('15s');
     expect(regionProblems()).toEqual([]);
     expect(overlaps(box('.place'), box('.currencies'))).toBe(false);
     expect(host.querySelectorAll('.dock-skill')).toHaveLength(4);
@@ -544,9 +545,10 @@ test('active ailments and all six item tiers retain distinct shapes without colo
   expect(paths.size).toBe(6);
 });
 
-test('compact action glyphs keep the label and signal empty stims and dodge recovery', async () => {
+// Scenario: Recharging stim slot
+test('compact action glyphs keep the label and signal stim cooldown and dodge recovery', async () => {
   await page.viewport(640, 360);
-  playing({ stims: 0, energy: 100, dodgeCooling: true });
+  playing({ stimCooldown: 15, energy: 100, dodgeCooling: true });
   await expect.poll(() => one('.hud').dataset.hud).toBe('compact');
   for (const name of ['attack', 'dodge', 'stim', 'gear']) {
     const slot = one(`[data-action-glyph="${name}"]`);
@@ -559,9 +561,9 @@ test('compact action glyphs keep the label and signal empty stims and dodge reco
   await expect.element(page.elementLocator(stim)).toHaveAccessibleName(/STIM/);
   const marker = (action: string, state: string) =>
     one(`[data-action-glyph="${action}"] [data-icon="state:${state}"]`);
-  expect(shown(marker('stim', 'empty'))).toBe(true);
+  expect(shown(marker('stim', 'cooling'))).toBe(true);
   expect(shown(marker('dodge', 'cooling'))).toBe(true);
-  store.setState({ stims: 1, dodgeCooling: false });
+  store.setState({ stimCooldown: 0, dodgeCooling: false });
   expect(shown(marker('stim', 'ready'))).toBe(true);
   expect(shown(marker('dodge', 'ready'))).toBe(true);
   expect(shown(marker('dodge', 'cooling'))).toBe(false);

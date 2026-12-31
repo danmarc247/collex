@@ -142,3 +142,67 @@ instr 8
  aR delay aL,.00041
  outs aL,aR*.94+aBo*.05*aE
 endin
+
+; Loot: a cast bell with a split waist mode, minor third and a fading rim.
+; p4 strike frequency, p5 decay factor, p6 split in Hz.
+instr 9
+ aHit linseg 0,.0016,1,p3-.0016,1
+ aHum oscili .36,p4*.5,giSine
+ aWaist oscili .52,p4,giSine
+ aTwin oscili .29,p4+p6,giSine
+ aTierce oscili .32,p4*1.196,giSine
+ aRim oscili .45,p4*2.013,giSine
+ aLip oscili .16,p4*2.731,giSine
+ aGlass oscili .13,p4*4.147,giSine
+ aBody expseg 1,p5,.019,p3,.0001
+ aEdge expseg 1,p5*.47,.019,p3,.0001
+ aClink expseg 1,p5*.17,.01,p3,.0001
+ aStrike = aHit*((aHum+aWaist+aTwin)*aBody+(aTierce+aRim)*aEdge+(aLip+aGlass)*aClink)
+ outs aStrike,aStrike
+endin
+
+; A thin sheet of air passing the microphone, with a larger wake behind it.
+; p4 noise seed, p5 spectral scale.
+instr 10
+ aWind rand 1,p4/65536
+ kHz expseg 340,p3*.33,3940,p3*.17,2040,p3*.5,310
+ aJet butterbp aWind,kHz*p5,kHz*.66
+ aWake butterbp aWind,kHz*.23,kHz*.17
+ aPass linseg 0,p3*.13,.09,p3*.21,1,p3*.24,.44,p3*.42,0
+ aOut=(aJet+aWake*1.42)*aPass
+ outs aOut,aOut
+endin
+
+; Artifact: the fast pressure front, splintering casing and a rolling low tail.
+instr 11
+ aDust rand 1,p4/65536
+ aDebris rand 1,(p4+73)/65536
+ kSweep expseg 6400,.022,1430,.16,280,p3,130
+ aBlast butterlp aDust,kSweep
+ aBass butterbp aDebris,102,107
+ aSnap butterhp aDust,1700
+ aTail expseg 1,.04,.74,.29,.17,p3,.0002
+ aCrack expseg 1,.024,.01,.056,.0001,p3,.00001
+ aRoll oscili .28,13,giSine
+ aBody=(aBlast+2.7*aBass)*aTail*(1+aRoll)+.31*aSnap*aCrack
+ outs aBody,aBody
+endin
+
+; Loot: a loose diaphragm under load. A falling fundamental and two moving
+; noise bands share a rough, irregular pulse. p4 seed, p5 resting frequency.
+instr 12
+ aDust rand 1,p4/65536
+ kThroat expseg p5*1.72,p3*.16,p5*1.2,p3*.51,p5,p3*.33,p5*.91
+ kRoll oscili .071,6.7,giSine
+ kRasp oscili .024,17.2,giSine
+ kHz=kThroat*(1+kRoll+kRasp)
+ aSub oscili .62,kHz,giSine
+ aGrowl oscili .28,kHz*2.013,giSine
+ aFlutter oscili .22,10.8,giSine
+ aChest reson aDust,kHz*1.48,kHz*.83,1
+ aTeeth reson aDust,kHz*3.4,kHz*1.72,1
+ aBody=tanh((aSub+aGrowl+.53*aChest+.25*aTeeth)*(1.07+aFlutter))
+ aEnv linseg 0,p3*.057,.55,p3*.12,1,p3*.26,.70,p3*.28,.49,p3*.283,0
+ aOut=aBody*aEnv
+ outs aOut,aOut
+endin

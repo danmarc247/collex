@@ -67,15 +67,20 @@ export function createDead(ui: Ui, intents: HudIntents) {
     testid: 'death-respawn',
     cls: 'btn-big',
   });
+  const home = ui.button(STR.returnOutpost, () => intents.flow('respawnHub'), {
+    key: 'dead:home',
+    testid: 'death-return',
+  });
   redeploy.dataset.autofocus = '';
   // Below the scrolling text, so that the way on is always in sight.
   dialog.el.append(
-    h('div', { class: 'menu-buttons', role: 'group', 'aria-label': 'Redeploy menu' }, redeploy),
+    h('div', { class: 'menu-buttons', role: 'group', 'aria-label': 'Redeploy menu' }, redeploy, home),
   );
   bindMenuKeyboard(dialog.el);
   return {
     dialog,
     update(s: HudState) {
+      home.hidden = s.onboardingStage === 0;
       recap.update(s.deathRecap ?? null);
       cost.hidden = !s.deathCost;
       setText(cost, s.deathCost ? `Lost: ${s.deathCost} Scrip` : '');

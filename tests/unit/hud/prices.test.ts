@@ -9,7 +9,6 @@ import {
   offer,
   offerText,
   reforgeOffer,
-  stimOffer,
 } from '../../../src/game/hud/prices';
 import type { HudState } from '../../../src/game/hud/state';
 import { createRng } from '../../../src/sim/core';
@@ -67,11 +66,10 @@ describe('missing amounts', () => {
     expect(calibrateOffer(at(8), { ...item, calibration: MAX_CALIBRATION }).blocked).toBe('Fully calibrated');
   });
 
-  test('a full bag and a full stim pouch are named', () => {
+  test('a full bag blocks purchases', () => {
     const items = Array.from({ length: INVENTORY_CAPACITY }, () => gear());
     expect(buyOffer(at(8, { items }), 10, 'scrip').blocked).toBe('Bag full');
     expect(buyOffer(at(8), 10, 'scrip').blocked).toBeNull();
-    expect(stimOffer(at(8, { stims: 5 })).blocked).toBe('You hold 5/5');
   });
 });
 

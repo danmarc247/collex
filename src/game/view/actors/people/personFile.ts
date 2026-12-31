@@ -5,7 +5,7 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three/webgpu';
-import { floatGeometry } from '../../../../engine/assets';
+import { floatGeometry, loadPackedGltf } from '../../../../engine/assets';
 import { PIECE } from '../pieceSurface';
 import { SKIN } from '../skin/surface';
 
@@ -87,7 +87,8 @@ let loader: GLTFLoader | null = null;
 
 export async function loadPerson(id: string): Promise<PersonFile> {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene, animations } = await loader.loadAsync(
+  const { scene, animations } = await loadPackedGltf(
+    loader,
     `${import.meta.env.BASE_URL}assets/characters/${id}.glb`,
   );
   try {

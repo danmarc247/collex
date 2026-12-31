@@ -60,3 +60,34 @@ test('core assets stay however long ago they were used', () => {
   for (const place of ['zone-a', 'zone-b', 'zone-c']) visit(place);
   expect(released).toEqual([]);
 });
+
+test('the sector hub survives all three zones and gives up its slot to the next hub', () => {
+  const { visit, tracker } = setup();
+  visit('hub_foundry', 'desk', 'shared');
+  visit('sodium_lightbox', 'lamp', 'shared');
+  visit('ferrofluid_forge', 'vat');
+  visit('amber_dew', 'resin');
+  expect(tracker.has('lamp')).toBe(true);
+  expect(visit('hub_foundry', 'desk', 'shared').loaded).toEqual([]);
+  visit('hub_gallery', 'plinth', 'shared');
+  expect(tracker.has('lamp')).toBe(false);
+  visit('bloom_gallery', 'flower');
+  visit('triptych_monolith', 'frame');
+  expect(tracker.has('desk')).toBe(false);
+  expect(visit('hub_gallery', 'plinth', 'shared').loaded).toEqual([]);
+});
+
+test('under pressure obsolete zone data goes before the current sector hub', () => {
+  const { tracker, visit } = setup();
+  visit('hub_collapse', 'mast');
+  visit('splintered_web', 'thread');
+  tracker.register({
+    key: 'large',
+    kind: 'surface',
+    scope: 'sector-1',
+    estimatedBytes: 255 * MB,
+    dispose: vi.fn(),
+  });
+  tracker.enforceBudget('sector-1');
+  expect(tracker.has('mast')).toBe(true);
+});

@@ -21,7 +21,6 @@
   bottom: 20px;
 }
 .currencies,
-.stims,
 .dlg-screen {
   background: var(--night);
   backdrop-filter: none;
@@ -31,9 +30,6 @@
 .currencies {
   padding: 12px 16px;
   border-left: 2px solid var(--amber);
-}
-.stims {
-  padding: 10px 14px;
 }
 .dlg-title-screen {
   padding: 36px 44px;

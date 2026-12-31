@@ -9,6 +9,7 @@
 import * as THREE from 'three/webgpu';
 import { HEX_DIRS, hexWorldBounds, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, Tile } from '../../../../sim/level';
+import { routeWear, routeWearPlan } from './routeWear';
 
 const PIXELS_PER_METRE = 2;
 /** Cells from a wall to the end of its dirt. */
@@ -120,8 +121,9 @@ export function createWearMask(level: Level): WearMask {
   const { worldW, worldH } = hexWorldBounds(level.w, level.h);
   const w = Math.max(4, Math.ceil(worldW * PIXELS_PER_METRE));
   const h = Math.max(4, Math.ceil(worldH * PIXELS_PER_METRE));
-  const wall = wallDistance(level);
-  const used = traffic(level, wall);
+  const street = routeWearPlan(level);
+  const wall = wallDistance(street ?? level);
+  const used = traffic(street ?? level, wall);
   let path = new Float32Array(w * h);
   let foot = new Float32Array(w * h);
   const cell = { col: 0, row: 0 };
@@ -136,6 +138,7 @@ export function createWearMask(level: Level): WearMask {
     }
   path = blur(blur(path, w, h, 1), w, h, 1) as Float32Array<ArrayBuffer>;
   foot = blur(foot, w, h, 1) as Float32Array<ArrayBuffer>;
+  if (street) routeWear(street, path, foot, w);
   const data = new Uint8Array(w * h * 4);
   for (let i = 0; i < w * h; i++) {
     data[i * 4] = Math.round(Math.min(1, (path[i] ?? 0) * 1.5) * 255);

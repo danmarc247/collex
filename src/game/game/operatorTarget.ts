@@ -16,6 +16,7 @@ export function operatorTarget(
   const length2 = dx * dx + dz * dz;
   let nearest = Infinity;
   let kind: StationKind | undefined;
+  let target: Point | undefined;
   const crew = ctx.hubCrew;
   const staff = ctx.hubOperators;
   const count = crew?.length ?? 0;
@@ -29,7 +30,9 @@ export function operatorTarget(
     const distance = (body.x - eye.x) ** 2 + (body.z - eye.z) ** 2;
     if (distance >= nearest) continue;
     nearest = distance;
+    target = body;
     kind = 'id' in body ? crewServices[body.id] : body.kind;
   }
-  return kind ? (stations.find((s) => s.kind === kind) ?? null) : null;
+  const station = kind ? stations.find((s) => s.kind === kind) : undefined;
+  return station && target ? { ...station, x: target.x, z: target.z } : null;
 }

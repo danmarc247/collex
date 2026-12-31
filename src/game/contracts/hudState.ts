@@ -127,6 +127,7 @@ export interface Settings {
 }
 
 export interface MinimapDot {
+  tier?: number;
   x: number;
   z: number;
   kind: 'enemy' | 'elite' | 'drop' | 'station' | 'exit';
@@ -189,6 +190,7 @@ export interface LootLabel extends LootLabelEntry {
 }
 
 export interface HubLabel {
+  talkKey?: boolean;
   idleLine?: string;
   speaker?: boolean;
   /** Screen height of the feet of the person or gate a new character should go to next. */
@@ -227,7 +229,7 @@ export interface HudIntents {
   stopWaypointTravel?(): void;
   travelToWaypoint?(point: { x: number; z: number }): void;
   command(cmd: Command): void;
-  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'title'): void;
+  flow(action: 'start' | 'pause' | 'resume' | 'respawn' | 'respawnHub' | 'title'): void;
   openStation(station: StationKind | null): void;
   toggleInventory(open?: boolean): void;
   settings(patch: Partial<Settings>): void;
@@ -337,6 +339,7 @@ export interface HudState {
   streak: number;
   actionStamp?: ActionStamp | null;
   stims: number;
+  stimCooldown?: number;
   currencies: Currencies;
   kills: number;
   /** The extracted module in store and the number of orders at the workshop. */

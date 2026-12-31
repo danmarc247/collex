@@ -58,7 +58,7 @@ Four actions act later or for a while. Rolled gear of tier 3 and higher can gran
 
 ## Sector V trophies
 
-Each zone boss drops its Legendary on a paying kill. Celestial Parallax also drops the Artifact at 50 friction. The Sovereign pays once per character. Its first victory always grants the Legendary pole-cannon. At positive friction it also guarantees at least one Artifact roll. At 25 friction both Sovereign Artifacts are eligible. Each can appear once in the payout, with further rolls giving ordinary gear of the same tier.
+Each zone boss drops its Legendary on a paying kill. Celestial Parallax has a 6% chance of its Artifact at 50 friction or higher. The Sovereign pays once per character. Its first victory always grants the Legendary pole-cannon. The other three rolls after the two guaranteed Legendaries can yield Artifacts at any friction. Higher friction improves the odds. At 25 friction both Sovereign Artifacts are eligible. Each can appear once in the payout, with further rolls giving ordinary gear of the same tier.
 
 | Boss | Minimum friction | Equipment | Exclusive action |
 | --- | ---: | --- | --- |

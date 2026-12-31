@@ -458,7 +458,7 @@ export {
 export type { ArcPylon, CoolantPool, PressureVent } from './trapsAndDestructibles';
 export { cancelTravel, checkTravel } from './waypointTravel';
 export { stepFloorHazards } from './worldFloorHazards';
-export { isZoneRunOpen, runContracts, setRunContracts } from './zoneRuns';
+export { applyZoneRuns, isZoneRunOpen, runContracts, setRunContracts } from './zoneRuns';
 export { applyZoneFields, zoneFieldsToSave, zoneSaveShape } from './zoneSave';
 export { isFoundryGround } from './zones/foundryGround';
 export {

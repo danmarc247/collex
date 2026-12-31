@@ -229,8 +229,8 @@ describe('HUD', () => {
     expect(visible('[data-testid=station-panel]')).toBe(true);
     q<HTMLButtonElement>('[data-testid=buy-merchant-0]').click();
     expect(calls.commands).toContainEqual({ type: 'buy', station: 'merchant', index: 0 });
-    q<HTMLButtonElement>('[data-testid=buy-stim]').click();
-    expect(calls.commands).toContainEqual({ type: 'buy', station: 'merchant', index: -1 });
+    expect(host.querySelector('[data-testid=buy-stim]')).toBeNull();
+    expect(calls.commands).not.toContainEqual({ type: 'buy', station: 'merchant', index: -1 });
   });
 
   test('unaffordable buy does not send and plays deny', () => {
@@ -746,7 +746,7 @@ test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move f
       items: [makeItem(7), makeItem(8)],
       currencies: { scrip: 200, tape: 0, redactions: 0 },
       stock: {
-        merchant: [{ item: makeItem(9), price: 50, currency: 'scrip' }],
+        merchant: [9, 10].map((id) => ({ item: makeItem(id), price: 50, currency: 'scrip' as const })),
         gaffer: [],
         supervisor: [],
         gamblePrice: 60,
@@ -758,7 +758,7 @@ test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move f
       menu === 'pause'
         ? [q('[data-testid=pause-resume]'), q('[data-testid=pause-settings]')]
         : menu === 'merchant'
-          ? [q('[data-testid=buy-stim]'), q('[data-testid=buy-merchant-0]')]
+          ? [q('[data-testid=buy-merchant-0]'), q('[data-testid=buy-merchant-1]')]
           : Array.from(host.querySelectorAll<HTMLButtonElement>('.bag-item'));
     if (!first || !second) throw new Error('need adjacent controls');
     first.focus();

@@ -1,7 +1,7 @@
 export const merchant = {
   stock: 'STOCK',
   stim: 'Stim',
-  stimNote: 'Heals on use. Habit forming.',
+  stimNote: 'Use a stim when you’re hurt. It recharges in 15 seconds.',
   sellBag: 'SELL FROM BAG',
 } as const;
 

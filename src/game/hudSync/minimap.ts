@@ -77,11 +77,12 @@ export function createMinimapFeed() {
     kind: MinimapDot['kind'],
     station?: StationKind,
     guided?: boolean,
+    tier?: number,
   ): void => {
     const unread = station && debriefs && openDebriefs(debriefs, station).length > 0 ? true : undefined;
     let d = dotPool[dots.length];
     if (!d) {
-      d = { x, z, kind, station, unread, guided };
+      d = { x, z, kind, station, unread, guided, tier };
       dotPool[dots.length] = d;
     } else {
       d.x = x;
@@ -90,6 +91,7 @@ export function createMinimapFeed() {
       d.station = station;
       d.unread = unread;
       d.guided = guided;
+      d.tier = tier;
     }
     dots.push(d);
   };
@@ -126,7 +128,13 @@ export function createMinimapFeed() {
       const e = events[i];
       if (!e) continue;
       if (e.type === 'level' || e.type === 'propBreak') cratesDirty = true;
-      if (e.type === 'level' || e.type === 'exitOpen' || e.type === 'pickup' || e.type === 'death')
+      if (
+        e.type === 'level' ||
+        e.type === 'exitOpen' ||
+        (e.type === 'drop' && e.tier >= 4) ||
+        e.type === 'pickup' ||
+        e.type === 'death'
+      )
         changed = true;
       if (e.type === 'hit' && e.killed) changed = true;
     }
@@ -200,8 +208,9 @@ export function createMinimapFeed() {
       if (E.awake) addAwake(E.pack, at.x, at.z);
       if (!E.elite && !boss && d2 <= RANGE2) addDot(at.x, at.z, 'enemy');
     },
-    drop(at: Spot, d2: number): void {
-      if (scanning && d2 <= RANGE2) addDot(at.x, at.z, 'drop');
+    drop(at: Spot, d2: number, tier = 0): void {
+      if (scanning && (tier >= 5 || (tier === 4 && d2 <= RANGE2)))
+        addDot(at.x, at.z, 'drop', undefined, undefined, tier);
     },
     /** After the passes over enemies and drops: stations, threats, packs, crates and the last hostiles. */
     finish(

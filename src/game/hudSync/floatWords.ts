@@ -7,7 +7,6 @@ type Pickup = Extract<SimEvent, { type: 'pickup' }>;
 
 const REASONS: Readonly<Record<string, string>> = {
   streak: 'kill streak',
-  decay: 'no kills',
   stillness: 'standing still',
   unscripted_exit: 'left without a kill',
 };

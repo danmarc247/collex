@@ -1,7 +1,10 @@
+import { nearTelemetryWall, TELEMETRY_WALL_SPOT } from '../../level';
+import { STATION_OF_ROLE } from '../../npc/postStoryCast';
 import { PLAYER } from '../../tuning';
 import type { Actions } from '../../world/actions';
 import { Position, Run } from '../../world/traits';
 import { must, run, type SimInternal } from '../internal';
+import { repairDistance } from '../outpostRepairs';
 import { exitTravel } from './travel';
 
 /** Station proximity: nearest station within range. */
@@ -12,9 +15,20 @@ export function updateNear(sim: SimInternal): void {
   const pe = sim.player;
   if (pe) {
     const p = must(pe.get(Position));
-    let best: number = PLAYER.stationRange;
+    let best: number =
+      r.scene === 'hub' ? Math.min(PLAYER.stationRange, repairDistance(sim, p)) : PLAYER.stationRange;
+    const wallDistance = nearTelemetryWall(r, p)
+      ? Math.hypot(p.x - TELEMETRY_WALL_SPOT.x, p.z - TELEMETRY_WALL_SPOT.z)
+      : Infinity;
     sim.level.stations.forEach((s, i) => {
-      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      const operator =
+        r.scene === 'hub' && r.depth === 0
+          ? sim.npcs?.hub?.operators.find((o) => STATION_OF_ROLE[o.id] === s.kind)
+          : undefined;
+      const at = operator ?? s;
+      const distance = Math.hypot(at.x - p.x, at.z - p.z);
+      const desk = Math.hypot(s.x - p.x, s.z - p.z);
+      const d = distance < wallDistance ? Math.min(distance, desk) : desk;
       if (d <= best) {
         best = d;
         kind = s.kind;

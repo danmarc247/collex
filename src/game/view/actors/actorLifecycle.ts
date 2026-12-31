@@ -201,6 +201,7 @@ export function createActorLifecycle({
     meshId: CharacterId,
     kind: EnemyKind | null,
     sizeMul: number,
+    crew?: number,
   ): Actor {
     const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
     const key = rigKey(meshId, isLean(kitId));
@@ -211,7 +212,7 @@ export function createActorLifecycle({
     rig.loopPhase = type === 'player' ? 0 : seed;
     const kit = kitId ? kits.attach(rig, kitId, seed) : null;
     const sciFiChassis =
-      kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', zoneLook()) : null);
+      kit ?? (type !== 'player' ? attachSciFiChassis(rig, kind ?? 'cast', zoneLook(), crew) : null);
     const upright = isStanceRole(kind) && isLean(kitId) && !kit?.flies;
     const stance = upright ? new Stance(rig, kind, seed, kit?.heavy, calm, tempoOf(kitId), kitId) : null;
     // Order of what moves the bones, each on top of the last: 1. the clip (mixer), 2. the stance (stance/), 3. reactions
@@ -286,7 +287,15 @@ export function createActorLifecycle({
     cast.forEach((c, i) => {
       const key = -1 - i;
       const meshId: CharacterId = c.role === 'actor' ? 'actor' : (c.role as CharacterId);
-      const a = newActor(key, 'cast', c.role, meshId, null, 1);
+      const a = newActor(
+        key,
+        'cast',
+        c.role,
+        meshId,
+        null,
+        c.crew === undefined ? 1 : 0.91 + i * 0.035,
+        c.crew,
+      );
       a.cast = c;
       a.x = c.x;
       a.z = c.z;

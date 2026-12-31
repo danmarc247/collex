@@ -6,7 +6,7 @@ import type { Renderer } from '../../../src/game/view/level/liveScreens/support'
 import { canDrawPage } from '../../../src/game/view/level/liveScreens/support';
 import { createSim, destroySim, type SimInternal } from '../../../src/sim/create';
 import type { HubBountiesState } from '../../../src/sim/systems';
-import { VendorStock } from '../../../src/sim/world/traits';
+import { Inventory, VendorStock } from '../../../src/sim/world/traits';
 
 const canvas = { requestPaint() {}, getElementImageDefaultSize() {} };
 const gpu = (queue: object, domElement: object = canvas) =>
@@ -44,12 +44,31 @@ describe('What the terminals say', () => {
     expect(bounties?.label).toBe('BOUNTIES');
     expect(bounties?.lines[0]).toBe(`${open} OPEN`);
     const goods = sim.world.get(VendorStock);
-    expect(stock?.lines).toEqual([`${goods?.merchant.length} ITEMS`, `STIM ${goods?.stimPrice}`]);
+    expect(stock?.lines).toEqual([`${goods?.merchant.length} ITEMS`, 'STIM READY']);
     expect(duty).toEqual({ label: 'ON DUTY', lines: ['HARGREAVE', 'SOLIS', 'KROLL'], short: '3' });
     destroySim(sim);
   });
 
-  test('a finished bounty and a sold item change the text, and nothing else does', () => {
+  test('the stock monitor counts down the reusable stim even with an old stock balance', () => {
+    const sim = outpost(0);
+    try {
+      const inventory = sim.world.get(Inventory);
+      if (!inventory) throw new Error('Missing inventory');
+      inventory.stims = 3;
+      for (const [ticks, expected] of [
+        [900, 'STIM 15S'],
+        [1, 'STIM 1S'],
+        [0, 'STIM READY'],
+      ] as const) {
+        inventory.stimCooldown = ticks;
+        expect(terminalFacts(sim)[2]?.lines[1]).toBe(expected);
+      }
+    } finally {
+      destroySim(sim);
+    }
+  });
+
+  test('a finished bounty and a sold item change the text', () => {
     const sim = outpost(0);
     const before = JSON.stringify(terminalFacts(sim));
     expect(JSON.stringify(terminalFacts(sim))).toBe(before);

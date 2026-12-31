@@ -2,6 +2,7 @@
 import { WEAPON_CLASS_NAMES, type WeaponClass } from '../../sim/items';
 import type { SkillSlotIndex } from '../../sim/systems';
 import { DODGE } from '../../sim/tuning';
+import { makeCoreBtn } from './dockButton';
 import { dockGlyph } from './dockGlyphs';
 import { createDockMeters, describeBar } from './dockMeters';
 import { h, setAttr, setHidden, setText, toggleClass } from './dom';
@@ -41,32 +42,6 @@ export interface ActionDockPart extends Part {
   /** Play has stopped: the next health value is a starting point, not a drop. */
   rest(): void;
   dispose(): void;
-}
-
-interface ActionBtnRefs {
-  readonly keyEl: HTMLElement;
-  readonly el: HTMLButtonElement;
-  readonly nameEl: HTMLElement;
-  readonly badgeEl: HTMLElement;
-}
-
-function makeCoreBtn(key: string, label: string, extraClass: string, onClick?: () => void): ActionBtnRefs {
-  const keyEl = h('span', { class: 'dock-key', text: key });
-  const nameEl = h('span', { class: 'dock-label', text: label });
-  const badgeEl = h('span', { class: 'dock-badge', hidden: true });
-  const el = h(
-    'button',
-    {
-      type: 'button',
-      class: onClick ? `dock-slot dock-click ${extraClass}` : `dock-slot ${extraClass}`,
-      tabindex: -1,
-    },
-    keyEl,
-    nameEl,
-    badgeEl,
-  );
-  if (onClick) el.addEventListener('click', onClick);
-  return { el, keyEl, nameEl, badgeEl };
 }
 
 /** Share of full health below which the dock warns. */
@@ -125,7 +100,8 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const shortName = h('span', { class: 'dock-label dock-weapon-short' });
   lmb.el.append(shortName);
   let lastWeapon = '';
-  const rmb = makeCoreBtn('RMB', 'ALT', 'dock-core');
+  const rmb = makeCoreBtn('RMB', 'STAND', 'dock-core');
+  rmb.el.title = 'Stand and attack';
   const dodge = makeCoreBtn('SPC', 'DASH', 'dock-core');
   const dodgeSweep = h('span', { class: 'dock-skill-sweep', 'aria-hidden': 'true' });
   dodge.el.append(dodgeSweep);
@@ -196,10 +172,12 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
 
   const sepRight = h('span', { class: 'dock-sep', 'aria-hidden': 'true' });
 
-  let stims = 0;
+  let remaining = 0;
   const stim = makeCoreBtn('Q', 'STIM', 'dock-stim', () => {
-    if (stims <= 0) refuse(stim.el, intents.uiSound);
-    // Sent even when empty: the simulation answers with the reason.
+    if (remaining > 0) {
+      refuse(stim.el, intents.uiSound);
+      return;
+    }
     intents.command({ type: 'useStim' });
   });
   stim.el.setAttribute('data-testid', 'hud-stims');
@@ -214,6 +192,10 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   const dimStim = dockGlyph(stim.el, 'stim');
   const skillsBtn = makeCoreBtn('K', 'SKILLS', 'dock-util', () => options?.onToggleSkillLoadout?.());
   skillsBtn.el.setAttribute('data-testid', 'hotbar-skills-btn');
+  const home = makeCoreBtn('T', 'RETURN', 'dock-util', () => intents.command({ type: 'travel', to: 'hub' }));
+  home.el.title = 'Return to outpost';
+  home.el.setAttribute('data-testid', 'dock-return');
+  let lastReturnHidden: boolean | undefined;
   const guideBtn = makeCoreBtn('H', 'GUIDE', 'dock-util');
   guideBtn.el.setAttribute('data-testid', 'dock-guide-btn');
   const updateKeys = dockKeys(dodge, stim, bag, skillsBtn, skillBtns);
@@ -236,6 +218,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
     bag.el,
     skillsBtn.el,
     guideBtn.el,
+    home.el,
   );
 
   // --- Bottom 4px Split Hairline: Compliance (left amber) / Friction (right crimson) ---------
@@ -283,7 +266,7 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
   let lastDodgeDeg = -1;
   let lastBarHidden: boolean | undefined;
   let lastPanelHidden: boolean | undefined;
-  let lastStims = -1;
+  let lastCooldown = -1;
   let lastStimHidden: boolean | null = null;
   let lastGuideHidden: boolean | null = null;
   let lastItemsLen = -1;
@@ -446,21 +429,26 @@ export function createActionDock(intents: HudIntents, options?: ActionDockOption
         setHidden(sepLeft, isPrologue);
         setHidden(skillsBtn.el, panelHidden);
       }
-      const stimHidden = isPrologue && s.stims === 0;
+      const stimHidden = isPrologue;
       if (stimHidden !== lastStimHidden) {
         lastStimHidden = stimHidden;
         setHidden(stim.el, stimHidden);
+      }
+      const hideReturn = isPrologue || s.scene === 'hub' || s.scene === 'reference' || s.flow !== 'playing';
+      if (hideReturn !== lastReturnHidden) {
+        setHidden(home.el, hideReturn);
+        lastReturnHidden = hideReturn;
       }
       const guideHidden = isPrologue && Number(guideBtn.el.getAttribute('data-unlocked-guide') ?? '0') < 2;
       if (guideHidden !== lastGuideHidden) {
         lastGuideHidden = guideHidden;
         setHidden(guideBtn.el, guideHidden);
       }
-      if (s.stims !== lastStims) {
-        lastStims = s.stims;
-        stims = s.stims;
-        dimStim(stims <= 0);
-        setText(stim.badgeEl, String(s.stims));
+      if ((s.stimCooldown ?? 0) !== lastCooldown) {
+        remaining = lastCooldown = s.stimCooldown ?? 0;
+        dimStim(remaining > 0);
+        stim.badgeEl.hidden = remaining === 0;
+        setText(stim.badgeEl, remaining ? `${remaining}s` : '');
       }
       const itemsLen = s.items.length;
       if (itemsLen !== lastItemsLen) {

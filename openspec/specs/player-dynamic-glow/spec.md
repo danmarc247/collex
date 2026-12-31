@@ -74,12 +74,14 @@ All glow material logic SHALL be authored in `three/tsl` (`MeshPhysicalNodeMater
 - **THEN** the light has a colour of its own for each, and no page error, console error or shader warning occurs
 
 ### Requirement: Gritty Industrial HUD Ailment Counters
-The HTML/CSS HUD SHALL render compact status chips whenever any ailment has `active === true` OR `buildup > 0`:
-- Displays ailment short code/name (`BURN`, `TOXIN`, `ARC`), stack badge (`xN` when `stacks > 1`), countdown bar (`remainingSteps / durationSteps`), or buildup fill bar (`buildup / threshold`), and immunity indicator when `immunitySteps > 0`.
-- Meets WCAG AA contrast (`>= 4.5:1` for text) and uses distinct icons/labels so status is readable without relying on color alone.
+The HUD SHALL show only active afflictions, with their name, distinct shape, stack count and countdown at accessible contrast. Buildup and post-effect immunity alone SHALL take no space.
+
+#### Scenario: Affliction onset and recovery
+- **WHEN** an affliction starts and later clears
+- **THEN** it glows briefly once, then fades on recovery, with immediate changes under reduced motion
 
 #### Scenario: HUD displays active ailment chip and clears on expiry
 - **GIVEN** the player has active `burn` (`stacks: 2`)
 - **WHEN** HUD state syncs after `step()`
 - **THEN** the HUD store exposes an active `burn` entry with `stacks: 2` and `remainingSteps > 0` for the countdown bar
-- **AND** after `burn` expires or is cleansed, the store resets the stack count and timer to zero and the chip is hidden when `buildup === 0` and `immunitySteps === 0`
+- **AND** after `burn` expires or is cleansed, the store resets the stack count and timer to zero and the chip is hidden even during immunity

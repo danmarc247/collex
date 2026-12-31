@@ -1,15 +1,4 @@
-/**
- * Read-only Swiss-brutalist Ailment & Survival Passive HUD Chips (`src/game/hud/statusChips.ts`).
- *
- * Renders two compact >= 12px WCAG-AA strips:
- *  1. Ailment chips (`BURN`, `POISON`, `SHOCK`): buildup %, active stacks (`×1..×3`),
- *     remaining seconds, and `IMMUNE` badge, hiding inactive zero-buildup ailments cleanly.
- *  2. Survival Passive chips (all 8 passives from `PASSIVE_DEFS`): unlocked short codes
- *     (`CAP`, `CAR`, `SIP`, `GND`, `EVD`, `ADR`, `STM`, `BLK`), active highlight,
- *     stack/shield readouts (`SHD`, `OVR`), and cooldown countdowns.
- *
- * Strictly read-only: never imports `three` or ECS modules and never mutates input state.
- */
+/** Only effects currently acting on the player occupy the lower left corner. */
 
 import {
   AILMENT_DEFS,
@@ -23,6 +12,7 @@ import {
   SURVIVAL_PASSIVE_IDS,
   type SurvivalPassiveId,
 } from '../../sim/systems';
+import { afflictionMotion } from './afflictionMotion';
 import { h, setAttr, setHidden, setStyle, setText, toggleClass } from './dom';
 import { createStatusAnnouncer } from './liveRegion';
 import type { Sector2HazardHudState } from './state';
@@ -115,6 +105,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
   });
   setHidden(ailmentsRow, true);
 
+  const motion = afflictionMotion(ailmentsRow);
   const ailmentRefs = {} as Record<AilmentId, AilmentChipRef>;
   for (const id of AILMENT_CHIP_ORDER) {
     const glyph = h('span', { class: 'status-chip-glyph', 'aria-hidden': 'true', text: '○' });
@@ -230,7 +221,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     const code = h('span', {
       class: 'status-chip-code',
       'data-testid': `passive-chip-${id}-code`,
-      text: def.code,
+      text: def.name,
     });
     applyInlineTextStyle(code);
 
@@ -347,7 +338,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
 
   const updateAilments = (ailments: StatusAilmentsInput, armorLossSteps: number): boolean => {
     let anyVisible = armorChip.update(armorLossSteps);
-    let anyActiveOrBuildup = false;
+    let anyActive = false;
 
     for (const id of AILMENT_CHIP_ORDER) {
       const ref = ailmentRefs[id];
@@ -363,12 +354,14 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const remainingSteps = active ? Math.floor(vitals.safeNonNeg(slot?.remainingSteps)) : 0;
       const immunitySteps = Math.floor(vitals.safeNonNeg(slot?.immunitySteps));
       const isImmune = immunitySteps > 0;
-      const show = active || buildupVal > 0 || isImmune;
+      const show = active;
 
       if (show) anyVisible = true;
-      if (active || buildupVal > 0) anyActiveOrBuildup = true;
+      if (active) anyActive = true;
 
-      setHidden(ref.root, !show);
+      motion.update(ref.root, active, vitals.AILMENT_ACCENT_COLOR[id]);
+      setAttr(ref.root, 'aria-hidden', active ? 'false' : 'true');
+      if (!active && !ref.root.hidden) continue;
       toggleClass(ref.root, 'is-active', active);
       toggleClass(ref.root, 'is-immune', isImmune);
       toggleClass(ref.root, 'is-buildup', !active && buildupVal > 0);
@@ -452,13 +445,13 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       setStyle(ref.barFill, 'background', barColor);
     }
 
-    setHidden(ailmentsRow, !anyVisible);
+    setHidden(ailmentsRow, !anyVisible && !motion.fading());
     setAttr(ailmentsRow, 'data-empty', anyVisible ? 'false' : 'true');
-    return anyActiveOrBuildup;
+    return anyActive;
   };
 
   const updatePassives = (passives: StatusPassivesInput, anyAilmentPressure: boolean): void => {
-    let anyUnlocked = false;
+    let anyActive = false;
     const hasSiphon = Boolean(passives?.unlocked?.kinetic_siphon);
     const capShield = vitals.safeNonNeg(passives?.capacitorShield);
     const overShield = vitals.safeNonNeg(passives?.overShield);
@@ -472,8 +465,6 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       const unlocked = Boolean(passives?.unlocked?.[id]);
       const cdSteps = unlocked ? Math.floor(vitals.safeNonNeg(passives?.cooldowns?.[id])) : 0;
       const onCooldown = cdSteps > 0;
-
-      if (unlocked) anyUnlocked = true;
 
       let active = false;
       let detailText = '';
@@ -530,7 +521,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
         }
       }
 
-      setHidden(ref.root, !unlocked);
+      if (active) anyActive = true;
+      setHidden(ref.root, !active);
       toggleClass(ref.root, 'is-active', active);
       toggleClass(ref.root, 'is-cooldown', onCooldown);
       setAttr(ref.root, 'data-unlocked', unlocked ? 'true' : 'false');
@@ -579,8 +571,8 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
       }
     }
 
-    setHidden(passivesRow, !anyUnlocked);
-    setAttr(passivesRow, 'data-empty', anyUnlocked ? 'false' : 'true');
+    setHidden(passivesRow, !anyActive);
+    setAttr(passivesRow, 'data-empty', anyActive ? 'false' : 'true');
   };
 
   const updateSector2 = (sector2: Sector2HazardHudState | null | undefined): void => {
@@ -596,7 +588,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
 
     let anyShown = false;
 
-    const showSurge = sector2.zoneId === 'ferrofluid_forge' || sector2.ferrofluidSurgePhase !== 'ebb';
+    const showSurge = sector2.ferrofluidSurgePhase !== 'ebb' && sector2.speedMultiplier < 1;
     setHidden(surgeChip.root, !showSurge);
     setAttr(surgeChip.root, 'data-visible', showSurge ? 'true' : 'false');
     if (showSurge) {
@@ -626,12 +618,12 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     const speedMult = Number.isFinite(sector2.speedMultiplier) ? Math.max(0, sector2.speedMultiplier) : 1;
     const speedPct = vitals.clampPct(speedMult * 100);
     const slowed = speedPct < 100;
-    anyShown = true;
-    setHidden(viscosityChip.root, false);
-    setAttr(viscosityChip.root, 'data-visible', 'true');
+    anyShown ||= slowed;
+    setHidden(viscosityChip.root, !slowed);
+    setAttr(viscosityChip.root, 'data-visible', slowed ? 'true' : 'false');
     setAttr(viscosityChip.root, 'data-speed-pct', String(speedPct));
-    setText(viscosityChip.code, slowed ? 'VISCOSITY' : 'TRACTION');
-    setText(viscosityChip.detail, slowed ? `${speedPct}% SPD` : '100% SPD');
+    setText(viscosityChip.code, 'VISCOSITY');
+    setText(viscosityChip.detail, `${speedPct}% SPEED`);
     const viscAccent = slowed ? 'var(--ui-accent-warn)' : 'var(--ui-ink-soft)';
     setStyle(viscosityChip.glyph, 'color', viscAccent);
     setStyle(viscosityChip.code, 'color', slowed ? 'var(--ui-accent-warn)' : 'var(--ui-ink)');
@@ -697,6 +689,7 @@ export function createStatusChips(options?: StatusChipsOptions): StatusChips {
     dispose() {
       if (disposed) return;
       disposed = true;
+      motion.dispose();
       visible = false;
       setHidden(el, true);
       setAttr(el, 'data-visible', 'false');

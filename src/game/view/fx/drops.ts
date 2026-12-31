@@ -251,7 +251,7 @@ export class Drops {
       const rise = Math.min(1, age / DROP.arcSteps);
       if (vis.beamHeightScale > 0) {
         const bh = BEAM.height * vis.beamHeightScale * (0.3 + 0.7 * rise);
-        const glowR = BEAM.glowRadius * vis.beamRadiusScale;
+        const glowR = BEAM.glowRadius * 1.12 * vis.beamRadiusScale;
         const coreR = BEAM.coreRadius * vis.beamRadiusScale;
         const glowG = gain * vis.glowGain;
         const coreG = gain * vis.coreGain;
@@ -268,7 +268,7 @@ export class Drops {
         }
       }
       const s = this.spec;
-      const ringR = BEAM.ringRadius * vis.ringRadiusScale;
+      const ringR = BEAM.ringRadius * 1.17 * vis.ringRadiusScale;
       s.x = x;
       s.y = 0.04;
       s.z = z;
@@ -282,7 +282,7 @@ export class Drops {
       s.arc = Math.PI * 2;
       s.flash = 0;
       s.sides = TIER_RING_SIDES[Math.min(6, tier) - 1] ?? 0;
-      s.inner = 0.07;
+      s.inner = 0.1;
       s.gain = 2.2 * gain * vis.glowGain;
       s.stripes = 0;
       decals.push(s);

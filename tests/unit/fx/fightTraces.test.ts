@@ -124,7 +124,9 @@ describe('what must stay clear', () => {
 
   test('nothing glows, moves or fades on its own', () => {
     const { sim, draw } = stage();
-    const [p, q] = openPlaces(sim, 4) as [{ x: number; z: number }, { x: number; z: number }];
+    const [p, q] = openPlaces(sim, 4).filter(({ x, z }) =>
+      [-1, 0, 1].every((dx) => [-1, 0, 1].every((dz) => walkable(sim.nav, x + dx, z + dz))),
+    ) as [{ x: number; z: number }, { x: number; z: number }];
     draw([shot('rifle', p.x, p.z), hit(p.x, p.z), { type: 'explosion', ...q, radius: 1 }]);
     const marks = () => structuredClone(draw().map(({ color, ...d }) => ({ ...d, hex: color.getHex() })));
     const early = marks();

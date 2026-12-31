@@ -7,6 +7,14 @@ import {
 } from '../../../src/game/view/level/lights/keyLight';
 
 describe('KeyLight directional shadow cadence (r188 WebGPURenderer)', () => {
+  it('updates Ultra shadows every frame even when only a caster moves', () => {
+    const key = new KeyLight(new THREE.Group(), 2048, undefined, { everyFrame: true });
+    for (const hub of [true, false]) {
+      key.follow(0, 0, 1 / 144, hub);
+      expect(key.sun.shadow.autoUpdate).toBe(true);
+    }
+    key.dispose();
+  });
   it('keeps shadow.autoUpdate = true in testMode for bit-identical goldens', () => {
     const parent = new THREE.Group();
     const key = new KeyLight(parent, 1024, undefined, { testMode: true });

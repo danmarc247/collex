@@ -13,7 +13,7 @@ import type { MapTokens } from './tokens';
 const REMEMBERED_ALPHA = 0.45;
 
 type Fog = Pick<FogLayer, 'isVisible'>;
-type Spot = { readonly x: number; readonly z: number };
+type Spot = { readonly tier?: number; readonly x: number; readonly z: number };
 
 const hexScratch = { col: 0, row: 0 };
 let cachedTokens: MapTokens | null = null;
@@ -44,6 +44,25 @@ export function drawFogIcon(
   tokens: MapTokens,
   visible?: boolean,
 ): void {
+  if (kind === 'drop' && at.tier) {
+    g.save();
+    if (isRemembered(fog, at, visible)) g.globalAlpha *= 0.75;
+    g.translate(x, y);
+    g.rotate(Math.PI / 4);
+    g.fillStyle = at.tier === 6 ? '#ff5368' : at.tier === 5 ? '#ffac49' : '#cf90ff';
+    g.strokeStyle = '#15111b';
+    g.lineWidth = 2;
+    const r = Math.max(3, k * 3);
+    g.fillRect(-r, -r, r * 2, r * 2);
+    g.strokeRect(-r, -r, r * 2, r * 2);
+    if (at.tier === 6) {
+      g.strokeStyle = '#fff4cc';
+      g.lineWidth = 1;
+      g.strokeRect(-r - 2, -r - 2, r * 2 + 4, r * 2 + 4);
+    }
+    g.restore();
+    return;
+  }
   if (isRemembered(fog, at, visible)) {
     const before = g.globalAlpha;
     g.globalAlpha = before * REMEMBERED_ALPHA;

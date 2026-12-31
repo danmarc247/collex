@@ -40,7 +40,7 @@ The HUD SHALL keep explored terrain until the level changes and rebuild the cach
 - **THEN** no new line-of-sight calculation runs
 
 ### Requirement: Small maps are fully revealed
-A level whose width and height are both at most 44 cells (the hub and the reference scene) SHALL be fully remembered when it loads; a new level SHALL reset exploration, and the cache SHALL be rebuilt when the map revision or size changes.
+Hubs and reference maps SHALL start remembered. Zones of any size SHALL reveal rooms on entry and retain explored ground until the level changes.
 
 #### Scenario: Hub
 - **WHEN** the hub loads on a 40 x 40 map

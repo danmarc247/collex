@@ -11,7 +11,6 @@ import { outpostCommand } from '../outpostCommands';
 import { injectStim, stimHelps } from '../playerRecovery';
 import { PROVING_MODES, setProvingMode } from '../provingBay';
 import { preserveTrainingStim } from '../provingBay/playerSafety';
-import { onTrainingLoan } from '../provingBay/trials/loan';
 import { endTrial, startTrial } from '../provingBay/trials/session';
 import { choosePartner } from '../relayPartners';
 import { respawn, travel } from './travel';
@@ -23,8 +22,8 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       const inv = inventory(sim.world);
       const pe = sim.player;
       if (!pe || run(sim.world).flow !== 'playing') return true;
-      if (inv.stims <= 0 && !onTrainingLoan(sim)) {
-        emit(sim, { type: 'bark', speaker: 'K-04', line: 'No stimpacks remaining.' });
+      if (inv.stimCooldown) {
+        emit(sim, { type: 'bark', speaker: 'K-04', line: 'Give it another second.' });
         return true;
       }
       const h = must(pe.get(Health));
@@ -33,7 +32,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
         emit(sim, { type: 'bark', speaker: 'K-04', line: 'Integrity already at 100%.' });
         return true;
       }
-      if (!preserveTrainingStim(sim)) inv.stims--;
+      preserveTrainingStim(sim);
       injectStim(sim);
       return true;
     }
@@ -57,7 +56,7 @@ export function simCommand(sim: SimInternal, cmd: Command): boolean {
       travel(sim, cmd.to, cmd.depth);
       return true;
     case 'respawn':
-      respawn(sim);
+      respawn(sim, cmd.retryFloor);
       return true;
     case 'proving_mode':
       if (sim.provingBay) {

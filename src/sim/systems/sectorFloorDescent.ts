@@ -42,7 +42,7 @@ export const SECTOR1_FIXED_FLOORS = {
 
 export type Sector1PacingZoneId = keyof typeof SECTOR1_PACING;
 
-export const FLOOR_DESCENT_GATE_ALERT = 'FLOOR CLEARED — DESCENT GATE OPEN (NO BACKTRACK)';
+export const FLOOR_DESCENT_GATE_ALERT = 'FLOOR CLEARED — DESCENT GATE OPEN';
 export const FINAL_FLOOR_ALERT = 'FINAL DECK — CLEAR HOSTILES TO SUMMON LOCAL BOSS';
 export const FLOOR_DESCENT_FOLEY_CUE = 'sector_floor_descent_gate_open';
 

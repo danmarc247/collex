@@ -25,7 +25,6 @@ export const actions = {
     `Improving never raises its return: at most ${scrip} Scrip sold or ${alloy} Alloy scrapped.`,
   socket: (frame: string) => `SOCKET INTO ${frame}`,
   buy: 'BUY',
-  buyStim: 'BUY STIM',
   pull: 'PULL LEVER',
   close: 'CLOSE',
   travel: 'GO',

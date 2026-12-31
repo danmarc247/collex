@@ -3,6 +3,7 @@ import { actionOfKey, type Bindings } from '../../engine/bindings';
 import type { InventoryState, Item, ItemSlot } from '../../sim/items';
 import { observeTerminal, observeWorld } from '../../sim/observations';
 import type { Sim } from '../../sim/world/sim';
+import { stimSeconds } from '../contracts/stim';
 import { TerminalPresentationController } from './presentation';
 import { buildTerminalReadModel } from './readModel';
 import { ComplianceTerminalView, type ComplianceTerminalViewOptions } from './terminalView';
@@ -125,6 +126,7 @@ export class TerminalInteractionController {
   private rmTape = -1;
   private rmRedactions = -1;
   private rmStims = -1;
+  private rmStimCooldown = -1;
   private rmBagCount = -1;
   private readonly rmEquip: CachedEquipSlot[] = TERMINAL_SLOTS.map(makeCachedEquipSlot);
 
@@ -347,6 +349,7 @@ export class TerminalInteractionController {
     const tape = inv?.currencies?.tape ?? 0;
     const redactions = inv?.currencies?.redactions ?? 0;
     const stims = inv?.stims ?? 0;
+    const cooldown = stimSeconds(inv?.stimCooldown);
     const bagCount = Array.isArray(inv?.items) ? inv.items.length : 0;
 
     let changed =
@@ -376,6 +379,7 @@ export class TerminalInteractionController {
       this.rmTape !== tape ||
       this.rmRedactions !== redactions ||
       this.rmStims !== stims ||
+      this.rmStimCooldown !== cooldown ||
       this.rmBagCount !== bagCount;
 
     const equipped = inv?.equipped;
@@ -437,6 +441,7 @@ export class TerminalInteractionController {
       this.rmTape = tape;
       this.rmRedactions = redactions;
       this.rmStims = stims;
+      this.rmStimCooldown = cooldown;
       this.rmBagCount = bagCount;
     }
     return changed;

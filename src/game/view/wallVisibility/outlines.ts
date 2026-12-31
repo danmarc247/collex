@@ -127,7 +127,11 @@ export class WallOutlines {
         !mayShow(!!observedEnemy(snapshot, a.ent)?.enemy.awake, a.dist2, a.rig.mesh.userData.dissolve)
       )
         continue;
-      const covered = this.covered(this.eye, a.x, a.z);
+      // Do not flash the whole player silhouette when only a boot or an offset
+      // shoulder ray touches a side wall. Test the centre of the torso.
+      const covered = player
+        ? isBehindWall(this.level as Level, this.wallTop, this.eye, a.x, 0.9, a.z, this.low)
+        : isColumnCovered(this.level as Level, this.wallTop, this.eye, a.x, a.z, this.low);
       // Attach the skinned silhouette before level warm-up, even when spawn is unobstructed.
       if (a.heroVisual) this.copy(a.heroVisual.mesh, this.tints.player, covered);
       if (!covered) continue;
@@ -162,11 +166,6 @@ export class WallOutlines {
     this.allCopies.clear();
     this.frameCopies.clear();
     this.copies = new WeakMap();
-  }
-
-  /** Feet are covered first and shoulders last, so the feet decide. */
-  private covered(eye: THREE.Vector3, x: number, z: number): boolean {
-    return isColumnCovered(this.level as Level, this.wallTop, eye, x, z, this.low);
   }
 
   /** Second mesh on the same geometry (and skeleton), a child of the original so it moves along. */

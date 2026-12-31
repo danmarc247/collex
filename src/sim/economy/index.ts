@@ -16,7 +16,6 @@ import {
   isItemOrSocketLocked,
   limitPurchase,
   MAX_CALIBRATION,
-  MAX_STIMS,
   makePropBrick,
   maxEligibleTierForLevel,
   recomputeValue,
@@ -250,13 +249,8 @@ function bagFull(inv: InventoryState): boolean {
 }
 
 export function buyStim(ctx: EconomyCtx): boolean {
-  const { inv, stock } = ctx;
-  if (ctx.near !== 'merchant') return deny(ctx, 'merchant');
-  if (inv.stims >= MAX_STIMS || inv.currencies.scrip < stock.stimPrice) return deny(ctx, 'merchant');
-  inv.currencies.scrip -= stock.stimPrice;
-  inv.stims += 1;
-  emit(ctx, 'merchant', 'buy', null);
-  return true;
+  // Legacy purchase commands cannot charge for the reusable injector.
+  return deny(ctx, 'merchant');
 }
 
 function buy(cmd: Extract<Command, { type: 'buy' }>, ctx: EconomyCtx): boolean {

@@ -6,7 +6,9 @@ import type { BuildKit } from '../buildKit';
 import { cellToWorld } from '../cells';
 import { FOUNDRY_CONDUIT_TARGETS } from '../outpost2.data';
 
-const { attribute, sin, uv, vec4 } = THREE.TSL;
+import { spine as spineWorld } from './distributor';
+
+const { attribute, sin, positionGeometry, vec4, smoothstep } = THREE.TSL;
 
 export function buildFoundryConduits({
   trackGeo,
@@ -19,14 +21,12 @@ export function buildFoundryConduits({
   up,
   scratchColor,
 }: BuildKit): THREE.InstancedMesh {
-  const spineWorld = cellToWorld(24.5, 15.5);
-
   const conduitGeo = trackGeo(castModel('d9_conduit'));
   const conduitTotal = FOUNDRY_CONDUIT_TARGETS.length * 4;
   const conduitColorAttr = new THREE.InstancedBufferAttribute(new Float32Array(conduitTotal * 3), 3);
   conduitGeo.setAttribute('aStripColor', conduitColorAttr);
   const aStripColor = attribute('aStripColor', 'vec3');
-  const conduitPulse = sin(uv().x.mul(6.28318).sub(uGlowTime.mul(2.8)))
+  const conduitPulse = sin(positionGeometry.x.mul(6.28318).sub(uGlowTime.mul(2.8)))
     .mul(0.15)
     .add(0.85);
   const conduitMat = trackMat(
@@ -36,8 +36,20 @@ export function buildFoundryConduits({
     }),
   );
   conduitMat.name = 'hub2_conduit_strips_mat';
-  conduitMat.colorNode = vec4(aStripColor.mul(0.32), 1);
-  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(0.55);
+  // Expose the guide light through the centre slot and two copper contacts at each end.
+  const along = positionGeometry.x.abs();
+  const slot = smoothstep(0.042, 0.05, positionGeometry.z.abs()).oneMinus();
+  const shoe = smoothstep(0.395, 0.407, along).mul(smoothstep(0.454, 0.462, along).oneMinus());
+  const lamp = slot.mul(shoe.oneMinus().mul(0.68).add(0.32));
+  conduitMat.colorNode = vec4(
+    aStripColor
+      .mul(lamp)
+      .mul(0.32)
+      .add(THREE.TSL.vec3(0.38, 0.21, 0.08).mul(shoe))
+      .add(0.036),
+    1,
+  );
+  conduitMat.emissiveNode = aStripColor.mul(conduitPulse).mul(lamp).mul(0.67);
 
   const conduitsMesh = new THREE.InstancedMesh(conduitGeo, conduitMat, conduitTotal);
   conduitsMesh.name = 'hub2_conduit_strips';
@@ -56,7 +68,7 @@ export function buildFoundryConduits({
     const startDist = 2.0;
     const endDist = Math.max(startDist + 1.0, dist - 1.5);
     const stepLen = (endDist - startDist) / 4;
-    const stripLen = Math.max(0.5, stepLen * 0.72);
+    const stripLen = Math.max(0.5, stepLen * 0.86);
     for (let s = 0; s < 4; s++) {
       const slot = idx * 4 + s;
       const d = startDist + (s + 0.5) * stepLen;

@@ -3,6 +3,7 @@ import { FINALE_PLACE } from '../../sim/level';
 import { observeTerminal } from '../../sim/observations';
 import { clearedCampaignZones } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
+import { stimSeconds } from '../contracts/stim';
 import type { TerminalEquippedEntry, TerminalReadModel } from './types';
 
 const SLOT_ORDER: readonly { readonly slot: ItemSlot; readonly label: string }[] = [
@@ -122,6 +123,7 @@ export function buildTerminalReadModel(sim: Sim | null | undefined): TerminalRea
     tape: clampInt(inv?.currencies?.tape, 0, 9_999_999, 0),
     redactions: clampInt(inv?.currencies?.redactions, 0, 9_999_999, 0),
     stims: clampInt(inv?.stims, 0, 99, 0),
+    stimCooldown: stimSeconds(inv?.stimCooldown),
     bagCount: Array.isArray(inv?.items) ? inv.items.length : 0,
     equipped: Object.freeze(equipped),
   });

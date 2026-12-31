@@ -52,6 +52,9 @@ export class CharacterRig {
   acc = 0;
   /** Mixer speed chosen by the state machine this frame (0 holds the pose). */
   speedNow = 1;
+  get driven() {
+    return this.layers[0]?.driven === true;
+  }
   /**
    * Called after every mixer update with the frame time: a costume on its own skeleton copies the
    * pose here (heroMesh.ts). Render-side only.

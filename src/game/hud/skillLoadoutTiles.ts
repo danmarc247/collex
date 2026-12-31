@@ -18,7 +18,7 @@ function fixedTile(id: string, aria: string, key: string, name: string) {
 /** Both attacks are mouse gestures and have no other key; the dodge key can be changed. */
 export function createFixedTiles() {
   const primary = fixedTile('primary', 'Primary Attack (LMB)', 'LMB', 'PRIMARY');
-  const secondary = fixedTile('secondary', 'Secondary Action (RMB)', 'RMB', 'HEAVY / ALT');
+  const secondary = fixedTile('secondary', 'Stand and attack (RMB)', 'RMB', 'STAND AND ATTACK');
   const dash = fixedTile('dash', 'Dash / Dodge', '', 'DODGE');
   return {
     tiles: [primary.el, secondary.el, dash.el],

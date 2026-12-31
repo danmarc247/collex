@@ -43,6 +43,7 @@ let nowMs = 0;
 function state(over: Partial<HudState> = {}, feed: Partial<MinimapFeed> = {}): HudState {
   s = {
     ...initialHudState(),
+    scene: 'tenement',
     flow: 'playing',
     map: { w: W, h: H, tiles: TILES, rev: 1 },
     me: { ...at(6, 6), angle: 0 },

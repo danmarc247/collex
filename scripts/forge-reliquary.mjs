@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
@@ -89,6 +89,7 @@ for (const name of ['witness', 'trace']) {
       mesh.addPrimitive(part);
     }
     doc.createScene(name).addChild(doc.createNode(name).setMesh(mesh));
+    doc.createExtension(EXTTextureWebP).setRequired(true);
     await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     const target = `public/assets/field/${name}${suffix}.glb`;
     await io.write(target, doc);

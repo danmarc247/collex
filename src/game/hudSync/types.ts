@@ -5,7 +5,7 @@ import type { SimEvent } from '../../sim/world/events';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import type { HudState } from '../contracts/hudState';
-import type { HubCrewAnchor } from '../contracts/shiftContact';
+import type { HubCrewAnchor, HubOperatorAnchor } from '../contracts/shiftContact';
 import type { OutpostPanelKind } from '../hud/index';
 import type { StashPanelViewModel } from '../hud/stashPanel/types';
 
@@ -30,6 +30,7 @@ export interface OutpostHudTarget {
 
 export interface HudSyncOptions {
   loot?: import('../lootPresentation').LootDecisions;
+  readonly getHubOperators?: () => readonly HubOperatorAnchor[] | undefined;
   readonly getHubCrew?: () => readonly HubCrewAnchor[] | undefined;
   readonly pointer?: { readonly x: number; readonly y: number; readonly inside: boolean };
   readonly alwaysShowHubNames?: () => boolean;

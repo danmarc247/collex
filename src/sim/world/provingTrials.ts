@@ -7,6 +7,7 @@ import type { TrialId } from './provingTrials.data';
 export interface TrialLoan {
   hp: number;
   energy: number;
+  stimCooldown: number;
   stimSteps: number;
   stimPerStep: number;
 }

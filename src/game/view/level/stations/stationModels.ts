@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
+import { createTemplateCache, floatGeometry, loadPackedGltf } from '../../../../engine/assets';
 import type { StationKind } from '../../../../sim/level';
 import type { TilesetId } from '../tilesets';
 
@@ -98,7 +98,7 @@ function runtimeUrlFor(glbPath: string): string {
 }
 
 /** Loads a model below `public/`. */
-export const loadStationFile = (path: string) => getLoader().loadAsync(runtimeUrlFor(path));
+export const loadStationFile = (path: string) => loadPackedGltf(getLoader(), runtimeUrlFor(path));
 
 export function toNodeMaterial(mat: THREE.Material, label: string): THREE.MeshStandardNodeMaterial {
   const m = mat as THREE.MeshStandardMaterial;

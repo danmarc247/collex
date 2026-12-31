@@ -505,14 +505,14 @@ describe('Stage 1 Outpost-04 NPC & vendor onboarding', () => {
 
     const firstVisit = document.createElement('div');
     firstVisit.append(...buildMerchant(makeCtx({ onboardingStage: 1, depth: 0, training: 0 })));
-    expect(firstVisit.querySelector('[data-testid="buy-stim"]')).not.toBeNull();
+    expect(firstVisit.querySelector('[data-testid="buy-stim"]')).toBeNull();
     expect(firstVisit.querySelector('[data-testid="buy-merchant-0"]')).toBeNull();
     const stage1Container = document.createElement('div');
     stage1Container.append(...buildMerchant(makeCtx({ onboardingStage: 1 })));
 
     expect(stage1Container.textContent).not.toContain('SELL FROM BAG');
     const hint = stage1Container.querySelector('[data-testid="merchant-zero-scrip-hint"]');
-    expect(hint?.textContent).toBe('Earn Scrip in Corroded Noir (Zone 1) to buy supplies and stims.');
+    expect(hint?.textContent).toBe('Earn Scrip in Corroded Noir (Zone 1) to buy supplies.');
     expect(stage1Container.querySelectorAll('[data-refusal]')).toHaveLength(0);
     const firstBuy = stage1Container.querySelector(
       '[data-testid="buy-merchant-0"]',
@@ -708,7 +708,7 @@ describe('Stage 0 Prologue & early HUD de-cluttering', () => {
     expect(stim.hidden).toBe(true);
 
     dock.update(makeHudState({ onboardingStage: 0, stims: 1 }));
-    expect(stim.hidden).toBe(false);
+    expect(stim.hidden).toBe(true);
 
     dock.update(makeHudState({ onboardingStage: 1, stims: 0 }));
     expect(hotbar.hidden).toBe(false);

@@ -75,7 +75,7 @@ describe('createRigOrbitState', () => {
     expect(orbit.isSettled).toBe(true);
 
     orbit.dragDelta(120, -25);
-    expect(orbit.targetYaw).toBeGreaterThan(DEFAULT_ORBIT_YAW);
+    expect(orbit.targetYaw).toBeLessThan(DEFAULT_ORBIT_YAW);
     expect(orbit.targetPitch).toBeLessThan(DEFAULT_ORBIT_PITCH);
     // Damping has not stepped yet, so current yaw lags targetYaw.
     expect(orbit.yaw).toBeCloseTo(DEFAULT_ORBIT_YAW, 6);

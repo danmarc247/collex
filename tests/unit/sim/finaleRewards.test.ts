@@ -32,9 +32,9 @@ function defeat(sim: SimInternal) {
   return { tiers, scrip: inventory(sim.world).currencies.scrip - before.scrip };
 }
 
-test('Return after a refusal: the first defeat pays the full reward, in free roam as well', () => {
+test('Return after a refusal: the first defeat pays ordinary boss gear and the one-time currency', () => {
   const { tiers, scrip } = defeat(arena());
-  expect(tiers.filter((t) => t >= 5).length).toBeGreaterThanOrEqual(4);
+  expect(tiers).toEqual([5]);
   expect(scrip).toBeGreaterThanOrEqual(600);
 });
 

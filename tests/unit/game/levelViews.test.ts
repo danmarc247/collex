@@ -200,7 +200,7 @@ describe('level change', () => {
   test('Zone 0 and hub travel play a single matching transition after warmup', async () => {
     const { levels, play } = setup();
     await levels.travel('Outpost');
-    expect(play).toHaveBeenLastCalledWith({ durationMs: 1400 });
+    expect(play).toHaveBeenLastCalledWith({ durationMs: 2000 });
     await levels.travel('Zone 0', () => {
       deployPrologueZone0(sim);
     });

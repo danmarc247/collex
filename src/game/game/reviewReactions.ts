@@ -39,6 +39,7 @@ export async function reactionControls(
   review: Review | null | undefined,
   on: { sim: Sim; command(c: Command): void },
 ) {
+  if (review?.id === 'drop-room') return (await import('./dropRoom')).mountDropRoom(on.command);
   if (review?.id !== 'enemy-reactions') return null;
   return (await import('./reactionReview')).mountReactionReview(on);
 }

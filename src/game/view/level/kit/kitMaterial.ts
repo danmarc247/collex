@@ -87,9 +87,14 @@ export function kitEffects(
   const pulse = sin(t.mul(3.2)).mul(0.35).add(0.75);
   const beacon = sin(t.mul(5.5).add(0.9)).max(0).pow(6).mul(1.6).add(0.15);
 
+  // The missing phosphor cells stay dark. Slow bands of interference dim the remaining glass.
+  const staticBand = sin(positionWorld.x.add(positionWorld.z).mul(37).add(t.mul(2.1)))
+    .mul(0.5)
+    .add(0.5);
+  const loose = smoothstep(0.52, 0.98, sin(t.mul(1.38).add(seed.mul(55))));
   const glow = float(1)
     .add(is(fx, FX.SCREEN).mul(screen.sub(1)))
-    .sub(is(fx, FX.FAULT).mul(smoothstep(0.52, 0.98, sin(t.mul(1.38).add(seed.mul(55)))).mul(0.58)))
+    .sub(is(fx, FX.FAULT).mul(loose).mul(staticBand.mul(0.42).add(0.37)))
     .add(is(fx, FX.BLINK).mul(blink.sub(1)))
     .add(is(fx, FX.EXIT_RING).mul(pulse.sub(1)))
     .add(is(fx, FX.BEACON).mul(beacon.sub(1)));

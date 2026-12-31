@@ -60,6 +60,7 @@ export const InventorySchema: z.ZodType<InventoryState> = z
       lanyard: ItemSchema.nullable(),
     }),
     stims: Count.max(MAX_STIMS),
+    stimCooldown: Count.max(900).optional(),
     currencies: z.object({ scrip: CurrencyCount, tape: CurrencyCount, redactions: CurrencyCount }),
     nextId: z.number().int().positive(),
   })

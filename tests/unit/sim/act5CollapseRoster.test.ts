@@ -232,7 +232,7 @@ describe('Wet Room Finale Capstone Boss & Zone Boss Choreography', () => {
 });
 
 describe('Sector V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => {
-  it('validates relic and catalyst catalogs and gates Tier 6 Paradox drops strictly on friction > 0', () => {
+  it('validates relic and catalyst catalogs and awards the story pair at every Friction', () => {
     expect(ACT5_RELIC_CATALOG.length).toBeGreaterThanOrEqual(7);
     expect(ACT5_STAT_CATALYST_CATALOG.length).toBeGreaterThanOrEqual(3);
 
@@ -244,11 +244,17 @@ describe('Sector V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => 
       expect(profile.tapeMax).toBeLessThanOrEqual(ACT5_REWARD_DROP_BOUNDS.maxTape);
     }
 
-    // Without Friction (friction = 0): Tier 6 Paradox drops are gated; payout is capped at Tier 5
     const noFriction = resolveAct5FinaleVictoryPayout(42, 0);
-    expect(noFriction.tier6Unlocked).toBe(false);
-    expect(noFriction.paradoxGateReason).toBe('friction_required');
-    expect(noFriction.items.every((item) => item.tier <= 5 && !item.paradox)).toBe(true);
+    expect(noFriction.tier6Unlocked).toBe(true);
+    expect(noFriction.paradoxGateReason).toBeNull();
+    for (const friction of [0, 50, 100]) {
+      const results = Array.from(
+        { length: 128 },
+        (_, seed) => resolveAct5FinaleVictoryPayout(seed, friction).items,
+      );
+      expect(results.every((items) => items.some((i) => i.tier === 5))).toBe(true);
+      for (const bonus of results) expect(bonus.map((i) => i.tier)).toEqual([6, 5]);
+    }
     expect(noFriction.catalysts.every((c) => c.minFriction === 0)).toBe(true);
     expect(noFriction.triggersEndingTransition).toBe(true);
 
@@ -258,7 +264,7 @@ describe('Sector V Friction-Gated Tier 5-6 Paradox Reward Drop Metadata', () => 
     expect(withFrictionA).toEqual(withFrictionB);
     expect(withFrictionA.tier6Unlocked).toBe(true);
     expect(withFrictionA.paradoxGateReason).toBeNull();
-    expect(withFrictionA.items.some((item) => item.tier === 6 && item.paradox)).toBe(true);
+    expect(withFrictionA.items.every((item) => item.paradox === (item.tier === 6))).toBe(true);
     expect(withFrictionA.items.some((item) => item.tier === 5)).toBe(true);
     expect(withFrictionA.catalysts.some((c) => c.minFriction > 0)).toBe(true);
     expect(withFrictionA.triggersEndingTransition).toBe(true);

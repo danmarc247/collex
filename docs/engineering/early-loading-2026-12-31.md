@@ -175,3 +175,18 @@ call order, including a late material on a prepared return.
 All five entry sequences stayed below the 33 ms target. The three later
 outliers did not coincide with a new shader or texture. Their cause was not
 traced on this build. Saved locations used a simulated save and a page reload.
+
+### First HUD paint on the hosted build
+
+Three cold Brave runs against the hosted build at `db7b30228` showed a
+74–89 ms frame at the HUD fade, about 3.8 seconds into Zone 0 and 1.08 seconds
+into the hub. No new GPU texture, shader or pipeline appeared at the hitch.
+Drawing the HUD at low opacity only after opening moved the hitch to the
+start of the camera move. Fully opaque black over the HUD also left the
+hitch in place.
+
+A CSS trial on the hosted page let the browser composite the actual HUD
+at 0.4% opacity behind 99.6% black during the final covered frames. The
+longest camera frames were 28.2 ms in Zone 0 and 27.5 ms in Outpost-04.
+A separate 49.5 ms frame occurred ten seconds after opening in the hub.
+The test used the same saved hub fixture and scripted movement as above.

@@ -22,7 +22,7 @@ export type DebugCommand =
   | { type: 'clear_enemies' }
   /** Leaves every living enemy at 1 health, so a test can end a fight by its own rules in seconds. */
   | { type: 'weaken_enemies' }
-  | { type: 'spawn_item'; tier: Tier; weaponClass?: WeaponClass; equip?: boolean }
+  | { type: 'spawn_item'; tier: Tier; armor?: boolean; weaponClass?: WeaponClass; equip?: boolean }
   | { type: 'grant_currencies'; scrip?: number; tape?: number; redactions?: number; stims?: number }
   | { type: 'level_up'; levels?: number }
   | { type: 'meters'; complianceDelta?: number; frictionDelta?: number; reset?: boolean }
@@ -165,7 +165,7 @@ export type Command<CraftRequest, ProvingMode> =
     }
   /** Leave through the gate or the sector exit. */
   | { type: 'travel'; to: SceneId; depth?: number }
-  | { type: 'respawn' };
+  | { type: 'respawn'; retryFloor?: boolean };
 
 /** Scenes the simulation can hold. 'stacks' holds the finale and the Debug previews of Sectors III to V. */
 export type { SceneId };

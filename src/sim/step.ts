@@ -117,6 +117,8 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   const clock = must(s.world.get(Clock));
   s.world.set(Clock, { seed: clock.seed, tick: clock.tick + 1 });
   if (s.paintDecaySteps) expirePaint(s, clock.tick + 1);
+  const supplies = inventory(s.world);
+  if (supplies.stimCooldown) supplies.stimCooldown--;
   copyPrev(s);
   applyCommands(s, actions);
   if (phases) runPhases(phases, 'commands', s, actions);
@@ -285,20 +287,21 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
       brokenProps: s.brokenProps,
       x: pos.x,
       z: pos.z,
-      stims: inv.stims,
+      stims: inv.stimCooldown ? 0 : 1,
+      stimHealPct: s.p.stats.stimHealPct,
       stimActive: s.p.stimSteps > 0,
       dodgeCooldown: P.dodgeCooldown,
     });
     for (const ev of passiveRes.events) emit(s, ev);
     if (passiveRes.stimTriggered) {
-      if (!preserveTrainingStim(s)) inv.stims = passiveRes.stims;
+      preserveTrainingStim(s);
       pe.set(Health, { hp: passiveRes.hp, max: h.max });
       s.p.stimSteps = passiveRes.stimSteps;
       s.p.stimPerStep = passiveRes.stimPerStep;
       stimInjected(s);
     }
     let playerDirty = false;
-    if (passiveRes.dodgeCooldownBonusDecrement > 0 && P.dodgeCooldown > 0) {
+    if (P.state !== 'dodge' && passiveRes.dodgeCooldownBonusDecrement > 0 && P.dodgeCooldown > 0) {
       P.dodgeCooldown = Math.max(0, P.dodgeCooldown - passiveRes.dodgeCooldownBonusDecrement);
       playerDirty = true;
     }

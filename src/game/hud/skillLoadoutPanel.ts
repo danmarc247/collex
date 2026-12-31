@@ -661,7 +661,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
 
     setText(profileBadgeEl, `${profileDef.name} // LV ${characterLevel}`);
     setText(primaryNameEl, state.weaponClassName ?? 'PRIMARY');
-    setText(secondaryNameEl, state.secondaryLabel ?? 'HEAVY / ALT');
+    setText(secondaryNameEl, state.secondaryLabel ?? 'STAND AND ATTACK');
     setText(dashNameEl, state.dashLabel ?? 'DODGE');
 
     lastBoundSlots = [

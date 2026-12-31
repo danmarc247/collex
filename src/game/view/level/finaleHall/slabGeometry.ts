@@ -3,10 +3,11 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { casting } from '../../atmosphere';
+import { castMetal } from '../props/castings';
 import { HALL } from './layout';
 
 /** What a vertex belongs to, in `aPart.z`. */
-export const PART = { opening: 0, plain: 1, bird: 2 } as const;
+export const PART = { opening: 0, plain: 1, bird: 2, enamel: 3, brass: 4 } as const;
 
 /** Half of a pair, to the right of the split; the left half is its mirror image. */
 function halfSlab(height: number, open: boolean): THREE.BufferGeometry {
@@ -84,6 +85,17 @@ export function buildHallGeometry(): THREE.BufferGeometry {
     const right = halfSlab(height, open);
     const left = mirrored(right.clone());
     parts.push(place(right, angle, HALL.slab, kind), place(left, angle, HALL.slab, kind));
+    if (open) {
+      // Missing teeth leave the vertical split open. Different gaps record each dial's wear.
+      const tooth = castMetal('escapement');
+      for (let j = 0; j < 18; j++) {
+        const theta = (j * Math.PI) / 9;
+        if (Math.abs(Math.cos(theta)) < 0.24 || (j + k * 3) % 17 === 1) continue;
+        const trim = tooth.clone().rotateZ(theta).translate(0, HALL.opening.y, -0.014);
+        parts.push(place(trim, angle, HALL.slab, j % 3 === 0 ? PART.brass : PART.enamel));
+      }
+      tooth.dispose();
+    }
     // A flock behind every second opening is enough.
     if (k % 4 === 2)
       for (const b of FLOCK)

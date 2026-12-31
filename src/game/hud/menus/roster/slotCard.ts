@@ -26,7 +26,6 @@ function emptySlot(view: RosterView, i: number): HTMLElement[] {
     '+ NEW CHARACTER',
     () => {
       view.pendingDeleteSlot = null;
-      view.profileOpen = false;
       view.pendingCreateSlot = i;
       view.draftCallsign = DEFAULT_CHARACTER_CALLSIGN;
       view.draftProfile = DEFAULT_CHASSIS_PROFILE;

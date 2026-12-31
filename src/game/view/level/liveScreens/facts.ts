@@ -4,6 +4,7 @@ import { observeWorld } from '../../../../sim/observations';
 import { CAMPAIGN_ZONES, type HubBountiesState } from '../../../../sim/systems';
 import type { Sim } from '../../../../sim/world/sim';
 import { buildCampaignProgress } from '../../../contracts/campaignProgress';
+import { stimSeconds, stimStatus } from '../../../contracts/stim';
 import { HUB_STATION_ASSETS, type HubOperatorGlbId, operatorAt } from '../stations/stationModels';
 import { resolveTileset } from '../tilesets';
 
@@ -52,11 +53,14 @@ function bounties(sim: Sim): TerminalFact {
 }
 
 function stock(sim: Sim): TerminalFact {
-  const goods = observeWorld(sim).stock;
-  const count = goods?.merchant.length ?? 0;
+  const { stock, inventory } = observeWorld(sim);
+  const count = stock?.merchant.length ?? 0;
   return {
     label: 'STOCK',
-    lines: [`${count} ITEM${count === 1 ? '' : 'S'}`, `STIM ${goods?.stimPrice ?? '--'}`],
+    lines: [
+      `${count} ITEM${count === 1 ? '' : 'S'}`,
+      `STIM ${stimStatus(stimSeconds(inventory?.stimCooldown))}`,
+    ],
     short: String(count),
   };
 }

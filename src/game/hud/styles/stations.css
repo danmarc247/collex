@@ -21,6 +21,7 @@
   clip-path: inset(50%);
 }
 .st-section {
+  border-top: 1px solid var(--ui-border-subtle);
   display: flex;
   flex-direction: column;
   gap: var(--sp-xs);

@@ -69,6 +69,11 @@ function against(level: Level, from: Spot, yaw: number): PicturePlace | null {
   }
   if (hollow - ridge > zigzag) return null;
   const [x, z] = [from.x - ox * (ridge - 0.3), from.z - oz * (ridge - 0.3)];
+  for (const side of [-0.45 * width, 0, 0.45 * width]) {
+    const sx = x + oz * side,
+      sz = z - ox * side;
+    if (!isOpen(level, sx + ox * 0.9, sz + oz * 0.9) || isOpen(level, sx - ox, sz - oz)) return null;
+  }
   // Room to stand in front of it, not the far side of a slit.
   for (const ahead of [0.9, 1.8, 2.8]) if (!isOpen(level, x + ox * ahead, z + oz * ahead)) return null;
   return { x, z, y: middle, yaw, lean: LEAN, width, height, kind: 'screen' };

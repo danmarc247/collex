@@ -1,8 +1,8 @@
-import { STIM } from '../tuning';
-import { Health } from '../world/traits';
+import { STIM, stimDose } from '../tuning';
+import { Clock, Health } from '../world/traits';
 import { ailmentHealMult, cleanseAilment, getAilmentState, resetAilmentState } from './ailments';
 import { clearDamageHistory } from './damageHistory';
-import { emit, must, type SimInternal } from './internal';
+import { emit, inventory, must, type SimInternal } from './internal';
 import { getPassiveSkillsState, onSurvivalCritOrKill, resetPassiveTransientState } from './survivalPassives';
 
 /** Gives the living player `amount` health, less while an ailment weakens healing. */
@@ -30,6 +30,7 @@ export function siphonLife(sim: SimInternal, kind: 'crit' | 'kill'): void {
 
 /** Every injected stim cures Poison first, so its own healing counts in full. */
 export function stimInjected(sim: SimInternal): void {
+  inventory(sim.world).stimCooldown = STIM.cooldown;
   cleanseAilment(sim, 'poison', 'stim');
   emit(sim, { type: 'stim' });
 }
@@ -44,7 +45,7 @@ export function stimHelps(sim: SimInternal): boolean {
 export function injectStim(sim: SimInternal): void {
   if (!sim.player) return;
   stimInjected(sim);
-  const total = must(sim.player.get(Health)).max * STIM.healShare;
+  const total = stimDose(must(sim.player.get(Health)).max, sim.p.stats.stimHealPct);
   const instant = total * 0.35;
   healPlayer(sim, instant);
   sim.p.stimSteps = STIM.steps;
@@ -56,4 +57,20 @@ export function clearPassingEffects(sim: SimInternal): void {
   resetPassiveTransientState(getPassiveSkillsState(sim));
   resetAilmentState(sim);
   clearDamageHistory(sim);
+}
+
+/** Stims heal over time. */
+export function stimStep(sim: SimInternal): void {
+  if (!sim.player) return;
+  if (must(sim.world.get(Clock)).tick % STIM.recoveryPeriod === 0) {
+    const { hp, max } = must(sim.player.get(Health));
+    if (hp > 0 && hp < max) healPlayer(sim, max * STIM.recoveryShare);
+  }
+  if (sim.p.stimSteps <= 0) return;
+  sim.p.stimSteps--;
+  if (must(sim.player.get(Health)).hp <= 0) {
+    sim.p.stimSteps = 0;
+    return;
+  }
+  healPlayer(sim, sim.p.stimPerStep);
 }

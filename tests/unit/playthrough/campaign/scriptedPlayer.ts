@@ -147,14 +147,14 @@ export class ScriptedPlayer {
     return this.bot.mode === 'LOOT' && !view.nearestEnemy?.awake && collectDrop(view);
   }
 
-  /** One stim at a time, below 40 %. The bot would inject all of them at once. */
+  /** Keep the 40% healing threshold and wait for the cooldown. */
   private useBag(actions: Actions): void {
     const { sim } = this;
     actions.commands = actions.commands.filter((c) => c.type !== 'useStim');
     const h = sim.player?.get(Health);
     const inv = sim.world.get(Inventory);
     if (!h || !inv) return;
-    if (inv.stims > 0 && h.hp < h.max * HEAL_BELOW && sim.p.stimSteps <= 0)
+    if (!inv.stimCooldown && h.hp < h.max * HEAL_BELOW && sim.p.stimSteps <= 0)
       actions.commands.push({ type: 'useStim' });
     const tick = sim.world.get(Clock)?.tick ?? 0;
     if (inv.items.length !== this.bagSize || tick % 120 === 0) {

@@ -127,7 +127,7 @@ test.each(Object.keys(PANELS))('axe finds no new violations: %s', async (name) =
     hud: 'skill-slot-0',
     bag: 'inv-col-bag',
     skills: 'skill-loadout-panel',
-    merchant: 'buy-stim',
+    merchant: 'buy-merchant-0',
     bench: 'calibration-bench-panel',
     gate: 'gate-sector1-zones',
   };

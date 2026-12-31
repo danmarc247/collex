@@ -87,7 +87,7 @@ describe('twice the weight, then normalised', () => {
 
   test('Corruption: Artifacts, and none below their level', () => {
     const { after } = settle('corruption', 3, 20000);
-    const w = tierWeights({ level: 27, elite: false, friction: 0 });
+    const w = tierWeights({ level: 27, elite: false, friction: 0, campaignEliteSource: 'campaign_elite' });
     const got = after.filter((r) => r.item?.tier === 6).length / after.length;
     // Every roll here was no Artifact, so only the exchanged part shows: p / (1 + p).
     expect(got).toBeCloseTo(w[6] / (1 + w[6]), 2);

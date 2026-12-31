@@ -60,7 +60,7 @@ export const pause = {
 export const dead = {
   heading: 'SIGNAL LOST',
   line: 'Chassis integrity depleted. Initializing reserve frame.',
-  newTake: 'REDEPLOY',
+  newTake: 'RETRY FLOOR',
   killedBy: (name: string, affixes: readonly string[], kind: string, amount: number, share: number) =>
     `Killed by ${name}${affixes.length > 0 ? ` (${affixes.join(', ')})` : ''}: ${kind}, ${amount} damage, ${share} % of your health.`,
   causedBy: (name: string, by: string) => `${name} from ${by}`,

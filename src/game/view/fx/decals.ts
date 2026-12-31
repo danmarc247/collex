@@ -184,7 +184,7 @@ export class DecalBatch {
         const edgeA = float(1)
           .sub(smoothstep(0.0, 0.05, half.sub(abs(atan(p.x, p.y)))))
           .mul(step(half, 3.1));
-        const tele = filled.mul(0.42).add(0.1).add(max(rim, edgeA)).min(1);
+        const tele = filled.mul(0.39).add(0.1).add(max(rim, edgeA)).min(1);
         mask.assign(inCircle.mul(tele));
       })
         .ElseIf(shape.lessThan(1.5), () => {
@@ -200,7 +200,7 @@ export class DecalBatch {
           const edgeA = float(1)
             .sub(smoothstep(0.0, 0.05, half.sub(abs(theta))))
             .mul(step(half, 3.1));
-          const tele = filled.mul(0.42).add(0.1).add(max(rim, edgeA)).min(1);
+          const tele = filled.mul(0.39).add(0.1).add(max(rim, edgeA)).min(1);
           mask.assign(inCircle.mul(inArc).mul(tele));
         })
         .ElseIf(shape.lessThan(2.5), () => {
@@ -210,7 +210,7 @@ export class DecalBatch {
           const lineEdge = max(smoothstep(0.82, 0.92, abs(p.x)), smoothstep(0.96, 0.99, v));
           mask.assign(
             lineFill
-              .mul(0.42)
+              .mul(0.39)
               .add(0.1)
               .add(lineEdge)
               .min(1)

@@ -69,7 +69,8 @@ describe('campaign pacing', () => {
     expect(drops).toBeLessThan(750);
     expect(upgrades / drops).toBeGreaterThan(0.08);
     expect(upgrades / drops).toBeLessThan(0.12);
-    expect(late.drops).toBeGreaterThan(early.drops);
+    expect(late.drops / 5).toBeGreaterThanOrEqual(20);
+    expect(late.drops / 5).toBeLessThanOrEqual(40);
     expect(early.upgrades / early.drops).toBeGreaterThan(late.upgrades / late.drops);
     // Replay the earliest maps on the same character without completing the finale.
     let clears = 0;

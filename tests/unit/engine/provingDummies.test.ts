@@ -10,10 +10,14 @@ import {
   PROVING_DUMMY_HIT_FLASH_COLOR,
   PROVING_DUMMY_PRESETS,
 } from '../../../src/game/view/actors/provingDummies';
+import { ZONE_PALETTES } from '../../../src/game/view/level/harmony/zonePalettes';
+import { createFurniture } from '../../../src/game/view/level/props/furniture';
+import { buildHub } from '../../../src/sim/level/hub';
 import {
   createProvingBay,
   damageProvingTarget,
   PROVING_BAY_CONSTANTS,
+  resolveProvingBayCenter,
   selectProvingMode,
   snapshotProvingBay,
   stepProvingBay,
@@ -25,6 +29,78 @@ afterEach(() => {
 });
 
 describe('provingDummies — presets, visibility & distinct silhouettes', () => {
+  test('the tipped pedestal stays on the floor in all three modes', () => {
+    const rig = createProvingDummiesRig(new THREE.Group());
+    const bay = createProvingBay({ seed: 7 });
+    for (const mode of ['single_standin', 'three_pack_cluster', 'armored_elite'] as const) {
+      selectProvingMode(bay, mode);
+      const snap = snapshotProvingBay(bay);
+      for (const defeated of [false, true, false]) {
+        rig.sync({ ...snap, targets: snap.targets.map((t) => ({ ...t, defeated })) });
+        for (const slot of rig.slots) {
+          if (!slot.root.visible) continue;
+          const plates = [slot.standardPlates, slot.clusterPlates, slot.elitePlates].find((g) => g.visible);
+          if (!plates) throw new Error('Missing target');
+          expect(new THREE.Box3().setFromObject(plates, true).min.y, mode).toBeCloseTo(0, 4);
+        }
+      }
+    }
+    rig.dispose();
+  });
+
+  test.each([false, true])('the Outpost-04 screen clears the elite shoulder (compact %s)', (compact) => {
+    const level = buildHub(7, 0);
+    const center = resolveProvingBayCenter(level);
+    const screen = level.props.find(
+      (p) => p.kind === 'telescreen' && Math.hypot(p.x - center.x, p.z - center.z) < 1.2,
+    );
+    if (!screen) throw new Error('Missing bay monitor');
+    const material = new THREE.MeshBasicMaterial();
+    const props = createFurniture(
+      { ...level, props: [Object.freeze(screen)] },
+      material,
+      [],
+      compact,
+      ZONE_PALETTES.projection_sanctuary,
+      'projection_sanctuary',
+    );
+    const mesh = props.meshes[0];
+    if (!mesh) throw new Error('Missing monitor mesh');
+    const monitor = new THREE.Box3().setFromObject(mesh);
+    const rig = createProvingDummiesRig(new THREE.Group());
+    rig.sync(snapshotProvingBay(createProvingBay({ seed: 7, center, initialMode: 'armored_elite' })));
+    const slot = rig.slots[0];
+    if (!slot) throw new Error('Missing elite target');
+    const elite = new THREE.Box3().setFromObject(slot.elitePlates, true);
+    expect(monitor.min.y).toBeCloseTo(0, 4);
+    expect(monitor.min.x - elite.max.x).toBeGreaterThan(0.04);
+    rig.dispose();
+    props.dispose();
+    material.dispose();
+  });
+
+  test('visor centre and both tips sit just proud of each helmet socket', () => {
+    const rig = createProvingDummiesRig(new THREE.Group());
+    const slot = rig.slots[0];
+    if (!slot) throw new Error('Missing first dummy');
+    slot.bodyGroup.updateMatrixWorld(true);
+    for (const plates of [slot.standardPlates, slot.clusterPlates, slot.elitePlates]) {
+      for (const x of [-0.102, 0, 0.102]) {
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(x, x === 0 ? 1.59 : 1.581, 1),
+          new THREE.Vector3(0, 0, -1),
+        );
+        const lens = ray.intersectObject(slot.visor)[0];
+        const socket = ray.intersectObject(plates)[0];
+        if (!lens || !socket) throw new Error(`Missing visor or socket on ${plates.name} at ${x}`);
+        const depth = socket.distance - lens.distance;
+        expect(depth, plates.name).toBeGreaterThan(0.005);
+        expect(depth, plates.name).toBeLessThan(0.025);
+      }
+    }
+    rig.dispose();
+  });
+
   test('renders 1, 3, and 1 active dummies across single_standin, three_pack_cluster, and armored_elite', () => {
     const parent = new THREE.Group();
     const rig = createProvingDummiesRig(parent);

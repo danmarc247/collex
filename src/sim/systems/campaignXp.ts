@@ -149,7 +149,15 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
   }
   const campaignCleared = isCampaignCleared(sim);
   const gear = CAMPAIGN_XP.normalGear;
-  const normalItems = campaignCleared || row.level >= gear.lateFromLevel ? gear.late : gear.early;
+  const high = CAMPAIGN_XP.highLevelGear;
+  const highLevel = run(sim.world).level >= high.from;
+  const normalItems = highLevel
+    ? high.ordinary
+    : campaignCleared || row.level >= gear.lateFromLevel
+      ? gear.late
+      : input.layout === 'tenement'
+        ? gear.surface
+        : gear.early;
   const elites = input.placed.filter((enemy) => enemy.elite).length;
   const bossFloor = input.floor >= input.totalFloors;
   let weights = bossFloor ? XP.bossMult : 0;
@@ -166,7 +174,13 @@ export function beginCampaignFloor(sim: SimInternal, input: CampaignFloorInput):
     contractElites: new Set(input.placed.filter((enemy) => enemy.contractElite).map((enemy) => enemy.entity)),
     lootMult: {
       normal: lootMultFor(CAMPAIGN_XP.lootNormals[input.layout], input.placed.length - elites, normalItems),
-      elite: lootMultFor(CAMPAIGN_XP.lootElites, elites, 1),
+      elite: lootMultFor(
+        CAMPAIGN_XP.lootElites,
+        elites,
+        highLevel && row.level >= 13
+          ? Math.min(1, high.eliteBudget / input.totalFloors / Math.max(1, elites))
+          : 1,
+      ),
     },
     paid: new Set(s.paidEnemies?.[input.zoneId]?.[input.floor]),
     runEnded: false,
@@ -274,4 +288,10 @@ export function paidEnemiesToSave(sim: Sim): PaidEnemies | undefined {
 
 export function applyPaidEnemies(sim: Sim, paid: PaidEnemies | undefined): void {
   (sim as SimWithCampaignXp).paidEnemies = paid ? structuredClone(paid) : undefined;
+}
+
+export function campaignSector(sim: SimInternal) {
+  const zone = activePlan(sim)?.zoneId ?? sim.level.zoneId;
+  const index = CAMPAIGN_ZONES.findIndex((row) => row.id === zone);
+  return index < 0 ? undefined : 1 + Math.floor(index / 3);
 }

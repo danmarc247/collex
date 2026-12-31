@@ -16,7 +16,7 @@
 .zone-bl {
   left: 24px;
   bottom: 24px;
-  width: min(350px, max(142px, 50vw - 420px));
+  width: min(350px, max(142px, 50vw - 462px));
 }
 .zone-tl {
   anchor-name: --hud-balances;
@@ -54,16 +54,6 @@
 }
 .zone-tr [data-testid="hud-minimap"] {
   opacity: var(--ui-minimap-opacity, 0.95);
-}
-
-.stims {
-  display: flex;
-  align-items: center;
-  gap: var(--grid-gap);
-  border: 1px solid var(--ui-border-subtle);
-  background: var(--night);
-  padding: var(--grid-unit) var(--grid-gap);
-  align-self: flex-start;
 }
 
 .currencies {

@@ -76,15 +76,15 @@ The tier of a drop SHALL be rolled by weight from the curve in `src/sim/items/dy
 - **THEN** none is tier 6
 
 ### Requirement: Drop tables per enemy kind
-A slain enemy SHALL always drop Scrip and SHALL roll for an item, a stim and Alloy & Bolts by its kind's table. Elites SHALL always drop an item. Scrip SHALL be a uniform roll from the kind's low to its high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Alloy & Bolts SHALL be round(1 plus 0.5 times level), times 2 for elites. Only the heretic SHALL roll the item tier twice and keep the better.
+A slain enemy SHALL always drop Scrip and SHALL roll for an item and Alloy & Bolts by its kind's table. Elites SHALL always drop an item. Scrip SHALL be a uniform roll from the kind's low to its high plus one, times (1 plus 0.2 times (level minus 1)), times 2.5 for elites, times (1 plus the Scrip-found stat), rounded down, at least 1. Alloy & Bolts SHALL be round(1 plus 0.5 times level), times 2 for elites. Only the heretic SHALL roll the item tier twice and keep the better.
 
 #### Scenario: Table values
 - **WHEN** the tables for Proxy Frame, drone, enforcer, heretic, runner and understudy are read
-- **THEN** Scrip is 2 to 5, 3 to 7, 5 to 10, 4 to 9, 2 to 6 and 6 to 12; item chance 8, 12, 20, 30, 10 and 25 percent; stim chance 3, 4, 6, 6, 5 and 8 percent; Alloy chance 5, 12, 10, 8, 6 and 10 percent; tier rolls 1, 1, 1, 2, 1 and 1
+- **THEN** Scrip is 2 to 5, 3 to 7, 5 to 10, 4 to 9, 2 to 6 and 6 to 12; item chance 8, 12, 20, 30, 10 and 25 percent; legacy stim rolls consume RNG without spawning items; Alloy chance 5, 12, 10, 8, 6 and 10 percent; tier rolls 1, 1, 1, 2, 1 and 1
 
 #### Scenario: Elite adjustments
 - **WHEN** an elite dies
-- **THEN** Scrip is times 2.5, the item chance is 100 percent, the stim chance rises by 15 points, the Alloy chance by 30 points and the Alloy amount doubles
+- **THEN** Scrip is times 2.5, the item chance is 100 percent, legacy stim rolls still consume RNG, the Alloy chance by 30 points and the Alloy amount doubles
 
 #### Scenario: Scrip always drops
 - **WHEN** 100 enemies of any kind die
@@ -226,7 +226,7 @@ Cipher Keys SHALL drop only with Friction above 0. The chance per kill SHALL be 
 - **THEN** one Cipher Key drop appears
 
 ### Requirement: Pickup, scatter and bag limits
-Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency and Alloy drops SHALL be pulled in within 2.5 m and stims within 2.8 m, both plus 0.1 m per point of detection. The prompt to collect Scrip by hand SHALL use the same reach. Gear SHALL require a pickup command within 2.6 m and room in the bag. The bag SHALL hold 40 items and stims SHALL cap at 5. Leaving and returning SHALL NOT automatically collect discarded gear.
+Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable after 14 steps of age. Currency and Alloy drops SHALL be pulled in within 2.5 m and legacy stim drops within 2.8 m, both plus 0.1 m per point of detection. The prompt to collect Scrip by hand SHALL use the same reach. Gear SHALL require a pickup command within 2.6 m and room in the bag. The bag SHALL hold 40 items and legacy stim counts SHALL cap at 5. Leaving and returning SHALL NOT automatically collect discarded gear.
 
 #### Scenario: Pickup delay
 - **WHEN** a scrip drop lands next to the player
@@ -253,17 +253,17 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **THEN** it stays on the floor even after the player moves farther than 3.2 m away and returns, then a pickup command transfers it to the bag
 
 ### Requirement: Starter kit
-A new character SHALL start with a level 1 tier 1 Rebar Hammer without affixes equipped and nothing else: an empty bag, no stims and no currency (capability `opening`). The hub SHALL top stims up to at least 2 on every arrival.
+A new character SHALL start with a level 1 tier 1 Rebar Hammer without affixes equipped and nothing else: an empty bag, no stims and no currency (capability `opening`). The hub SHALL leave the reusable injector cooldown alone.
 
 #### Scenario: New run inventory
 - **WHEN** a new run is created
 - **THEN** the equipped weapon is the Rebar Hammer without affixes, the bag is empty, and stims and Scrip are 0
 
-#### Scenario: Stim floor in the hub
+#### Scenario: Hub arrival gives no stock
 - **WHEN** the player arrives in the hub with 0 stims
-- **THEN** stims are 2
+- **THEN** stims stay 0
 
-#### Scenario: Stim floor does not remove
+#### Scenario: Legacy stock is retained
 - **WHEN** the player arrives in the hub with 4 stims
 - **THEN** stims stay 4
 

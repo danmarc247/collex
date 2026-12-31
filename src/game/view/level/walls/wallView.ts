@@ -10,6 +10,7 @@ import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
 import { createLowWalls, lowShareNode, placeLowWalls } from '../../wallVisibility/lowWalls';
 import { isFinaleArena } from '../finaleHall/layout';
 import type { TilesetSpec } from '../tilesets';
+import type { LevelUniforms } from '../uniforms';
 import { buildSplitWallChunks, wallHeight } from './wallGeometry';
 import { createWallCapMaterial, createWallMaterial } from './wallMaterial';
 
@@ -32,6 +33,7 @@ export function createWalls(
   chunkTiles?: number,
   /** World map of the floor (`createFloorMask`). With it, faces whose foot is hidden take the colour of the wall tops. */
   floorMask?: THREE.DataTexture,
+  uniforms?: LevelUniforms,
 ): WallPart {
   const low = createLowWalls();
   const top = wallHeight(level, 0, 0, tileset);
@@ -42,7 +44,7 @@ export function createWalls(
     low: isFinaleArena(level) ? undefined : lowShareNode(low),
   };
   const chunks = buildSplitWallChunks(level, tileset, chunkTiles);
-  const sideMat = createWallMaterial(maps, detail, tileset, undefined, foot);
+  const sideMat = createWallMaterial(maps, detail, tileset, undefined, foot, uniforms);
   const capMat = createWallCapMaterial(tileset, foot);
   const meshes: THREE.Mesh[] = [];
   let firstSide: THREE.Mesh | null = null;

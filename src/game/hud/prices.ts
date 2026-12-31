@@ -18,7 +18,6 @@ import {
   INVENTORY_CAPACITY,
   type Item,
   MAX_CALIBRATION,
-  MAX_STIMS,
   TIER_NAMES,
 } from '../../sim/items';
 import type { OutpostServices } from '../contracts/outpostServices';
@@ -73,9 +72,6 @@ export const buyOffer = (s: HudState, price: number, currency: Currency): Offer 
   offer(s, { [currency]: price }, bagRefusal(s));
 
 export const gambleOffer = (s: HudState): Offer => buyOffer(s, s.stock.gamblePrice, 'scrip');
-
-export const stimOffer = (s: HudState): Offer =>
-  offer(s, { scrip: s.stock.stimPrice }, s.stims >= MAX_STIMS ? `You hold ${s.stims}/${MAX_STIMS}` : null);
 
 export const calibrateOffer = (s: HudState, item: Item): Offer =>
   item.calibration >= MAX_CALIBRATION

@@ -3,6 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { color, normalLocal, texture, uniform, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { loadPackedGltf } from '../../../engine/assets';
 import { exhibitFile, exhibitPlace, exhibits } from './exhibitFiles';
 import type { LightWall } from './stations/lightWall';
 import { disposeGltfScene } from './stations/stationModels';
@@ -12,7 +13,7 @@ export async function makeExhibit(id: TilesetId, wall: LightWall | undefined, co
   const fileName = exhibitFile(id, compact);
   if (!name || !fileName || !wall) return null;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const file = await loader.loadAsync(`${import.meta.env.BASE_URL}${fileName}`).catch(() => null);
+  const file = await loadPackedGltf(loader, `${import.meta.env.BASE_URL}${fileName}`).catch(() => null);
   if (!file) return null;
   const root = file.scene;
   root.name = `suspended-${name}`;

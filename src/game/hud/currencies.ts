@@ -1,4 +1,4 @@
-/** Currency readout, stim counter, and place name banner. */
+/** Currency readout and place name banner. */
 
 import { animatePlaceBanner } from '../../engine/gsapUi';
 import { TILESET_META } from '../../shared/tilesets';

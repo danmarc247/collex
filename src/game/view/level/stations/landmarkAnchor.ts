@@ -12,7 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
-import { createTemplateCache, floatGeometry } from '../../../../engine/assets';
+import { createTemplateCache, floatGeometry, loadPackedGltf } from '../../../../engine/assets';
 import { glowsLikeALamp } from '../../../../engine/glow';
 import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld, worldToHex } from '../../../../sim/core';
 import { cellIndex, type Level, type Room, Tile } from '../../../../sim/level';
@@ -215,92 +215,90 @@ function ensureUvAttribute(geo: THREE.BufferGeometry): void {
 }
 
 async function readLandmark(glbPath: string): Promise<LandmarkGeometryTemplate | null> {
-  return getLoader()
-    .loadAsync(runtimeUrlFor(glbPath))
-    .then((gltf) => {
-      const keptTextures = new Set<THREE.Texture>();
-      const parts: THREE.BufferGeometry[] = [];
-      try {
-        gltf.scene.updateMatrixWorld(true);
-        const meshes: THREE.Mesh[] = [];
-        const uniqueMaterials = new Set<THREE.Material>();
-        gltf.scene.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.geometry) return;
-          meshes.push(mesh);
-          if (Array.isArray(mesh.material)) {
-            for (const m of mesh.material) if (m) uniqueMaterials.add(m);
-          } else if (mesh.material) {
-            uniqueMaterials.add(mesh.material);
-          }
-        });
-        if (meshes.length === 0) return null;
+  return loadPackedGltf(getLoader(), runtimeUrlFor(glbPath)).then((gltf) => {
+    const keptTextures = new Set<THREE.Texture>();
+    const parts: THREE.BufferGeometry[] = [];
+    try {
+      gltf.scene.updateMatrixWorld(true);
+      const meshes: THREE.Mesh[] = [];
+      const uniqueMaterials = new Set<THREE.Material>();
+      gltf.scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.geometry) return;
+        meshes.push(mesh);
+        if (Array.isArray(mesh.material)) {
+          for (const m of mesh.material) if (m) uniqueMaterials.add(m);
+        } else if (mesh.material) {
+          uniqueMaterials.add(mesh.material);
+        }
+      });
+      if (meshes.length === 0) return null;
 
-        const singleMat = uniqueMaterials.size === 1 ? [...uniqueMaterials][0] : undefined;
-        const texturedMat = hasPbrTextures(singleMat) ? singleMat : null;
+      const singleMat = uniqueMaterials.size === 1 ? [...uniqueMaterials][0] : undefined;
+      const texturedMat = hasPbrTextures(singleMat) ? singleMat : null;
 
-        for (const mesh of meshes) {
-          const part = floatGeometry(
-            mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
-          );
-          part.applyMatrix4(mesh.matrixWorld);
-          if (!part.getAttribute('normal')) part.computeVertexNormals();
-          if (texturedMat) {
-            ensureUvAttribute(part);
-            for (const attrName of Object.keys(part.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
-                part.deleteAttribute(attrName);
-              }
-            }
-          } else if (
-            part.hasAttribute('_emissive') &&
-            part.hasAttribute('_pbr') &&
-            part.hasAttribute('color')
-          ) {
-            // GLTFLoader lowercases custom semantics. Use the same attributes as the legacy bake below.
-            part.setAttribute('aEmissive', part.getAttribute('_emissive'));
-            part.setAttribute('aPbr', part.getAttribute('_pbr'));
-            part.deleteAttribute('_emissive');
-            part.deleteAttribute('_pbr');
-          } else {
-            for (const attrName of Object.keys(part.attributes)) {
-              if (attrName !== 'position' && attrName !== 'normal') part.deleteAttribute(attrName);
-            }
-            bakeMaterialAttributes(part, mesh.material);
-          }
+      for (const mesh of meshes) {
+        const part = floatGeometry(
+          mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(),
+        );
+        part.applyMatrix4(mesh.matrixWorld);
+        if (!part.getAttribute('normal')) part.computeVertexNormals();
+        if (texturedMat) {
           ensureUvAttribute(part);
-          parts.push(part);
-        }
-
-        const merged = mergeGeometries(parts, false);
-        if (!merged) return null;
-
-        merged.computeBoundingBox();
-        const box = merged.boundingBox;
-        if (box) {
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const scale = landmarkHeight(glbPath) / Math.max(0.1, size.y);
-          merged.translate(-center.x, -box.min.y, -center.z);
-          merged.scale(scale, scale, scale);
-        }
-        merged.computeBoundingBox();
-        merged.computeBoundingSphere();
-        const texturedMaterial = texturedMat ? extractTexturedTemplate(texturedMat) : null;
-        if (texturedMaterial) {
-          const { map, normalMap, roughnessMap, metalnessMap, emissiveMap } = texturedMaterial;
-          for (const t of [map, normalMap, roughnessMap, metalnessMap, emissiveMap]) {
-            if (t) keptTextures.add(t);
+          for (const attrName of Object.keys(part.attributes)) {
+            if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+              part.deleteAttribute(attrName);
+            }
           }
+        } else if (
+          part.hasAttribute('_emissive') &&
+          part.hasAttribute('_pbr') &&
+          part.hasAttribute('color')
+        ) {
+          // GLTFLoader lowercases custom semantics. Use the same attributes as the legacy bake below.
+          part.setAttribute('aEmissive', part.getAttribute('_emissive'));
+          part.setAttribute('aPbr', part.getAttribute('_pbr'));
+          part.deleteAttribute('_emissive');
+          part.deleteAttribute('_pbr');
+        } else {
+          for (const attrName of Object.keys(part.attributes)) {
+            if (attrName !== 'position' && attrName !== 'normal') part.deleteAttribute(attrName);
+          }
+          bakeMaterialAttributes(part, mesh.material);
         }
-        return { geometry: merged, texturedMaterial };
-      } finally {
-        for (const p of parts) p.dispose();
-        disposeGltfScene(gltf.scene, keptTextures);
+        ensureUvAttribute(part);
+        parts.push(part);
       }
-    });
+
+      const merged = mergeGeometries(parts, false);
+      if (!merged) return null;
+
+      merged.computeBoundingBox();
+      const box = merged.boundingBox;
+      if (box) {
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const scale = landmarkHeight(glbPath) / Math.max(0.1, size.y);
+        merged.translate(-center.x, -box.min.y, -center.z);
+        merged.scale(scale, scale, scale);
+      }
+      merged.computeBoundingBox();
+      merged.computeBoundingSphere();
+      const texturedMaterial = texturedMat ? extractTexturedTemplate(texturedMat) : null;
+      if (texturedMaterial) {
+        const { map, normalMap, roughnessMap, metalnessMap, emissiveMap } = texturedMaterial;
+        for (const t of [map, normalMap, roughnessMap, metalnessMap, emissiveMap]) {
+          if (t) keptTextures.add(t);
+        }
+      }
+      return { geometry: merged, texturedMaterial };
+    } finally {
+      for (const p of parts) p.dispose();
+      disposeGltfScene(gltf.scene, keptTextures);
+    }
+  });
 }
 
 /** Reads a landmark file as one geometry of the full landmark height. */

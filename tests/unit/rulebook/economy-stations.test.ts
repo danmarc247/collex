@@ -372,18 +372,18 @@ describe('Selling and stims', () => {
     expect(inv(sim).currencies.scrip).toBe(scrip);
   });
 
-  test('Buy a stim: at restock level 1 with 30 Scrip and 2 stims, buying index -1 leaves 5 Scrip and 3 stims', () => {
+  test('Reject obsolete stim purchases: index -1 leaves the wallet and injector unchanged', () => {
     const sim = makeSim();
     placeAt(sim, 'merchant', 1.2);
     expect(vendorStock(sim).stimPrice).toBe(stimPrice(1));
     inv(sim).currencies.scrip = 30;
     inv(sim).stims = 2;
     send(sim, { type: 'buy', station: 'merchant', index: -1 });
-    expect(inv(sim).currencies.scrip).toBe(5);
-    expect(inv(sim).stims).toBe(3);
+    expect(inv(sim).currencies.scrip).toBe(30);
+    expect(inv(sim).stims).toBe(2);
   });
 
-  test('Stim cap: with 5 stims a further stim purchase is denied', () => {
+  test('Legacy stim cap: with 5 stims a further stim purchase is denied', () => {
     const sim = makeSim();
     placeAt(sim, 'merchant', 1.2);
     inv(sim).stims = MAX_STIMS;
@@ -936,13 +936,13 @@ describe('Inventory commands', () => {
     expect(inv(sim).items.length).toBe(INVENTORY_CAPACITY);
   });
 
-  test('Stim at half health: 50 of 100 with 2 stims leaves 1 stim and reaches 95 health after 60 steps', () => {
+  test('Stim at half health: 50 of 100 starts the cooldown and reaches 95 health after 60 steps', () => {
     const sim = refSim();
     player(sim).set(Health, { hp: 50, max: 100 });
     inv(sim).stims = 2;
     send(sim, { type: 'useStim' });
     run(sim, actions(), 59);
-    expect(inv(sim).stims).toBe(1);
+    expect(inv(sim).stims).toBe(2);
     expect(hpOf(player(sim))).toBeCloseTo(95, 6);
   });
 
@@ -955,7 +955,7 @@ describe('Inventory commands', () => {
     expect(hpOf(player(sim))).toBe(100);
   });
 
-  test('Second stim restarts the timer: a stim 20 steps after another heals a full 60 steps from that moment', () => {
+  test('Second stim during cooldown leaves the first dose running', () => {
     const sim = refSim();
     player(sim).set(Health, { hp: 20, max: 100 });
     inv(sim).stims = 2;
@@ -965,8 +965,8 @@ describe('Inventory commands', () => {
     expect(hpOf(player(sim))).toBeCloseTo(45.5, 6);
     send(sim, { type: 'useStim' });
     run(sim, actions(), 59);
-    expect(inv(sim).stims).toBe(0);
-    // 45.5 + 45 (full 60-step stim heal) = 90.5
-    expect(hpOf(player(sim))).toBeCloseTo(90.5, 6);
+    expect(inv(sim).stims).toBe(2);
+    // Only the first dose heals.
+    expect(hpOf(player(sim))).toBeCloseTo(65, 6);
   });
 });

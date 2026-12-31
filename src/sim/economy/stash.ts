@@ -7,7 +7,6 @@ import {
   type Item,
   ItemSchema,
   isItemOrSocketLocked,
-  MAX_STIMS,
   removeItem,
 } from '../items';
 import { stimPrice } from './pricing';
@@ -314,30 +313,28 @@ export interface QuickPrepSummary {
 }
 
 /**
- * Computes deterministic 1-click Quick-Prep costs for refilling stims to MAX_STIMS
- * and cleansing active ailments at Outpost-04.
+ * Computes deterministic 1-click Quick-Prep costs for cleansing active ailments at Outpost-04.
  */
 export function quickPrepSummary(inv: InventoryState, opts: QuickPrepOptions = {}): QuickPrepSummary {
   const level = Math.max(1, Math.floor(opts.level ?? 1));
-  const stimsNeeded = Math.max(0, MAX_STIMS - inv.stims);
   const stimUnitPrice = Math.max(0, Math.round(opts.stimPrice ?? stimPrice(level)));
-  const stimRefillCost = stimsNeeded * stimUnitPrice;
   const activeAilments = normalizeActiveAilments(opts.activeAilments);
   const cleanseUnitPrice = ailmentCleanseUnitCost(level);
   const ailmentCleanseCost = activeAilments.length * cleanseUnitPrice;
-  const totalCost = stimRefillCost + ailmentCleanseCost;
+  const totalCost = ailmentCleanseCost;
 
   return {
-    stimsNeeded,
+    // Legacy summary fields stay available to old consumers. The injector never needs refilling.
+    stimsNeeded: 0,
     stimUnitPrice,
-    stimRefillCost,
+    stimRefillCost: 0,
     activeAilments,
     cleanseUnitPrice,
     ailmentCleanseCost,
     totalCost,
     canAfford: inv.currencies.scrip >= totalCost,
     currentScrip: inv.currencies.scrip,
-    nothingToPrep: stimsNeeded === 0 && activeAilments.length === 0,
+    nothingToPrep: activeAilments.length === 0,
   };
 }
 
@@ -360,7 +357,7 @@ export type QuickPrepExecuteResult =
     };
 
 /**
- * Executes 1-click Quick-Prep (refill stims + cleanse active ailments) if affordable.
+ * Cleanses active ailments in one transaction if affordable.
  * Does not mutate inventory if scrip is insufficient.
  */
 export function executeQuickPrep(inv: InventoryState, opts: QuickPrepOptions = {}): QuickPrepExecuteResult {
@@ -379,7 +376,6 @@ export function executeQuickPrep(inv: InventoryState, opts: QuickPrepOptions = {
     };
   }
   inv.currencies.scrip -= summary.totalCost;
-  inv.stims = MAX_STIMS;
   return {
     ok: true,
     applied: true,

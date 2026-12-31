@@ -191,6 +191,8 @@ async function texture(path: string, srgb: boolean): Promise<THREE.Texture> {
   }
   if (!tex) {
     tex = await textureLoader.loadAsync(url(path));
+    // Surface WebPs and KTX2s store identical rows. Mixed fallback must sample the same texel.
+    tex.flipY = false;
   }
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -288,7 +290,7 @@ export function loadCharacter(id: CharacterId, scope?: AssetScope): Promise<Char
     return cached;
   }
   return characters.load(id, targetScope, async () => {
-    const model = getGltfLoader().loadAsync(url(c.file));
+    const model = loadPackedGltf(getGltfLoader(), url(c.file));
     const [{ scene }, clips] = await Promise.all([model, loadAnim(c.anim, targetScope)]).catch((error) => {
       // Only the model belongs to this request. Other characters share the clips.
       void model.then(
@@ -313,8 +315,7 @@ export function loadPropModel(
 ): Promise<PropTemplate | null> {
   const key = `${name}:${targetHeight}`;
   return propCache.load(key, scope ?? activeAssetScope() ?? 'core', () =>
-    getGltfLoader()
-      .loadAsync(url(`assets/props/${name}.glb`))
+    loadPackedGltf(getGltfLoader(), url(`assets/props/${name}.glb`))
       .then((g) => {
         let retainedMaps: Set<THREE.Texture> | null = null;
         try {

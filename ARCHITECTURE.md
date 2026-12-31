@@ -903,7 +903,11 @@ The actor pool keeps its shared templates in core even on a cold title start.
 surface maps in parallel. The [outpost mount](src/game/view/level/outpostHubMount.ts)
 owns crew routines, rack updates and nearby shadow casters. During travel the
 opaque progress screen stays up through scene compilation and post-process
-warm-up. The optional orbital effect starts on arrival so its animation clock
+warm-up. During the final covered frames the [loading screen](src/game/overlays/loadingCircle/circle.css)
+paints black at 99.6% opacity over the HUD at 0.4%. This makes the browser
+composite the actual HUD once before its fade. The loading screen restores
+the camera's HUD settings before opening.
+The optional orbital effect starts on arrival so its animation clock
 runs alongside the camera move.
 
 Before the title, the download plan captures the original outpost and seed. New

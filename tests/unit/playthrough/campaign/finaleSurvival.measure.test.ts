@@ -5,7 +5,6 @@ import { createSim, destroySim, type SimInternal } from '../../../../src/sim/cre
 import type { WeaponClass } from '../../../../src/sim/items/types';
 import { enterFinale, finaleRuntime } from '../../../../src/sim/systems/finaleRuntime';
 import { FINALE } from '../../../../src/sim/systems/finaleTuning';
-import { STIM } from '../../../../src/sim/tuning';
 import { Health } from '../../../../src/sim/world/traits';
 import { ROUTE } from '../../fixtures/campaignRoute';
 import { equipFighter } from '../../fixtures/fighter';
@@ -128,7 +127,7 @@ test.each([false, true])(
     const second = must(row.attempts[1]);
     expect(first.result).toBe('died');
     expect(second.startHp).toBe(second.max);
-    expect(second.startStims).toBe(Math.max(STIM.minAfterHub, first.endStims));
+    expect(second.startStims).toBe(first.endStims);
     expect(second.ticks[0] === 0).toBe(checkpoint);
   },
   30000,

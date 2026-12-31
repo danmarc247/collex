@@ -73,7 +73,7 @@ A save SHALL be JSON with `v` 2, the seed, the inventory, the run counters, the 
 
 | Part | Content and limits |
 |---|---|
-| inventory | bag of at most 40 items, six equipped slots, stims at most 5, Scrip, Alloy & Bolts and Cipher Keys, next item id |
+| inventory | bag of at most 40 items, six equipped slots, legacy stims at most 5, optional stimCooldown in steps from 0 to 900, Scrip, Alloy & Bolts and Cipher Keys, next item id |
 | run counters | kills, deaths, sectorsCleared, compliance (0 to 100), friction (0 to 100), fellFor |
 | character | level 1 to 30 and XP below the next threshold until the cap. Writes at level 30 store 0 XP. Valid legacy level values from 31 through 99 migrate to 30 |
 

@@ -17,6 +17,7 @@ import type { SkinnedEnemy } from './anim-table';
 import { animateDeath, animateEnemy, animatePlayer } from './animate';
 import { bossSpecForTileset } from './bossModels';
 import type { CloakView } from './cloak';
+import { nearBoss } from './crew';
 import { type GaitTable, KIT_GAIT, LEAN_GAIT } from './gait';
 import { HeroLean } from './heroLean';
 import { attachHeroMesh, syncHeroAilmentGlow } from './heroMesh';
@@ -267,7 +268,6 @@ export function createActorSync({
       playerGlowRig.light.intensity = 0;
     }
 
-    // Skinned enemies (drones are instanced separately).
     const rival = readInspector(s)?.id;
     const enemies = snapshot.enemies;
     for (let k = 0; k < enemies.length; k++) {
@@ -441,10 +441,10 @@ export function createActorSync({
       }
     }
 
-    // Cast stays as long as the level does.
     for (const key of roster.castKeys) {
       const a = actors.get(key);
       if (!a?.cast) continue;
+      if (a.cast.visitor && enemies.some((e) => nearBoss(a, e))) continue;
       a.seen = roster.frameNo;
       const { loop, aside, period, phase } = a.cast;
       const busy = aside !== '' && (frame.time + phase) % period < a.rig.duration(aside);
@@ -453,7 +453,6 @@ export function createActorSync({
       a.rig.speedNow = 1;
     }
 
-    // Remove visuals whose entities are gone.
     for (const [key, a] of actors) {
       if (a.seen !== roster.frameNo) {
         release(a);

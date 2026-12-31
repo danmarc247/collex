@@ -52,6 +52,8 @@ export interface TerminalReadModel {
   readonly tape: number;
   readonly redactions: number;
   readonly stims: number;
+  /** Whole seconds remaining on the reusable injector. */
+  readonly stimCooldown?: number;
   readonly bagCount: number;
   readonly equipped: readonly TerminalEquippedEntry[];
 }

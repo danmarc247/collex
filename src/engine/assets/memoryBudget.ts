@@ -1,3 +1,4 @@
+import { SECTORS } from '../../shared/tilesets';
 import type { TierName } from '../quality';
 
 export const TIER_VRAM_BUDGET_MB = {
@@ -62,7 +63,7 @@ export interface AssetResidencyTracker {
   /** The player goes to a place. Another floor of the same place keeps the count. */
   enterPlace(id: string): void;
   /**
-   * Releases what neither this place nor the one before it used. Call it once the new place has
+   * Keep the current sector hub and the mounted place. Before visiting a hub, keep the previous place. Call it once the new place has
    * asked for its assets, so shared ones are kept. The place before stays for a quick way back.
    */
   evictOldPlaces(): EvictionResult;
@@ -110,6 +111,12 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
   let nextOrder = 1;
   let placeId: string | undefined;
   let place = 0;
+  let sectorStart = 0;
+  let home: string | undefined;
+  const hubKeys = new Set<string>();
+  const rememberHub = (key: string) => {
+    if (home && placeId === home) hubKeys.add(key);
+  };
   let totalEvictions = 0;
   let totalFreedBytes = 0;
   const entries = new Map<string, AssetResidencyEntry>();
@@ -123,6 +130,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
   const evictEntry = (entry: AssetResidencyEntry): number => {
     // Delete before disposing so re-entrant lookups never double-dispose the same entry.
     entries.delete(entry.key);
+    hubKeys.delete(entry.key);
     totalEvictions += 1;
     totalFreedBytes += entry.estimatedBytes;
     entry.dispose();
@@ -153,6 +161,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
       const resolvedScope: AssetScope =
         existing?.scope === 'core' || entryInput.scope === 'core' ? 'core' : entryInput.scope;
 
+      rememberHub(entryInput.key);
       entries.set(entryInput.key, {
         key: entryInput.key,
         kind: entryInput.kind,
@@ -169,6 +178,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
       if (!entry) return false;
       entry.lastUsedOrder = nextOrder++;
       entry.lastPlace = place;
+      rememberHub(key);
       return true;
     },
 
@@ -190,6 +200,7 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
     },
 
     remove(key: string): boolean {
+      hubKeys.delete(key);
       return entries.delete(key);
     },
 
@@ -206,12 +217,25 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
 
     enterPlace(id: string): void {
       if (id === placeId) return;
+      const next = SECTORS.find(
+        (s) => s.hub === id || s.finale === id || s.zones.some((zone) => zone === id),
+      )?.hub;
+      if (next !== home) {
+        hubKeys.clear();
+        sectorStart = place + 1;
+      }
+      home = next;
       placeId = id;
       place += 1;
     },
 
     evictOldPlaces(): EvictionResult {
-      return evictMatching((entry) => entry.scope !== 'core' && entry.lastPlace < place - 1);
+      return evictMatching(
+        (entry) =>
+          entry.scope !== 'core' &&
+          !hubKeys.has(entry.key) &&
+          entry.lastPlace < (home ? sectorStart : place - 1),
+      );
     },
 
     enforceBudget(activeScope: AssetScope): EvictionResult {
@@ -226,13 +250,29 @@ export function createAssetResidencyTracker(tier: TierName): AssetResidencyTrack
       let freedBytes = inactiveResult.freedBytes;
       currentBytes -= inactiveResult.freedBytes;
 
+      // Spare capacity belongs to recently visited zones. Trim those first under pressure.
+      if (home) {
+        const old = [...entries.values()]
+          .filter((e) => e.scope !== 'core' && e.lastPlace < place && !hubKeys.has(e.key))
+          .sort((a, b) => a.lastUsedOrder - b.lastUsedOrder);
+        for (const candidate of old) {
+          if (currentBytes < budgetBytes * EVICTION_HIGH_WATERMARK) break;
+          const freed = evictEntry(candidate);
+          currentBytes -= freed;
+          freedBytes += freed;
+          evictedCount++;
+        }
+      }
       if (currentBytes <= budgetBytes) {
         return { evictedCount, freedBytes };
       }
 
       const lruCandidates = [...entries.values()]
         .filter((entry) => entry.scope !== 'core')
-        .sort((a, b) => a.lastUsedOrder - b.lastUsedOrder);
+        .sort(
+          (a, b) =>
+            Number(hubKeys.has(a.key)) - Number(hubKeys.has(b.key)) || a.lastUsedOrder - b.lastUsedOrder,
+        );
 
       for (const candidate of lruCandidates) {
         if (currentBytes <= budgetBytes) break;

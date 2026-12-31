@@ -4,6 +4,13 @@ export const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as
 export const combatReviews = [
   {
     ...outpost,
+    id: 'drop-room',
+    level: 30,
+    issue: 'Collex-p9k0.1',
+    check: 'Drop a weapon or armour piece to hear its signal. Both Artifacts share one sound.',
+  },
+  {
+    ...outpost,
     id: 'sound-comparison',
     issue: 'Collex-py2s.4',
     check:
@@ -118,7 +125,7 @@ export const combatReviews = [
   {
     ...outpost,
     id: 'prism-burn',
-    seed: 2,
+    seed: 3,
     issue: 'Collex-ay80',
     level: 16,
     weapon: 'rifle',

@@ -155,13 +155,7 @@ export function buildCalibrationBenchViewModel(
   };
 }
 
-/**
- * Executes a live Calibration Bench Chassis Profile respec against `sim` and `rosterStorage`:
- *  - Verifies the player is inside the Hub (`run.scene === 'hub'`) and switching profiles.
- *  - Dispatches `{ type: 'respec_chassis', profileId }` through the session so Scrip
- *    deduction and `setActiveChassisProfile` + `syncChassisProfileStats` happen inside `src/sim`.
- *  - Syncs `updateActiveSlotChassisProfile(profileId, storage)` after the sim confirms the switch.
- */
+/** Commit the profile to the roster only after the simulation accepts the respec. */
 export function applyCalibrationBenchRespec(options: {
   readonly sim: Sim;
   readonly profileId: ChassisProfileId;
@@ -411,6 +405,12 @@ export function createHubInteractionRouter(deps: HubInteractionRouterDeps): HubI
     // A postponed question can route another contact straight to their service. The visit still counts.
     if (isHubActive()) noteStationVisit(sim, station);
     const hubDepth = observeRun(sim)?.depth ?? 0;
+    // The first departure is a route choice. Leave postponed conversations with their speaker.
+    if (station === 'gate' && hubDepth === 0 && isHubActive() && !observeRun(sim)?.sectorsCleared) {
+      pendingFallback = null;
+      openStationPanel(station, openedByShortcut);
+      return;
+    }
     if (isHubActive() && deps.resumeTalk && hasConversation()) {
       // A closed talk still waits for its answer: here it comes back, elsewhere it must not cost a talk.
       const next = afterTalk(station, openedByShortcut, hubDepth);

@@ -4,6 +4,7 @@ import { applySector1Save, parseSave, parseSaveWithDefaults, toSave } from '../.
 import { step } from '../../../src/sim/step';
 import { summarize } from '../../../src/sim/summary';
 import { damageEnemy, hurtPlayer } from '../../../src/sim/systems/combat';
+import { enterFinale, finaleRuntime } from '../../../src/sim/systems/finaleRuntime';
 import {
   authorizeSector1KrollTransit,
   completeSector1PreExitBriefing,
@@ -441,4 +442,42 @@ describe('Sector 1 live core loop wiring (flow + step + save)', () => {
 
     expect(playCampaign()).toEqual(playCampaign());
   });
+});
+
+// Scenario: Retry a campaign floor
+// Scenario: Replay the first Zone
+it('opens a usable gate at the last fight and retries floor two with the same layout', () => {
+  const sim = makeTestSim();
+  const other = makeTestSim(120);
+  for (const s of [sim, other]) expect(deploySector1Zone(s, 'corroded_noir').ok).toBe(true);
+  expect(sim.level.exit).toEqual(other.level.exit);
+  killAllLiveEnemies(sim);
+  step(sim, noActions());
+  step(sim, { ...noActions(), interact: true });
+  expect(getSector1FloorDescent(sim)?.currentFloor).toBe(2);
+  const exit = { ...sim.level.exit };
+  hurtPlayer(sim, 1e6, 0, 0, 0, null);
+  step(sim, noActions());
+  const deaths = sim.world.get(Run)?.deaths;
+  expect(deaths).toBe(1);
+  step(sim, { ...noActions(), commands: [{ type: 'respawn', retryFloor: true }] });
+  expect(sim.world.get(Run)?.scene).toBe('tenement');
+  expect(getSector1FloorDescent(sim)?.currentFloor).toBe(2);
+  expect(sim.level.exit).toEqual(exit);
+  expect(sim.world.get(Run)?.deaths).toBe(deaths);
+  const health = must(sim.player?.get(Health));
+  expect(health.hp).toBe(health.max);
+  step(sim, { ...noActions(), commands: [{ type: 'travel', to: 'hub' }] });
+  expect(sim.world.get(Run)?.scene).toBe('hub');
+});
+
+it('retries the Sovereign without repeating the address', () => {
+  const sim = makeTestSim();
+  enterFinale(sim, { freeRoam: false, chapterTold: true, sovereignRisen: true });
+  const first = finaleRuntime(sim);
+  hurtPlayer(sim, 1e6, 0, 0, 0, null);
+  step(sim, noActions());
+  step(sim, { ...noActions(), commands: [{ type: 'respawn', retryFloor: true }] });
+  expect(finaleRuntime(sim)).not.toBe(first);
+  expect(finaleRuntime(sim)?.finale.phase).toBe('sovereign');
 });

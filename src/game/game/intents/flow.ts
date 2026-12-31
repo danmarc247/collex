@@ -74,8 +74,8 @@ export function createFlowIntents(deps: {
     if (action === 'start') playCharacter();
     else if (action === 'pause') flow.send({ type: 'PAUSE' });
     else if (action === 'resume') flow.send({ type: 'RESUME' });
-    else if (action === 'respawn') {
-      deps.command({ type: 'respawn' });
+    else if (action === 'respawn' || action === 'respawnHub') {
+      deps.command({ type: 'respawn', retryFloor: action === 'respawn' });
       flow.send({ type: 'RESPAWN' });
     } else {
       void saving.persist();

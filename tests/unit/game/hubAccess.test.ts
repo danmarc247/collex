@@ -100,6 +100,16 @@ describe('stations and shortcuts of the outpost', () => {
       expect(open).toHaveBeenLastCalledWith(true);
   });
 
+  test('Leave voluntarily with T only during uncaptured zone play', () => {
+    loadLevel(sim as SimInternal, 'tenement', 1);
+    captured = true;
+    press('KeyT');
+    expect(commands).toEqual([]);
+    captured = false;
+    press('KeyT');
+    expect(commands).toEqual([{ type: 'travel', to: 'hub' }]);
+  });
+
   test('fresh shortcuts cannot reveal unlearned services', () => {
     vi.clearAllMocks();
     for (const key of ['KeyG', 'KeyT', 'KeyP', 'KeyL']) press(key);

@@ -110,10 +110,15 @@ def run(tmp):
             sides=2 if d.get('stereo') else 1
             if not header.startswith(b'OggS') or b'OpusHead\x01'+bytes([sides]) not in header:errors.append(str(p))
             for sector in totals:
-                if d['scope'] in ('core',sector):totals[sector]+=size
+                # Match sampleFiles(): review-only takes are measured but omitted from production packs.
+                if not d.get('reviewOnly') and d['scope'] in ('core',sector):totals[sector]+=size
             x=decode(p).reshape(-1,sides)
             duration,tp,lu,dc,first,last=record(p.stem,x,size)
             x=x.mean(axis=1)
+            if group=='loot':
+                tier=int(name.rsplit('_',1)[1])
+                expected=[0,180,285,430,635,950,1580][tier]
+                if len(x)!=RATE*expected//1000:errors.append(f'{p}: expected {expected} ms')
             # Scenario: Measured recording
             if not (size<=60000 and .04<=duration<=(6 if group in WORLD else 3.1 if group=='entrance' else 2) and
                     tp<=-1.5 and abs(lu+18)<=1 and abs(dc)<=.001 and max(abs(first),abs(last))<=.002):

@@ -51,7 +51,7 @@ export function createFloats(project: Project) {
             f.text = pickupText(e.what, f.amount);
             f.age = 0;
           } else add(e.x, e.z, e.item ? e.item.name : pickupText(e.what, e.amount), 'pickup');
-        } else if (e.type === 'compliance' && Math.abs(e.delta) >= 1) {
+        } else if (e.type === 'compliance' && e.reason !== 'decay' && Math.abs(e.delta) >= 1) {
           add(hero.x, hero.z, meterText('Rating', e.delta, e.reason), 'compliance');
         } else if (e.type === 'friction' && Math.abs(e.delta) >= 1) {
           add(hero.x, hero.z, meterText('Entropy', e.delta, e.reason), 'friction');

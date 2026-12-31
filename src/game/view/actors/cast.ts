@@ -7,6 +7,7 @@ import type { Level } from '../../../sim/level';
 import { CosmeticRng } from '../fx/shared';
 import { EXTRA_ANIM } from './anim-table';
 import type { CastMember } from './castMember';
+import { crewFor } from './crew';
 import { finaleCastFor } from './finaleCast';
 import { EXTRAS } from './tuning';
 
@@ -20,10 +21,12 @@ function rotAngle(rot: number): number {
 export function castFor(level: Level): CastMember[] {
   const out: CastMember[] = [];
   const rng = new CosmeticRng((level.seed ^ 0x5eed) >>> 0);
-  if (level.theme !== 'hub') return finaleCastFor(level);
+  if (level.theme !== 'hub')
+    return level.tilesetId === 'wet_room_finale' ? finaleCastFor(level) : crewFor(level);
   const spots = level.props.filter(
     (p) => p.kind === 'chair' || p.kind === 'office_chair' || p.kind === 'table' || p.kind === 'locker',
   );
+  if (!spots.length) return crewFor(level);
   const n = Math.min(spots.length, EXTRAS.min + Math.floor(rng.next() * (EXTRAS.max - EXTRAS.min + 1)));
   // Seeded pick without replacement.
   const pool = spots.slice();

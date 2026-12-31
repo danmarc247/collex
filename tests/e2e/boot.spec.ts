@@ -86,9 +86,6 @@ test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) =>
   const snap = await page.evaluate(async () => {
     const g = window.__game;
     if (!g) throw new Error('no hooks');
-    // A new character owns no stims; the hub tops them up to two, and this test starts past the hub.
-    g.setActions({ commands: [{ type: 'grant_currencies', stims: 2 }] });
-    g.step(1);
     for (let n = 0; n < 320 && g.snapshot().kills < 3; n++) {
       const s = g.snapshot();
       const t = g.probe().enemy;
@@ -114,9 +111,7 @@ test('the Auditor can hunt, kill, loot and paint the floor', async ({ page }) =>
   expect(snap.triangles).toBeLessThanOrEqual(BUDGET.triangles);
 });
 
-test('walking up to Merchant-09 and interacting opens the shop, and a stim can be bought', async ({
-  page,
-}) => {
+test('walking up to Merchant-09 and interacting opens the shop, and gear can be bought', async ({ page }) => {
   await bootTestMode(page, url('hub'));
   const result = await page.evaluate(async () => {
     const g = window.__game;
@@ -124,7 +119,7 @@ test('walking up to Merchant-09 and interacting opens the shop, and a stim can b
     const merchant = g.probe().stations.find((s) => s.kind === 'merchant');
     if (!merchant) throw new Error('no merchant');
     // A new character owns no money.
-    g.setActions({ commands: [{ type: 'grant_currencies', scrip: 100 }] });
+    g.setActions({ commands: [{ type: 'grant_currencies', scrip: 1000 }] });
     g.step(1);
     for (let n = 0; n < 200; n++) {
       const m = g.probe().stations.find((s) => s.kind === 'merchant');
@@ -154,7 +149,7 @@ test('walking up to Merchant-09 and interacting opens the shop, and a stim can b
   const openStation = await page.evaluate(() => window.__game?.probe().openStation);
   expect(openStation).toBe('merchant');
   await expect(page.getByTestId('station-panel')).toBeVisible();
-  await page.getByTestId('buy-stim').click();
+  await page.getByTestId('buy-merchant-0').click();
   await page.evaluate(() => window.__game?.frame());
   const after = await page.evaluate(() => window.__game?.snapshot().scrip);
   expect(after).toBeLessThan(result.before);

@@ -64,10 +64,10 @@ The simulation SHALL handle missing items gracefully when applying a loadout pre
 ### Requirement: One-Click Pre-Run Quick-Prep Service
 The Outpost-04 supply console SHALL provide one-click refill and cleanse, and confirmed salvage of unlocked tier 1 items marked as junk.
 
-#### Scenario: Refilling stims and cleansing ailments
+#### Scenario: Cleansing ailments without buying stims
 - **Given** player interacts with Outpost-04 supply console
-- **When** player clicks "Refill Stims & Cleanse Ailments" with sufficient scrip
-- **Then** simulation replenishes stim charges, clears ailments, and deducts cost
+- **When** player clicks "Cleanse Ailments" with sufficient scrip
+- **Then** simulation clears ailments and charges only for cleansing
 
 #### Scenario: Bulk-scrapping unlocked tier 1 junk items
 - **Given** player inventory contains unlocked tier 1 junk items

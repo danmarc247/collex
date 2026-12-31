@@ -85,7 +85,7 @@ export function createLootLabels(
         if (!row) continue;
         const { id: e, drop: d, position: p } = row;
         const d2 = (p.x - player.x) ** 2 + (p.z - player.z) ** 2;
-        minimap.drop(p, d2);
+        minimap.drop(p, d2, d.item?.tier);
         if (d.what === 'scrip' && d.age >= PICKUP.minAge && d2 <= reach2) this.nearbyScrip += d.amount;
         if (d.item && d2 <= LABEL_RANGE2) {
           const label = loot?.get(e)?.label;

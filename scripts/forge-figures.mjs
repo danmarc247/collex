@@ -30,7 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, Logger, NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import * as THREE from 'three';
@@ -256,6 +256,7 @@ async function forge(id, body, version, bones, skin, trails) {
   }
   if (tris > LIMIT[version]) throw new Error(`${id}: ${tris} triangles, limit ${LIMIT[version]}`);
   await doc.transform(reorder({ encoder: MeshoptEncoder }));
+  doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)

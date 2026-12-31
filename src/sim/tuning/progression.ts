@@ -38,7 +38,8 @@ export const CAMPAIGN_XP = {
   lootNormals: { tenement: 474, foundry: 512 },
   lootElites: 14,
   /** Fraction of normal gear rolls kept. Elites still pay one item, including in the Foundry. */
-  normalGear: { early: 0.015, late: 0.045, lateFromLevel: 13 },
+  highLevelGear: { from: 25, ordinary: 0.006, eliteBudget: 23 },
+  normalGear: { surface: 0.045, early: 0.021, late: 0.045, lateFromLevel: 13 },
   materialPerFloor: 1,
 } as const;
 

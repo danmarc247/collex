@@ -2,7 +2,7 @@
  * The course of an attack over the steps of the simulation. Time runs from 0 to 1 in the wind-up, to 2 while the blow is
  * active and to 3 in the recovery, whatever the attack speed; at 1 the weapon is where the hit lands. Pure.
  */
-import { AT, PART_OF, type PerPart, type Pose, type PoseSpec, poseOf, SIZE } from './pose';
+import { PART_OF, type PerPart, type Pose, type PoseSpec, poseOf, SIZE } from './pose';
 
 export interface Key {
   readonly at: number;
@@ -93,6 +93,3 @@ export function feetAt(course: Course, t: number): Feet | null {
   }
   return feet;
 }
-
-/** Yaw of the shaft without whole turns, for tests. */
-export const shaftYaw = (p: Pose) => p[AT.shaftY] as number;

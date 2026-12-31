@@ -589,9 +589,7 @@ describe('createStashPanel', () => {
     const statusLine = asStub(rootEl.querySelector('[data-testid="stash-status-line"]'));
     expect(statusLine.hidden).toBe(false);
     expect(statusLine.textContent).toBe('WITHDREW EXPERIMENTAL POLE-CANNON TO INVENTORY');
-    expect(asStub(rootEl.querySelector('[data-testid="quick-prep-detail"]')).textContent).toBe(
-      'STIMS FULL · 0 AILMENTS',
-    );
+    expect(asStub(rootEl.querySelector('[data-testid="quick-prep-detail"]')).textContent).toBe('0 AILMENTS');
     expect(asStub(rootEl.querySelector('[data-testid="bulk-scrap-locked"]')).textContent).toBe(
       '2 LOCKED PROTECTED',
     );

@@ -97,6 +97,9 @@ export function sightCut(
   const dx = post.x - eye.x;
   const dz = post.z - eye.z;
   const away = Math.hypot(dx, dz);
+  // A tower fully behind the player cannot cover them. Keep its roof fixed as they walk.
+  const forward = (post.x - focus.x) * (eye.x - focus.x) + (post.z - focus.z) * (eye.z - focus.z);
+  if (forward <= -post.radius * Math.hypot(eye.x - focus.x, eye.z - focus.z)) return 100;
   // All directions in which the camera sees some part of the tower: many when it hangs right above it.
   const turn = Math.atan2(dx, dz) / SLICE;
   const wide = (away > post.radius ? Math.asin(post.radius / away) : Math.PI) / SLICE;

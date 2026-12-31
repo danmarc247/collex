@@ -2,7 +2,9 @@
  * Recorded effect sounds: which files belong to a sound of `SOUNDS`, and how they are played. Pure data.
  * How to add one: `assets-src/sounds/README.md`. Limits per group: `scripts/sound/check.py`.
  */
+
 import { COMBAT_SAMPLES } from './combat.data.ts';
+import { DROP_SAMPLES } from './drops.data.ts';
 import { ENTRANCE_SAMPLES } from './entrance.data.ts';
 import { SIGNAL_SAMPLES } from './signal.data.ts';
 import type { SampleDef, SampleScope } from './types.ts';
@@ -10,6 +12,7 @@ import { WORLD_SAMPLES } from './world.data.ts';
 
 export type { SampleDef, SampleGroup, SampleScope } from './types.ts';
 export const SAMPLES: Readonly<Record<string, SampleDef>> = {
+  ...DROP_SAMPLES,
   ...COMBAT_SAMPLES,
   ...WORLD_SAMPLES,
   ...ENTRANCE_SAMPLES,

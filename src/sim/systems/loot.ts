@@ -95,13 +95,23 @@ export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readon
         break;
       }
     }
+    // Keep the scatter draws aligned for seeded loot, but never spawn consumable stims.
+    if (roll.what === 'stim') continue;
     const e = sim.world.spawn(
       Drop({ what: roll.what, amount: roll.amount, tier: roll.tier, item: roll.item, age: 0 }),
       Position({ x: px, z: pz }),
       PrevPosition({ x: px, z: pz }),
     );
     out.push(e);
-    emit(sim, { type: 'drop', entity: e as number, x: px, z: pz, tier: roll.tier, what: roll.what });
+    emit(sim, {
+      type: 'drop',
+      entity: e as number,
+      x: px,
+      z: pz,
+      tier: roll.tier,
+      what: roll.what,
+      gear: roll.item ? (roll.item.kind === 'weapon' ? 'weapon' : 'armor') : undefined,
+    });
   }
   return out;
 }

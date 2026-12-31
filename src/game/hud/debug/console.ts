@@ -300,7 +300,7 @@ export function createDebugConsole({ dialog, intents, createStore, close }: Debu
       actionBtn('+50 TAPE', { type: 'grant_currencies', tape: 50 }),
       actionBtn('+20 CIPHER KEYS', { type: 'grant_currencies', redactions: 20 }),
       actionBtn('+1 CHARACTER LEVEL', { type: 'level_up', levels: 1 }, 'accent'),
-      actionBtn('FULL HEAL + MAX STIMS', { type: 'full_heal' }, 'accent'),
+      actionBtn('FULL HEAL + READY STIM', { type: 'full_heal' }, 'accent'),
       actionBtn('TOGGLE GOD MODE', { type: 'toggle_god' }, 'danger'),
       actionBtn('TOGGLE STATS-GL', { type: 'toggle_stats' }, 'accent'),
     );

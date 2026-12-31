@@ -1,5 +1,6 @@
 /** The loading screen before the title: everything the first place needs is loaded behind it. */
-import { BUILD_LABEL } from '../../build';
+import { introFrame } from './introFrame';
+import './introFrame.css';
 import { isReducedMotion } from '../../engine/reducedMotion';
 import './loadingCircle/circle.css';
 import { type LoadingCircle, mountLoadingCircle } from './loadingCircle';
@@ -37,24 +38,17 @@ function mount(): Mounted | null {
   root.className = 'intro-loader';
   root.setAttribute('data-testid', 'intro-loader');
   root.setAttribute('role', 'status');
-  const words = document.createElement('div');
-  words.className = 'loading-words';
-  const logo = document.createElement('h1');
-  logo.className = 'logo';
-  logo.textContent = 'COLLEX';
-  const stage = document.createElement('span');
-  stage.className = 'intro-loader-stage';
-  stage.textContent = BUILD_LABEL.toUpperCase();
-  words.append(logo, stage);
+  const { stage, progress } = introFrame(root);
   // Quiet until the stored settings allow flicker.
   const circle: LoadingCircle = mountLoadingCircle(root, {
     plan: 'boot',
+    progress,
     steps: BOOT_STEPS,
     seed: Date.now() & 0xffff,
     calm: true,
     still: false,
   });
-  root.append(words);
+
   document.body.classList.add('intro-active');
   document.body.append(root);
 

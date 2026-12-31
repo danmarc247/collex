@@ -205,7 +205,12 @@ export function createPlayerInput(deps: {
       input.pollGamepad();
       const { pad } = input;
       const basis = rig.basis();
+      const rooted = input.rightHeld || input.rightPressed;
       const walking = readMovement(basis);
+      if (rooted) {
+        orders.cancel();
+        actions.moveX = actions.moveZ = 0;
+      }
       readDevice();
       readAim(basis);
       const under = readHovered();
@@ -223,7 +228,7 @@ export function createPlayerInput(deps: {
       if (walking) toggle.dropClick();
       const mouse = { held: input.leftHeld, pressed: button.pressed };
       const holding = toggle.click(mouse, under.enemy !== null, toggled);
-      const issueOrder = button.pressed || (!talkingPress && holding);
+      const issueOrder = !rooted && (button.pressed || (!talkingPress && holding));
       const order = lock.update({
         held: issueOrder,
         pressed: button.pressed,

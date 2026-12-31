@@ -38,9 +38,7 @@ const urlOf = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
 /** Loads a file below `public/assets/`. */
 export const load = (file: string) => {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return file.startsWith('characters/anim_')
-    ? loadPackedGltf(loader, urlOf(file))
-    : loader.loadAsync(urlOf(file));
+  return loadPackedGltf(loader, urlOf(file));
 };
 
 /** Reads one kit. Throws when the file is missing or empty. */

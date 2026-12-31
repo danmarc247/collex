@@ -90,7 +90,7 @@ describe('Drops and pickup', () => {
     const [d] = spawnDrops(sim, p.x, p.z, [{ what: 'stim', amount: 1, tier: 0, item: null }]);
     run(sim, actions(), 30);
     expect(inv(sim).stims).toBe(MAX_STIMS);
-    assert(sim.world.has(must(d)), 'a stim must stay on the floor when the stim cap is reached');
+    expect(d).toBeUndefined();
   });
 
   test('a dropped item is not picked straight back up', () => {
@@ -137,7 +137,7 @@ describe('Equipment and stims', () => {
     pe.set(Health, { hp: h.max / 2, max: h.max });
     inv(sim).stims = 1;
     const log = run(sim, actions({ commands: [{ type: 'useStim' }] }), 1);
-    expect(inv(sim).stims).toBe(0);
+    expect(inv(sim).stims).toBe(1);
     expect(ofType(log, 'stim')).toHaveLength(1);
     run(sim, actions(), 60);
     expect(must(pe.get(Health)).hp).toBeGreaterThan(h.max / 2 + h.max * 0.4);

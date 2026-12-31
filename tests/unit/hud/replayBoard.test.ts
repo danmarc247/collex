@@ -51,8 +51,8 @@ describe('gate parity', () => {
       bag.stims = 0;
       bag.currencies.scrip = 500;
       send(sim, { type: 'buy', station: 'merchant', index: -1 });
-      expect(bag.stims).toBe(1);
-      expect(bag.currencies.scrip).toBeLessThan(500);
+      expect(bag.stims).toBe(0);
+      expect(bag.currencies.scrip).toBe(500);
       send(sim, { type: 'proving_trial', action: 'start' });
       expect(sim.provingBay?.trial?.phase).toBe('waiting');
       send(sim, { type: 'proving_trial', action: 'leave' });

@@ -42,7 +42,7 @@ function callsignField(view: RosterView): HTMLElement {
 
 function profileChoice(view: RosterView): HTMLElement {
   const { ui, render } = view;
-  const profileRow = h('div', { role: 'group', 'aria-label': 'Chassis profile' });
+  const profileRow = h('div', { role: 'group', 'aria-label': 'Class' });
   applyStyles(profileRow, {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -53,7 +53,6 @@ function profileChoice(view: RosterView): HTMLElement {
     const profBtn = ui.button(
       CHASSIS_PROFILES[profileId].name,
       () => {
-        view.profileOpen = true;
         view.draftProfile = profileId;
         render();
       },
@@ -163,13 +162,12 @@ export function createUnitForm(view: RosterView, slotIdx: number): HTMLElement {
   });
   applyStyles(summary, { margin: '0', lineHeight: '1.5', color: 'var(--ui-ink-soft)' });
   const options = h(
-    'details',
+    'div',
     { 'data-testid': 'roster-options' },
-    h('summary', { text: 'Optional play style' }),
+    h('span', { text: 'CLASS' }),
     profileChoice(view),
     summary,
   );
-  options.open = view.profileOpen ?? false;
   creator.append(creatorTitle, callsignField(view), options, formButtons(view, slotIdx));
   return creator;
 }

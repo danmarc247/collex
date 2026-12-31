@@ -108,6 +108,7 @@ export function createLevelViews(deps: {
   const arrivalKind = (preparing = false): keyof typeof ARRIVALS | null => {
     if (ctx.testMode || (!preparing && flow.state !== 'playing') || ctx.reducedMotion || isReducedMotion())
       return null;
+    if (sim.level.zoneId === 'wet_room_finale') return 'finale';
     return sim.level.zoneId === 'zone0_prologue'
       ? deps.previousOpening
         ? 'previousOpening'
@@ -390,7 +391,7 @@ export function createLevelViews(deps: {
       await persisted;
       if (disposed) return;
       // The camera starts to turn as the circle opens onto the place.
-      await loadingScreen.finish();
+      await loadingScreen.finish(sim.level.theme === 'hub');
       if (disposed) return;
       arrive();
     } catch (reason) {
