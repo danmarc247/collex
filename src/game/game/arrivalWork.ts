@@ -7,7 +7,7 @@ import { resolveTileset } from '../../shared/tilesets';
 import { drawFirstFade } from './firstFade';
 import type { ViewFactory } from './modules';
 
-/** A slow device or line gets the rest during play instead of a loading screen that never ends. */
+/** Only the optional inventory preview and HUD fade can time out. */
 const LONGEST = 8000;
 
 export interface ArrivalWork {
@@ -18,18 +18,32 @@ export interface ArrivalWork {
   fade?(): Promise<void>;
 }
 
-export function arrivalWork({ audio, figure, fade = drawFirstFade }: ArrivalWork): ViewFactory {
-  return async (_ctx, sim) => {
-    const { theme, depth, lights } = sim.level;
-    // The sounds depend on the place, and the scene is only set once all views stand.
-    audio?.setScene(theme, depth, lights, resolveTileset(sim.level).id);
+type Level = Parameters<ViewFactory>[1]['level'];
+
+export function arrivalWork({ audio, figure, fade = drawFirstFade }: ArrivalWork) {
+  const prepare = async (level: Level) => {
+    const { theme, depth, lights } = level;
+    audio?.setScene(theme, depth, lights, resolveTileset(level).id);
+    const sounds = audio?.ready?.();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const enough = new Promise<void>((resolve) => {
       timer = setTimeout(resolve, LONGEST);
     });
-    // Whatever fails here is tried again where it is used.
-    await Promise.race([Promise.allSettled([audio?.ready?.(), figure(), fade()]), enough]);
+    const preview = Promise.race([Promise.allSettled([figure(), fade()]), enough]);
+    await Promise.allSettled([sounds, preview]);
     clearTimeout(timer);
+  };
+  let early: { level: Level; pending: Promise<void> } | undefined;
+  const make: ViewFactory = async (_ctx, sim) => {
+    const pending = early?.level === sim.level ? early.pending : prepare(sim.level);
+    early = undefined;
+    await pending;
     return { update() {}, dispose() {} };
   };
+  return Object.assign(make, {
+    begin({ level }: Parameters<ViewFactory>[1]) {
+      // The factory may run seconds later or never, so handle rejection immediately.
+      early = { level, pending: prepare(level).catch(() => undefined) };
+    },
+  });
 }

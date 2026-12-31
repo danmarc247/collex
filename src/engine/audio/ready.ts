@@ -6,8 +6,6 @@ import type { SampleBank } from './samples/bank';
 
 /** Milliseconds of work in one go; then the page may do something else. */
 const SLICE = 8;
-/** Longest wait for recordings on a slow line. What is later arrives during play, as a file only. */
-const FILES_WAIT = 4000;
 
 export interface ReadyParts {
   /** Heavy steps that belong together, one after the other. */
@@ -22,7 +20,6 @@ const breath = (): Promise<void> => new Promise((resolve) => setTimeout(resolve,
 export async function readySounds(parts: ReadyParts, stopped: () => boolean): Promise<void> {
   const { samples } = parts;
   samples?.open();
-  const until = performance.now() + FILES_WAIT;
   for (const step of parts.echo) {
     step();
     await breath();
@@ -36,7 +33,8 @@ export async function readySounds(parts: ReadyParts, stopped: () => boolean): Pr
     }
   };
   await all(parts.make);
-  while (samples && samples.stats().loading > 0 && performance.now() < until && !stopped()) {
+  // The bank settles failed requests with the generated fallback. Do not start play mid-decode.
+  while (samples && samples.stats().loading > 0 && !stopped()) {
     samples.warm();
     await breath();
   }

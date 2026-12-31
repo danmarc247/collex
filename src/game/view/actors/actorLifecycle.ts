@@ -3,6 +3,7 @@ import type { CharacterId } from '../../../engine/assets/manifest';
 import { dropDrawn } from '../../../engine/forgetDrawn';
 import type { EnemyKind } from '../../../sim/level';
 import type { Sim } from '../../../sim/world/sim';
+import { trackEntryAsset } from '../entryAssets';
 import { hash01 } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import { type Actor, type ActorRoster, type ActorType, figureScale, rigKey } from './actorState';
@@ -106,17 +107,19 @@ export function createActorLifecycle({
     }
     if (!pendingBossLoads.has(spec.id)) {
       pendingBossLoads.add(spec.id);
-      void loadBossModel(spec, !compact).then((tpl) => {
-        pendingBossLoads.delete(spec.id);
-        if (disposed) return;
-        resolvedBossTemplates.set(spec.id, tpl);
-        if (!tpl) return;
-        for (const a of actors.values()) {
-          if (a.kind === 'understudy' && !a.bossVisual && a.bossSpec?.id === spec.id) {
-            attachBossVisual(a, tpl);
+      trackEntryAsset(
+        loadBossModel(spec, !compact).then((tpl) => {
+          pendingBossLoads.delete(spec.id);
+          if (disposed) return;
+          resolvedBossTemplates.set(spec.id, tpl);
+          if (!tpl) return;
+          for (const a of actors.values()) {
+            if (a.kind === 'understudy' && !a.bossVisual && a.bossSpec?.id === spec.id) {
+              attachBossVisual(a, tpl);
+            }
           }
-        }
-      });
+        }),
+      );
     }
     return null;
   }

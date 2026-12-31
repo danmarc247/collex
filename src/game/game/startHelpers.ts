@@ -3,12 +3,15 @@
 import { type createInput, standKeys } from '../../engine/input';
 import { pickTier } from '../../engine/quality';
 import { deployPrologueZone0 } from '../../sim/systems';
+import { setArsenalTier } from '../view/actors/arsenal/maps';
+import { setInkTier } from '../view/ink/look';
 import type { LevelViews } from './levelViews';
 import type { PlaceDownloads } from './placeDownloads';
 import type { Game, GameOptions } from './types';
 
 interface FirstPlaceParts {
   sim: Parameters<PlaceDownloads['prepare']>[0];
+  arrival: { begin(sim: FirstPlaceParts['sim']): void };
   session: { hasProgress(): boolean };
   levels: LevelViews;
   downloads: PlaceDownloads | null;
@@ -16,12 +19,16 @@ interface FirstPlaceParts {
 
 export function startQuality(opts: GameOptions) {
   const nav = navigator as Navigator & { deviceMemory?: number };
-  return pickTier(
+  const quality = pickTier(
     opts.testMode,
     opts.settings.quality,
     { backend: opts.backend, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency },
     opts.quality,
   );
+  // The inventory renderer can now compile before either scene factory runs.
+  setInkTier(quality.tier);
+  setArsenalTier(quality.tier);
+  return quality;
 }
 
 /** Resolve optional UI chunks before creating a world, renderer observers or global input listeners. */
@@ -42,14 +49,18 @@ export async function loadStartPanels({ testMode, recovery, hudRoot, fatalSignal
 /** Before the title: load the places the player can enter first, and draw the first one once, unseen. */
 export async function readyFirstPlace(
   opts: GameOptions,
-  { sim, session, levels, downloads }: FirstPlaceParts,
+  { sim, session, levels, downloads, arrival }: FirstPlaceParts,
 ): Promise<void> {
   const hasProgress = session.hasProgress();
   const loading = opts.onLoading ?? (() => {});
-  await downloads?.prepare(sim, hasProgress, loading);
+  // Capture the saved outpost before switching a fresh character to the corridor.
+  const files = downloads?.prepare(sim, hasProgress, loading);
   opts.fatalSignal?.throwIfAborted();
   // Where a new character starts. The start itself finds the corridor as new and leaves it standing.
   if (!hasProgress) deployPrologueZone0(sim);
+  arrival.begin(sim);
+  await files;
+  opts.fatalSignal?.throwIfAborted();
   await levels.rehearse(loading);
   downloads?.shown(sim, { onTitle: true, hasProgress });
 }

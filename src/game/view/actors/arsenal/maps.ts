@@ -1,6 +1,7 @@
 /** The two sheets that all weapons share, loaded once and let go with the last material that uses them. */
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../../engine/quality';
+import { entryTexture } from '../../entryAssets';
 
 export interface ArsenalMaps {
   /** Colour with wear, dirt and the shade of the hollows. */
@@ -27,7 +28,7 @@ let shared: ArsenalMaps | null = null;
 let holders = 0;
 
 function load(file: string): THREE.Texture {
-  const map = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}${file}`);
+  const map = entryTexture(`${import.meta.env.BASE_URL}${file}`);
   // As in glTF: the first row of the picture is v = 0.
   map.flipY = false;
   map.anisotropy = 4;

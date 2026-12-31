@@ -47,12 +47,10 @@ export function edgesOf(geometry: THREE.BufferGeometry, options: PieceOptions = 
   const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
   const [ab, ac, face] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const total = cornersOf(geometry);
+  const corner = [0, 0, 0];
   for (let t = 0; t + 2 < total; t += 3) {
-    const corner = [0, 1, 2].map((k) => index?.getX(t + k) ?? t + k);
-    const joined = corner.map((c) => place[c] as number);
-    p.forEach((v, k) => {
-      v.fromBufferAttribute(at, corner[k] as number);
-    });
+    for (let k = 0; k < 3; k++) corner[k] = index?.getX(t + k) ?? t + k;
+    for (let k = 0; k < 3; k++) (p[k] as THREE.Vector3).fromBufferAttribute(at, corner[k] as number);
     face.crossVectors(ab.subVectors(p[1], p[0]), ac.subVectors(p[2], p[0]));
     if (face.lengthSq() === 0) continue;
     face.normalize();
@@ -61,7 +59,7 @@ export function edgesOf(geometry: THREE.BufferGeometry, options: PieceOptions = 
       ac.subVectors(p[(k + 2) % 3] as THREE.Vector3, p[k] as THREE.Vector3);
       // By angle, so that it does not matter how a flat side is cut into triangles.
       const share = ab.angleTo(ac);
-      const o = (joined[k] as number) * 3;
+      const o = (place[corner[k] as number] as number) * 3;
       sum[o] = (sum[o] as number) + face.x * share;
       sum[o + 1] = (sum[o + 1] as number) + face.y * share;
       sum[o + 2] = (sum[o + 2] as number) + face.z * share;
@@ -80,12 +78,11 @@ export function edgesOf(geometry: THREE.BufferGeometry, options: PieceOptions = 
   }
   const middle = new THREE.Vector3();
   for (let t = 0; t + 2 < total; t += 3) {
-    const corner = [0, 1, 2].map((k) => index?.getX(t + k) ?? t + k);
+    for (let k = 0; k < 3; k++) corner[k] = index?.getX(t + k) ?? t + k;
     const piece = pieces.get(of(corner[0] as number)) as Piece;
     piece.box.getCenter(middle);
-    p.forEach((v, k) => {
-      v.fromBufferAttribute(at, corner[k] as number).sub(middle);
-    });
+    for (let k = 0; k < 3; k++)
+      (p[k] as THREE.Vector3).fromBufferAttribute(at, corner[k] as number).sub(middle);
     piece.volume += face.crossVectors(p[1], p[2]).dot(p[0]) / 6;
     piece.area += face.crossVectors(ab.subVectors(p[1], p[0]), ac.subVectors(p[2], p[0])).length() / 2;
   }

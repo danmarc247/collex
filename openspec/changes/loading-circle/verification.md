@@ -7,7 +7,7 @@ The camera and loading checks below exercise the implementation. Hardware record
 | Title appears without a level | `tests/unit/engine/sceneShelf.test.ts` | Collex-t2fw | Passed 2026-12-30 |
 | Start in the prepared place | `tests/unit/engine/sceneShelf.test.ts`, `tests/unit/game/levelViews.test.ts` | Collex-sc6h | Passed 2026-12-31 |
 | Start somewhere else | `tests/unit/engine/sceneShelf.test.ts` | Collex-t2fw | Passed 2026-12-30 |
-| Start builds the level | `tests/unit/game/levelViews.test.ts`, `tests/unit/game/loop.test.ts`, `tests/unit/game/placeDownloads.test.ts` | Collex-t2fw | Passed 2026-12-30 |
+| Start builds the level | `tests/unit/game/levelViews.test.ts`, `tests/unit/game/loop.test.ts`, `tests/unit/game/placeDownloads.test.ts`, `tests/unit/game/entryAssets.test.ts`, `tests/unit/game/settleArrival.test.ts` | Collex-sc6h | Passed 2026-12-31 |
 | Calm loader | `tests/unit/hud/loadingCircle.test.ts` | Collex-t2fw | Passed 2026-12-30 |
 | Monotonic | `tests/unit/hud/loadingCircle.test.ts` | Collex-t2fw | Passed 2026-12-30 |
 | Start state | `tests/unit/hud/introLoader.test.ts` | Collex-t2fw | Passed 2026-12-30 |

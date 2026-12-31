@@ -906,10 +906,29 @@ opaque progress screen stays up through scene compilation and post-process
 warm-up. The optional orbital effect starts on arrival so its animation clock
 runs alongside the camera move.
 
-Before the title, character and environment assets prepare in parallel. Later sector maps wait until the outpost is visible, behind the next likely destination. The first scene
+Before the title, the download plan captures the original outpost and seed. New
+characters then enter the corridor in simulation. The game prepares sounds for
+that exact level, the inventory figure and the HUD fade alongside downloads.
+The inventory renderer reads the selected contour and weapon quality before
+scene construction. The matching view factory waits for this work once. Only the optional inventory
+and HUD preparation can use the preview deadline. Recorded effects finish decoding
+or use the synthesized fallback before the camera moves. A
+different level prepares its own effects. Enemy and boss skins decode to
+unflipped bitmaps before shader warm-up and release them with their textures.
+
+Later sector maps wait until the outpost is visible, behind the next likely
+destination. The first scene
 rehearses the arrival pose once. A matching start takes it from the scene shelf and
-draws the entry frame without another shader warm-up. A different destination builds
-and warms normally. During Sector I play, [floor prediction](src/sim/systems/earlyFloor.ts)
+draws the entry pose without another shader warm-up. A different destination builds
+and warms normally. Before compiling, the first update drains any dependent
+material and equipment loads through `src/game/view/entryAssets.ts`. If a shelved
+scene attaches new assets it also refreshes its shaders. A wall video that misses
+its opening deadline retains the still material for that visit.
+For animated arrivals the loading circle covers a short run of
+entry frames. The game waits for a stable frame interval and GPU completion before
+starting the camera and overlay clocks. The speculative download delay starts then.
+Adaptive resolution ignores title frames so the title cannot lower the initial
+play resolution and trigger render target reallocations during movement. During Sector I play, [floor prediction](src/sim/systems/earlyFloor.ts)
 reads the checkpoint or current descent without opening a run. The generation worker
 prepares the predicted floor in the three-entry cache. Only the exact theme, seed, floor
 and zone can consume it. A miss still uses the normal deterministic generator.

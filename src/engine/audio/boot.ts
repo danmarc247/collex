@@ -48,7 +48,10 @@ export async function bootAudio(): Promise<AudioEngineCore> {
     samples: createSampleBank({
       context: ctx,
       read: createSampleReader(async (path) => {
-        const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { priority: 'low' });
+        const response = await fetch(`${import.meta.env.BASE_URL}${path}`, {
+          priority: 'low',
+          signal: AbortSignal.timeout(30000),
+        });
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         return response.arrayBuffer();
       }),

@@ -101,7 +101,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     reduceFlashing: settings.current.reduceFlashing,
     combatText: settings.current.combatText,
   };
-  const placeDownloads = testMode
+  const downloads = testMode
     ? null
     : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
   /* ---------- flow, HUD, input ---------- */
@@ -279,7 +279,8 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     entrance: () => entrance.running,
   });
   await (await import('./openView')).openView(rig, hero.focus, opts.review);
-  if (!testMode) modules.views = [...modules.views, arrivalWork({ audio, figure: hud.prepareFigure })];
+  const arrival = arrivalWork({ audio, figure: hud.prepareFigure });
+  if (!testMode) modules.views = [...modules.views, arrival];
 
   const levels = createLevelViews({
     sim,
@@ -296,7 +297,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     loadingScreen: zonePreload,
     overlay: orbitalTransition,
     previousOpening: opts.review?.id === 'arrival-before',
-    downloads: placeDownloads,
+    downloads,
     persist,
     onFatal: (reason) => opts.onFatal(reason),
   });
@@ -463,7 +464,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       statsOverlay.dispose();
       orbitalTransition?.dispose();
       zonePreload.dispose();
-      for (const d of [placeDownloads, quarksFx]) d?.dispose();
+      for (const d of [downloads, quarksFx]) d?.dispose();
       if (started) persist();
       saving.dispose();
       viewport.dispose();
@@ -483,10 +484,9 @@ export async function createGame(opts: GameOptions): Promise<Game> {
 
   return startSession(game, opts.fatalSignal, async () => {
     const request = !opts.review && !testMode && takeStartRequest() && !notice;
-    // The title screen needs no level; one is built when the player leaves the title, or right below.
     if (opts.review && 'zone' in opts.review) await levels.travel('ZONE 0');
     else if (testMode || flow.state !== 'title') await levels.build();
-    else if (!request) await readyFirstPlace(opts, { sim, session, levels, downloads: placeDownloads });
+    else if (!request) await readyFirstPlace(opts, { sim, session, levels, downloads, arrival });
     opts.fatalSignal?.throwIfAborted();
     present(1, STEP);
     if (!testMode) {

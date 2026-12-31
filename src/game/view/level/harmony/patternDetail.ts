@@ -10,6 +10,7 @@
 import { float, mix, normalMap, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FloatNode, Vec2Node, Vec3Node } from '../../../../engine/fx';
+import { trackEntryAsset } from '../../entryAssets';
 import type { TilesetId } from '../tilesets';
 
 export type PatternSurfaceRole = 'wall' | 'landmark' | 'housing';
@@ -79,6 +80,7 @@ function acquirePattern(file: string, material: THREE.Material): THREE.Texture |
       done = resolve;
     });
     loading.add(arrival);
+    trackEntryAsset(arrival);
     void arrival.then(() => loading.delete(arrival));
     const tex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}${file}`, done, undefined, done);
     tex.name = `pattern-${file}`;

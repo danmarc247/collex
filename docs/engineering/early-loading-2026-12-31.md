@@ -62,3 +62,116 @@ of 738 ms. All six runs entered the corridor without browser errors. The new bui
 transferred two effect files, core and Sector I, with no loose Ogg requests. The
 original recordings occupy the same space plus four bytes per clip. The main
 remaining waits include building the view and compiling lighting and materials.
+
+## Scene construction and shader compilation
+
+The baseline for this pass was bcedf7ab0. Three alternating pairs of cold
+Windows Brave WebGPU starts used the local production build at 1600 × 900,
+50 Mbit/s down, 20 ms latency and ten-minute HTTP caching. Times are in ms.
+
+| Build | Navigation to title | Create to overlay gone |
+|---|---|---|
+| Baseline | 12666, 12734, 12914 | 1879, 1880, 1619 |
+| Updated | 11356, 11253, 11395 | 1628, 1890, 1890 |
+
+The median title time fell by 1378 ms. The 11 ms difference in median time
+after clicking Create is smaller than the variation between runs. All six
+reached the corridor without a browser error.
+
+A separate set of three alternating pairs used unminified builds with timing
+marks around the actual work. The loader text changes on a later frame and
+includes the reveal, so its intervals do not measure shader compilation alone.
+
+| Stage | Baseline, ms | Updated, ms |
+|---|---|---|
+| Begin scene rehearsal to scene pass compilation | 2266, 2195, 2271 | 988, 1061, 1011 |
+| Scene pass compileAsync | 1710, 1807, 1845 | 1675, 1619, 1572 |
+| Post passes and wait for GPU completion | 501, 508, 519 | 498, 492, 497 |
+| Image copies inside compileAsync, already counted above | 257, 290, 293 | 128, 103, 97 |
+
+The profiler located most of the scene delay in audio synthesis and inventory
+preparation. These now overlap downloads. The contour builder also reuses
+corner storage. Unflipped enemy normal and mask bitmaps are ready before the
+first GPU upload. Both builds requested 87 asynchronous pipelines per run,
+38–39 synchronous pipelines and 205–206 shader modules. An earlier trial
+skipped inventory preparation because the quality tier was set too late.
+Those timings are excluded. Both the scene and inventory still compile before
+the title, on tiers that support the inventory preview warm-up.
+
+## Motion first at the reveal
+
+The owner prefers a longer wait over hitches. The timings above precede the
+additional covered frames. On a saved Outpost-04 arrival, two animation frames
+under cover were insufficient. The first run had a 117 ms frame after the circle
+started to open. The new path draws the actual entry pose until frame intervals
+stay at or below 33 ms for 160 ms. It stops retrying after 36 draws or 850 ms,
+with the GPU queue checked after the first and last draw. GPU waits are additional.
+Simulation and the entry camera clock stay paused. Speculative downloads start
+after the camera move, measured from the reveal.
+
+Windows Brave WebGPU, local production build, same connection settings as above.
+The arrival interval starts when the circle opens. Movement uses held directional
+keys for ten seconds. These are animation frame intervals, not GPU timings.
+
+| Route | Worst arrival, ms | Movement p99, ms | Worst movement, ms | Movement frames over 33 ms |
+|---|---:|---:|---:|---:|
+| New character, Zone 0 | 22.1 | 18.0 | 19.8 | 0 of 601 |
+| Saved Corroded Noir floor 3 | 24.7 | 18.2 | 18.6 | 0 of 602 |
+| Saved Outpost-04 A | 28.4 | 18.1 | 20.2 | 0 of 603 |
+| Saved Outpost-04 B | 20.2 | 18.2 | 57.3 | 1 of 601 |
+
+No GPU textures, shader modules or pipelines were created during those samples.
+A longer instrumented hub walk had one frame over budget out of 2879, at 44.5 ms.
+The trace recorded a 39 ms V8 major collection in that interval. The 57.3 ms
+outlier above was not traced, so its cause is unknown. The 33 ms target is still
+open. These checks cover movement on one computer, not every fight or zone.
+
+### Adaptive resolution check
+
+The revised build uses Three.js ImageBitmapLoader so a missing boss map still
+goes through the loading manager and falls back to the model's vertex colours.
+Title frames no longer feed adaptive resolution. Previously, a few expensive
+title frames could lower the initial resolution, causing the game to recreate
+depth and bloom targets four, eight and twelve seconds into movement.
+
+| Adaptive resolution fix | Worst arrival, ms | Movement p99, ms | Worst movement, ms | Movement frames over 33 ms |
+|---|---:|---:|---:|---:|
+| Zone 0, 10 s | 26.9 | 18.5 | 20.0 | 0 of 601 |
+| Saved Corroded Noir floor 3, 10 s | 31.9 | 18.2 | 19.3 | 0 of 602 |
+| Saved Outpost-04, 10 s | 28.2 | 18.2 | 18.6 | 0 of 603 |
+| Zone 0, 40 s input sequence | 26.6 | 18.2 | 21.9 | 0 of 2404 |
+| Saved Outpost-04, 40 s input sequence | 28.1 | 18.2 | 41.0 | 1 of 2413 |
+
+All five arrival samples stayed under 33 ms. The GPU trace showed no texture
+creation or pipeline compilation in these arrival and movement samples. The
+single 41 ms hub frame still exceeds the normal play target. The long checks
+repeat directional input and do not guarantee traversal of the whole map.
+
+### Readiness before the camera move
+
+The scene now waits for materials requested by the first update, including
+wall patterns, shared metal and weapon textures, boss templates and equipment
+models that upload their maps in stages. A prepared scene with new dependencies
+compiles again after they settle. Level audio finishes independently of the
+optional inventory timeout. A blocked or late wall projection keeps its still
+mural instead of changing shaders during movement.
+
+Two WebGPU runs delayed individual Zone 0 images by six seconds. The mural
+arrived at 13.653 s, the compilation label appeared at 14.056 s and the circle
+opened at 21.272 s. With the ribbed wall pattern the corresponding times were
+14.637 s, 14.637 s and 22.150 s. These times include a scripted pause at the
+title. Neither run requested another pipeline, shader or GPU texture during
+the camera move or subsequent walk. The unit test separately checks the actual
+call order, including a late material on a prepared return.
+
+| Final build | Worst arrival, ms | Movement p99, ms | Worst movement, ms | Movement frames over 33 ms |
+|---|---:|---:|---:|---:|
+| Zone 0 | 27.7 | 18.4 | 44.2 | 1 of 600 |
+| Saved Corroded Noir floor 3 | 23.6 | 18.3 | 18.9 | 0 of 601 |
+| Saved Outpost-04 | 28.5 | 18.4 | 21.3 | 0 of 602 |
+| Zone 0, delayed mural | 27.6 | 18.9 | 42.1 | 1 of 601 |
+| Zone 0, delayed wall pattern | 18.7 | 18.4 | 40.4 | 1 of 600 |
+
+All five entry sequences stayed below the 33 ms target. The three later
+outliers did not coincide with a new shader or texture. Their cause was not
+traced on this build. Saved locations used a simulated save and a page reload.

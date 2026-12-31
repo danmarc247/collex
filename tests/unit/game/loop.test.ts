@@ -57,6 +57,18 @@ describe('the real-time loop', () => {
     return { run, present, played, onFatal, frame };
   };
 
+  test('title frames cannot lower the resolution of the first playable scene', () => {
+    const viewport = { adapt: vi.fn(() => false), pause: vi.fn() };
+    const flow = { state: 'title' };
+    const { frame, onFatal } = setup({ flow, viewport });
+    for (let i = 0; i < 15; i++) frame(60);
+    expect(viewport.adapt).not.toHaveBeenCalled();
+    flow.state = 'playing';
+    frame(17);
+    expect(onFatal).not.toHaveBeenCalled();
+    expect(viewport.adapt).toHaveBeenCalledWith(17);
+  });
+
   // Scenario: Attack click
   test('Collapse suppresses held attacks, movement, inventory and terminal input', () => {
     const click = vi.fn();

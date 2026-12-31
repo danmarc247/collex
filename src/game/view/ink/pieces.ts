@@ -26,20 +26,22 @@ export const cornersOf = (g: THREE.BufferGeometry): number =>
 function weld(at: ReturnType<THREE.BufferGeometry['getAttribute']>, o: PieceOptions): Uint32Array {
   const step = 1e-4 / (o.metres ?? 1);
   const seen = new Map<string, number>();
-  return Uint32Array.from({ length: at.count }, (_, i) => {
+  const place = new Uint32Array(at.count);
+  for (let i = 0; i < at.count; i++) {
     const key = `${Math.round(at.getX(i) / step)},${Math.round(at.getY(i) / step)},${Math.round(at.getZ(i) / step)},${o.group?.(i) ?? 0}`;
     const known = seen.get(key);
-    if (known !== undefined) return known;
-    seen.set(key, seen.size);
-    return seen.size - 1;
-  });
+    place[i] = known ?? seen.size;
+    if (known === undefined) seen.set(key, seen.size);
+  }
+  return place;
 }
 
 export function piecesOf(geometry: THREE.BufferGeometry, options: PieceOptions = {}): Pieces {
   const { index } = geometry;
   const place = weld(geometry.getAttribute('position'), options);
   const places = place.reduce((most, p) => Math.max(most, p + 1), 0);
-  const parent = Uint32Array.from({ length: places }, (_, i) => i);
+  const parent = new Uint32Array(places);
+  for (let i = 0; i < places; i++) parent[i] = i;
   const rootOf = (i: number): number => {
     let root = i;
     while (parent[root] !== root) {
@@ -50,9 +52,9 @@ export function piecesOf(geometry: THREE.BufferGeometry, options: PieceOptions =
   };
   const total = cornersOf(geometry);
   for (let t = 0; t + 2 < total; t += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => place[index?.getX(t + k) ?? t + k] as number);
-    parent[rootOf(b as number)] = rootOf(a as number);
-    parent[rootOf(c as number)] = rootOf(a as number);
+    const a = rootOf(place[index?.getX(t) ?? t] as number);
+    parent[rootOf(place[index?.getX(t + 1) ?? t + 1] as number)] = a;
+    parent[rootOf(place[index?.getX(t + 2) ?? t + 2] as number)] = a;
   }
   return { place, places, of: (corner) => rootOf(place[corner] as number) };
 }

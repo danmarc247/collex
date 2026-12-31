@@ -23,8 +23,22 @@ export const skinFiles = (id: string) => mapsIn('enemies', id);
 export const bossSkinFiles = (id: string) => mapsIn('bosses', id);
 
 async function map(file: string): Promise<THREE.Texture> {
-  loader ??= new THREE.TextureLoader();
-  const t = await loader.loadAsync(`${import.meta.env.BASE_URL}${file}`);
+  const url = `${import.meta.env.BASE_URL}${file}`;
+  let t: THREE.Texture;
+  if (typeof createImageBitmap === 'function') {
+    // An HTML image can decode synchronously inside WebGPU's first pipeline build.
+    const bitmap = new THREE.ImageBitmapLoader().setOptions({
+      colorSpaceConversion: 'none',
+      premultiplyAlpha: 'none',
+    });
+    const image = await bitmap.loadAsync(url);
+    t = new THREE.Texture(image);
+    t.needsUpdate = true;
+    t.addEventListener('dispose', () => image.close());
+  } else {
+    loader ??= new THREE.TextureLoader();
+    t = await loader.loadAsync(url);
+  }
   // As in glTF: the first row of the picture is v = 0.
   t.flipY = false;
   t.anisotropy = 4;
@@ -32,10 +46,15 @@ async function map(file: string): Promise<THREE.Texture> {
 }
 
 export async function loadSkin(id: string, files = skinFiles(id)): Promise<FigureSkin> {
-  const [normal, mask, library] = await Promise.all([
-    ...(files.map(map) as [Promise<THREE.Texture>, Promise<THREE.Texture>]),
-    loadLibrary(),
-  ]);
+  const maps = files.map(map) as [Promise<THREE.Texture>, Promise<THREE.Texture>];
+  const [normal, mask, library] = await Promise.all([...maps, loadLibrary()]).catch((error) => {
+    for (const texture of maps)
+      void texture.then(
+        (t) => t.dispose(),
+        () => {},
+      );
+    throw error;
+  });
   return {
     normal,
     mask,

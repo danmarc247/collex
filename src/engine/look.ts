@@ -110,6 +110,8 @@ export interface Pipeline {
    * scene is really drawn to, and both output graphs. Call behind the loading screen.
    */
   warm(): Promise<void>;
+  /** Wait for uploads and draws of the actual entry pose after warm-up. */
+  waitForGPU?(): Promise<void>;
   /** Frees internal render targets, post-pass materials, RTT nodes, and held shader references. Idempotent. */
   dispose(): void;
   /** Contact shade in this place, on tiers that have it. Off where no sky light falls. Call before `warm`. */
@@ -373,6 +375,7 @@ export function createPipeline(
     get bloomResolutionScale() {
       return glowNode ? glowNode.getResolutionScale() : 0;
     },
+    waitForGPU: () => cardIdle(renderer),
     async warm() {
       if (disposed) return;
       // What is compiled here includes everything that waits hidden: nobody may see it. Not every

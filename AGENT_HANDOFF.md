@@ -8,7 +8,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ## 31 December 2026 — early play
 
-[Current campaign measurement](docs/engineering/campaign-2026-12-31.md) covers the compact maps and final boss. [Early loading](docs/engineering/early-loading-2026-12-31.md) covers the initial runs and three new paired starts with HTTP caching. Packing recorded effects saved 944 ms on the median first download. Title time remains open under Collex-sc6h. Kroll, Pell and Solis have revised first-hub lines and radio exchanges with the same Ink IDs, choices and progression. The [BVH test](docs/engineering/motion-2026-12-31.md) retained the current K-04 movement.
+[Current campaign measurement](docs/engineering/campaign-2026-12-31.md) covers the compact maps and final boss. [Early loading](docs/engineering/early-loading-2026-12-31.md) covers the initial runs and three new paired starts with HTTP caching. Packing recorded effects saved 944 ms on the median first download. Overlapping scene preparation and decoding enemy maps before GPU upload saved a further 1378 ms to title in three paired production runs. The owner prioritizes smooth movement over a shorter wait. Entry frames now settle behind the loading circle. Title time and an occasional hub frame over 33 ms remain open under Collex-sc6h. Kroll, Pell and Solis have revised first-hub lines and radio exchanges with the same Ink IDs, choices and progression. The [BVH test](docs/engineering/motion-2026-12-31.md) retained the current K-04 movement.
 
 ## 30 December 2026 — integration after 9d89148a6
 

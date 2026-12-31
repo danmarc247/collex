@@ -23,7 +23,7 @@ export function wallReel(id: TilesetId) {
   return reels[id] ?? zoneWallReels[id] ?? null;
 }
 
-/** Longest wait of a loading screen for a film. One that is later starts in play. */
+/** Longest wait of a loading screen for a film. A late film keeps its still mural for this visit. */
 const OPEN_WAIT = 6000;
 /** HTMLMediaElement.HAVE_CURRENT_DATA. */
 const HAS_PICTURE = 2;
@@ -95,7 +95,7 @@ export function transmission(
         resolve();
       };
       finishPicture = finish;
-      const timer = setTimeout(finish, OPEN_WAIT);
+      const timer = setTimeout(fail, OPEN_WAIT);
       // A covered video may have decoded the frame long before it is presented.
       video.addEventListener('loadeddata', finish, { once: true });
       if (typeof video.requestVideoFrameCallback === 'function')

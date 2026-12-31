@@ -4,6 +4,7 @@ import { residencyTracker } from '../../../src/engine/assets/residency';
 import { createFlow } from '../../../src/game/flow';
 import { createHeroPosition } from '../../../src/game/game/heroPosition';
 import { createLevelViews } from '../../../src/game/game/levelViews';
+import { trackEntryAsset } from '../../../src/game/view/entryAssets';
 import * as combat from '../../../src/sim/combatWarmup';
 import { createSim, destroySim } from '../../../src/sim/create';
 import { deployPrologueZone0 } from '../../../src/sim/systems/flow';
@@ -149,6 +150,31 @@ describe('level change', () => {
   });
 
   // Scenario: Start builds the level
+  test('a late material holds both compilation and the camera, including a return to a prepared place', async () => {
+    const { levels, play } = setup();
+    await levels.rehearse(() => {});
+    log.length = 0;
+    let loaded!: () => void;
+    trackEntryAsset(
+      new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    );
+    const done = levels.travel('Outpost');
+    await vi.waitFor(() => expect(log).toContain('update view'));
+    expect(log).not.toContain('warm');
+    expect(log).not.toContain('screen off');
+    expect(play).not.toHaveBeenCalled();
+    loaded();
+    await done;
+    expect(log.filter((entry) => ['warm', 'screen off', 'fly-by'].includes(entry))).toEqual([
+      'warm',
+      'screen off',
+      'fly-by',
+    ]);
+    levels.dispose();
+  });
+
   test('the loading screen covers every pending compile before the arrival animation', async () => {
     let finish!: () => void;
     const compiling = new Promise<void>((resolve) => {

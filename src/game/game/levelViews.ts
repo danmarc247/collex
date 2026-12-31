@@ -14,10 +14,12 @@ import type { Flow } from '../flow';
 import type { HudSync } from '../hudSync';
 import type { OrbitalTransitionOverlay } from '../overlays/orbitalTransitionOverlay';
 import type { ZonePreloadOverlay } from '../overlays/zonePreloadOverlay';
+import { finishEntryAssets } from '../view/entryAssets';
 import type { FrameInfo, View, ViewContext } from '../view/types';
 import type { HeroPosition } from './heroPosition';
 import type { GameModules, ViewFactory } from './modules';
 import type { PlaceDownloads } from './placeDownloads';
+import { settleArrival } from './settleArrival';
 import type { WorldTerminal } from './worldTerminal';
 import type { ZoneTension } from './zoneTension';
 
@@ -96,6 +98,13 @@ export function createLevelViews(deps: {
     for (const v of views) v.update(sim, events, frame);
   };
 
+  const attachEntryAssets = () =>
+    finishEntryAssets(() => {
+      if (disposed) return;
+      frame.dt = 0;
+      updateViews([]);
+    });
+
   const arrivalKind = (preparing = false): keyof typeof ARRIVALS | null => {
     if (ctx.testMode || (!preparing && flow.state !== 'playing') || ctx.reducedMotion || isReducedMotion())
       return null;
@@ -121,6 +130,13 @@ export function createLevelViews(deps: {
     if (!kind) return;
     const at = hero.at(1);
     rig.startFlyby(at.x, at.z, kind, () => performance.now());
+    // Count from the actual reveal, even if the loading circle needed longer to finish.
+    const delayMs = Math.round(ARRIVALS[kind].seconds * 1000) + 120;
+    deferredDownloadTimer = setTimeout(() => {
+      deferredDownloadTimer = null;
+      if (!disposed) downloads?.shown(sim, { onTitle: false, hasProgress: true });
+    }, delayMs);
+
     if (!ctx.reduceFlashing) deps.overlay?.play({ durationMs: ARRIVALS[kind].seconds * 1000 });
   };
 
@@ -267,26 +283,39 @@ export function createLevelViews(deps: {
     frame.focus = at;
     frame.dt = 0;
     updateViews([]);
+    const attached = await attachEntryAssets();
+    if (disposed) return;
     if (travelling) await loadingScreen.step('shaders');
     if (disposed) return;
     // A shelved scene already compiled its hidden variants. Still draw the arrival pose below.
-    if (!kept) await warm();
+    if (!kept || attached) await warm();
     if (disposed) return;
     if (travelling) await loadingScreen.step('settle');
     if (disposed) return;
     if (kind) {
-      // Pre-settle one hidden frame from the pulled-back fly-by start pose and drain 2 rAF ticks
-      // behind the loading screen so cold WebGPU pipeline compiles and uploads never chop frame 1.
-      pipeline.render?.();
-      await waitAnimationFrame();
-      if (disposed) return;
-      await waitAnimationFrame();
-      if (disposed) return;
-      const delayMs = Math.round(ARRIVALS[kind].seconds * 1000) + 120;
-      deferredDownloadTimer = setTimeout(() => {
-        deferredDownloadTimer = null;
-        if (!disposed) downloads?.shown(sim, { onTitle: false, hasProgress: true });
-      }, delayMs);
+      if (typeof requestAnimationFrame === 'function' && pipeline.render) {
+        // The regular loop continues painting the HUD but must not overwrite the entry camera.
+        warming = true;
+        try {
+          await settleArrival(
+            () => new Promise((resolve) => requestAnimationFrame(resolve)),
+            () => {
+              if (disposed) return false;
+              rig.previewFlybyStart?.(at.x, at.z, kind);
+              frame.dt = 0;
+              frame.focus = at;
+              updateViews([]);
+              pipeline.render();
+              return true;
+            },
+            async () => {
+              await pipeline.waitForGPU?.();
+            },
+          );
+        } finally {
+          warming = false;
+        }
+      }
     } else {
       downloads?.shown(sim, { onTitle: false, hasProgress: true });
     }
@@ -310,6 +339,8 @@ export function createLevelViews(deps: {
       frame.focus = at;
       frame.dt = 0;
       updateViews([]);
+      await attachEntryAssets();
+      if (disposed) return;
       step('shaders');
       await warm();
       if (disposed) return;

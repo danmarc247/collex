@@ -126,3 +126,23 @@ test('a picture announced before it counts as loaded still puts the film on the 
     early.dispose();
   }
 });
+
+test('a timed-out projection keeps the compiled mural instead of adding a shader during play', async () => {
+  vi.useFakeTimers();
+  const bind = vi.fn(() => new THREE.Material());
+  const wall = transmission('spine', bind, new THREE.Mesh());
+  try {
+    video.readyState = 1;
+    const opening = wall.open();
+    await vi.advanceTimersByTimeAsync(6100);
+    await opening;
+    video.readyState = 2;
+    wall.update(true, false);
+    video.dispatchEvent(new Event('playing'));
+    expect(bind).not.toHaveBeenCalled();
+  } finally {
+    wall.dispose();
+    video.readyState = 2;
+    vi.useRealTimers();
+  }
+});

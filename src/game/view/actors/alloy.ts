@@ -1,13 +1,14 @@
 /** One shared Material Maker sample. RG stores tangent normal XY and B stores linear roughness. */
 import { normalMap, texture, vec2, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { entryTexture } from '../entryAssets';
 
 let shared: THREE.Texture | undefined;
 let holders = 0;
 
 export function brushedAlloy(m: THREE.MeshStandardNodeMaterial) {
   if (typeof document === 'undefined' || !document.createElementNS) return null;
-  shared ??= new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/field/alloy.webp`);
+  shared ??= entryTexture(`${import.meta.env.BASE_URL}assets/field/alloy.webp`);
   const map = shared;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   holders++;

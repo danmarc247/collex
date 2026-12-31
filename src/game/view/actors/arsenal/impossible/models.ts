@@ -9,6 +9,7 @@ import {
 import { residencyTracker } from '../../../../../engine/assets/residency';
 import { forgetDrawn } from '../../../../../engine/forgetDrawn';
 import { impossibleFile } from '../../../../contracts/impossibleArsenal';
+import { trackEntryAsset } from '../../../entryAssets';
 import { addContour } from '../../../ink/contour';
 import { type Feelers, feelers } from './evade';
 import type { Figure } from './holder';
@@ -102,10 +103,12 @@ function modelOf(id: string): Model | null {
   if (typeof known === 'object') return known;
   if (!known) {
     models.set(id, 'coming');
-    load(id).catch((e: unknown) => {
-      models.set(id, 'failed');
-      console.warn(`Model ${id} did not load; the ordinary one stays.`, e);
-    });
+    trackEntryAsset(
+      load(id).catch((e: unknown) => {
+        models.set(id, 'failed');
+        console.warn(`Model ${id} did not load; the ordinary one stays.`, e);
+      }),
+    );
   }
   return null;
 }
@@ -162,6 +165,8 @@ export function figureMaker(upload?: (texture: THREE.Texture) => void): (id: str
     if (next) {
       upload(next);
       sent.add(next);
+      // A covered build advances the remaining uploads before its first draw.
+      trackEntryAsset(Promise.resolve());
       return null;
     }
     return assemble(model);

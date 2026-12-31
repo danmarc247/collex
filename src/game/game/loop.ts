@@ -150,7 +150,9 @@ export function createLoop(deps: {
   };
 
   const adaptResolution = (frameMs: number): void => {
-    if (document.visibilityState !== 'visible' || levels.rebuilding) viewport.pause();
+    // Title rendering and boot stalls cannot predict the cost of the playable scene.
+    if (document.visibilityState !== 'visible' || levels.rebuilding || flow.state === 'title')
+      viewport.pause();
     else if (viewport.adapt(frameMs)) deps.statsOverlay.setNote(`res ${Math.round(viewport.scale * 100)}%`);
   };
 

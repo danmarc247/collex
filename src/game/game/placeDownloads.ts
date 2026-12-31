@@ -213,6 +213,7 @@ export function createPlaceDownloads(
     async prepare(sim, hasProgress, report) {
       if (disposed || !placeFiles || !files.enabled) return;
       const request = ++generation;
+      const seed = sim.level.seed;
       const place = resolveTileset(sim.level).id;
       const places = nextPlaces({ place, onTitle: true, hasProgress, clearedZones: new Set() });
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -227,7 +228,7 @@ export function createPlaceDownloads(
         const wanted = lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : []));
         report('files', 0);
         await files.fetchNow(wanted, (share) => report('files', share));
-        const slices = buildTitleWarmupSlices(request, hasProgress, place, sim.level.seed);
+        const slices = buildTitleWarmupSlices(request, hasProgress, place, seed);
         report('models', 0);
         // Independent decoders and the generation worker can run while other models are in flight.
         let completed = 0;

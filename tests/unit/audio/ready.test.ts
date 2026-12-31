@@ -26,7 +26,7 @@ test('the loading screen waits for the echo, every generated sound and every rec
   expect([left, loading, placed]).toEqual([0, 0, 0]);
 });
 
-test('it ends when the engine goes, and does not wait for ever for a slow line', async () => {
+test('it stops on disposal and waits for slow recordings to finish before play', async () => {
   const make = vi.fn(() => true);
   await readySounds({ echo: [() => {}], make }, () => true);
   expect(make).not.toHaveBeenCalled();
@@ -36,10 +36,12 @@ test('it ends when the engine goes, and does not wait for ever for a slow line',
     t += 500;
     return t;
   });
-  const stats = () => ({ decoded: 0, loading: 9 });
+  let remaining = 15;
+  const stats = () => ({ decoded: 0, loading: Math.max(0, remaining--) });
   await readySounds(
     { echo: [], make: () => false, samples: { open() {}, stats, warm: () => false } },
     () => false,
   );
   now.mockRestore();
+  expect(remaining).toBeLessThan(0);
 });
