@@ -76,7 +76,7 @@ export function createWalls(
     meshes,
     mesh: firstSide ?? meshes[0] ?? null,
     materials: [sideMat, capMat],
-    update: (eye, player, calm) => placeLowWalls(low, eye, player, top, calm),
+    update: (eye, player, calm) => placeLowWalls(low, eye, player, top, calm, level),
     dispose() {
       for (const c of chunks) {
         c.sideGeometry?.dispose();

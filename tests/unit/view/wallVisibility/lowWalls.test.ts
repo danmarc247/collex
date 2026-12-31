@@ -63,11 +63,15 @@ describe('Low wall in front of the player', () => {
         const near = cells.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) <= 1);
         for (let turn = 0; turn < 8; turn++) {
           const eye = eyeOver(at, (turn * Math.PI) / 4);
-          placeLowWalls(low, eye, at, top, false);
+          placeLowWalls(low, eye, at, top, false, level);
           if (isColumnCovered(level, top, eye, at.x, at.z)) before++;
           expect(isBehindWall(level, top, eye, at.x, LOW.edge, at.z, low)).toBe(false);
           // No outline on top of a player in plain view.
-          expect(isColumnCovered(level, top, eye, at.x, at.z, low)).toBe(false);
+          expect(isBehindWall(level, top, eye, at.x, 0.9, at.z, low)).toBe(false);
+          for (const offset of [-0.35, 0.35])
+            expect(
+              isBehindWall(level, top, eye, at.x + offset * low.at.w, 1.1, at.z - offset * low.at.z, low),
+            ).toBe(false);
           for (const c of near)
             if ((c.x - at.x) * low.at.z + (c.z - at.z) * low.at.w >= 0)
               expect(isBehindWall(level, top, eye, c.x, 0.05, c.z, low)).toBe(false);
@@ -206,4 +210,32 @@ test('the side return beside a pipe stays upright while the wall in the sight li
   for (const x of [-1.6, 1.6])
     for (const z of [-1, -0.5, -0.1, 0]) expect(lowHeight(low, x, z, TOP)).toBe(TOP);
   expect(lowHeight(low, 0, 1, TOP)).toBeCloseTo(LOW.edge);
+});
+
+test('the gauge wall stays intact alongside a clear view and lowers when the camera turns across it', () => {
+  const w = 24;
+  const tiles = new Array(w * w).fill(Tile.FLOOR);
+  const level = { w, h: w, tiles } as unknown as Level;
+  tiles[10 * w + 10] = Tile.WALL;
+  const wall = hexToWorld(10, 10);
+  const low = createLowWalls();
+  const at = { x: wall.x - 1.1, z: wall.z - 1 };
+  for (const calm of [false, true]) {
+    for (const side of [0, 1, 0]) {
+      const eye = { x: at.x + side * 11, y: 12, z: at.z + 10 };
+      placeLowWalls(low, eye, at, TOP, calm, level);
+      expect(isBehindWall(level, TOP, eye, at.x, LOW.edge, at.z)).toBe(side === 1);
+      expect(lowHeight(low, wall.x - 0.537, wall.z - 0.31, TOP)).toBeCloseTo(side ? LOW.edge : TOP);
+    }
+  }
+});
+
+test('Corroded Noir seed 7 keeps the lamp wall beside the pressure gauge whole', () => {
+  const level = levelOf('corroded_noir');
+  const top = wallHeight(level, 0, 0, resolveTileset(level));
+  const low = createLowWalls();
+  const at = { x: 66.5, z: 62.6 };
+  const eye = eyeOver(at, 0, 0.78);
+  placeLowWalls(low, eye, at, top, false, level);
+  expect(low.span.z).toBe(0);
 });

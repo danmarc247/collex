@@ -25,7 +25,7 @@ The same 17 places SHALL each have two ambience layers that no other place plays
 - **THEN** every rain layer has gain 0
 
 #### Scenario: Sector I unchanged
-- **WHEN** the level is a zone of Sector I
+- **WHEN** the level is a zone of Sector I whose air is rain
 - **THEN** the mix equals the mix without a place
 
 ### Requirement: Own sounds for the zone bosses of Sector I

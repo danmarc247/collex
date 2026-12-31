@@ -197,7 +197,7 @@ Small buttons SHALL be visibly smaller than normal buttons, and keyboard focus S
 
 ### Requirement: Refused actions answer
 
-Pressing a control that is disabled or cannot be paid for, or the stim slot without a stim, SHALL show a refusal for 180 ms (border colour, and a shake unless motion is reduced) and play the `deny` sound. It SHALL change nothing else.
+Pressing a control that is disabled or cannot be paid for, or the stim slot while recharging, SHALL show a refusal for 180 ms (border colour, and a shake unless motion is reduced) and play the `deny` sound. It SHALL change nothing else.
 
 #### Scenario: Recharging stim
 
@@ -300,7 +300,7 @@ The badge on `I` SHALL show the number of carried items only when it is above 0.
 - **THEN** the badge on `I` is hidden
 
 ### Requirement: Deduplicated Stims and Compact Peripheral Chrome
-The HUD SHALL render the Stim counter once on the unified dock's `Q` slot (preserving `[data-testid="hud-stims"]`), render currencies in a single horizontal ticker row in `zone-tl`, and apply `data-hud-context="hub" | "combat"` for context-aware idle dimming that is disabled under `high-contrast-telemetry`.
+The HUD SHALL render the Stim counter once on the unified dock's `Q` slot (preserving `[data-testid="hud-stims"]`), render currencies in a compact strip under the minimap in `zone-tr` that wraps when necessary, and apply `data-hud-context="hub" | "combat"` for context-aware idle dimming that is disabled under `high-contrast-telemetry`.
 
 #### Scenario: Single stim counter updates in place
 - **WHEN** the stim has four seconds left to recharge

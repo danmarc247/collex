@@ -80,7 +80,7 @@ While the HUD captures input, movement and attack SHALL be zeroed and no ground 
 
 ### Requirement: HUD keys
 
-During play the HUD SHALL capture keys for `inventory` (I and C by default), `skills` (K), `map` (M) and `atlas` (N) to toggle those panels. Tab or F9 SHALL toggle the debug view where it is available, never in test mode. In an outpost V, G, B, T, L and P SHALL open the vendor, calibration, bounties, stash, telemetry wall and Proving Bay. Escape SHALL close the open panel, or pause or resume when none is open (`menu-screen-stack`).
+During play the HUD SHALL capture keys for `inventory` (I and C by default), `skills` (K), `map` (M) and `atlas` (N) to toggle those panels. Once revealed, 0 or F9 SHALL toggle Debug and 9 SHALL toggle autoplay during play outside text fields. Test mode disables these shortcuts. In a zone T offers a return to the hub. In an outpost V, G, B, T, L and P SHALL open the vendor, calibration, bounties, stash, telemetry wall and Proving Bay. Escape SHALL close the open panel, or pause or resume when none is open (`menu-screen-stack`).
 
 #### Scenario: Escape order
 

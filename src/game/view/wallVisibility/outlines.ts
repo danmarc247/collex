@@ -111,7 +111,7 @@ export class WallOutlines {
   begin(level: Level, eye: THREE.Vector3, player?: { x: number; z: number }, calm = false): void {
     if (level !== this.level) this.enter(level);
     this.eye.copy(eye);
-    if (this.low && player) placeLowWalls(this.low, eye, player, this.wallTop, calm);
+    if (this.low && player) placeLowWalls(this.low, eye, player, this.wallTop, calm, level);
     this.enemies.begin();
   }
 

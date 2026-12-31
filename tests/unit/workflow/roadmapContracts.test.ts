@@ -14,7 +14,14 @@ const plans = [
 ] as const;
 
 test.each(plans)('roadmap scope for %s keeps the campaign gates and a testable constraint', (name, limit) => {
-  const dir = `openspec/changes/${name}`;
+  const archived = name === 'stacks-blackout-routes';
+  const dir = archived
+    ? 'openspec/changes/archive/2026-12-31-stacks-blackout-routes'
+    : `openspec/changes/${name}`;
+  if (archived) {
+    expect(readFileSync(`${dir}/proposal.md`, 'utf8')).toContain('Withdrawn on 31 December 2026');
+    expect(existsSync(`openspec/specs/${name}`)).toBe(false);
+  }
   if (!existsSync(dir)) {
     // After delivery the main specification, rather than a proposal, owns the constraint.
     expect(readFileSync(`openspec/specs/${name}/spec.md`, 'utf8')).toContain(limit);

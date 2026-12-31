@@ -102,7 +102,14 @@ const cases = [
 ] as const;
 
 test.each(cases)('%s specifies %s', (name, scenario, bead, outcome) => {
-  const dir = `openspec/changes/${name}`;
+  const archived = name === 'skill-transformations';
+  const dir = archived
+    ? 'openspec/changes/archive/2026-12-31-skill-transformations'
+    : `openspec/changes/${name}`;
+  if (archived) {
+    expect(readFileSync(`${dir}/proposal.md`, 'utf8')).toContain('Deferred on 31 December 2026');
+    expect(existsSync(`openspec/specs/${name}`)).toBe(false);
+  }
   const active = existsSync(dir);
   const spec = readFileSync(
     active ? `${dir}/specs/${name}/spec.md` : `openspec/specs/${name}/spec.md`,

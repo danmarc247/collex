@@ -10,7 +10,7 @@ Track persistent paint coverage on the level floor, its effect on movement, and 
 The simulation SHALL keep one paint id per level cell in a PaintGrid (0 none, 1 cyan, 2 crimson, 3 ochre, 4 amber, 5 white, 6 foam, 7 void), reset to all zero whenever a level loads.
 
 #### Scenario: New level
-- **WHEN** a level is loaded (including respawn to the hub)
+- **WHEN** a level is loaded (including a floor retry or return to the hub)
 - **THEN** every paint cell is 0 and the snapshot `paintCells` is 0
 
 #### Scenario: Count in snapshot

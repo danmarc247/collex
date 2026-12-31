@@ -375,10 +375,10 @@ Tier factors: 1.0, 1.3, 1.8, 2.5, 3.5, 5.0.
 | Tier 6, level 15 | 360 |
 
 ### Requirement: Restock rules
-All three vendors SHALL be restocked on every hub arrival, which includes the first start, every return from a sector and every respawn. After a death the merchant SHALL lean toward armour: for stock entries after the first, armour kinds weigh 4 each against 1.5 for weapons (93 percent armour), and each armour piece SHALL be pre-calibrated to the lesser of the death count and 5, with its value recomputed.
+All three vendors SHALL be restocked on every hub arrival, which includes the first start, every return from a sector and any return to the hub after death. After a death the merchant SHALL lean toward armour: for stock entries after the first, armour kinds weigh 4 each against 1.5 for weapons (93 percent armour), and each armour piece SHALL be pre-calibrated to the lesser of the death count and 5, with its value recomputed.
 
 #### Scenario: Restock changes the stock
-- **WHEN** the player dies and respawns in the hub
+- **WHEN** the player chooses the outpost after a death
 - **THEN** the merchant stock differs from before
 
 #### Scenario: Death leans toward armour

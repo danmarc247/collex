@@ -15,9 +15,9 @@ Keep the packaged asset catalog and the debug view of runtime dependencies consi
 - **THEN** `ASSETS_GALLERY.md` is updated with cataloged assets and budgets
 
 ### Requirement: debug-atlas-tabs
-- In-game Tab Debug Console SHALL provide `ASSET GALLERY` tab (`src/game/hud/debug/assetGalleryTab.ts`).
-- In-game Tab Debug Console SHALL provide `LIBRARY LAB` tab (`src/game/hud/debugAtlas.ts`) showing loaded libraries and adapter relationships synchronized with `README.md`.
+- In-game Debug Console SHALL provide `ASSET GALLERY` tab (`src/game/hud/debug/assetGalleryTab.ts`).
+- In-game Debug Console SHALL provide `LIBRARY LAB` tab (`src/game/hud/debugAtlas.ts`) showing loaded libraries and adapter relationships synchronized with `README.md`.
 
 #### Scenario: Inspect debug atlas tabs
-- **WHEN** the Tab Debug Console is opened
+- **WHEN** the Debug Console is opened
 - **THEN** `ASSET GALLERY` and `LIBRARY LAB` tabs display loaded assets and libraries

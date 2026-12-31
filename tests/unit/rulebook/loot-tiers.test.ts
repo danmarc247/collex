@@ -162,7 +162,7 @@ describe('Six tiers and their shape', () => {
     }
   });
 
-  test('Tier 2 has one direct (flat/plain) affix and no conditionals: 200 items generated', () => {
+  test('Tier 2 has one direct affix (flat/plain) and no conditionals: 200 items generated', () => {
     for (const it of genItems(200, { tier: 2, level: 1 }, 102)) {
       expect(it.affixes).toHaveLength(1);
       const groups = it.affixes.map((a) => groupOf(a.id));
@@ -187,7 +187,7 @@ describe('Six tiers and their shape', () => {
     }
   });
 
-  test('Only tier 5 has sockets: tier 5 and tier 6 items generated', () => {
+  test('Only Legendary gear accepts gems: tier 5 and tier 6 items generated', () => {
     for (const tier of [5, 6] as const) {
       for (const it of genItems(100, { tier, level: 1 }, 110 + tier)) {
         expect(it.sockets).toEqual(tier === 5 ? { lens: null, cue: null } : null);
@@ -918,7 +918,7 @@ describe('Pickup, scatter and bag limits', () => {
     expect(i.currencies.scrip).toBe(scrip0 + 6);
   });
 
-  test('Stims cap at five: a stim drop stays on the floor when the player holds 5', () => {
+  test('Legacy stim counts cap at five: a stim drop stays on the floor when the player holds 5', () => {
     const sim = refSim();
     inv(sim).stims = 5;
     const p = playerPos(sim);

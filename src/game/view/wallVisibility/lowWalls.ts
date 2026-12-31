@@ -6,6 +6,8 @@
 import { dot, float, max, mix, positionLocal, smoothstep, uniform, vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FloatNode, Vec2Node, Vec3Node } from '../../../engine/fx';
+import type { Level } from '../../../sim/level';
+import { obstruction } from './obstruction';
 
 export const LOW = {
   /** Height that stays, in metres. */
@@ -29,14 +31,14 @@ interface Spot {
 export interface LowWalls {
   /** Player (x, z) and direction to the camera (x, z). */
   readonly at: THREE.Vector4;
-  /** Metres of floor that a full wall hides, then the fade. */
-  readonly span: THREE.Vector2;
+  /** Metres of floor that a full wall hides, then the fade and the fraction obstructed. */
+  readonly span: THREE.Vector3;
 }
 
 /** `span.x` below zero: no wall is lowered yet. */
 export const createLowWalls = (): LowWalls => ({
   at: new THREE.Vector4(0, 0, Math.SQRT1_2, Math.SQRT1_2),
-  span: new THREE.Vector2(-1, LOW.fade),
+  span: new THREE.Vector3(-1, LOW.fade, 0),
 });
 
 export function placeLowWalls(
@@ -45,6 +47,7 @@ export function placeLowWalls(
   player: Spot,
   wallTop: number,
   calm: boolean,
+  level?: Level,
 ): void {
   const dx = eye.x - player.x;
   const dz = eye.z - player.z;
@@ -52,7 +55,12 @@ export function placeLowWalls(
   // Straight from above there is no direction: the last one stays.
   if (flat > 0.01) low.at.set(player.x, player.z, dx / flat, dz / flat);
   else low.at.set(player.x, player.z, low.at.z, low.at.w);
-  low.span.set(Math.min(LOW.most, (flat * wallTop) / Math.max(1, eye.y)), calm ? LOW.calmFade : LOW.fade);
+  const length = Math.min(LOW.most, (flat * wallTop) / Math.max(1, eye.y));
+  low.span.set(
+    length,
+    calm ? LOW.calmFade : LOW.fade,
+    level ? obstruction(level, player.x, player.z, low.at.z, low.at.w, length) : 1,
+  );
 }
 
 const smooth = (lo: number, hi: number, x: number): number => {
@@ -69,7 +77,7 @@ export function lowShare({ at, span }: LowWalls, x: number, z: number): number {
   const across = dx * at.w - dz * at.z;
   const beyond = Math.max(0, along - span.x);
   const front = Math.min(1, Math.max(0, along / Math.min(LOW.front, span.y)));
-  return front * (1 - smooth(LOW.clear, LOW.clear + span.y, Math.hypot(across, beyond)));
+  return span.z * front * (1 - smooth(LOW.clear, LOW.clear + span.y, Math.hypot(across, beyond)));
 }
 
 export const lowHeight = (low: LowWalls, x: number, z: number, wallTop: number): number =>
@@ -88,7 +96,7 @@ export function lowShareNode(low: LowWalls): LowNode {
     const off = across.mul(across).add(beyond.mul(beyond)).sqrt();
     const front = along.div(span.y.min(LOW.front)).clamp(0, 1);
     const near = float(1).sub(smoothstep(LOW.clear, span.y.add(LOW.clear), off));
-    return front.mul(near).mul(span.x.greaterThanEqual(0).select(1, 0)) as unknown as FloatNode;
+    return front.mul(near).mul(span.z) as unknown as FloatNode;
   };
 }
 

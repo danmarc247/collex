@@ -11,27 +11,27 @@ Every item SHALL have one of six tiers: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 
 
 #### Scenario: Tier table
 - **WHEN** the six tiers are described
-- **THEN** the colours are white `#e8e8e8`, green `#36d96a`, blue `#3b8cff`, purple `#b455ff`, orange `#ff8a1f` and red `#ff2442`; the affix counts are 0, 1 to 2, 3 to 4, 3 to 4, 4 to 5 and 5 to 6; the base multipliers are 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35; the level 1 plain values are 8, 20, 60, 220, 600 and 1500 scrip
+- **THEN** the colours are white `#e8e8e8`, green `#36d96a`, blue `#3b8cff`, purple `#b455ff`, orange `#ff8a1f` and red `#ff2442`; the affix counts are 0, 1, 2 to 3, 4, 1 unique plus 1 to 2 ordinary, and 2 fixed uniques; the base multipliers are 1.00, 1.14, 1.32, 1.56, 1.88 and 2.35; the level 1 plain values are 8, 20, 60, 220, 600 and 1500 scrip
 
 #### Scenario: Tier 1 has no affixes
 - **WHEN** 200 tier 1 items are generated
 - **THEN** every item has only its base stats and zero affixes
 
-#### Scenario: Tier 2 has one or two direct affixes
+#### Scenario: Tier 2 has one direct affix
 - **WHEN** 200 tier 2 items are generated
-- **THEN** each has one or two flat or plain affixes and none is conditional
+- **THEN** each has exactly one flat or plain affix and none is conditional
 
 #### Scenario: Tier 3 has a refund
 - **WHEN** 200 tier 3 items are generated
-- **THEN** each has 3 or 4 affixes and at least one is leech or cooldown refund
+- **THEN** each has two affixes with a 20% chance of a third from item level 20 and at least one is leech or cooldown refund
 
 #### Scenario: Tier 4 carries a relic rule
 - **WHEN** 200 tier 4 items are generated
-- **THEN** each has 3 or 4 affixes, exactly one effect id and a relic name
+- **THEN** each has four affixes, exactly one effect id and a relic name
 
-#### Scenario: Tiers 5 and 6 have sockets
+#### Scenario: Only Legendary gear accepts gems
 - **WHEN** tier 5 and tier 6 items are generated
-- **THEN** each has a sockets object with an empty lens and an empty cue, and tiers 1 to 4 have none
+- **THEN** only tier 5 has an empty lens and cue. An Artifact from an old save may return its gems but cannot accept any
 
 #### Scenario: No affix twice
 - **WHEN** any item is generated
@@ -42,7 +42,7 @@ Every item SHALL have one of six tiers: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 
 - **THEN** its tier name is in the text
 
 ### Requirement: Affix groups and roll ranges
-Affixes SHALL belong to the groups flat and plain (tier 2 up), conditional and refund (tier 3 up) and paradox (tier 6 only). An affix value SHALL be rolled uniformly between its minimum and maximum, times (1 plus its growth per level times (item level minus 1)), rounded, at least 1. Only a tier 2 peak roll SHALL exceed it. Value SHALL be the tier value times (1 plus 0.2 times (level minus 1)) times (1 plus 0.12 per affix) times (1 plus 0.1 per calibration level), rounded, at least 1.
+Ordinary affixes SHALL use flat and plain rolls from tier 2, refunds from tier 3 and conditionals from tier 4 through tier 5. Values SHALL be uniform between the listed bounds, scaled by level, rounded and at least 1. Only a green peak may exceed its cap. Price SHALL be the rounded tier value times (1 + 0.2 per level above one) times (1 + 0.12 per affix) times (1 + 0.1 per calibration), at least 1.
 
 #### Scenario: Affix ranges at level 1
 - **WHEN** affixes are rolled at item level 1
@@ -57,8 +57,8 @@ Affixes SHALL belong to the groups flat and plain (tier 2 up), conditional and r
 - **THEN** crit vs. staggered is 10 to 22, damage vs. elites 8 to 18, crit while still 12 to 26, armour in paint 3 to 7 and move speed after dodge 4 to 9
 
 #### Scenario: Value of a plain item
-- **WHEN** a level 1 tier 3 item has 3 affixes and calibration 0
-- **THEN** its value is round(60 times 1.36), which is 82
+- **WHEN** a level 1 tier 3 item has 2 affixes and calibration 0
+- **THEN** its value is round(60 times 1.24), which is 74
 
 #### Scenario: Gems and brick
 - **WHEN** a lens gem or cue core of tier 3 and level 1 is valued, and a prop brick
@@ -138,7 +138,7 @@ A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, glove
 
 #### Scenario: Armour bases
 - **WHEN** the armour bases are listed at level 1 and tier 1
-- **THEN** heads give armour 3 (Plastic Visor), 2 (Targeting Visor) and 4 (Safety Goggles); chests armour 8, 12 and 5 with retention 20, 10 and 35 (Work Coat, Kevlar Vest, Safety Vest); gloves armour 2, 3 and 1; boots armour 3, 5 and 4; lanyards armour 1 (Visitor Badge), retention 15 (Press Badge) and retention 10 with caffeine 5 (Intern Badge)
+- **THEN** heads give armour 3 (Plastic Visor), 2 (Targeting Visor) and 4 (Safety Goggles); chests armour 8, 12 and 5 (Work Coat, Kevlar Vest, Safety Vest); gloves armour 2, 3 and 1; boots armour 3, 5 and 4; lanyards armour 1 (Visitor Badge), retention 12 (Press Badge) and retention 10 (Intern Badge)
 
 #### Scenario: Kind weights
 - **WHEN** 10000 random items are generated
@@ -157,7 +157,7 @@ A random item SHALL pick its kind by weight: weapon 30, head 14, chest 16, glove
 - **THEN** the Rigged Floodlight share is about 11 percent (0.5 of 4.5)
 
 ### Requirement: Rig Frames and sockets
-Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue socket. A lens gem SHALL fit only the lens socket and a cue core only the cue socket. A socketed gem SHALL add its small stat and its effect while its frame is equipped; a gem in a frame in the bag SHALL do nothing. A gem's stat SHALL be round(base plus per level times (level minus 1)), at least 1.
+Only tier 5 items SHALL be Rig Frames with one lens socket and one cue socket. A lens gem SHALL fit only the lens socket and a cue core only the cue socket. A socketed gem SHALL add its small stat and its effect while its frame is equipped; a gem in a frame in the bag SHALL do nothing. A gem's stat SHALL be round(base plus per level times (level minus 1)), at least 1.
 
 #### Scenario: Gem stats
 - **WHEN** the gems are generated at levels 1, 10 and 30
@@ -180,19 +180,19 @@ Tier 5 and tier 6 items SHALL be Rig Frames with one lens socket and one cue soc
 - **THEN** it goes to the cue socket and never the lens socket
 
 ### Requirement: Tier 6 paradox rules
-A tier 6 Artifact SHALL carry 5 or 6 affixes: 1 or 2 paradox affixes, one refund and ordinary ones. A paradox affix SHALL roll its listed maximum times level scaling times 2 to 3.5, rounded, above the ordinary caps, and SHALL be shown corrupted. Only the reforge of Outpost V SHALL replace it, with another one. A new Artifact whose affixes have no price SHALL carry one drawback, stated on its card.
+A tier 6 Artifact SHALL carry exactly two unique Paradox affixes fixed by base, with each catalog maximum scaled by level and rounded. Its affixes SHALL include their own costs. No normal roll, random drawback, extra passive effect, socket bonus or overclock may be added.
 
 #### Scenario: Paradox count
 - **WHEN** 200 tier 6 items are generated
-- **THEN** each has 1 or 2 paradox affixes and 5 or 6 affixes in total
+- **THEN** each has exactly two paradox affixes and nothing else
 
 #### Scenario: Paradox ranges at level 1
 - **WHEN** paradox affixes are rolled at level 1
-- **THEN** splatter is 160 to 280, damage percent 24 to 42, crit damage 50 to 88, crit while still 120 to 210, attack speed 20 to 35, move speed 18 to 32, retention 40 to 70, armour 8 to 14 and leech 6 to 11
+- **THEN** each is fixed at its own catalog maximum
 
 #### Scenario: Paradox beats the ordinary cap
 - **WHEN** a level 1 paradox damage affix rolls
-- **THEN** its value is between 24 and 42 and the ordinary maximum is 12
+- **THEN** its value is 36 and the ordinary maximum is 12
 
 #### Scenario: Ordinary affixes stay capped
 - **WHEN** 1000 level 1 non-paradox flat damage affixes are rolled on tiers 3 to 6
@@ -244,7 +244,7 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **WHEN** the bag holds 40 items and the player walks over an item drop
 - **THEN** the item stays on the floor and a scrip drop beside it is still collected
 
-#### Scenario: Stims cap at five
+#### Scenario: Legacy stim counts cap at five
 - **WHEN** the player holds 5 stims and walks over a stim drop
 - **THEN** the drop stays
 
@@ -253,11 +253,11 @@ Drops SHALL scatter 0.3 to 1.2 m from the kill on walkable floor and be pickable
 - **THEN** it stays on the floor even after the player moves farther than 3.2 m away and returns, then a pickup command transfers it to the bag
 
 ### Requirement: Starter kit
-A new character SHALL start with a level 1 tier 1 Rebar Hammer without affixes equipped and nothing else: an empty bag, no stims and no currency (capability `opening`). The hub SHALL leave the reusable injector cooldown alone.
+A new character SHALL start with a level 1 tier 1 Rebar Hammer without affixes equipped and nothing else: an empty bag, a ready reusable injector and no currency (capability `opening`). The hub SHALL leave the reusable injector cooldown alone.
 
 #### Scenario: New run inventory
 - **WHEN** a new run is created
-- **THEN** the equipped weapon is the Rebar Hammer without affixes, the bag is empty, and stims and Scrip are 0
+- **THEN** the equipped weapon is the Rebar Hammer without affixes, the bag is empty, the injector is ready and Scrip is 0
 
 #### Scenario: Hub arrival gives no stock
 - **WHEN** the player arrives in the hub with 0 stims
@@ -273,3 +273,24 @@ Three in ten tier 2 drops SHALL carry one peak roll: one of their affixes lies a
 #### Scenario: A tier 2 peak roll beats the best tier 3 value
 - **WHEN** 2000 tier 2 and 2000 tier 3 items drop at the same level
 - **THEN** about three in ten tier 2 items carry one value above the highest a tier 3 item can roll, and no tier 3 item does
+
+### Requirement: Equipment generation and maintenance
+Equipment SHALL follow the same limits in the bag, shops, crafting and saves.
+
+#### Scenario: Base and ordinary equipment
+- **WHEN** gear is produced for any slot
+- **THEN** Common has zero modifiers, Uncommon one, Rare two with a 20% chance of three from level 20, and Epic four distinct affixes including on named relics
+- **AND** armour has only primary defence before affixes
+
+#### Scenario: Legendary equipment
+- **WHEN** a Legendary is produced
+- **THEN** it has one unique skill change and one ordinary affix, or two ordinary affixes at item level 30
+
+#### Scenario: Artifact identity
+- **WHEN** an Artifact is produced from any source
+- **THEN** its unique affixes and values are fixed by design and item level, without normal rolls or additional random modifiers
+
+#### Scenario: Workshop limits
+- **WHEN** the bench imprints Common equipment or attempts to change an Artifact
+- **THEN** a successful first imprint promotes Common to Uncommon and Artifact affixes cannot be changed
+- **AND** overclocking Uncommon, Rare or Epic gear replaces one unprotected normal affix and names the loss in the preview

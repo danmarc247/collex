@@ -24,17 +24,6 @@ The title screen SHALL reveal in sequence: wave glyph (0.55 s from 0.04 s), the 
 - **WHEN** the title screen is revealed
 - **THEN** the logo text is split once into one span per character and keeps an aria-label with the full text
 
-### Requirement: Place banner and streak pulse
-A change of place name or depth SHALL play a banner entrance (0.55 s fall-in of 10 px, name tracking 0.44em to 0.2em over 0.72 s, depth line fading in over 0.45 s). A kill streak that grows to 3 or more SHALL pulse its counter (scale 1.24 to 1 and brightness 1.35 to 1 over 0.32 s). The streak counter SHALL be visible from 3 and marked hot from 10.
-
-#### Scenario: Banner on zone change
-- **WHEN** the place changes from the hub to a sector
-- **THEN** the banner entrance plays once
-
-#### Scenario: Streak below 3
-- **WHEN** the streak rises from 1 to 2
-- **THEN** the counter stays hidden and no pulse plays
-
 ### Requirement: Scalar tween helper
 The motion module SHALL offer a tween for any number (duration in seconds, the curve [0.16, 1, 0.3, 1]) that jumps straight to the end value when motion is skipped.
 
@@ -103,3 +92,10 @@ A closing panel SHALL count as closed from the first frame: it gives the focus b
 #### Scenario: Reopened while closing
 - **WHEN** a menu is opened again before its closing motion has ended
 - **THEN** it is shown and interactive at once and only the opening motion runs
+
+### Requirement: Place banner entrance
+A change of place name or depth SHALL play a banner entrance (0.55 s fall-in of 10 px, name tracking 0.44em to 0.2em over 0.72 s, depth line fading in over 0.45 s).
+
+#### Scenario: Banner on zone change
+- **WHEN** the place changes from the hub to a sector
+- **THEN** the banner entrance plays once

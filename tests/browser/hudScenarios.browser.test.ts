@@ -87,6 +87,8 @@ test('with the world map open over a playing game, Escape closes the map and doe
   expect(flows).toEqual([]);
 });
 
+// Scenario: Reveal and toggle
+// Scenario: Autoplay shortcut
 test('Debug reveal and test mode: 0×3 reveals debug in live play, never under ?test=1', () => {
   const url = location.href;
   cleanups.push(() => history.replaceState(null, '', url));

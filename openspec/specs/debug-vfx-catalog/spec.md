@@ -47,7 +47,7 @@ The system SHALL register the four boss warnings (slam ring, cone sweep, piercin
 - **THEN** the hub hologram, steam and rain micro-FX are registered and each names the place where it is seen.
 
 ### Requirement: Debug Menu VFX Tab and Filtering Controls
-The system SHALL render every registry entry inside the in-game Debug Menu (`Tab` / `F9`) in `src/game/hud/debug/vfxTab.ts` with category filter chips, search box, live trigger/toggle buttons (the place instead of a button for an entry with `seenAt`), and `>= 12px` Swiss-brutalist typography.
+The system SHALL render every registry entry inside the in-game Debug Menu (`0` / `F9` after reveal) in `src/game/hud/debug/vfxTab.ts` with category filter chips, search box, live trigger/toggle buttons (the place instead of a button for an entry with `seenAt`), and `>= 12px` Swiss-brutalist typography.
 
 #### Scenario: Category Filtering and Search
 - **WHEN** interacting with filter chips or typing in the search box in the VFX tab

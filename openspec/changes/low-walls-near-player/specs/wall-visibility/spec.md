@@ -7,11 +7,15 @@ What the player sees where a wall stands between the camera and the fight.
 ## ADDED Requirements
 
 ### Requirement: Low wall in front of the player
-Walls between the camera and the player that could hide floor within 1 m of the player SHALL be drawn no higher than 0.35 m. All other walls SHALL keep their full height. This SHALL hold in every Zone and Outpost, for every direction of the camera, except in the last arena, whose walls are a curb.
+Walls that block the camera’s view of the player SHALL be drawn no higher than 0.35 m. All other walls SHALL keep their full height. This SHALL hold in every Zone and Outpost, for every direction of the camera, except in the last arena, whose walls are a curb.
 
 #### Scenario: Corridor across the view
 - **WHEN** the player stands on any walkable place of any Zone, with the camera at rest or turned
-- **THEN** no wall hides the player above the low edge, and the floor within 1 m beside the player and towards the camera is in view
+- **THEN** no wall hides the player above the low edge, and the nearby floor towards the camera is in view
+
+#### Scenario: Clear view beside the gauge
+- **WHEN** the player stands beside the gauge with clear space between their silhouette and the camera
+- **THEN** the wall beside the gauge stays at full height even when a corner is close to the player
 
 #### Scenario: Only close by
 - **WHEN** a wall stands more than 7 m from the player, or on the far side of the player

@@ -7,15 +7,19 @@ Expose diagnostic information and controls during play.
 ## Requirements
 
 ### Requirement: Opening the debug view
-The debug view SHALL be a dialog titled with the build label, toggled by Tab or F9 or the DBG [TAB] trigger button at the top left, and closed by Escape or its HIDE button. Both production and development builds SHALL offer the button and keys by default. In test mode (`?test=1`) the keys SHALL do nothing and the trigger button SHALL be hidden. It SHALL capture game input while open.
+Debug SHALL open and close with 0, F9 or DBG [0] once revealed. Escape and Hide SHALL close it. The dialog SHALL show the build label and capture gameplay input.
 
-#### Scenario: Toggle with Tab
-- **WHEN** Tab is pressed outside test mode on the dev server
-- **THEN** the view opens, and a second Tab closes it
+#### Scenario: Reveal and toggle
+- **WHEN** a player taps 0 three times quickly during play outside test mode
+- **THEN** the button appears and the next 0 or F9 opens the menu. Tab remains available for focus navigation.
+
+#### Scenario: Autoplay shortcut
+- **WHEN** Debug is revealed and the player presses 9 during play, even with Debug closed
+- **THEN** autoplay toggles once. Key repeat, modified shortcuts and text entry do not trigger it.
 
 #### Scenario: Production build
-- **WHEN** a production build runs without `?debug=1` and F9 or Tab is pressed
-- **THEN** the view opens and the trigger button is visible
+- **WHEN** a production build starts without `?debug=1`
+- **THEN** the button stays hidden and F9 and 9 stay inactive until reveal
 
 #### Scenario: Test mode
 - **WHEN** the game runs with `?test=1` and F9 is pressed
@@ -136,3 +140,25 @@ templates SHALL do so with nothing equipped but the tier 1 weapon of their class
 #### Scenario: The same run repeats
 - **WHEN** the same template enters the same Zone twice with the same seed
 - **THEN** both runs take the same number of steps and end the same way
+
+### Requirement: Autoplay wears useful finds
+Autoplay SHALL collect reachable gear when there is room, fill empty slots and equip combat upgrades without changing the chosen weapon class or discarding inventory.
+
+#### Scenario: An upgrade falls
+- **WHEN** a bot collects usable gear that improves its loadout
+- **THEN** it equips the item through the same command as manual play and retains any replaced piece
+
+#### Scenario: Gear cannot help
+- **WHEN** an item is weaker, would change weapon class or cannot fit
+- **THEN** autoplay keeps its current gear and does not repeatedly attempt an impossible pickup
+
+### Requirement: Autoplay follows campaign gates
+Debug autoplay SHALL follow the campaign from the prologue through the final fight with normal gate checks, ordinary dialogue choices and floor retries.
+
+#### Scenario: An outpost needs clearance
+- **WHEN** a bot returns to an outpost
+- **THEN** it deploys the next open uncleared zone or visits the operator needed for onward travel
+
+#### Scenario: The final gate opens
+- **WHEN** the story and level requirements are met
+- **THEN** the bot enters the finale, chooses the fight and stops after the ending

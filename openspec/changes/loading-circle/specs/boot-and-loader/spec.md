@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Loader progress stages
-The first script of the page SHALL show the loading circle (`loading-circle`) before the game is read. A line under it SHALL name the step: reading the game, graphics card, sound and story, title, download, figures and surfaces, first place, light and materials. The circle SHALL stay calm until the stored settings are read.
+The first script SHALL show the framed countdown from 004 to 001. The original dial SHALL then show the remaining progress before the title. Text uses randomized fictional machine operations. Travel uses only the radial loader. The circle SHALL stay calm until the stored settings are read.
 
 #### Scenario: Calm loader
 - **WHEN** the stored settings hold *Reduce flashing*
@@ -15,7 +15,7 @@ The first script of the page SHALL show the loading circle (`loading-circle`) be
 
 #### Scenario: Start state
 - **WHEN** the page is opened
-- **THEN** the circle is there before the game script has been read
+- **THEN** the framed countdown is there before the game script has been read
 
 ## REMOVED Requirements
 
