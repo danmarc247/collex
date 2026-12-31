@@ -190,3 +190,9 @@ at 0.4% opacity behind 99.6% black during the final covered frames. The
 longest camera frames were 28.2 ms in Zone 0 and 27.5 ms in Outpost-04.
 A separate 49.5 ms frame occurred ten seconds after opening in the hub.
 The test used the same saved hub fixture and scripted movement as above.
+
+## Forecasting landmark files
+
+When an outpost is on screen, the download list uses each predicted floor’s seed and depth to select its landmark with the same rule as the renderer. During a descent the next floor can select the other model. Only its landmark is added to the return-to-hub request. Low detail skips both models. The title and destinations without a forecast keep the complete list. A generation retry can change the seed, in which case the actual floor loads its own model before entry.
+
+Across the 15 zones with two variants, the omitted file is 26,712 to 803,084 bytes on disk. This is a reduction in speculative requests. Cache hits, later floors and transfer encoding determine actual network savings. The timings above predate this change.

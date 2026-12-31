@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createPlaceDownloads } from '../../../src/game/game/placeDownloads';
 import { createSim, destroySim } from '../../../src/sim/create';
+import { earlyFloor } from '../../../src/sim/systems';
+import { deploySector1Zone } from '../../../src/sim/systems/flow';
 import type { Sim } from '../../../src/sim/world/sim';
 
 let sim: Sim;
@@ -86,5 +88,20 @@ test('later Sector I files wait for the outpost instead of competing with the ti
   expect(list.mock.calls.map(([id]) => id)).not.toContain('subdeck_media');
   downloads.shown(sim, { onTitle: false, hasProgress: true });
   expect(list.mock.calls.map(([id]) => id)).toContain('subdeck_media');
+  downloads.dispose();
+});
+
+test('outpost and descent prefetch the forecast floor without reopening the zone', () => {
+  const list = vi.fn(async () => []);
+  const downloads = createPlaceDownloads(list, 'high', { base: '/', fetchFile: vi.fn() });
+  const zone = 'corroded_noir';
+  const first = earlyFloor(sim, zone);
+  downloads.shown(sim, { onTitle: false, hasProgress: true });
+  expect(list).toHaveBeenCalledWith(zone, 'high', 'level', { seed: first?.seed, depth: 1 });
+  expect(deploySector1Zone(sim, zone).ok).toBe(true);
+  list.mockClear();
+  const second = earlyFloor(sim, zone);
+  downloads.shown(sim, { onTitle: false, hasProgress: true });
+  expect(list).toHaveBeenCalledWith(zone, 'high', 'landmark', { seed: second?.seed, depth: 2 });
   downloads.dispose();
 });

@@ -12,14 +12,14 @@
 | Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 27 GLBs (+ Unit K-04 rig) | 2.86 MB | Unit K-04, the people of the Outposts, one shared skeleton and its 51 clips |
 | Sector Bosses | `public/assets/bosses/` | 6 | 733.9 KB | 5 Sector Sovereigns + Finale Sovereign |
 | Enemy Part Kits | `public/assets/enemies/` | 56 | 4.17 MB | Hard-surface & bio-mechanical combat units |
-| Biome Landmarks | `public/assets/landmarks/` | 36 | 5.46 MB | Monumental focal structures per sector |
+| Biome Landmarks | `public/assets/landmarks/` | 36 | 5.61 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 41 | 3.56 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 20 | 2996.1 KB | Pictures of the landmark light walls: `amber_dew.webp`, `astrolabe_abyss.webp`, `bloom_gallery.webp`, `corroded_noir.webp`, `cyanotype_vault.webp`, `ferrofluid_forge.webp`, `frost_monolith.webp`, `hub_bleach.webp`, `hub_collapse.webp`, `hub_foundry.webp`, `hub_gallery.webp`, `polarized_prism.webp`, `projection_sanctuary.webp`, `schematic_vellum.webp`, `sodium_lightbox.webp`, `splintered_web.webp`, `subdeck_media.webp`, `synaptic_cortex.webp`, `triptych_monolith.webp`, `white_void.webp` |
 | Surface maps and sculptures | `public/assets/field/` | 13 | 2.64 MB | Engraving, alloy, suspended heads |
 | Relief patterns | `public/assets/patterns/` | 3 | 1.04 MB | Fine relief on walls, landmark plates and machine housings |
 | Silent projections | `public/assets/transmissions/` | 8 | 4.01 MB | Shared wall and floor films |
 | Weapons, floor devices, towers and figure maps | `public/assets/` | 118 | 30.89 MB | Listed in 5.6 |
-| **Total Packaged Assets** | `public/assets/` | **407 files** | **69.13 MB** | WebGPU + WebGL 2 compatible |
+| **Total Packaged Assets** | `public/assets/` | **407 files** | **69.27 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -92,7 +92,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | **OUTPOST** (HIGH-KEY) | **OUTPOST IV // BLEACHED SANCTUARY**<br>`hub_bleach` | `#F0F0F3` `#EDEDF0` `#E2E2E6` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `outpost_bleach_fold.glb` (20.0 KB) | `crate`: `open_tray`<br>`barrel`: `cell_stack`<br>`barrel_red`: `fuel_cell`<br>`dumpster`: `gutted_rack`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `cowl_lamp`<br>`rubble`: `fallen_duct` |
 | **ZONE** (HIGH-KEY) | **WHITE VOID**<br>`white_void` | `#EDEDF0` `#E6E6EA` `#DCDCE2` `#9C487C` `#8E8638` | `ph_rough_concrete` (white_pointcloud) | `ph_concrete_tiles` (white_stipple) | `biome_armillary_ring.glb` (210.8 KB) | `crate`: `strapped_pods`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `switch_housing`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `cable_nest` |
 | **ZONE** (HIGH-KEY) | **SCHEMATIC VELLUM**<br>`schematic_vellum` | `#F4F4F2` `#F0F0EC` `#DFD2B9` `#D41C34` `#1888B8` | `forge_drafting_vellum` (schematic_draft) | `forge_drafting_vellum` (vellum_ink) | `biome_vellum_totem.glb` (26.1 KB) | `crate`: `gutted_rack`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `open_locker`<br>`ac_unit`: `switch_housing`<br>`terminal`: `coil_transformer`<br>`floodlight_stand`: `tube_lamp`<br>`rubble`: `broken_barrier` |
-| **ZONE** (HIGH-KEY) | **FROST MONOLITH**<br>`frost_monolith` | `#C3D7E5` `#D0D6E0` `#94B6CE` `#D8A030` `#8EA4C4` | `ph_cracked_concrete` (hairline_slab) | `ph_concrete_tiles` (amber_spore) | `biome_frost_gold_spire.glb` (37.1 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
+| **ZONE** (HIGH-KEY) | **FROST MONOLITH**<br>`frost_monolith` | `#C3D7E5` `#D0D6E0` `#94B6CE` `#D8A030` `#8EA4C4` | `ph_cracked_concrete` (hairline_slab) | `ph_concrete_tiles` (amber_spore) | `biome_frost_gold_spire.glb` (54.7 KB) | `crate`: `transit_case`<br>`barrel`: `sump_drum`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `open_locker`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `cable_nest` |
 
 ### SECTOR V — SIGNAL COLLAPSE
 
@@ -102,7 +102,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | **ZONE** (NOIR) | **SPLINTERED WEB**<br>`splintered_web` | `#000000` `#121417` `#0E0F12` `#F0F2F5` `#7E8896` | `ph_concrete_damaged` (voronoi_web) | `ph_antiskid` (cad_wireframe) | `biome_tensile_web_pylon.glb` (54.2 KB) | `crate`: `open_tray`<br>`barrel`: `cell_stack`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `heat_exchanger`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `broken_barrier` |
 | **ZONE** (NOIR) | **ASTROLABE ABYSS**<br>`astrolabe_abyss` | `#02040A` `#181E28` `#141A24` `#E6ECF4` `#C88A36` | `ph_metal_plate` (astrolabe_rings) | `ph_antiskid` (astrolabe_dark) | `biome_astrolabe_arch.glb` (248.8 KB) | `crate`: `coil_carrier`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `pressure_flask`<br>`dumpster`: `waste_hopper`<br>`ac_unit`: `coil_transformer`<br>`terminal`: `dead_monitor`<br>`floodlight_stand`: `work_lamp`<br>`rubble`: `floor_drain` |
 | **ZONE** (NOIR) | **SYNAPTIC CORTEX**<br>`synaptic_cortex` | `#000000` `#18161A` `#141216` `#E4C694` `#18C4D0` | `ph_antiskid` (synaptic_ridges) | `ph_concrete_damaged` (synaptic_web) | `biome_synaptic_node_pylon.glb` (39.4 KB) | `crate`: `transit_case`<br>`barrel`: `cell_stack`<br>`barrel_red`: `burst_main`<br>`dumpster`: `coil_carrier`<br>`ac_unit`: `pump_block`<br>`terminal`: `relay_column`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `cable_nest` |
-| **FINALE** (NOIR) | **SECTOR V // FINALE**<br>`wet_room_finale` | `#000000` `#0C0D10` `#101115` `#F5F5F7` `#FF2442` | `ph_slate` (triptych_mirror) | `ph_metal_plate` (scanline_monolith) | `wet_room_chair.glb` (48.5 KB) | `crate`: `open_tray`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `fallen_duct` |
+| **FINALE** (NOIR) | **SECTOR V // FINALE**<br>`wet_room_finale` | `#000000` `#0C0D10` `#101115` `#F5F5F7` `#FF2442` | `ph_slate` (triptych_mirror) | `ph_metal_plate` (scanline_monolith) | `wet_room_chair.glb` (105.1 KB) | `crate`: `open_tray`<br>`barrel`: `coolant_vessel`<br>`barrel_red`: `burst_main`<br>`dumpster`: `shed_heap`<br>`ac_unit`: `pipe_manifold`<br>`terminal`: `signal_post`<br>`floodlight_stand`: `mast_lamp`<br>`rubble`: `fallen_duct` |
 
 ## 4. 3D GLB Asset Catalogs
 
@@ -216,7 +216,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 
 | File | Assigned Tilesets | Size |
 |---|---|---:|
-| `amber_comb_wall.glb` | Supplemental architectural landmark | 65.7 KB |
+| `amber_comb_wall.glb` | Supplemental architectural landmark | 92.4 KB |
 | `astrolabe_dial_stand.glb` | Supplemental architectural landmark | 88.1 KB |
 | `biome_amber_resin_pillar.glb` | `amber_dew` | 292.9 KB |
 | `biome_armillary_ring.glb` | `white_void` | 210.8 KB |
@@ -224,7 +224,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `biome_corroded_pylon.glb` | `corroded_noir` | 246.7 KB |
 | `biome_cyanotype_arch.glb` | `cyanotype_vault` | 784.3 KB |
 | `biome_ferrofluid_vat.glb` | `ferrofluid_forge` | 461.5 KB |
-| `biome_frost_gold_spire.glb` | `frost_monolith` | 37.1 KB |
+| `biome_frost_gold_spire.glb` | `frost_monolith` | 54.7 KB |
 | `biome_hub_projection_frame.glb` | `projection_sanctuary` | 146.9 KB |
 | `biome_prism_spire.glb` | `polarized_prism` | 645.3 KB |
 | `biome_sodium_pa_stack.glb` | `sodium_lightbox` | 325.5 KB |
@@ -244,14 +244,14 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `prism_tower.glb` | Supplemental architectural landmark | 45.3 KB |
 | `sodium_lamp_rack.glb` | Supplemental architectural landmark | 312.4 KB |
 | `subdeck_numbered_column.glb` | `subdeck_media` | 335.9 KB |
-| `synaptic_trunk.glb` | Supplemental architectural landmark | 65.8 KB |
-| `triptych_hinge.glb` | Supplemental architectural landmark | 25.0 KB |
+| `synaptic_trunk.glb` | Supplemental architectural landmark | 90.8 KB |
+| `triptych_hinge.glb` | Supplemental architectural landmark | 51.7 KB |
 | `triptych_monolith.glb` | `triptych_monolith` | 27.8 KB |
 | `vellum_drafting_board.glb` | Supplemental architectural landmark | 48.9 KB |
 | `void_door_frame.glb` | Supplemental architectural landmark | 214.9 KB |
 | `voronoi_coral_column.glb` | `bloom_gallery` | 96.8 KB |
 | `web_tension_ring.glb` | Supplemental architectural landmark | 87.3 KB |
-| `wet_room_chair.glb` | `wet_room_finale` | 48.5 KB |
+| `wet_room_chair.glb` | `wet_room_finale` | 105.1 KB |
 
 ### 5.5 Environment & Sector Props (41 GLBs in `public/assets/props/`)
 

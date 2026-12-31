@@ -1,9 +1,8 @@
 import type { AudioEngine } from '../../engine/audio/api';
-import type { TierName } from '../../engine/quality';
-import type { TilesetId } from '../../shared/tilesets';
 import type { Sim } from '../../sim/world/sim';
 import type { Narrator, StoryDialogState } from '../contracts/narrator';
 import type { createQuarksFx } from '../view/fx/quarks';
+import type { placeFiles } from '../view/level/placeFiles';
 import type { View, ViewContext } from '../view/types';
 
 export type { Narrator, StoryDialogState };
@@ -25,5 +24,5 @@ export interface GameModules {
   audio: AudioEngine | null;
   narrator: Narrator | null;
   /** Files a place needs, for downloads ahead of time. */
-  placeFiles?: (place: TilesetId, tier: TierName, phase?: 'title' | 'level') => Promise<string[]>;
+  placeFiles?: typeof placeFiles;
 }

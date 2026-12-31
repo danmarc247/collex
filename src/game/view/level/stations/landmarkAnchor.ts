@@ -101,7 +101,10 @@ function runtimeUrlFor(glbPath: string): string {
  * bit 1 of `level.seed` plus `level.depth` so both primary and secondary landmarks appear
  * naturally across runs.
  */
-export function resolveLandmarkGlb(level: Level, tileset: TilesetSpec): string | null {
+export function resolveLandmarkGlb(
+  level: Pick<Level, 'seed' | 'depth'>,
+  tileset: TilesetSpec,
+): string | null {
   const primary = TILESET_LANDMARKS[tileset.id]?.landmarkGlb ?? null;
   const secondary = SECONDARY_LANDMARKS[tileset.id] ?? null;
   if (secondary && ((Math.abs(level.seed >> 1) + Math.abs(level.depth)) & 1) === 1) {

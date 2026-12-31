@@ -25,7 +25,7 @@ import { TILESET_LANDMARKS } from './murals';
 import { neededSets } from './neededSets';
 import { fieldFurniture } from './props/fieldFurniture';
 import { withVariety } from './props/propVariety';
-import { SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
+import { resolveLandmarkGlb, SECONDARY_LANDMARKS } from './stations/landmarkAnchor';
 import { LIGHT_WALLS } from './stations/lightWallTuning';
 import { operatorFiles } from './stations/operatorModel';
 import { HUB_STATION_ASSETS, operatorAt } from './stations/stationModels';
@@ -40,7 +40,8 @@ const sitePath = (path: string): string => path.replace(/^\/?(public\/)?/, '');
 export async function placeFiles(
   id: TilesetId,
   tier: TierName,
-  phase: 'title' | 'level' = 'level',
+  phase: 'title' | 'level' | 'landmark' = 'level',
+  floor?: { seed: number; depth: number },
 ): Promise<string[]> {
   // The rig, clips and player stay resident across every transition.
   if (phase === 'title') {
@@ -52,6 +53,14 @@ export async function placeFiles(
     return [...new Set(shared.map(sitePath))];
   }
   const tileset = TILESETS[id];
+  // Asset audits and unknown destinations retain the complete manifest.
+  const landmarks = TIER[tier].detail
+    ? (floor
+        ? [resolveLandmarkGlb(floor, tileset)]
+        : [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]
+      ).filter((file): file is string => !!file)
+    : [];
+  if (phase === 'landmark') return landmarks.map(sitePath);
   const files: string[] = ['assets/field/press.webp', 'assets/field/alloy.webp', ...arsenalFiles(tier)];
   const patternFile = patternFileForZone(id);
   if (patternFile) files.push(patternFile);
@@ -83,8 +92,7 @@ export async function placeFiles(
     if (!specs) throw new Error(`No prop mapping for ${id}`);
     for (const [kind, name] of withVariety(id, specs))
       if (!fieldFurniture.has(kind)) files.push(`assets/props/${name}.glb`);
-    // Which of the two landmarks stands there depends on the seed of the floor.
-    for (const glb of [TILESET_LANDMARKS[id].landmarkGlb, SECONDARY_LANDMARKS[id]]) if (glb) files.push(glb);
+    files.push(...landmarks);
   }
   const kits = new Set(Object.values(kitsOfZone(id) ?? {}));
   // The simple bodies stand in the distance on every tier.

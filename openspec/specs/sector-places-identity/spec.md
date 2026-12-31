@@ -10,7 +10,7 @@ Give each outpost, zone and the Wet Room a recognizable landmark and soundscape.
 Outposts II to V, every zone of Sectors II to V and the last map SHALL each have a landmark model that no other place uses, with its own mural, one material, one texture of at most 1024 px and at most 3000 triangles.
 
 #### Scenario: Landmark within budget
-- **WHEN** a landmark built by `forge-sector-landmarks` is checked against the prop budget
+- **WHEN** a shipped landmark is checked against the prop budget
 - **THEN** it passes, and it stands on the ground
 
 ### Requirement: Own ambience for every later place

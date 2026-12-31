@@ -14,7 +14,7 @@ blender -b -t 8 --python-exit-code 1 -P scripts/blender/boss.py -- colossus && n
 for group in landmarks objects; do
   blender -b -t 4 --python-exit-code 1 -P scripts/blender/sets.py -- "$group"
 done
-node scripts/forge-sets.mjs landmarks
+node scripts/forge-sets.mjs landmarks wet_room_chair amber_comb_wall triptych_hinge biome_frost_gold_spire synaptic_trunk
 node scripts/forge-sets.mjs objects
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_deck.py
 blender -b -t 4 --python-exit-code 1 -P scripts/blender/figures_posts.py
@@ -178,3 +178,5 @@ node scripts/forge-hero.mjs portrait_30
 ```
 
 Everything lands in `~/.cache/collex/hero` first. K-04 wears a pressure suit with straps and zips, never plate armour. `hero_vest.py` builds the chest equipment on the same torso and puts it into `foundry.kit`. `hero_vest_icon.py` draws its picture for the bag (`inventory-atlas.sh`).
+
+The Wet Room receiver needs OpenSCAD on PATH. The Blender recipe reads the ASCII STL from a temporary directory, converts millimetres to game axes and packs the frame and pads together. To inspect the part separately, run the local AILAB command `make openscad OUT --input assets-src/machines/rain_chair.scad` with a fresh output directory. The old sector mural exporter is retired. Pass the IDs to `forge-sets.mjs landmarks` to avoid overwriting newer baked models, especially the ventilation shaft.

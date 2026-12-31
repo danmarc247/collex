@@ -255,10 +255,12 @@ export function createPlaceDownloads(
         place: currentPlace,
         clearedZones: new Set(listSectorModules().flatMap((m) => m.getHudSummary(sim).clearedZones)),
       });
-      if (!now.onTitle && sim.level.zoneId !== 'zone0_prologue') {
-        const next = earlyFloor(sim, sim.level.theme === 'hub' ? (places[0] ?? '') : currentPlace);
-        if (next) prepareEarlyFloor(next);
-      }
+      const inHub = sim.level.theme === 'hub';
+      const next =
+        now.onTitle || sim.level.zoneId === 'zone0_prologue'
+          ? null
+          : earlyFloor(sim, inHub ? (places[0] ?? '') : currentPlace);
+      if (next) prepareEarlyFloor(next);
       // The first two places are ready. Let the outpost prefetch later maps after its arrival.
       if (prepared && !now.onTitle && sim.level.theme === 'hub') {
         for (const id of sectorPlaces(currentPlace)) {
@@ -268,9 +270,20 @@ export function createPlaceDownloads(
       const request = ++generation;
       cancelIdle();
       files.setPaused(true);
-      void Promise.allSettled(
-        places.map((place) => placeFiles(place, tier, now.onTitle && !prepared ? 'title' : 'level')),
-      ).then((results) => {
+      const lists = places.map((place) => {
+        const phase = now.onTitle && !prepared ? 'title' : 'level';
+        const forecast =
+          inHub && !now.onTitle ? (place === next?.zone ? next : earlyFloor(sim, place)) : null;
+        return forecast
+          ? placeFiles(place, tier, phase, { seed: forecast.seed, depth: forecast.floor })
+          : placeFiles(place, tier, phase);
+      });
+      // During a descent the rest of the Zone is already resident. The next
+      // floor can select the opposite landmark. Generation retries still use
+      // the normal foreground loader if their seed changes the selection.
+      if (!inHub && next)
+        lists.push(placeFiles(currentPlace, tier, 'landmark', { seed: next.seed, depth: next.floor }));
+      void Promise.allSettled(lists).then((results) => {
         if (request !== generation || disposed) return;
         // A missing speculative chunk must not prevent travel or other prefetches.
         files.want(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])));

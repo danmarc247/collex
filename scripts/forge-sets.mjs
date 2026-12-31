@@ -18,6 +18,7 @@ const { output, palette } = JSON.parse(
 const path = `public/assets/${folder === 'objects' ? 'props' : folder}/`;
 const paints = palette.map(([hex]) => new THREE.Color(hex).toArray());
 for (const [id, { body }] of Object.entries(output)) {
+  if (process.argv.length > 3 && !process.argv.slice(3).includes(id)) continue;
   if (body.length > 9000) throw Error(`${id} exceeds prop mesh budget`);
   const doc = new Document();
   const buffer = doc.createBuffer();

@@ -1,4 +1,5 @@
 """Architecture for an audience of one. Keep an opening through tall work at eye level."""
+exec(Path(__file__).with_name('field_repairs.py').read_text())
 begin('grit_ventilation_shaft')
 plinth(1553,944)
 block(ink,0,1560,-90,1180,2760,520,20)
@@ -73,6 +74,7 @@ for j,key in ((1,'biome_frost_gold_spire'),(3,'prism_tower'),(4,'frost_fracture_
         spike(m if i%3 else tin,x,153,z,219-i*7,h,48 if not i else (133+69*j)*cos(a))
     if j==1:
         for s in [-1,1]:beam_x=s*297;block(gold,beam_x,1641,329,72,2321,69,11,-s*.134)
+        frost_reader()
         ring(gold,0,2341,82,639,24,-.31,4.24)
     elif j==3:
         for i in range(5):
@@ -89,7 +91,8 @@ for i in range(4):
         y=416+j*433+(i%2)*218
         pin(ochre,x,y,0,235,214,'z',6)
         pin(amber if (j*5+i)%7==1 else grip,x,y,109,187,21,'z',6)
-        pin(gold,x,y,123,97,11,'z',6)
+        if (i,j) in [(0,3),(2,5)]:honey_leak(x,y)
+        else:pin(gold,x,y,123,97,11,'z',6)
 
 begin('ferrofluid_poles')
 plinth(1712,1014)
@@ -146,6 +149,7 @@ for j,key in enumerate(['biome_synaptic_node_pylon','synaptic_trunk','voronoi_co
         if j==1:
             for s in [-1,1]:spike(violet if i==1 else slate,x,y,z,61,267,s*186)
         if j==2:ring(pearl,x,y,z,177,28,n=7,tilt=.48*cos(a))
+    if j==1:nerve_loom()
     pin(iron,0,1182,0,89,2223)
 
 begin('bloom_petal_fan')
@@ -191,6 +195,7 @@ for j,key in enumerate(['triptych_hinge','triptych_monolith','outpost_collapse_m
         h=2614+(i==0)*385
         block(grip,x,139+h*.5,0,441,h,351,22,-i*.061 if j==2 else 0)
         if j==0:
+            plate_key(i,x)
             for y in range(449,2509,424):pin(brass,x-223,y,168,62,272,'y',8)
         elif j==1:
             block(pearl,x,1734,184,376,1871,24)
@@ -211,13 +216,4 @@ ring(ink,0,2212,0,771,74,0,pi)
 for j in range(4):pin(iron,0,1129+249*j,0,557+j*43,55,'y',20)
 
 begin('wet_room_chair')
-for x in [-372,372]:
-    for z in [-351,351]:pin(tin,x,417,z,31,834)
-    hose(iron,[(x,796,339),(x,1296,339),(x,1321,-301),(x,817,-301)],29)
-    pin(iron,x,1668,-343,41,1892)
-    for j in range(3):block(ink,x,1114+j*44,364,79,29,43)
-for j in range(6):block(bone,0,802,-321+127*j,823,68,109,13)
-for i in range(9):block(pearl,0,1148+i*164,-326,731,147,141,29)
-cable(-226,2267,-431,1154,6)
-block(ink,0,2402,-217,209,71,81,13)
-block(alarm,0,2401,-171,156,11,13)
+exec(Path(__file__).with_name('rain_chair.py').read_text())
