@@ -39,3 +39,26 @@ The median click-to-reveal time fell from 2320 to 1913 ms. The median title time
 ## Local light
 
 The final lighting pass reuses probe coordinates and skips sums and half-float conversions for dark samples. Unlit but open neighbours retain their filter weights. The combined hash over every tileset's seed-7 coefficient buffers and packed textures matched before and after. The isolated Chromium light checks passed. Over 80 warmed Node builds, median time was essentially flat (7.30 and 7.34 ms). No frame-rate improvement is claimed for this change.
+
+## Recorded effects and the first download
+
+GitHub Pages served the entry script of 5660fbbfd with a ten-minute cache lifetime.
+A fresh Brave WebGPU run on that deployment reached the title in 17.24 s. The browser
+transferred no URL twice. It did fetch 257 short recordings individually, competing
+with the first map for download slots.
+
+Three alternating pairs used the same Windows Brave setup and 50 Mbit/s, 20 ms
+network profile as above, this time with ten-minute HTTP caching on a local server.
+Both builds used the production base path without HTTP compression. The first
+download interval runs from the first-place download message to unpacking.
+
+| Build | First download, ms | Navigation to title, ms | Create to overlay gone, ms |
+|---|---|---|---|
+| 5660fbbfd | 4672, 4608, 4663 | 14839, 16207, 16285 | 1914, 1939, 1872 |
+| Packed effects | 3694, 3741, 3719 | 15469, 15737, 15236 | 1963, 1822, 1810 |
+
+The median download fell by 944 ms. Title times overlapped, with a median reduction
+of 738 ms. All six runs entered the corridor without browser errors. The new build
+transferred two effect files, core and Sector I, with no loose Ogg requests. The
+original recordings occupy the same space plus four bytes per clip. The main
+remaining waits include building the view and compiling lighting and materials.

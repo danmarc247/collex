@@ -5,7 +5,7 @@
 
 import { KIT_DETAILS, shouldUseKtx2Textures, toKtx2Path } from '../../../engine/assets';
 import { ANIMS, CHARACTERS, SURFACES } from '../../../engine/assets/manifest';
-import { sampleFiles } from '../../../engine/audio/samples/manifest';
+import { sampleDownloads } from '../../../engine/audio/samples/manifest';
 import type { TierName } from '../../../engine/quality';
 import { findSectorForTileset, importSectorChunk } from '../../sectors/registry';
 import { arsenalFiles } from '../actors/arsenal/maps';
@@ -58,7 +58,7 @@ export async function placeFiles(
   const sectorIndex = SECTORS.findIndex(
     (s) => s.hub === id || s.zones.some((zone) => zone === id) || s.finale === id,
   );
-  if (sectorIndex >= 0) files.push(...sampleFiles(`sector-${(sectorIndex + 1) as 1 | 2 | 3 | 4 | 5}`));
+  if (sectorIndex >= 0) files.push(...sampleDownloads(`sector-${(sectorIndex + 1) as 1 | 2 | 3 | 4 | 5}`));
   const useKtx2 = shouldUseKtx2Textures();
   const surfacePath = (p: string): string => (useKtx2 ? (toKtx2Path(p) ?? p) : p);
   for (const id of Object.values(KIT_DETAILS)) files.push(surfacePath(SURFACES[id].color));

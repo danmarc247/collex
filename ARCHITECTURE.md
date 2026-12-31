@@ -497,6 +497,13 @@ flowchart LR
   sb --> sj["public/story/collex.json"]
 ```
 
+Production builds group recorded effects by scope in `scripts/vite-soundPacks.ts`.
+Place prefetch and the sample bank use the same hashed URL for each sector.
+The bank shares one request per scope and slices a fresh buffer for every decode.
+It retains the compressed bytes of visited scopes for its lifetime (up to 3.26 MB
+across the current six packs). Decoded local cues still follow sector changes.
+Development, review-only effects and failed pack reads use individual Ogg files.
+
 ## 8. Build, test and delivery
 
 ### 8.1 What `npm run verify` runs

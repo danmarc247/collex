@@ -6,7 +6,13 @@ src/engine/audio/samples/{combat,world}.data.ts, for example
 `hit: {group: 'hit', scope: 'core', variants: 4, gain: 0.8}`.
 Gain multiplies the old voice gain. Default pitch spread is ±3%.
 Use core for common cues, sector-1 through sector-5 for local cues.
-The first gesture opens the bank. Sector changes release local cues.
+Loading prepares the bank before play. The first gesture unlocks playback.
+Sector changes release decoded local cues.
+
+Production builds combine the original Ogg bytes in manifest order into one
+hashed file for core and one per sector. The build skips review-only effects.
+Keep the individual files for development, review and recovery if a pack
+is missing or malformed. No manual packaging step is needed.
 
 Write public/assets/sounds/<group>/<key>_1.ogg through _4.ogg (at least four
 for repeated effects). Use mono 48 kHz Ogg Opus. Only sounds at the ears of

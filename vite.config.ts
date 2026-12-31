@@ -4,6 +4,7 @@ import { e2eDir } from './scripts/e2e-config.ts';
 import { bundleManifestPlugin } from './scripts/vite-bundleManifest.mjs';
 import { devDataPlugin } from './scripts/vite-devdata.mjs';
 import { packAnimsPlugin } from './scripts/vite-packAnims.mjs';
+import { soundPacksPlugin } from './scripts/vite-soundPacks.ts';
 
 export default defineConfig({
   define: {
@@ -75,5 +76,5 @@ export default defineConfig({
   },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  plugins: [devDataPlugin(), packAnimsPlugin(), bundleManifestPlugin()],
+  plugins: [devDataPlugin(), packAnimsPlugin(), soundPacksPlugin(), bundleManifestPlugin()],
 });

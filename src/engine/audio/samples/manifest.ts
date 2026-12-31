@@ -32,3 +32,12 @@ export function sampleFiles(scope: SampleScope, table = SAMPLES): string[] {
       : [],
   );
 }
+
+type Packs = Partial<Record<SampleScope, string>>;
+declare const __SOUND_PACKS__: Packs;
+export const SOUND_PACKS: Packs = typeof __SOUND_PACKS__ === 'undefined' ? {} : __SOUND_PACKS__;
+
+export function sampleDownloads(scope: SampleScope, packs = SOUND_PACKS) {
+  const pack = packs[scope];
+  return pack ? [pack] : sampleFiles(scope);
+}

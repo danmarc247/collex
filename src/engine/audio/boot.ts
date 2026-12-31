@@ -9,6 +9,7 @@ import { markUsed } from '../libraryRegistry';
 import { AudioEngineCore } from './engine';
 import { AUDIO_TUNING } from './layers';
 import { createSampleBank } from './samples/bank';
+import { createSampleReader } from './samples/packs';
 import { takeLoaderContext } from './startup';
 
 export async function bootAudio(): Promise<AudioEngineCore> {
@@ -46,11 +47,11 @@ export async function bootAudio(): Promise<AudioEngineCore> {
     buildRate: ZZFX.sampleRate,
     samples: createSampleBank({
       context: ctx,
-      read: async (path) => {
+      read: createSampleReader(async (path) => {
         const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { priority: 'low' });
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         return response.arrayBuffer();
-      },
+      }),
     }),
     onDispose: () => {
       toneCtx.dispose();
