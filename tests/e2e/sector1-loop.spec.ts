@@ -133,19 +133,25 @@ test('Sector 1 Zone 1 renders full-HP enemy nameplates, non-overlapping CLEARANC
   const errors = await bootTestMode(page, TENEMENT_URL);
   expect(await page.evaluate(() => window.__game?.error)).toBeNull();
 
-  // Approach the nearest enemy without attacking so full-HP enemies are in frame and within nameplate radius.
-  await page.evaluate(async () => {
-    const g = window.__game;
-    if (!g) throw new Error('missing __game hooks');
-    for (let i = 0; i < 60; i++) {
-      const target = g.probe().enemy;
-      if (!target || target.dist <= 9) break;
-      g.setActions({ moveTo: { x: target.x, z: target.z }, attack: false });
-      g.step(6);
-    }
-    g.setActions({ moveTo: null, attack: false });
-    await g.frame();
-  });
+  // At 9 m the nearest anchor for seed 7 is below the 720 px viewport.
+  // Playwright considers off-screen DOM nodes visible if they have a layout box.
+  const approach = (distance: number) =>
+    page.evaluate(async (limit) => {
+      const g = window.__game;
+      if (!g) throw new Error('missing __game hooks');
+      for (let i = 0; i < 60; i++) {
+        const target = g.probe().enemy;
+        if (!target || target.dist <= limit) break;
+        g.setActions({ moveTo: { x: target.x, z: target.z }, attack: false });
+        g.step(6);
+      }
+      g.setActions({ moveTo: null, attack: false });
+      await g.frame();
+    }, distance);
+  await approach(9);
+  const nameplates = page.locator('[data-testid="enemy-nameplate"]:visible');
+  await expect(nameplates).toHaveCount(0);
+  await approach(5);
 
   const snap = await page.evaluate(() => window.__game?.snapshot());
   expect(snap).toMatchObject({
@@ -157,10 +163,10 @@ test('Sector 1 Zone 1 renders full-HP enemy nameplates, non-overlapping CLEARANC
   expect(snap?.player).not.toBeNull();
 
   // Verify full-HP enemy nameplates render visibly in Sector 1 combat zones.
-  const nameplates = page.locator('[data-testid="enemy-nameplate"]:visible');
-  await expect(nameplates.first()).toBeVisible();
+  await expect(nameplates.first()).toBeInViewport();
   const fullHpNameplate = page.locator('[data-testid="enemy-nameplate"][data-pct="100"]:visible').first();
   await expect(fullHpNameplate).toBeVisible();
+  await expect(fullHpNameplate).toBeInViewport({ ratio: 1 });
   await expect(fullHpNameplate.getByTestId('ebar-level')).toHaveText(/^LV\s+\d+$/);
   await expect(fullHpNameplate.getByTestId('ebar-hp-fill')).toHaveCSS('width', /.+/);
 

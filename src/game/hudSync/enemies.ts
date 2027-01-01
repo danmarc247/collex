@@ -8,7 +8,7 @@ import { readInspector } from '../../sim/systems';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraRig } from '../camera';
 import { BOSS_STAGGER_MAX, type BossHudState } from '../contracts/bossHudState';
-import type { EnemyBarView } from '../contracts/floats';
+import { barPriority, type EnemyBarView, underRadar } from '../contracts/floats';
 import { inspectorText } from '../contracts/strings/rogueInspectors';
 import { barLevel, barName, energyPercent, hasEnergyBar, healthPercent } from './enemyBars';
 import type { MinimapSource } from './minimap';
@@ -43,6 +43,11 @@ export interface EnemyScan {
 /** Pings are shown for the last few hostiles only, so no more than this many are kept. */
 const MAX_STRAGGLERS = 5;
 const BAR_RANGE2 = HUD_SYNC.enemyBarRange ** 2;
+
+/** Match the layout tie-breaker, using screen coordinates then entity id. */
+function later(x: number, y: number, id: number, other: EnemyBarView) {
+  return y > other.y || (y === other.y && (x > other.x || (x === other.x && id > other.id)));
+}
 
 export function createEnemyPass(
   project: Project,
@@ -79,7 +84,22 @@ export function createEnemyPass(
     scan.stragglerCount++;
   };
 
+  // Only find the weakest slot once the pool fills, then again after a replacement.
+  const weakest = () => {
+    let index = 0;
+    for (let i = 1; i < bars.length; i++) {
+      const a = bars[i] as EnemyBarView;
+      const b = bars[index] as EnemyBarView;
+      if ((a.priority ?? 0) < (b.priority ?? 0) || (a.priority === b.priority && later(a.x, a.y, a.id, b)))
+        index = i;
+    }
+    return index;
+  };
+
   const addBar = (
+    index: number,
+    priority: number,
+    onScreen: boolean,
     id: number,
     x: number,
     y: number,
@@ -91,7 +111,7 @@ export function createEnemyPass(
     hasEnergy: boolean,
     energyPct: number | undefined,
   ): void => {
-    let b = pool[bars.length];
+    let b = pool[index];
     const nextEnergy = hasEnergy && energyPct !== undefined ? energyPct : undefined;
     if (!b) {
       b = {
@@ -107,7 +127,7 @@ export function createEnemyPass(
         hasEnergy,
         energyPct: nextEnergy,
       };
-      pool[bars.length] = b;
+      pool[index] = b;
     } else {
       b.id = id;
       b.x = x;
@@ -121,7 +141,9 @@ export function createEnemyPass(
       b.hasEnergy = hasEnergy;
       b.energyPct = nextEnergy;
     }
-    bars.push(b);
+    b.priority = priority;
+    b.onScreen = onScreen;
+    bars[index] = b;
   };
 
   return {
@@ -138,6 +160,7 @@ export function createEnemyPass(
       scan.stragglerCount = 0;
       boss.id = -1;
       bars.length = 0;
+      let replace = -1;
       const allBars = nameplatesEnabled ? nameplatesEnabled() : true;
       const rival = readInspector(sim);
       for (const row of observeWorld(sim).enemies) {
@@ -167,22 +190,36 @@ export function createEnemyPass(
         const d2 = dx * dx + dz * dz;
         minimap.enemy(id, E, p, isBoss, d2);
         // A boss has the panel at the top of the screen, not a bar of its own.
-        if (isBoss || !allBars || d2 > BAR_RANGE2 || bars.length >= HUD_SYNC.maxEnemyBars) continue;
+        if (isBoss || !allBars || d2 > BAR_RANGE2) continue;
+        const pct = healthPercent(h.hp, h.max);
+        const distance = Math.sqrt(d2);
+        const priority = barPriority(E.elite, pct, distance);
+        if (replace < 0 && bars.length === HUD_SYNC.maxEnemyBars) replace = weakest();
+        const last = replace < 0 ? undefined : bars[replace];
+        if (last && priority < (last.priority ?? 0)) continue;
         const s = project(rig, p.x, E.elite ? 2.4 : 2.05, p.z, vp);
         if (!s.ok) continue;
+        // Preserve the nearby candidate feed, but never let a clipped label
+        // take a visible enemy's place or participate in overlap resolution.
+        const onScreen = s.x >= 0 && s.x <= vp.w && s.y >= 0 && s.y <= vp.h && !underRadar(s.x, s.y, vp.w);
+        if (last && (!onScreen || (priority === last.priority && later(s.x, s.y, id, last)))) continue;
         const hasEnergy = hasEnergyBar(E, live);
         addBar(
+          last ? replace : bars.length,
+          onScreen ? priority : -1,
+          onScreen,
           id,
           s.x,
           s.y,
-          healthPercent(h.hp, h.max),
+          pct,
           E.elite,
           id === rival?.id ? inspectorText.plate(rival.name) : barName(E, live),
           barLevel(E, live, runLevel),
-          Math.sqrt(d2),
+          distance,
           hasEnergy,
           hasEnergy ? energyPercent(E) : undefined,
         );
+        replace = -1;
       }
       return scan;
     },

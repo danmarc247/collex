@@ -92,7 +92,7 @@ export function createLootLabels(
           if (label === 'hidden') continue;
           const compact = label === 'compact';
           const s = project(rig, p.x, 0.9, p.z, vp);
-          if (s.ok && (!compare || (s.x >= 0 && s.y >= 0 && s.x <= vp.w && s.y <= vp.h)))
+          if (s.ok && !(s.x < 0 || s.y < 0 || s.x > vp.w || s.y > vp.h))
             add(
               e as number,
               s.x,

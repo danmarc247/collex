@@ -13,19 +13,21 @@ import {
   type NameplateBox,
   type ThreatBandColor,
 } from '../../sim/enemies';
-import { type EnemyBarView, MAX_NAMEPLATE_RANGE_M } from '../contracts/floats';
+import { barPriority, type EnemyBarView, MAX_NAMEPLATE_RANGE_M, underRadar } from '../contracts/floats';
 import { h, setHidden, toggleClass } from './dom';
 import { createLootButtons } from './lootLabel';
 import type { Part } from './part';
 import type { FloatText, HudState, LootLabel } from './state';
 import { labelsFor } from './strings';
 
+export {
+  MINIMAP_SAFE_HEIGHT,
+  MINIMAP_SAFE_MIN_VIEWPORT_W,
+  MINIMAP_SAFE_WIDTH,
+} from '../contracts/floats';
 export { type EnemyBarView, MAX_NAMEPLATE_RANGE_M };
-export const MAX_VISIBLE_NAMEPLATES = 12;
-export const MINIMAP_SAFE_WIDTH = 220;
-export const MINIMAP_SAFE_HEIGHT = 235;
-export const MINIMAP_SAFE_MIN_VIEWPORT_W = 900;
 
+export const MAX_VISIBLE_NAMEPLATES = 12;
 const BASE_NAMEPLATE_WIDTH = 68;
 const ELITE_NAMEPLATE_WIDTH = 88;
 const BASE_NAMEPLATE_HEIGHT = 24;
@@ -123,16 +125,11 @@ function computeNameplatePriority(b: EnemyBarView): number {
   if (typeof b.priority === 'number' && Number.isFinite(b.priority)) {
     return b.priority;
   }
-  let p = 0;
-  if (b.hovered || b.targeted) p += 100_000;
-  if (b.elite) p += 10_000;
-  const hpPct = clampPct(b.pct);
-  p += (100 - hpPct) * 50;
-  if (typeof b.distance === 'number' && Number.isFinite(b.distance)) {
-    const clampedDist = Math.max(0, Math.min(MAX_NAMEPLATE_RANGE_M, b.distance));
-    p += Math.round((MAX_NAMEPLATE_RANGE_M - clampedDist) * 10);
-  }
-  return p;
+  const distance =
+    typeof b.distance === 'number' && Number.isFinite(b.distance)
+      ? Math.max(0, Math.min(MAX_NAMEPLATE_RANGE_M, b.distance))
+      : MAX_NAMEPLATE_RANGE_M;
+  return barPriority(b.elite, clampPct(b.pct), distance) + (b.hovered || b.targeted ? 100_000 : 0);
 }
 
 /** Generic pool keyed by id. */
@@ -390,13 +387,11 @@ export function createEnemyBars(): Part {
       byIdMap.clear();
 
       const vpW = viewportWidth();
-      const excludeMinimapZone = vpW >= MINIMAP_SAFE_MIN_VIEWPORT_W;
-      const minimapSafeLeft = vpW - MINIMAP_SAFE_WIDTH;
 
       let count = 0;
       for (let i = 0; i < list.length; i++) {
         const raw = list[i];
-        if (!raw) continue;
+        if (!raw || raw.onScreen === false) continue;
         if (
           typeof raw.distance === 'number' &&
           Number.isFinite(raw.distance) &&
@@ -406,7 +401,7 @@ export function createEnemyBars(): Part {
         ) {
           continue;
         }
-        if (excludeMinimapZone && raw.x >= minimapSafeLeft && raw.y <= MINIMAP_SAFE_HEIGHT) {
+        if (underRadar(raw.x, raw.y, vpW)) {
           continue;
         }
 
@@ -484,7 +479,7 @@ export function createEnemyBars(): Part {
         if (!resolved) continue;
         const rx = box.x + box.w * 0.5;
         const ry = box.y;
-        if (excludeMinimapZone && rx >= minimapSafeLeft && ry <= MINIMAP_SAFE_HEIGHT) {
+        if (underRadar(rx, ry, vpW)) {
           continue;
         }
         resolved.x = rx;
