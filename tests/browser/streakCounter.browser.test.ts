@@ -177,7 +177,7 @@ test.each(SIZES)('beside every panel of the fight at %i x %i with text size %f',
       enraged: false,
     },
     comboHint: { poisonSlot: 0, burnSlot: 1 },
-    levelUp: { level: 12, id: 1 },
+    levelUp: { level: 12, id: 1, hp: 12, damagePct: 4.4 } satisfies HudState['levelUp'],
     barks: [{ id: 1, speaker: 'DECK-LOG', line: 'A steel chair turns a quarter rotation every minute.' }],
     loot: Array.from({ length: 6 }, (_, id) => ({ id, x: w / 2, y: h / 2, name: 'Padded Gloves', tier: 2 })),
   } as unknown as Partial<HudState>;
