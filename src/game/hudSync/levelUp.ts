@@ -1,6 +1,5 @@
 /** Turns level-up events into the HUD line and the list of unlocks the player has yet to read. */
-import { maxHpFor } from '../../sim/systems/rating';
-import { weaponLevelMult } from '../../sim/systems/sheetNumbers';
+import { maxHpFor, weaponLevelMult } from '../../sim/systems';
 import type { SimEvent } from '../../sim/world/events';
 import type { LevelUpLine, UnlockInfo } from '../contracts/hudState';
 import { describeUnlock } from './unlockText';

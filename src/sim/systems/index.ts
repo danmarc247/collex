@@ -247,7 +247,7 @@ export {
 } from './outpostCommands';
 export { expirePaint, splatBlob } from './paint';
 export { pendingHitStep } from './pendingHits';
-export { decoyStep, playerStep, stimStep } from './player';
+export { decoyStep, playerStep, stimStep, weaponLevelMult } from './player';
 export { skillAilments, weaponAilments } from './playerAilments';
 export { stimInjected } from './playerRecovery';
 export { type ObservedPoint, pointStep, readPoint } from './pointOfInterest';
