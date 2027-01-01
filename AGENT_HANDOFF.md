@@ -6,6 +6,14 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 1 January 2027 — campaign release and spec reconciliation
+
+The deployed game includes the autorun wall stop, outpost nameplates, level gains and Zone loot notices, updated figures, service fittings and skyline. A held click into a blocked corner must settle to idle. The regression lives in `tests/e2e/autorun-wall.spec.ts`. Level and loot notices stay silent. A run restored from a save without a tally counts only subsequent drops.
+
+`npm run verify` passed on `c0eeef8c1` with 9,940 unit, 1,967 Chromium and 110 end-to-end passes. The 16 changes archived on 1 January had 119 reconciled tasks and 326 verification rows. Their consolidated specs cover 3,059 scenarios across 198 capabilities. Beads remains pinned to 1.4.2 on schema v74 by owner decision (Collex-gpxj). Collex-z9ut tracks the upstream Dolt release condition.
+
+[Early fight measurements](docs/engineering/first-kills-2027-01-01.md) and [the 190-enemy stress run](openspec/changes/archive/2027-01-01-hero-motion/crowd.md) document remaining frame spikes. The normal 50-enemy checks passed. The stress run did exceed 16.7 ms at p95. Review-only weather and machinery recordings remain outside the live mix.
+
 ## 31 December 2026 — early play
 
 [Current campaign measurement](docs/engineering/campaign-2026-12-31.md) covers the compact maps and final boss. [Early loading](docs/engineering/early-loading-2026-12-31.md) covers the initial runs and three new paired starts with HTTP caching. Packing recorded effects saved 944 ms on the median first download. Overlapping scene preparation and decoding enemy maps before GPU upload saved a further 1378 ms to title in three paired production runs. The owner prioritizes smooth movement over a shorter wait. Entry frames now settle behind the loading circle. Title time and an occasional hub frame over 33 ms remain open under Collex-sc6h. Kroll, Pell and Solis have revised first-hub lines and radio exchanges with the same Ink IDs, choices and progression. The [BVH test](docs/engineering/motion-2026-12-31.md) retained the current K-04 movement.

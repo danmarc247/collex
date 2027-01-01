@@ -7,7 +7,7 @@ Adapt rendering cost and scene detail to the device.
 ## Requirements
 
 ### Requirement: Five device tiers
-The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing the values of the reference tables. Ambient occlusion, depth of field, flares and grain SHALL be off in every tier. No tier SHALL run both MSAA and FXAA. The renderer SHALL have no MSAA of its own; the scene pass SHALL take its samples from the tier.
+The game SHALL define five quality tiers, minimal, low, mid, high and ultra, each fixing the values of the reference tables. Contact shade (ambient occlusion in the material light) SHALL be on in high and ultra and off up to mid; depth of field, flares and grain SHALL be off in every tier. No tier SHALL run both MSAA and FXAA. The renderer SHALL have no MSAA of its own; the scene pass SHALL take its samples from the tier.
 
 #### Scenario: Table values
 - **WHEN** the quality table is read
@@ -25,19 +25,23 @@ The game SHALL define five quality tiers, minimal, low, mid, high and ultra, eac
 - **WHEN** a pipeline is built with 0 and then with 4 MSAA samples on a renderer created with antialias
 - **THEN** the scene pass render target has 0 and then 4 samples
 
+#### Scenario: Contact shade by place
+- **WHEN** a level is entered on the high or ultra tier
+- **THEN** contact shade is drawn on white floors and skipped on dark floors
+
 #### Reference: Five device tiers
 
-| Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom |
-|---|---|---|---|---|---|---|
-| minimal | 0.75 | 512 | 2 | 0 | 4 | off |
-| low | 0.80 | 1024 | 4 | 450 | 6 | off |
-| mid | 0.85 | 1024 | 4 | 300 | 4 | on |
-| high | 0.95 | 2048 | 5 | 450 | 6 | on |
-| ultra | 1.00 | 2048 | 6 | 650 | 8 | on |
+| Tier | Resolution scale | Shadow map | Point lights | Rain streaks | Shadow casters | Bloom | Contact shade |
+|---|---|---|---|---|---|---|---|
+| minimal | 0.75 | 512 | 2 | 0 | 4 | off | off |
+| low | 0.80 | 1024 | 4 | 450 | 6 | off | off |
+| mid | 0.85 | 1024 | 4 | 300 | 8 | on | off |
+| high | 0.95 | 2048 | 5 | 450 | 12 | on | on |
+| ultra | 1.00 | 2048 | 6 | 650 | 16 | on | on |
 
 | Tier | MSAA samples | FXAA | Pixel ratio cap | Device pixels | Frame budget |
 |---|---|---|---|---|---|
-| minimal | 0 | off | 1.00 | 1,000,000 | 16.6 ms |
+| minimal | 0 | off | 1.00 | 1,000_000 | 16.6 ms |
 | low | 0 | on | 1.25 | 1,400,000 | 16.6 ms |
 | mid | 0 | on | 1.50 | 2,100,000 | 16.6 ms |
 | high | 4 | off | 1.75 | 2,200,000 | 8.3 ms |

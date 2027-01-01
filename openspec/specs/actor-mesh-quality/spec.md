@@ -40,7 +40,8 @@ Each model SHALL stay within the limits of its class, which are at or under thos
 | heavy | enforcer | 8,000 | 2 | 1024 | 2.5 MB | 15 to 41 |
 | boss | the six bosses | 8,000 | 2 | 1024 | 3 MB | 15 to 80 |
 | npc | operators and outpost figures | 8,000 | 2 | 1024 | 3 MB | 15 to 41 |
-| parts | the 15 kits of named enemies | 2,000 | 1 | none | 0.15 MB | 0, hung on the shared skeleton |
+| parts | the kits of named enemies made for the short skeleton | 2,000 | 1 | none | 0.15 MB | 0, hung on the shared skeleton |
+| figure | the bodies of named enemies on the lean skeleton | 3,500 | 1 | none | 0.15 MB | 0, hung on the shared skeleton |
 
 ### Requirement: Required clips
 Every enemy and boss SHALL find each clip it can play in the clip set of its skeleton.

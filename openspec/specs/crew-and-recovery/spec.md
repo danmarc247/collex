@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change lived-in-sectors. Update Purpose after archive.
+Add noncombatant crew to the world and give equipment a role in improving stim recovery.
 
 ## Requirements
 

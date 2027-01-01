@@ -18,30 +18,19 @@ The boot SHALL run in this order: start the intro loader, create the engine (Web
 - **THEN** no save and no story are read and the game starts from the seed
 
 ### Requirement: Loader progress stages
-The intro loader SHALL show a percentage with three digits and a stage line: 24 percent "INITIALIZING WEBGPU PIPELINE", 52 percent "LOADING HEX LATTICE & AUDIO ENGINE", 84 percent "CALIBRATING 16 REGIONAL TILESETS", then 100 percent "OUTPOST-04 // SIGNAL LOCKED"; progress SHALL never go back, and the shown value SHALL ease toward the target by 12 percent of the gap per frame. With *Reduce flashing* the picture behind it SHALL turn without jitter, noise or dropouts.
+The first script SHALL show the framed countdown from 004 to 001. The original dial SHALL then show the remaining progress before the title. Text uses randomized fictional machine operations. Travel uses only the radial loader. The circle SHALL stay calm until the stored settings are read.
 
 #### Scenario: Calm loader
 - **WHEN** the stored settings hold *Reduce flashing*
-- **THEN** the loader draws no glitch from the moment they are read
+- **THEN** the loader never draws a glitch
 
 #### Scenario: Monotonic
-- **WHEN** setProgress is called with 52 and then 30
-- **THEN** the target stays 52
+- **WHEN** a step is named again after a later one has begun
+- **THEN** the number does not go back
 
 #### Scenario: Start state
-- **WHEN** the loader is created
-- **THEN** it shows "000%" and the stage "INIT // " followed by the build label in capitals
-
-### Requirement: Loader duration and dismissal
-The loader SHALL stay at least 900 ms, then dismiss once finish was called and the shown value is 99 or more; a failsafe timer set by finish (the rest of the 900 ms plus 260 ms, at least 340 ms) SHALL dismiss it even when animation frames are throttled; dismissal SHALL fade the loader for 460 ms, remove the intro-active body class, add intro-reveal and remove the element.
-
-#### Scenario: Fast load
-- **WHEN** finish is called after 200 ms
-- **THEN** the loader is dismissed no earlier than 900 ms after its start
-
-#### Scenario: Background tab
-- **WHEN** finish is called and animation frames stop
-- **THEN** the failsafe timer dismisses the loader anyway
+- **WHEN** the page is opened
+- **THEN** the framed countdown is there before the game script has been read
 
 ### Requirement: Loader skipped
 The loader SHALL NOT be created (every method does nothing) in test mode, in collapse preview (`?collapse=1`) or when no document exists; a stale loader element from a hot reload SHALL be removed on start.
@@ -142,3 +131,10 @@ Normal startup SHALL retire incompatible characters once and introduce a title, 
 #### Scenario: Start or resume
 - **WHEN** a player confirms a new character or continues a saved one
 - **THEN** a new character enters Zone 0 with the chosen or default class and a returning character loads its own save
+
+### Requirement: Loader dismissal
+When everything is ready the number SHALL run to 100, the circle SHALL open onto the title, the intro-active body class SHALL go and intro-reveal SHALL come. A failsafe SHALL do the same after 1.6 seconds when the circle does not answer.
+
+#### Scenario: Circle does not answer
+- **WHEN** finish is called and the painter of the circle has died
+- **THEN** the title is shown within 1.6 seconds and the element is removed

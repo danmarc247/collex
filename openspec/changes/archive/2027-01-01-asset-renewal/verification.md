@@ -86,7 +86,7 @@ The full fight measurements are recorded below.
 
 ## 1 January 2027 — main bosses and crowd
 
-The Leviathan wears a ruptured pressure ring and hanging hull plates (4,994 triangles). The Dreadnought has broken rails over a graphite bunker (4,496 triangles). Both now carry 1024 px normal and mask maps over the existing joint weights. The first boss retains its smaller mask for Sector I. The full body test checks the first three bosses even when an entry is missing its textured flag. The rig, clip list, floor and map checks run in tests/unit/actors/bossFiles.test.ts. Matched frames from the boss-leviathan and boss-dreadnought jumps are under review/2027-01-01/figures/. The earlier Sovereign pairs are under review/2026-12-30/bosses/ochre/. The Sector III and court bodies share the map pipeline described in ../art-direction-overhaul/verification.md.
+The Leviathan wears a ruptured pressure ring and hanging hull plates (4,994 triangles). The Dreadnought has broken rails over a graphite bunker (4,496 triangles). Both now carry 1024 px normal and mask maps over the existing joint weights. The first boss retains its smaller mask for Sector I. The full body test checks the first three bosses even when an entry is missing its textured flag. The rig, clip list, floor and map checks run in tests/unit/actors/bossFiles.test.ts. Matched frames from the boss-leviathan and boss-dreadnought jumps are under review/2027-01-01/figures/. The earlier Sovereign pairs are under review/2026-12-30/bosses/ochre/. The Sector III and court bodies share the map pipeline described in ../2027-01-01-art-direction-overhaul/verification.md.
 
 ## 1 January 2027 — service fittings
 

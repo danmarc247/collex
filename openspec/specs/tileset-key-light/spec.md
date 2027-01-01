@@ -7,10 +7,10 @@ Give each tileset a distinct key light that preserves the visibility of combat w
 ## Requirements
 
 ### Requirement: Key light per tileset
-The key light of a dark tileset SHALL be the sodium lamp mixed 18% towards the tileset's primary accent at full strength, unless the tileset names its own colour, share and strength. Triptych Monolith, Polarized Prism, Synaptic Cortex and Outpost V SHALL name their own. White tilesets SHALL keep their neutral white key.
+Material is grey and colour comes from light. The four dark tilesets of Sector II SHALL be lit by the sodium lamp, mixed 18% towards their primary accent at full strength. Every other dark tileset SHALL name its own light: nearly neutral, except the ruby light of Polarized Prism and the lilac light of Bloom Gallery. White tilesets SHALL keep their neutral white key.
 
 #### Scenario: Own light on near-black floors
-- **WHEN** the key light is created for triptych_monolith, synaptic_cortex and hub_collapse
+- **WHEN** the key light is created for a dark tileset outside Sector II, except polarized_prism and bloom_gallery
 - **THEN** its red and blue channels differ by less than a third of the difference in the sodium lamp
 
 #### Scenario: Ruby light
@@ -18,7 +18,7 @@ The key light of a dark tileset SHALL be the sodium lamp mixed 18% towards the t
 - **THEN** its red channel is at least twice its green and its blue channel
 
 #### Scenario: Other tilesets are unchanged
-- **WHEN** the key light is created for every other dark tileset except bloom_gallery
+- **WHEN** the key light is created for a dark tileset of Sector II
 - **THEN** its colour is the sodium lamp mixed 18% towards the primary accent and its strength is 3.55
 
 ### Requirement: Warnings stay readable

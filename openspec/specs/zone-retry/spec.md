@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change zone-retry. Update Purpose after archive.
+Let the player retry in the current Zone or return to the hub while keeping the first Zone familiar.
 
 ## Requirements
 

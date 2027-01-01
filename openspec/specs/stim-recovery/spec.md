@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change reusable-stim. Update Purpose after archive.
+Make the injector reusable on a cooldown and restore a small amount of health over time.
 
 ## Requirements
 

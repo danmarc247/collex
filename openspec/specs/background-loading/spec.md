@@ -7,15 +7,23 @@ Lets the player start sooner: the title needs no level, the next place downloads
 ## Requirements
 
 ### Requirement: Title before level
-The title screen SHALL appear without waiting for a level to be downloaded, built or compiled. The level SHALL be built behind the loading screen when the player starts.
+Before the title the game SHALL download and unpack what the first places of the character need, then build, compile and draw the first place once, unseen, behind the loading circle. No level SHALL be shown or kept with the title. When the downloads take longer than 45 seconds or the browser asks to save data, the title SHALL open without them. A preparation that fails SHALL not keep the title away.
 
 #### Scenario: Title appears without a level
 - **WHEN** the game opens on the title screen
-- **THEN** no level is built before the title is shown
+- **THEN** the first place has been prepared and is kept out of the picture
+
+#### Scenario: Start in the prepared place
+- **WHEN** a new character starts in Zone 0, or a saved one in the place it was left in without a page reload
+- **THEN** the prepared place is used as it stands and is not built or compiled a second time
+
+#### Scenario: Start somewhere else
+- **WHEN** the start leads to another place than the prepared one
+- **THEN** the prepared place is released before the other one is built
 
 #### Scenario: Start builds the level
 - **WHEN** the player starts from the title and no level is built
-- **THEN** the loading screen covers the view until the level is complete
+- **THEN** the loading screen covers the view until the level is complete, and no file of the first place is downloaded again
 
 ### Requirement: Next place in the background
 While the title or a level is shown, the game SHALL download the files of the next likely place at low priority, without parsing or showing them. Downloads in the background SHALL stop while a place is loading and when the browser asks to save data.

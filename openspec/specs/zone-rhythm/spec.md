@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change zone-rhythm. Update Purpose after archive.
+Keep corridor exploration varied, highlight drops and preserve responsive movement in crowded fights.
 
 ## Requirements
 

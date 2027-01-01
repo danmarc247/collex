@@ -28,11 +28,11 @@ The system SHALL compute frame parameters for each variant without allocating ru
 - **THEN** execution completes within zero heap allocations per frame.
 
 ### Requirement: Intro Loader Integration
-The system SHALL render the selected orbital glitch variant and its glitch effect profile on the 2D boot canvas in `src/game/hud/introLoader.ts`.
+The system SHALL render the orbital glitch variants, one after the other, inside the loading circle in `src/game/overlays/loadingCircle/`.
 
 #### Scenario: Boot Loader Rendering
-- **WHEN** the intro loader is active and progress advances
-- **THEN** the selected variant and glitch profile render matching approved palette colors.
+- **WHEN** the loading circle is shown and progress advances
+- **THEN** each variant and its glitch profile render in approved palette colors
 
 ### Requirement: Arrival overlay
 The system SHALL draw the selected variant over the picture when the player arrives in a Zone or an outpost.

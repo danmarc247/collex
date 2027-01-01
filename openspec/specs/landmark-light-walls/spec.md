@@ -66,26 +66,30 @@ A hub SHALL get exactly one, in its largest room by floor area among the rooms w
 - **THEN** it has exactly one light wall, in the room with the most floor cells among those with a qualifying run, 11.7 m tall
 
 ### Requirement: Mural in view
-Lit walls SHALL show one of seven murals made by `scripts/forge-light-walls.mjs`. The mural SHALL fill the panel from the top of the room's wall to the top of the panel, and the panel SHALL be dark below that.
+Every light wall (16 lit tilesets and 4 non-emissive ink tilesets) SHALL show its own Zone-graded mural in `public/assets/murals/`, generated with Ming Image 0.2 Design (`scripts/media/generate.mjs`) and graded to the palette of its Zone (`scripts/media/grade.mjs`). Lit walls SHALL fill the panel from the top of the room's wall to the top of the panel and stay dark below that; ink walls SHALL draw their non-emissive plate inside the hairline frame on the black slab with `brightness: 0`.
 
 #### Scenario: Seven murals
-- **WHEN** the mural files of all lit tilesets are collected
-- **THEN** they are seven files, each exists, and each is recorded in `assets-src/SOURCES.md`
+- **WHEN** the mural and plate files of all 20 tilesets that carry a light wall are collected (replacing the earlier seven shared procedural murals)
+- **THEN** they are 20 distinct files (16 lit murals and 4 non-emissive ink plates), each exists in `public/assets/murals/`, and each is recorded in `assets-src/SOURCES.md`
 
 ### Requirement: Kind and tint per tileset
-Each tileset SHALL have exactly one entry in `LIGHT_WALLS` with its kind, tint, brightness and flicker, as in the reference table below.
+Each tileset SHALL have exactly one entry in `LIGHT_WALLS` with its kind, tint, brightness and flicker, as in the reference table below. Above the minimal tier, the light walls of a Zone SHALL also carry the abstract neon picture of that Zone: as ink on the lit mural, or in its two hues on the black slab of a white Zone.
 
 #### Scenario: Table is complete
 - **WHEN** the table is compared with `TILESET_IDS`
-- **THEN** it has the 21 ids once each, 15 light kinds (scan, plain, fall, triptych), 4 ink and 2 none, and every light entry's mural file exists
+- **THEN** it has the 21 ids once each, 16 light kinds (scan, plain, fall, triptych), 4 ink and 1 none, and every light entry's mural file exists
 
 #### Scenario: High-key tilesets get ink
 - **WHEN** the tilesets with `whiteMode: true` are read
 - **THEN** all 4 of them have kind `ink` and none of them emits light
 
 #### Scenario: Kind changes only constants
-- **WHEN** the materials of a scan wall and a fall wall are built
+- **WHEN** the materials of a scan wall and a fall wall are built without the picture of a Zone
 - **THEN** they use the same node graph and differ only in uniform values, so one shader program serves both
+
+#### Scenario: Picture of the Zone on its wall
+- **WHEN** the light walls of a Zone and of an outpost are built
+- **THEN** the wall of the Zone carries the drawing of that Zone and the wall of the outpost carries none
 
 #### Reference: Kind and tint per tileset
 
@@ -102,7 +106,7 @@ Each tileset SHALL have exactly one entry in `LIGHT_WALLS` with its kind, tint, 
 | hub_foundry | scan | #E89830 | 1.4 | steady |
 | hub_gallery | plain | #9C74E4 | 1.5 | steady |
 | hub_bleach | ink | none | 0 | none |
-| hub_collapse | none | none | 0 | none |
+| hub_collapse | triptych | #B7CDDD | 0.76 | steady |
 | corroded_noir | scan | #E6E8EC | 1.3 | dropout |
 | subdeck_media | plain | #5CAED8 | 1.2 | steady |
 | cyanotype_vault | plain | #DCE8F5 | 1.2 | steady |
@@ -120,7 +124,7 @@ Each tileset SHALL have exactly one entry in `LIGHT_WALLS` with its kind, tint, 
 | frost_monolith | ink | none | 0 | none |
 | wet_room_finale | none | none | 0 | none |
 
-`hub_collapse` and `wet_room_finale` have none because the finale landmark of `six-boss-archetypes` fills that role.
+`wet_room_finale` has none because the finale landmark of `six-boss-archetypes` fills that role.
 
 ### Requirement: Light behaviour
 A lit wall SHALL emit `mix(mural, luma(mural) x tint, 0.5) x brightness` as emissive colour, the tint scaled to luminance 1, with a slow breath of plus or minus 4 per cent at 0.25 Hz. A light wall SHALL add no real light, no shadow and no light-pool slot.

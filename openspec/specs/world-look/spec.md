@@ -7,7 +7,7 @@ The look all regions share: tone mapping, the post stack, glow, and the models o
 ## Requirements
 
 ### Requirement: One place sets tone mapping and the post stack
-`LOOK` in `src/engine/look.ts` SHALL be the only place that sets tone mapping, exposure and the strength of the post effects. The quality tier decides which effects run (`quality-tiers`). The same stack SHALL compile with `?forceWebGL=1`. At rest the picture SHALL have no colour-channel split.
+`LOOK` in `src/engine/look.ts` SHALL be the only place that sets tone mapping, exposure and the strength of the post effects. Contact shade is no post effect: it belongs to the light of the materials and has its values in `src/engine/contactShade.ts`. The finished picture SHALL be dithered as the last step. The quality tier decides which effects run (`quality-tiers`). The same stack SHALL compile with `?forceWebGL=1`. At rest the picture SHALL have no colour-channel split.
 
 #### Scenario: Values
 - **WHEN** `LOOK` is read
@@ -22,7 +22,8 @@ The look all regions share: tone mapping, the post stack, glow, and the models o
 |---|---|
 | Tone mapping | ACES Filmic, exposure 1.0 |
 | Bloom | strength 0.16, radius 0.14, threshold 0.96, only light above 2.4 glows |
-| Ambient occlusion | strength 0.9 (off in every tier) |
+| Contact shade | reach 0.9 m, strength 1, indirect light only (high and ultra, white floors) |
+| Dithering | on, a fixed pattern of half a step |
 | Grain | 0.16 (off in every tier) |
 | Vignette | 0.28 |
 | Colour-channel split at rest | 0 |
@@ -61,7 +62,7 @@ Weapon detailing SHALL preserve mount axes. Equipment SHALL retain its tier acce
 - **THEN** variants can share a batch while keeping independent visibility
 
 ### Requirement: Silent transmissions
-Each outpost and selected campaign environments SHALL have a silent video display with a static alternative for reduced motion.
+Each outpost SHALL have a silent video display with a static alternative for reduced motion. A Zone SHALL play no video: its light walls show the abstract neon picture of the Zone.
 
 #### Scenario: Quiet screens
 - **WHEN** reduced motion is enabled
@@ -70,6 +71,10 @@ Each outpost and selected campaign environments SHALL have a silent video displa
 #### Scenario: Gallery tread
 - **WHEN** a player walks through the Gallery with normal motion and active playback
 - **THEN** a single patch of floor tiles shows the wall film using its decoder and the floor returns to normal when motion is reduced
+
+#### Scenario: No film in a Zone
+- **WHEN** the film of every place is looked up
+- **THEN** the five outposts have one and no Zone has any
 
 ### Requirement: Movement and hazard readability
 Walking figures SHALL preserve footfall phase when changing speed. The new hardware SHALL preserve all active warnings at the original batch capacities.

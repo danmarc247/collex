@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change one-hub-lesson. Update Purpose after archive.
+Introduce one new system at a time through a character in the outpost.
 
 ## Requirements
 

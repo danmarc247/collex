@@ -189,11 +189,11 @@ The whole grade step, bloom tint included, SHALL cost at most 40 arithmetic node
 - **THEN** the corner pixel of a flat mid grey frame is darker by 20 per cent and 34 per cent respectively, within 0.02
 
 ### Requirement: Regular play uses a restrained grade
-In regular play (`!testMode`) the game SHALL apply the active tileset's colour grade at a restrained blend (`0.65` toward the tileset record) and SHALL disable grading when `?grade=0` is present. A review SHALL use the full tileset grade only when it asks for it (`graded`).
+In regular play (`!testMode`) the game SHALL apply no colour grade: colour comes from material and light, and black stays black. `?grade=1` SHALL show the full grade of the tileset for comparison, and `?grade=0` SHALL always win. A review SHALL use the grade only when it asks for it (`graded`).
 
 #### Scenario: Regular play
-- **WHEN** a player enters any Zone or outpost in regular play without `?grade=0`
-- **THEN** per-tileset grading is enabled (restrained blend) and `?grade=0` disables it
+- **WHEN** a player enters any Zone or outpost in regular play
+- **THEN** the picture has no colour grade, and with `?grade=1` it has the grade of that tileset
 
 ### Requirement: Grades in test mode
 In test mode the full grades SHALL be on with `?grade=1` or with `?tileset=<id>`, and off with `?grade=0`.

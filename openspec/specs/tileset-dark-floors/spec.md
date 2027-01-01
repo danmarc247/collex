@@ -83,7 +83,7 @@ The floor and the walls of `schematic_vellum` and `hub_bleach` SHALL share the s
 - **THEN** each is 1024 x 1024, the mean step across the outer edges is at most 2 of 255 levels larger than between the pixels beside them, and together they are smaller than 575,502 bytes
 
 ### Requirement: The drawing never looks like an attack
-Attack warnings are filled shapes with a rim of at least 10 cm. Coloured ink on the vellum SHALL therefore only be strokes thinner than 3 cm and SHALL cover at most 1 % of the sheet. The sheet SHALL stay white, so that dark figures and figures struck deep red stand out.
+Attack warnings are filled shapes with a rim of at least 10 cm. Coloured ink on the vellum SHALL therefore only be strokes thinner than 3 cm and SHALL cover at most 1 % of the sheet. The sheet SHALL stay white, so that dark figures and figures struck to dark ink stand out.
 
 #### Scenario: Arcs are no warnings
 - **WHEN** the coloured pixels of the colour map are measured
