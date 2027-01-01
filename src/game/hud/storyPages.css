@@ -18,6 +18,11 @@
   font: 600 var(--fs-xs) var(--font-mono);
   cursor: pointer;
 }
+/* Keep its space when focus moves to the replies, even with no close button. */
+.hud .story-header .story-skip[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
 .story-skip:is(:hover, :focus-visible) {
   background: var(--cyan);
   color: var(--night);

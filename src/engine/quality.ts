@@ -77,7 +77,7 @@ export const QUALITY: Record<TierName, Quality> = {
   mid: {
     tier: 'mid',
     resolutionScale: 0.85,
-    shadowMapSize: 1024,
+    shadowMapSize: 2048,
     pointLights: 4,
     rainStreaks: 300,
     bloom: true,

@@ -18,7 +18,7 @@ The boot SHALL run in this order: start the intro loader, create the engine (Web
 - **THEN** no save and no story are read and the game starts from the seed
 
 ### Requirement: Loader progress stages
-The first script SHALL show the framed countdown from 004 to 001. The original dial SHALL then show the remaining progress before the title. Text uses randomized fictional machine operations. Travel uses only the radial loader. The circle SHALL stay calm until the stored settings are read.
+The first script SHALL show the framed countdown from 004 to 001. The original dial SHALL then show the remaining progress before the title. Text uses randomized fictional machine operations. Character selection and later travel SHALL use this same framed full-screen design. The circle SHALL stay calm until the stored settings are read.
 
 #### Scenario: Calm loader
 - **WHEN** the stored settings hold *Reduce flashing*

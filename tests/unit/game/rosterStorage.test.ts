@@ -338,6 +338,15 @@ afterEach(() => {
 });
 
 describe('rosterStorage', () => {
+  test('a partial window never invokes the Node localStorage getter', () => {
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('localStorage', undefined);
+    const read = vi.fn(() => undefined);
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: read });
+    expect(loadRoster().activeSlotIndex).toBeNull();
+    expect(read).not.toHaveBeenCalled();
+  });
+
   test('Node/SSR safe: loadRoster returns 6 empty slots when localStorage is unavailable', () => {
     const roster = loadRoster();
     expect(MAX_CHARACTER_SLOTS).toBe(6);

@@ -10,11 +10,11 @@ export interface ArsenalMaps {
   readonly relief: THREE.Texture;
 }
 
-/** Half the size, a quarter of the memory. */
-const halved = (tier: TierName): boolean => tier !== 'high' && tier !== 'ultra';
+/** 512 pixels per tile on the lighter tiers. */
+const compact = (tier: TierName): boolean => tier !== 'high' && tier !== 'ultra';
 
 export const arsenalFiles = (tier: TierName): readonly [color: string, relief: string] => {
-  const size = halved(tier) ? '_mid' : '';
+  const size = compact(tier) ? '_mid' : '';
   return [`assets/field/arsenal_color${size}.webp`, `assets/field/arsenal_relief${size}.webp`];
 };
 

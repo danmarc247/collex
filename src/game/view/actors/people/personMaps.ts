@@ -8,21 +8,24 @@ import { loadLibrary } from '../skin/library';
 import type { FigureSkin } from '../skin/maps';
 
 /** Texels of one map. */
-export const SHEET = 512;
+export const SHEET = 1024;
 
 /** Cuts the sheet into the layers of both maps. */
 export function rowsOf(
-  sheet: Uint8ClampedArray,
+  readRow: (person: number) => Uint8ClampedArray,
   size: number,
   people: number,
 ): readonly [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>] {
   const line = size * 4;
   const maps = [new Uint8Array(line * size * people), new Uint8Array(line * size * people)] as const;
-  for (let y = 0; y < size * people; y++)
-    for (const [k, map] of maps.entries()) {
-      const from = (y * 2 + k) * line;
-      map.set(sheet.subarray(from, from + line), y * line);
-    }
+  for (let person = 0; person < people; person++) {
+    const sheet = readRow(person);
+    for (let y = 0; y < size; y++)
+      for (const [k, map] of maps.entries()) {
+        const from = (y * 2 + k) * line;
+        map.set(sheet.subarray(from, from + line), (person * size + y) * line);
+      }
+  }
   return maps;
 }
 
@@ -51,13 +54,27 @@ export async function loadSheet(file: string, people: number): Promise<FigureSki
   const [response, library] = await Promise.all([fetch(`${import.meta.env.BASE_URL}${file}`), loadLibrary()]);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   const image = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-  const canvas = new OffscreenCanvas(SHEET * 2, SHEET * people);
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  if (!g) throw new Error('no canvas for the maps of people');
-  g.drawImage(image, 0, 0);
-  image.close();
-  const { data } = g.getImageData(0, 0, canvas.width, canvas.height);
-  const [normal, mask] = rowsOf(data, SHEET, people);
+  // Read one person at a time. The full crew exceeds a 4096 px canvas and would
+  // otherwise need another 48 MiB readback beside the two final arrays.
+  const [normal, mask] = (() => {
+    try {
+      const canvas = new OffscreenCanvas(SHEET * 2, SHEET);
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      if (!g) throw new Error('no canvas for the maps of people');
+      const height = image.height / people;
+      if (image.width !== height * 2) throw new Error(`Invalid crew sheet: ${file}`);
+      return rowsOf(
+        (person) => {
+          g.drawImage(image, 0, person * height, image.width, height, 0, 0, canvas.width, canvas.height);
+          return g.getImageData(0, 0, canvas.width, canvas.height).data;
+        },
+        SHEET,
+        people,
+      );
+    } finally {
+      image.close();
+    }
+  })();
   plainCorner(normal, SHEET, people, [128, 128, 0, 255]);
   plainCorner(mask, SHEET, people, [255, 0, 0, 255]);
   const skin = {

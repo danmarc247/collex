@@ -166,12 +166,6 @@ export class CharacterRig {
     top.action.time = Math.min(Math.max(0, t), d - 1e-4);
   }
 
-  /** Sets the speed of the front clip without changing it. */
-  setSpeed(timeScale: number): void {
-    const top = this.layers[0] as Layer;
-    if (top.action && !top.driven) top.action.timeScale = timeScale;
-  }
-
   /** Advances fades by dt and the mixer by dt * speed. speed 0 holds the pose (frozen). */
   update(dt: number, speed = 1): void {
     let total = 0;

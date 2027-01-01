@@ -136,7 +136,7 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 ## People of the Outposts
 
-`figures_deck.py` holds the six who walk about in Outpost-04 and, with their hands at work, Pell, Solis and Kroll at their stations; `figures_posts.py` holds Marguerite and Philippa. All wear the deck suit of `people_suit.py`: coverall, bellows, shells, sealed helmet. From the camera of the game each is told by one shape larger than the body that nobody else has, one lamp and one colour, and two or three polished shells (`shine(smooth…)`) that catch the lamps in movement. `scripts/forge-people.mjs` writes one skinned mesh per person (at most 3,500 triangles) in metres, 1.76 m high. Each also has baked maps on a sheet (`crew_maps.webp`, `op_*_maps.webp`) and a far version of at most 700 triangles (`far/*.glb`).
+`figures_deck.py` holds the six who walk about in Outpost-04 and, with their hands at work, Pell, Solis and Kroll at their stations; `figures_posts.py` holds Marguerite and Philippa. All wear the deck suit of `people_suit.py`: coverall, bellows, shells, sealed helmet. From the camera of the game each is told by one shape larger than the body that nobody else has, one lamp and one colour, and two or three polished shells (`shine(smooth…)`) that catch the lamps in movement. `scripts/forge-people.mjs` writes one skinned mesh per person (at most 3,500 triangles) in metres, 1.76 m high. Each also has 1024 px baked maps on a sheet (`crew_maps.webp`, `op_*_maps.webp`) and a far version of at most 700 triangles (`far/*.glb`).
 
 - Who they are is in LORE.md, section 4. They are people at work: vessels, lenses, cable, cases, files. No faces, no weapons.
 - `gear(at, parent)` starts what hangs from the suit at that point. It becomes the joint `Gear` and swings a little late (`src/game/view/actors/people/sway.ts`). Head and forearms turn too, so a hose ends at the neck ring, never at the helmet.
@@ -150,7 +150,7 @@ Units are thousandths of a skeleton unit; a figure is 2,170 high with the hip jo
 
 The shipped WebP, GLB and WebM files are sufficient to play. Regenerating the art transfers requires the original AILAB study files. See [asset provenance](../../assets-src/SOURCES.md). The shared Material Maker map stores tangent normal XY in red and green and linear roughness in blue. The press map stores oxide, chips and stencil coverage.
 
-The two hanging shells share one mesh on all tiers: maps of 1024 pixels on High and Ultra, 512 on the mid tier.
+The two hanging shells share one mesh on all tiers: maps of 1024 pixels on High and Ultra, 768 on the lighter tiers.
 
 With the original PNG studies 12401 through 12407 in the cache, use FFmpeg with libvpx and the following commands. The first three projection loops are inputs to the five composites.
 
@@ -180,3 +180,7 @@ node scripts/forge-hero.mjs portrait_30
 Everything lands in `~/.cache/collex/hero` first. K-04 wears a pressure suit with straps and zips, never plate armour. `hero_vest.py` builds the chest equipment on the same torso and puts it into `foundry.kit`. `hero_vest_icon.py` draws its picture for the bag (`inventory-atlas.sh`).
 
 The Wet Room receiver needs OpenSCAD on PATH. The Blender recipe reads the ASCII STL from a temporary directory, converts millimetres to game axes and packs the frame and pads together. To inspect the part separately, run the local AILAB command `make openscad OUT --input assets-src/machines/rain_chair.scad` with a fresh output directory. The old sector mural exporter is retired. Pass the IDs to `forge-sets.mjs landmarks` to avoid overwriting newer baked models, especially the ventilation shaft.
+
+### Repacking texture detail
+
+The landmark packer uses AILAB's local `oiiotool` on PATH. It filters the original six Blender channels in a temporary directory before packing. Use the default 1024 px size. Keep the existing emissive strength of 1.5 for the Cyanotype arch and 2 for the prism spire. The crew sheets can be regenerated independently of the meshes with `node scripts/forge-people.mjs --maps-only crew_pell op_quartermaster op_optics_tech op_telemetry_archivist op_lamp_rigger op_records_clerk`. One crew name regenerates the entire crew sheet. Run `node scripts/build-asset-gallery.mjs` after packaging.

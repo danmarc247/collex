@@ -1,6 +1,6 @@
 /**
  * Tools for surface sets that are computed instead of photographed: a colour map, an OpenGL normal map and an
- * ORM map (R occlusion, G roughness, B metalness), 1024 x 1024 WebP each. Same script, same bytes.
+ * ORM map (R occlusion, G roughness, B metalness), 1024 x 1024 WebP each by default. Same script, same bytes.
  *
  * Positions `u`, `v` run from 0 to 1 over one repeat: u to the right, v down the picture. Every noise, cell and
  * stamp here wraps at the edges, so a surface built only from them has no seam. A pattern of your own must
@@ -90,11 +90,15 @@ export function tileCells(r, nx, ny = nx, jitter = 0.8) {
 
 /** One number per pixel. */
 export class Plane {
-  px = new Float32Array(SIZE * SIZE);
+  constructor(size = SIZE) {
+    this.size = size;
+    this.px = new Float32Array(size * size);
+  }
   /** Sets every pixel to `f(u, v, i)`. */
   fill(f) {
-    for (let j = 0, i = 0; j < SIZE; j++)
-      for (let k = 0; k < SIZE; k++, i++) this.px[i] = f((k + 0.5) / SIZE, (j + 0.5) / SIZE, i);
+    const s = this.size;
+    for (let j = 0, i = 0; j < s; j++)
+      for (let k = 0; k < s; k++, i++) this.px[i] = f((k + 0.5) / s, (j + 0.5) / s, i);
     return this;
   }
   /**
@@ -102,45 +106,48 @@ export class Plane {
    * All lengths are parts of one repeat.
    */
   stamp(u, v, radius, f) {
-    const at = (c) => Math.floor(c * SIZE);
+    const s = this.size;
+    const at = (c) => Math.floor(c * s);
     for (let j = at(v - radius); j <= at(v + radius); j++)
       for (let k = at(u - radius); k <= at(u + radius); k++) {
-        const i = wrap(j, SIZE) * SIZE + wrap(k, SIZE);
-        this.px[i] = f((k + 0.5) / SIZE - u, (j + 0.5) / SIZE - v, this.px[i]);
+        const i = wrap(j, s) * s + wrap(k, s);
+        this.px[i] = f((k + 0.5) / s - u, (j + 0.5) / s - v, this.px[i]);
       }
     return this;
   }
   /** Average over a square of 2 x `reach` + 1 pixels, across the edges. */
   blurred(reach) {
+    const s = this.size;
     const pass = (src, step, line) => {
       const out = new Float32Array(src.length);
       const n = 2 * reach + 1;
-      for (let l = 0; l < SIZE; l++) {
-        const at = (k) => src[l * line + wrap(k, SIZE) * step];
+      for (let l = 0; l < s; l++) {
+        const at = (k) => src[l * line + wrap(k, s) * step];
         let sum = 0;
         for (let k = -reach; k <= reach; k++) sum += at(k);
-        for (let k = 0; k < SIZE; k++) {
+        for (let k = 0; k < s; k++) {
           out[l * line + k * step] = sum / n;
           sum += at(k + reach + 1) - at(k - reach);
         }
       }
       return out;
     };
-    const out = new Plane();
-    out.px = pass(pass(this.px, 1, SIZE), SIZE, 1);
+    const out = new Plane(s);
+    out.px = pass(pass(this.px, 1, s), s, 1);
     return out;
   }
 }
 
 /** OpenGL normal map (green points up the picture) of a height in metres over `tile` metres. */
 export function normalOf(height, tile) {
-  const out = Buffer.alloc(SIZE * SIZE * 3);
+  const s = height.size;
+  const out = Buffer.alloc(s * s * 3);
   const h = height.px;
-  const k = SIZE / tile / 2;
-  for (let j = 0, i = 0; j < SIZE; j++)
-    for (let x = 0; x < SIZE; x++, i++) {
-      const nx = (h[j * SIZE + wrap(x - 1, SIZE)] - h[j * SIZE + wrap(x + 1, SIZE)]) * k;
-      const ny = (h[wrap(j + 1, SIZE) * SIZE + x] - h[wrap(j - 1, SIZE) * SIZE + x]) * k;
+  const k = s / tile / 2;
+  for (let j = 0, i = 0; j < s; j++)
+    for (let x = 0; x < s; x++, i++) {
+      const nx = (h[j * s + wrap(x - 1, s)] - h[j * s + wrap(x + 1, s)]) * k;
+      const ny = (h[wrap(j + 1, s) * s + x] - h[wrap(j - 1, s) * s + x]) * k;
       const len = Math.hypot(nx, ny, 1);
       out[i * 3] = Math.round((nx / len / 2 + 0.5) * 255);
       out[i * 3 + 1] = Math.round((ny / len / 2 + 0.5) * 255);
@@ -149,10 +156,10 @@ export function normalOf(height, tile) {
   return out;
 }
 /** Occlusion from 0 to 1: pixels that lie lower than their surroundings are darker. `depth` in metres is full shade. */
-export function occlusionOf(height, depth, reach = 14) {
+export function occlusionOf(height, depth, reach = Math.round((14 * height.size) / SIZE)) {
   const near = height.blurred(reach >> 1);
   const far = height.blurred(reach * 2);
-  return new Plane().fill((_u, _v, i) => {
+  return new Plane(height.size).fill((_u, _v, i) => {
     const below = Math.max(near.px[i] - height.px[i], 0) * 0.6 + Math.max(far.px[i] - height.px[i], 0) * 0.4;
     return 1 - 0.85 * smooth(0, depth, below);
   });
@@ -169,16 +176,16 @@ const encode = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.0
  */
 export async function writeSurface(
   id,
-  { tile, height, color, rough, metal = () => 0, occlusion, out = OUT },
+  { tile, height, color, rough, metal = () => 0, occlusion, out = OUT, size = height.size },
 ) {
-  const n = SIZE * SIZE;
+  const n = size * size;
   const ao = occlusion ?? occlusionOf(height, 0.01);
   const rgb = Buffer.alloc(n * 3);
   const orm = Buffer.alloc(n * 3);
-  for (let j = 0, i = 0; j < SIZE; j++)
-    for (let k = 0; k < SIZE; k++, i++) {
-      const u = (k + 0.5) / SIZE;
-      const v = (j + 0.5) / SIZE;
+  for (let j = 0, i = 0; j < size; j++)
+    for (let k = 0; k < size; k++, i++) {
+      const u = (k + 0.5) / size;
+      const v = (j + 0.5) / size;
       const c = color(u, v, i);
       for (let ch = 0; ch < 3; ch++) rgb[i * 3 + ch] = Math.round(encode(clamp(c[ch])) * 255);
       orm[i * 3] = Math.round(clamp(ao.px[i]) * 255);
@@ -193,7 +200,7 @@ export async function writeSurface(
     ['orm', orm, 82],
   ]) {
     const file = path.join(out, `${id}_${name}.webp`);
-    await sharp(data, { raw: { width: SIZE, height: SIZE, channels: 3 } })
+    await sharp(data, { raw: { width: size, height: size, channels: 3 } })
       .webp({ quality, effort: 5, smartSubsample: true })
       .toFile(file);
     bytes += fs.statSync(file).size;

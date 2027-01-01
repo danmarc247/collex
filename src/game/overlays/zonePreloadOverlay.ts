@@ -1,5 +1,7 @@
 /** The loading screen between two places: the same circle as before the title, with the name of the place. */
 import { isReducedMotion } from '../../engine/reducedMotion';
+import { introFrame } from './introFrame';
+import './introFrame.css';
 import { travelReadout } from './travelReadout';
 import './loadingCircle/circle.css';
 import { type LoadingCircle, mountLoadingCircle } from './loadingCircle';
@@ -47,16 +49,8 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
   root.dataset.testid = 'zone-preload-overlay';
   root.dataset.state = 'hidden';
   root.setAttribute('role', 'status');
-  const words = document.createElement('div');
-  words.className = 'loading-words';
-  const place = document.createElement('h2');
-  place.className = 'zone-preload-destination';
-  place.dataset.testid = 'zone-preload-destination';
-  const status = document.createElement('span');
-  status.className = 'zone-preload-status';
-  status.dataset.testid = 'zone-preload-status';
-  words.append(place, status);
-  root.append(words);
+  const frame = introFrame(root, 'travel');
+  const { destination: place, stage: status } = frame;
   document.body?.append(root);
 
   let circle: LoadingCircle | null = null;
@@ -98,12 +92,14 @@ export function createZonePreloadOverlay(enabled: boolean, tone: () => void = ()
         calm: reduceFlashing,
         still,
       });
-      digits = travelReadout(root);
-      root.append(words);
+      digits = travelReadout(root, frame.progress);
       root.hidden = false;
       root.dataset.state = 'visible';
       markZonePreloadVisible(token, true);
-      place.textContent = destination;
+      frame.setJourney(
+        destination,
+        TRAVEL_STEPS.map(({ id }) => lines[id]),
+      );
       if (!still) reveal.say(place);
       begin('place');
       // The first one follows the black title; later ones fade over the place that is left.

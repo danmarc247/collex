@@ -1,4 +1,4 @@
-import { HEX_DIRS, HEX_ROW, HEX_W, hexDistance, hexToWorld } from '../core';
+import { HEX_DIRS, HEX_ROW, HEX_W, hexToWorld } from '../core';
 import { round2 } from '../math/rounding';
 import type { Level, LevelLight, Prop, PropKind, Room, Spawn, Station, Theme } from './schema';
 import { GENERATOR_VERSION, Tile } from './schema';
@@ -107,18 +107,6 @@ export class LevelBuilder {
         const i = rowOff + x;
         tiles[i] = TILE_FLOOR;
         surf[i] = surface;
-      }
-    }
-  }
-
-  /** Carves a true non-orthogonal hexagonal chamber inscribed inside `r`. */
-  fillHexChamber(r: Rect, surface: SurfaceId) {
-    const cx = r.x + Math.floor(r.w / 2);
-    const cy = r.y + Math.floor(r.h / 2);
-    const rad = Math.max(2, Math.floor(Math.min(r.w, r.h) * 0.52));
-    for (let y = r.y; y < r.y + r.h; y++) {
-      for (let x = r.x; x < r.x + r.w; x++) {
-        if (hexDistance(x, y, cx, cy) <= rad) this.setFloor(x, y, surface);
       }
     }
   }

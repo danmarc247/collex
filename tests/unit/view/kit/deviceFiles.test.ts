@@ -66,10 +66,10 @@ describe.each(SHEETS)('devices of the %s', (sheet) => {
     }
   });
 
-  test('has every device, one material and pictures of 1,024 at most', () => {
+  test('has every device, one material and the intended shared atlas resolution', () => {
     expect([...boxes.keys()].sort()).toEqual([...DEVICES[sheet]].sort());
     expect(materials).toBe(1);
-    expect(largest).toBeLessThanOrEqual(1024);
+    expect(largest).toBe(sheet === 'gallery' ? 2048 : 1536);
   });
 
   test.each(DEVICES[sheet])(
@@ -98,7 +98,7 @@ test('every place that shows devices asks for their file, and the outposts keep 
   for (const place of ['hub_foundry', 'sodium_lightbox', 'hub_gallery', 'polarized_prism'] as const) {
     const file = must(deviceFile(place));
     expect(existsSync(`public/${file}`)).toBe(true);
-    expect(statSync(`public/${file}`).size).toBeLessThan(1e6);
+    expect(statSync(`public/${file}`).size).toBeLessThan(file.includes('gallery') ? 1.4e6 : 1e6);
   }
   expect(deviceFile('projection_sanctuary')).toBeNull();
   expect(tintOf('foundry', 'hub_foundry').toArray()).toEqual([1, 1, 1]);

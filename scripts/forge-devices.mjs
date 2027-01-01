@@ -3,7 +3,10 @@
  * one named mesh per device, standing on the ground at the origin, all with the same material and pictures.
  * node scripts/forge-devices.mjs <foundry|gallery> [output file]
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, prune, weld } from '@gltf-transform/functions';
@@ -11,14 +14,21 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { twoEnds } from './machine-finish.mjs';
 
-/** Names in the order of the recipe, metres between two devices, picture sizes. The Zones of Sector II are nearly full. */
+/** Names in the order of the recipe, metres between two devices, picture sizes, WebP qualities. */
 const SHEETS = {
-  foundry: { step: 4, names: ['post', 'projector'], size: 768, light: 384 },
+  foundry: {
+    step: 4,
+    names: ['post', 'projector'],
+    size: 1536,
+    light: 1024,
+    quality: { pigment: 82, finish: 66, relief: 72, light: 80 },
+  },
   gallery: {
     step: 8,
     names: ['archPillar', 'archBeam', 'portalPillar', 'portalHead', 'plinth', 'pedestal', 'console'],
-    size: 1024,
-    light: 512,
+    size: 2048,
+    light: 1024,
+    quality: { pigment: 76, finish: 28, relief: 54, light: 80 },
   },
 };
 const [sheet, out] = process.argv.slice(2);
@@ -31,45 +41,57 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const read = (name, size) =>
-  sharp(`${from}/${name}.png`)
-    .resize(size, size, { kernel: 'cubic' })
-    .removeAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer();
+// AILAB OpenImageIO resamples the original Blender maps without applying a display transform.
+const temp = fs.mkdtempSync(join(tmpdir(), 'collex-devices-'));
+const read = (name, size) => {
+  const filePath = join(temp, `${name}-${size}.png`);
+  execFileSync('oiiotool', [
+    '--threads',
+    '2',
+    `${from}/${name}.png`,
+    '--resize:filter=blackman-harris',
+    `${size}x${size}`,
+    '-d',
+    'uint8',
+    '-o',
+    filePath,
+  ]);
+  return sharp(filePath).removeAlpha().toColourspace('srgb').raw().toBuffer();
+};
 const pack = (data, size, quality) =>
   sharp(data, { raw: { width: size, height: size, channels: 3 } })
     .webp({ quality, effort: 6 })
     .toBuffer();
 
-const { size, light } = spec;
-const [color, ao, rough, metal, normal] = await Promise.all(
-  ['color', 'ao', 'rough', 'metal', 'normal'].map((name) => read(name, size)),
-);
+const { size, light, quality } = spec;
+const [color, ao, rough, metal, normal, glow] = await Promise.all([
+  ...['color', 'ao', 'rough', 'metal', 'normal'].map((name) => read(name, size)),
+  read('glow', light),
+]).finally(() => fs.rmSync(temp, { recursive: true, force: true }));
 twoEnds(rough, size);
 const finish = Buffer.alloc(size * size * 3);
 for (let i = 0; i < finish.length; i += 3) {
   // Hollows stay dark in the colour as well: devices draw without an occlusion map.
+  // Keep Finish.r constant (255) since glTF metallicRoughnessTexture reads G/B only; avoids wasting WebP bits on AO noise.
   for (let k = 0; k < 3; k++) color[i + k] = Math.round(color[i + k] * (0.35 + 0.65 * (ao[i] / 255)));
-  finish[i] = ao[i];
+  finish[i] = 255;
   finish[i + 1] = rough[i];
   finish[i + 2] = metal[i];
 }
 
 const doc = await io.read(`${from}/mesh.glb`);
 doc.createExtension(EXTTextureWebP).setRequired(true);
-const picture = async (name, data, side, quality) =>
+const picture = async (name, data, side, q) =>
   doc
     .createTexture(name)
-    .setImage(await pack(data, side, quality))
+    .setImage(await pack(data, side, q))
     .setMimeType('image/webp');
 const surface = doc
   .createMaterial('Device')
-  .setBaseColorTexture(await picture('Pigment', color, size, 74))
-  .setMetallicRoughnessTexture(await picture('Finish', finish, size, 40))
-  .setNormalTexture(await picture('Relief', normal, size, 48))
-  .setEmissiveTexture(await picture('Light', await read('glow', light), light, 80))
+  .setBaseColorTexture(await picture('Pigment', color, size, quality.pigment))
+  .setMetallicRoughnessTexture(await picture('Finish', finish, size, quality.finish))
+  .setNormalTexture(await picture('Relief', normal, size, quality.relief))
+  .setEmissiveTexture(await picture('Light', glow, light, quality.light))
   .setEmissiveFactor([1, 1, 1])
   .setMetallicFactor(1)
   .setRoughnessFactor(1);

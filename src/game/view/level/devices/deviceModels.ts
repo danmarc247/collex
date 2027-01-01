@@ -67,7 +67,11 @@ const loadDevices = createTemplateCache<DeviceSheet, DeviceTemplate>(
       });
       const missing = DEVICES[sheet].filter((name) => !parts.has(name));
       if (!material || missing.length) throw new Error(`${fileOf(sheet)} lacks ${missing.join(', ')}`);
-      for (const map of mapsOf(material)) if (map) kept.add(map);
+      for (const map of mapsOf(material)) {
+        if (!map) continue;
+        if (sheet === 'gallery') map.anisotropy = 4;
+        kept.add(map);
+      }
       return { parts, material };
     } finally {
       disposeGltfScene(gltf.scene, kept);

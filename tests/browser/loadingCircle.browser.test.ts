@@ -76,6 +76,7 @@ test('the number runs on while the page is blocked', async () => {
   }
 });
 
+// Scenario: Consistent travel
 test('between two places: covered until 100, then it opens and can be used again', async () => {
   const screen = createZonePreloadOverlay(true);
   const hud = document.createElement('div');
@@ -87,6 +88,10 @@ test('between two places: covered until 100, then it opens and can be used again
       await screen.show(name, name === 'Outpost');
       expect(cover().dataset.state).toBe('visible');
       expect(cover().querySelectorAll('canvas')).toHaveLength(1);
+      expect(cover().querySelector('.intro-loader-frame .logo')?.textContent).toBe('COLLEX');
+      expect(cover().querySelectorAll('.intro-loader-log li')).toHaveLength(6);
+      expect(cover().querySelector('.intro-loader-meta .intro-loader-pct')).toBeTruthy();
+      expect(cover().querySelector('.travel-value')).toBeNull();
       expect(cover().querySelector('[data-testid="zone-preload-destination"]')?.textContent).toBe(name);
       await screen.step('shaders');
       expect(cover().querySelector('[data-testid="zone-preload-status"]')?.textContent).toMatch(
@@ -98,7 +103,7 @@ test('between two places: covered until 100, then it opens and can be used again
       expect(getComputedStyle(hud).opacity).toBe('0.004');
       expect(getComputedStyle(hud).pointerEvents).toBe('none');
       await screen.finish(name === 'Outpost');
-      expect(cover().querySelector('[data-testid=travel-percent]')?.textContent).toBe('100');
+      expect(cover().querySelector('[data-testid=travel-percent]')?.textContent).toBe('100%');
       expect(getComputedStyle(hud).visibility).toBe('hidden');
       expect(getComputedStyle(hud).opacity).toBe('0');
       expect(cover().dataset.state).toBe('opening');

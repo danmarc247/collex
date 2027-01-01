@@ -41,8 +41,8 @@ function mount(): Mounted | null {
   const count = document.createElement('span');
   count.className = 'boot-count';
   count.setAttribute('aria-hidden', 'true');
-  root.append(count);
-  const { stage, progress } = introFrame(root);
+
+  const { stage, progress } = introFrame(root, count);
   // Quiet until the stored settings allow flicker.
   const circle: LoadingCircle = mountLoadingCircle(root, {
     plan: 'boot',
@@ -77,7 +77,6 @@ function mount(): Mounted | null {
     const remaining = 4 - BOOT_STEPS.findIndex((s) => s.id === id);
     if (remaining > 0) {
       root.classList.add('is-counting');
-      count.style?.setProperty?.('--remaining', `${remaining * 25}%`);
       count.textContent = String(remaining).padStart(3, '0');
     } else root.classList.remove('is-counting');
     step = id;

@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const N = 512;
+const N = 1024;
+const S = N / 512;
 const out = process.argv[2] ?? path.resolve(import.meta.dirname, '../public/assets/field/wear.webp');
 
 let seed = 90210;
@@ -55,11 +56,11 @@ for (let k = 0; k < 70; k++) {
   const [top, length, width, force] = [
     rnd() * N,
     N * (0.12 + 0.5 * rnd()),
-    2 + 7 * rnd() ** 2,
+    (2 + 7 * rnd() ** 2) * S,
     0.3 + 0.6 * rnd(),
   ];
   for (let y = 0; y < length; y++) {
-    x += (rnd() - 0.5) * 0.45;
+    x += (rnd() - 0.5) * 0.45 * S;
     const left = 1 - y / length;
     for (let i = Math.floor(x - width); i <= x + width; i++) {
       const p = wrap(Math.floor(top - y)) * N + wrap(i);
@@ -67,8 +68,8 @@ for (let k = 0; k < 70; k++) {
         runs[p],
         force *
           Math.min(1, left * 1.6) *
-          Math.min(1, (y + 4) / 24) *
-          smooth(Math.max(0, 1 - Math.abs(i - x) / (width + 1))),
+          Math.min(1, (y + 4 * S) / (24 * S)) *
+          smooth(Math.max(0, 1 - Math.abs(i - x) / (width + S))),
       );
     }
   }
@@ -77,15 +78,22 @@ const grime = Float32Array.from(clouds, (v, i) => Math.min(1, step(0.44, 0.78, v
 
 // Scratches: short strokes, most of them in one of two directions.
 const lines = new Float32Array(N * N);
+const reach = Math.ceil(S);
 for (let k = 0; k < 110; k++) {
   const turn = (rnd() < 0.6 ? 0.35 : 2.5) + (rnd() - 0.5) * 0.9;
-  const [length, force] = [18 + 110 * rnd() ** 2, 0.35 + 0.65 * rnd()];
+  const [length, force] = [(18 + 110 * rnd() ** 2) * S, 0.35 + 0.65 * rnd()];
   let [x, y] = [rnd() * N, rnd() * N];
   for (let s = 0; s < length; s += 0.5) {
     x += Math.cos(turn) * 0.5;
     y += Math.sin(turn) * 0.5;
-    const p = wrap(Math.floor(y)) * N + wrap(Math.floor(x));
-    lines[p] = Math.max(lines[p], force * Math.sin((Math.PI * s) / length));
+    const val = force * Math.sin((Math.PI * s) / length);
+    for (let dy = -reach; dy <= reach; dy++)
+      for (let dx = -reach; dx <= reach; dx++) {
+        const w = 1 - step(0.35 * S, 1.05 * S, Math.hypot(dx, dy));
+        if (w <= 0) continue;
+        const p = wrap(Math.floor(y) + dy) * N + wrap(Math.floor(x) + dx);
+        lines[p] = Math.max(lines[p], val * w);
+      }
   }
 }
 
@@ -125,9 +133,10 @@ const PRINTS = [
   code(12, 14, 46, 46) + code(68, 14, 46, 46) + code(12, 68, 46, 46) + rows([46, 30, 40], 68, 70, 16, 8),
   text('VII', 72),
 ];
+const CELL = N / 4;
 const cells = PRINTS.map(
   (body, i) =>
-    `<svg x="${(i % 4) * 128}" y="${Math.floor(i / 4) * 128}" width="128" height="128" viewBox="-8 -8 144 144">${body}</svg>`,
+    `<svg x="${(i % 4) * CELL}" y="${Math.floor(i / 4) * CELL}" width="${CELL}" height="${CELL}" viewBox="-8 -8 144 144">${body}</svg>`,
 ).join('');
 const printed = await sharp(
   Buffer.from(

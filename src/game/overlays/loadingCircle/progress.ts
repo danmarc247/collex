@@ -84,7 +84,7 @@ const KEY = 'collex:load-times';
 export function rememberedSteps(plan: string, steps: readonly LoadStep[]): LoadStep[] {
   let known: Record<string, unknown> = {};
   try {
-    known = JSON.parse(globalThis.localStorage?.getItem(`${KEY}:${plan}`) ?? '{}') ?? {};
+    known = JSON.parse(globalThis.window?.localStorage?.getItem(`${KEY}:${plan}`) ?? '{}') ?? {};
   } catch {
     // Storage is off or damaged: the measured defaults stay.
   }
@@ -98,7 +98,7 @@ export function rememberedSteps(plan: string, steps: readonly LoadStep[]): LoadS
 
 export function rememberTimes(plan: string, times: Readonly<Record<string, number>>): void {
   try {
-    globalThis.localStorage?.setItem(`${KEY}:${plan}`, JSON.stringify(times));
+    globalThis.window?.localStorage?.setItem(`${KEY}:${plan}`, JSON.stringify(times));
   } catch {
     // Only the evenness of the next load depends on it.
   }

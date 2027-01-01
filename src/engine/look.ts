@@ -28,6 +28,7 @@ import { type GradeParams, NEUTRAL_GRADE } from './grade';
 import { createGradeNode } from './gradeNode';
 import type { BreakFrame } from './pictureBreak';
 import { createBreakNode } from './pictureBreakNode';
+import { playerEdges, projectPlayer } from './playerEdges';
 import type { Quality, TierName } from './quality';
 import { createShaderKeeper } from './shaderKeeper';
 import type { WoundFrame } from './woundEdge';
@@ -75,6 +76,7 @@ export function applyLook(renderer: THREE.WebGPURenderer): void {
 
 /** Live controls of the post stack. Written by the game from feedback, never by materials. */
 export interface PostControls {
+  player?: { x: number; z: number };
   gradeTarget?: GradeParams;
   gradeBlend?: number;
   /** The whole picture torn by a critical hit on the player, and the colour of its seams. */
@@ -196,7 +198,9 @@ export function createPipeline(
 
   const grade = quality.grade === false ? null : createGradeNode(quality.bloom);
   let current = NEUTRAL_GRADE;
-  let out: V4 = v4(color);
+  const edges = quality.fxaa ? null : playerEdges(color);
+  const sceneAt = (at: Node<'vec2'>): V4 => v4(edges ? edges.sample(at) : color.sample(at));
+  let out: V4 = edges ? sceneAt(uv()) : v4(color);
 
   // Not a step on the finished picture: the shade is part of the light of the materials.
   const depth = scenePass.renderTarget.depthTexture;
@@ -212,7 +216,7 @@ export function createPipeline(
   let currentBloomScale = bloomResolutionScale(quality.tier, inTestMode, 1);
   let bloomTex: THREE.TextureNode | null = null;
   if (quality.bloom) {
-    const glow = bloom(out, LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
+    const glow = bloom(v4(color), LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold);
     glow.setResolutionScale(currentBloomScale);
     glowNode = glow;
     disposables.add(glow);
@@ -272,7 +276,7 @@ export function createPipeline(
   let shifted: V4;
   if (!quality.dof && !quality.flares) {
     const sampleOutAt = (sampleUV: Node<'vec2'>): V4 => {
-      let s: V4 = v4(color.sample(sampleUV));
+      let s: V4 = sceneAt(sampleUV);
       if (bloomTex) {
         const g = v4(bloomTex.sample(sampleUV));
         s = v4(s.add(grade ? vec4(grade.tint(g.rgb), g.a) : g));
@@ -443,6 +447,7 @@ export function createPipeline(
       uFlashColor.value.copy(controls.flashColor);
       wound.set(controls.wound, renderer.domElement.width / Math.max(1, renderer.domElement.height));
       uFocus.value = controls.focus;
+      if (edges) projectPlayer(edges.centre, camera, controls.player);
       uCollapse.value = controls.collapse;
       uCollapseSnap.value = controls.collapseSnap;
       uCollapseTime.value = controls.collapseTime;

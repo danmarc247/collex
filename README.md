@@ -217,7 +217,7 @@ The production title walkthrough records cumulative browser transfers at the ros
 
 Build 116 on 26 December 2026 transferred 8.40 MB through the first playable frame on WebGPU and 4.72 MB on WebGL 2, including the title. These were cold visits to Vite preview in Brave on Windows with an RTX 5090, seed 7, a new character, 50 Mbit/s and 20 ms latency. WebGPU used KTX2 textures. The WebGL 2 fallback used WebP. The automated test path also uses WebP, so check WebGPU in a fresh browser without `?test=1` or `forceWebGL=1`.
 
-In the same build, the automated Chromium run with software rendering measured 2.33 MB in 74 requests at the title and another 4.93 MB through first play. Cold visits to Sectors II–V transferred 3.91–4.91 MB each, including startup. The limits are 5 MB at the title and another 10 MB per zone or outpost. One MB equals 1,000,000 bytes. Background downloads can start at the roster, so the split varies between visits.
+In the same build, the automated Chromium run with software rendering measured 2.33 MB in 74 requests at the title and another 4.93 MB through first play. Cold visits to Sectors II–V transferred 3.91–4.91 MB each, including startup. The current limits are 25 MB through the title including the two preloaded places, and 12 MB per zone or outpost with a 10 MB target. One MB equals 1,000,000 bytes. Background downloads can start at the roster, so the split varies between visits.
 
 ### Measuring combat performance
 

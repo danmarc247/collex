@@ -4,6 +4,27 @@ import { createConversation } from '../../src/game/hud/conversation';
 import type { HudIntents } from '../../src/game/hud/state';
 import { createUi } from '../../src/game/hud/ui';
 
+import '../../src/game/base.css';
+
+test('finishing a line keeps the reply in place and the next reply immediately visible', () => {
+  const { dialog, show, skip } = open();
+  const host = document.createElement('div');
+  host.className = 'hud';
+  document.body.append(host);
+  host.append(dialog.el);
+  cleanup.push(() => host.remove());
+  show('Pell has a job for you.');
+  const height = () => dialog.el.querySelector('.story-header')?.getBoundingClientRect().height;
+  const before = height();
+  expect(before).toBeGreaterThan(0);
+  skip.click();
+  expect(height()).toBe(before);
+  show('Take the freight lift to the next floor.');
+  const reply = dialog.el.querySelector('.story-choice');
+  if (!reply) throw Error('Missing reply');
+  expect(getComputedStyle(reply).opacity).toBe('1');
+});
+
 const cleanup: (() => void)[] = [];
 beforeEach(() => {
   vi.useFakeTimers({

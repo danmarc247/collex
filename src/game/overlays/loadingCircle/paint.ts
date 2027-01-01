@@ -1,4 +1,6 @@
-/** Draws the loading circle: a ring that fills, the number, and one glitch after the other inside. */
+/** The original Outpost-04 orbital drawing, on the loading worker's clock. */
+
+import { calmGlitchFrame } from '../../../engine/calmGlitch';
 import {
   createOrbitalGlitchFrame,
   ORBITAL_GLITCH_PALETTE,
@@ -8,16 +10,12 @@ import {
   selectOrbitalGlitchVariant,
 } from '../../../engine/orbitalGlitchVariants';
 import type { CircleLook } from './messages';
-
 export type Paint2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /** How long one glitch stays before the next takes over. */
 export const GLITCH_SECONDS = 1.15;
 /** How long the circle takes to open onto the game. */
 export const OPEN_SECONDS = 0.85;
-const TICKS = 144;
-const TURN = Math.PI * 2;
-
 export interface CirclePicture {
   /** Seconds since the start. */
   readonly time: number;
@@ -27,258 +25,349 @@ export interface CirclePicture {
   readonly open: number;
 }
 
-/** Same number for the same input: the circle needs no random source. */
-function hash(a: number, b: number): number {
-  let s = (Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b)) >>> 0;
-  s = Math.imul(s ^ (s >>> 15), 0x7feb352d) >>> 0;
-  return (s >>> 8) / 0xffffff;
+export function glitchAt(seed: number, index: number, previous?: string): OrbitalGlitchVariant {
+  return selectOrbitalGlitchVariant(seed, index, previous);
 }
 
-const smooth = (x: number): number => x * x * (3 - 2 * x);
-
-/** The glitches in their order. Neighbours differ. */
-export function glitchAt(seed: number, index: number): OrbitalGlitchVariant {
-  let previous: string | undefined;
-  let variant = selectOrbitalGlitchVariant(seed, 0);
-  for (let i = 1; i <= index; i++) {
-    previous = variant.id;
-    variant = selectOrbitalGlitchVariant(seed, i, previous);
+function accentRgbString(hex: string): string {
+  switch (hex) {
+    case ORBITAL_GLITCH_PALETTE.industrialCyan:
+      return '24, 224, 208';
+    case ORBITAL_GLITCH_PALETTE.crimsonPulse:
+      return '255, 36, 66';
+    case ORBITAL_GLITCH_PALETTE.sodiumAmber:
+      return '255, 179, 71';
+    case ORBITAL_GLITCH_PALETTE.ultraviolet:
+      return '122, 60, 255';
+    default:
+      return '245, 245, 247';
   }
-  return variant;
+}
+function renderOrbitalGlitchProfile(
+  ctx: Paint2D,
+  w: number,
+  h: number,
+  cx: number,
+  cy: number,
+  R: number,
+  t: number,
+  variant: OrbitalGlitchVariant,
+  frame: OrbitalGlitchFrame,
+  accentRgb: string,
+): void {
+  const intensity = frame.glitchIntensity;
+  if (intensity <= 0.002) return;
+
+  switch (variant.glitchProfile) {
+    case 'distortion': {
+      const warpAmp = R * 0.09 * intensity;
+      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.22 + 0.38 * intensity).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      for (let ring = 0; ring < 2; ring++) {
+        const baseR = R * (0.48 + ring * 0.34) * (0.72 + 0.28 * frame.radiusNorm);
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const theta = (i / 48) * Math.PI * 2;
+          const wave =
+            Math.sin(theta * (3 + ring) + frame.angleRad * 1.4) * warpAmp +
+            Math.cos(theta * 5 - t * 4.5 * frame.direction) * warpAmp * 0.45;
+          const px = cx + Math.cos(theta) * (baseR + wave);
+          const py = cy + Math.sin(theta) * (baseR + wave);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'jitter': {
+      const ox = frame.jitterX * R * 0.065;
+      const oy = frame.jitterY * R * 0.065;
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.3 + 0.45 * intensity).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy + oy, R * (0.62 + 0.22 * frame.radiusNorm), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(245, 245, 247, ${(0.18 + 0.25 * intensity).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - R * 0.95, cy + oy);
+      ctx.lineTo(cx + ox + R * 0.95, cy + oy);
+      ctx.moveTo(cx - ox, cy - oy - R * 0.95);
+      ctx.lineTo(cx - ox, cy - oy + R * 0.95);
+      ctx.stroke();
+      break;
+    }
+    case 'noise': {
+      const count = 42;
+      const stepHash = Math.floor(t * 24) | 0;
+      for (let i = 0; i < count; i++) {
+        let s = (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(stepHash + 7, 0x85ebca6b)) >>> 0;
+        s ^= s >>> 15;
+        s = Math.imul(s, 0x7feb352d) >>> 0;
+        const rx = ((s & 0xffff) / 65535) * w;
+        const ry = (((s >>> 16) & 0xffff) / 65535) * h;
+        const tickW = 4 + ((s >>> 8) & 31) * (0.4 + frame.noiseAmp);
+        ctx.fillStyle =
+          i % 4 === 0
+            ? `rgba(${accentRgb}, ${(0.28 * frame.noiseAmp).toFixed(3)})`
+            : `rgba(245, 245, 247, ${(0.18 * frame.noiseAmp).toFixed(3)})`;
+        ctx.fillRect(rx, ry, tickW, 1.2);
+      }
+      break;
+    }
+    case 'slice_shear': {
+      const bands = 7;
+      const bandH = Math.max(4, Math.floor(h / 26));
+      for (let b = 0; b < bands; b++) {
+        const yFrac = 0.14 + (b / (bands - 1)) * 0.72;
+        const sy = Math.floor(h * yFrac);
+        const dirSign = b % 2 === 0 ? 1 : -1;
+        const shift = frame.shearOffset * R * 0.28 * dirSign;
+        ctx.fillStyle = `rgba(${accentRgb}, ${(0.14 * intensity).toFixed(3)})`;
+        ctx.fillRect(cx - R * 1.15 + shift, sy, R * 2.3, bandH * 0.35);
+        ctx.fillStyle = `rgba(245, 245, 247, ${(0.22 * intensity).toFixed(3)})`;
+        ctx.fillRect(cx - R * 0.85 - shift * 0.6, sy + 2, R * 1.7, 1);
+      }
+      break;
+    }
+    case 'chromatic_split': {
+      const delta = frame.chromaShift * R * 0.085;
+      const rRing = R * (0.54 + 0.32 * frame.radiusNorm);
+      ctx.lineWidth = 1.05;
+      ctx.strokeStyle = `rgba(255, 36, 66, ${(0.42 * intensity).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(cx - delta, cy - delta * 0.35, rRing, frame.angleRad, frame.angleRad + Math.PI * 1.55);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(24, 224, 208, ${(0.42 * intensity).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(cx + delta, cy + delta * 0.35, rRing, frame.angleRad + 0.45, frame.angleRad + Math.PI * 1.85);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(122, 60, 255, ${(0.34 * intensity).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy - delta * 0.7, rRing * 0.82, -frame.angleRad, -frame.angleRad + Math.PI * 1.4);
+      ctx.stroke();
+      break;
+    }
+    case 'block_quantize': {
+      const cell = Math.max(10, Math.floor(R * 0.14));
+      const sectors = 12;
+      const orbitR = R * (0.48 + 0.46 * frame.radiusNorm);
+      for (let i = 0; i < sectors; i++) {
+        const a = frame.angleRad + (i / sectors) * Math.PI * 2;
+        const gx = Math.round((cx + Math.cos(a) * orbitR) / cell) * cell;
+        const gy = Math.round((cy + Math.sin(a) * orbitR) / cell) * cell;
+        ctx.fillStyle =
+          i % 3 === 0
+            ? `rgba(${accentRgb}, ${(0.28 * intensity).toFixed(3)})`
+            : `rgba(245, 245, 247, ${(0.14 * intensity).toFixed(3)})`;
+        ctx.fillRect(gx - cell * 0.4, gy - cell * 0.4, cell * 0.8, cell * 0.8);
+      }
+      break;
+    }
+    case 'phosphor_persistence': {
+      const tailSegments = 8;
+      const sweepR = R * (0.64 + 0.24 * frame.radiusNorm);
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < tailSegments; i++) {
+        const frac = 1 - i / tailSegments;
+        const startA = frame.angleRad - frame.direction * (i * 0.22);
+        const endA = startA - frame.direction * 0.2;
+        ctx.strokeStyle = `rgba(${accentRgb}, ${(0.45 * frac * intensity).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sweepR * (0.94 + i * 0.018), Math.min(startA, endA), Math.max(startA, endA));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = `rgba(245, 245, 247, ${(0.55 * intensity).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(frame.angleRad) * sweepR, cy + Math.sin(frame.angleRad) * sweepR);
+      ctx.stroke();
+      break;
+    }
+    case 'signal_dropout': {
+      if (frame.dropoutMask > 0.04) {
+        const barCount = 4;
+        for (let b = 0; b < barCount; b++) {
+          const by = Math.floor(h * (0.18 + b * 0.21 + 0.03 * Math.sin(t * 19 + b)));
+          const bh = Math.max(3, Math.floor(h * 0.025 * frame.dropoutMask));
+          ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
+          ctx.fillRect(0, by, w, bh);
+          ctx.fillStyle = `rgba(${accentRgb}, ${(0.5 * frame.dropoutMask).toFixed(3)})`;
+          ctx.fillRect(cx - R * 1.1, by, R * 2.2, 1);
+        }
+      }
+      break;
+    }
+  }
 }
 
 export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
-  const frame: OrbitalGlitchFrame = createOrbitalGlitchFrame();
-  let index = -1;
-  let variant = glitchAt(look().seed, 0);
-
-  /** Silk lines and thin rings that turn with the glitch. */
-  function weave(cx: number, cy: number, r: number, t: number, tone: string, calm: boolean): void {
-    const spin = calm ? t * 0.1 : frame.angleRad * 0.35 + t * 0.35 * frame.direction;
-    const unit = r / 300;
-    for (let s = 0; s < 26; s++) {
-      const f = s / 26;
-      ctx.beginPath();
-      for (let i = 0; i <= 56; i++) {
-        const u = (i / 56) * TURN;
-        const fold = Math.sin(u * 2 + f * 2 + t * 0.7) * 0.3 + Math.cos(u * 3 - t * 0.5 + f * 2.1) * 0.2;
-        const x = r * (0.72 + fold * 0.8) * Math.cos(u + f * 0.5);
-        const y = r * (0.5 - fold * 0.6) * Math.sin(u * 2 - f * 0.7 + t * 0.25);
-        const a = spin + f * 0.35;
-        const px = cx + x * Math.cos(a) - y * Math.sin(a);
-        const py = cy + x * Math.sin(a) + y * Math.cos(a);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.globalAlpha = s % 9 === 4 ? 0.75 : 0.1 + 0.2 * Math.sin(f * Math.PI);
-      ctx.strokeStyle = s % 9 === 4 ? tone : ORBITAL_GLITCH_PALETTE.monochromeWhite;
-      ctx.lineWidth = Math.max(0.8, (s % 9 === 4 ? 1.6 : 0.9) * unit);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /** Copies a band of the picture to the side, as a torn signal does. */
-  function tear(x: number, y: number, w: number, h: number, dx: number, dy = 0): void {
-    if (w < 1 || h < 1) return;
-    ctx.drawImage(ctx.canvas as CanvasImageSource, x, y, w, h, x + dx, y + dy, w, h);
-  }
-
-  function glitch(cx: number, cy: number, r: number, t: number, tone: string): void {
-    const power = 0.35 + 0.65 * frame.glitchIntensity;
-    const beat = Math.floor(t * 15);
-    const left = Math.floor(cx - r);
-    const top = Math.floor(cy - r);
-    const d = Math.floor(r * 2);
-    switch (variant.glitchProfile) {
-      case 'distortion':
-        for (let y = 0; y < d; y += 6)
-          tear(left, top + y, d, 6, Math.sin(y * 0.035 + t * 9) * r * 0.09 * power);
-        break;
-      case 'slice_shear':
-        for (let b = 0; b < 9; b++) {
-          const h = d / 9;
-          tear(left, top + b * h, d, h, (b % 2 ? 1 : -1) * r * (0.06 + 0.3 * hash(b, beat >> 2)) * power);
-        }
-        break;
-      case 'jitter':
-        tear(
-          left,
-          top,
-          d,
-          d,
-          (hash(1, beat) - 0.5) * r * 0.22 * power,
-          (hash(2, beat) - 0.5) * r * 0.22 * power,
-        );
-        break;
-      case 'chromatic_split': {
-        const shift = r * 0.07 * power;
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.8;
-        ctx.lineWidth = r * 0.02;
-        const tones = [
-          ORBITAL_GLITCH_PALETTE.crimsonPulse,
-          ORBITAL_GLITCH_PALETTE.industrialCyan,
-          ORBITAL_GLITCH_PALETTE.ultraviolet,
-        ];
-        tones.forEach((c, i) => {
-          ctx.strokeStyle = c;
-          for (let k = 0; k < 4; k++) {
-            ctx.beginPath();
-            const at = frame.angleRad * (k % 2 ? 1 : -1) + i * 0.12;
-            ctx.arc(cx + (i - 1) * shift, cy, r * (0.35 + k * 0.17), at, at + TURN * 0.6);
-            ctx.stroke();
-          }
-        });
-        ctx.globalCompositeOperation = 'source-over';
-        break;
-      }
-      case 'block_quantize': {
-        const cell = r * 0.2;
-        for (let i = 0; i < 26; i++) {
-          const x = left + Math.floor(hash(i, beat >> 1) * 10) * cell;
-          const y = top + Math.floor(hash(i + 50, beat >> 1) * 10) * cell;
-          tear(x, y, cell, cell, (hash(i, beat >> 2) - 0.5) * r * power, 0);
-          if (i % 6 === 0) {
-            ctx.globalAlpha = 0.7;
-            ctx.fillStyle = i % 12 ? tone : ORBITAL_GLITCH_PALETTE.voidBlack;
-            ctx.fillRect(x, y, cell, cell * 0.5);
-          }
-        }
-        break;
-      }
-      case 'noise':
-        for (let i = 0; i < 220; i++) {
-          ctx.globalAlpha = 0.25 + 0.6 * hash(i, beat + 9);
-          ctx.fillStyle = i % 5 === 0 ? tone : ORBITAL_GLITCH_PALETTE.monochromeWhite;
-          ctx.fillRect(
-            left + hash(i, beat) * d,
-            top + hash(i + 300, beat) * d,
-            r * 0.1 * hash(i, 3),
-            r * 0.007,
-          );
-        }
-        break;
-      case 'phosphor_persistence':
-        for (let i = 0; i < 26; i++) {
-          const a = frame.angleRad * 1.6 - frame.direction * i * 0.05;
-          ctx.globalAlpha = (1 - i / 26) ** 2 * 0.55;
-          ctx.fillStyle = tone;
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.arc(cx, cy, r, a, a + 0.055);
-          ctx.fill();
-        }
-        break;
-      case 'signal_dropout':
-        for (let b = 0; b < 6; b++) {
-          const y = top + hash(b, beat >> 2) * d;
-          const h = d * (0.02 + 0.09 * hash(b + 9, beat >> 2)) * power;
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
-          ctx.fillRect(left, y, d, h);
-          ctx.fillStyle = tone;
-          ctx.fillRect(left, y, d, Math.max(1, r * 0.006));
-        }
-        break;
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function ring(cx: number, cy: number, r: number, percent: number, tone: string, t: number, calm: boolean) {
-    const done = (percent / 100) * TICKS;
-    for (let i = 0; i < TICKS; i++) {
-      const a = (i / TICKS) * TURN - Math.PI / 2;
-      const lit = i < done;
-      const head = lit && i > done - 5;
-      // A few marks of the finished part stutter, so the ring is alive while a step takes long.
-      const loose = !calm && lit && hash(i, Math.floor(t * 9)) > 0.965;
-      const inner = r * (i % 12 === 0 ? 1.035 : 1.055);
-      const outer = r * (head ? 1.19 : lit ? 1.13 : 1.085) + (loose ? r * 0.05 : 0);
-      ctx.strokeStyle = lit
-        ? head
-          ? ORBITAL_GLITCH_PALETTE.monochromeWhite
-          : tone
-        : ORBITAL_GLITCH_PALETTE.monochromeWhite;
-      ctx.globalAlpha = lit ? 1 : 0.2;
-      ctx.lineWidth = Math.max(1, r * (lit ? 0.014 : 0.006));
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
-      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, TURN);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
-  function number(cx: number, cy: number, r: number, percent: number): void {
-    const text = String(Math.floor(Math.min(100, percent + 0.1))).padStart(3, '0');
-    ctx.font = `200 ${Math.round(r * 0.42)}px Inter, system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    // Dark ground behind the figures keeps them readable over every glitch.
-    ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
-    ctx.globalAlpha = 0.72;
-    ctx.fillRect(cx - r * 0.46, cy - r * 0.23, r * 0.92, r * 0.46);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
-    if (!look().externalDigits) ctx.fillText(text, cx, cy + r * 0.02);
-  }
+  const seed = look().seed;
+  const path = look().holdAtFull ? 1 + (seed % 3) : 0;
+  const variant = glitchAt(seed, 0);
+  let profile = variant;
+  let index = 0;
+  const pulse = createOrbitalGlitchFrame();
+  const accentRgb = accentRgbString(variant.accentHex);
+  const glitchFrame = createOrbitalGlitchFrame();
+  const nodeX = new Float64Array(7);
+  const nodeY = new Float64Array(7);
 
   return {
-    draw(w: number, h: number, picture: CirclePicture): void {
-      const { seed, calm, still } = look();
-      const t = still ? 0 : picture.time;
-      const cx = w / 2;
-      const cy = h / 2;
-      const r = Math.min(w, h) * 0.27;
-      const at = Math.floor(t / GLITCH_SECONDS);
-      if (at !== index) {
-        index = at;
-        variant = glitchAt(seed, at % 64);
+    draw(w: number, h: number, picture: CirclePicture) {
+      const { still, calm } = look();
+      const t = still ? 1.8 : picture.time;
+      // Let the glitch change independently, keeping the underlying orbit continuous.
+      const next = Math.floor(t / GLITCH_SECONDS);
+      if (!still && next !== index) {
+        profile = glitchAt(seed, next, profile.id);
+        index = next;
       }
-      sampleOrbitalGlitchFrame(variant, (t / GLITCH_SECONDS) % 1, frame, false);
-      const quiet = calm || still;
-      const tone =
-        variant.accentHex === ORBITAL_GLITCH_PALETTE.monochromeWhite
-          ? ORBITAL_GLITCH_PALETTE.industrialCyan
-          : variant.accentHex;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const R = Math.min(w, h) * 0.36;
 
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
+      const tNorm = Math.min(1, t / 1.8);
+      sampleOrbitalGlitchFrame(variant, tNorm, glitchFrame, false);
+      if (still || calm) calmGlitchFrame(glitchFrame);
+
       ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
       ctx.fillRect(0, 0, w, h);
 
-      const open = smooth(Math.max(0, Math.min(1, picture.open)));
-      if (open < 0.55) {
-        ctx.save();
+      // Smooth logarithmic fade-in and CW/CCW orbital sweep driven by the selected variant.
+      const fadeIn = 1 - Math.exp(-t * 4.2);
+      const jitterPxX = glitchFrame.jitterX * R * 0.028;
+      const jitterPxY = glitchFrame.jitterY * R * 0.028;
+      const canvasRot = glitchFrame.angleRad * 0.48 + t * 0.12 * glitchFrame.direction;
+      const canvasScale = 0.9 + 0.1 * (1 - glitchFrame.radiusNorm * 0.55) * fadeIn;
+
+      ctx.save();
+      ctx.globalAlpha = fadeIn;
+      ctx.translate(cx + jitterPxX, cy + jitterPxY);
+      ctx.rotate(canvasRot);
+      ctx.scale(canvasScale, canvasScale);
+      ctx.translate(-cx, -cy);
+
+      // 1. Concentric hairline astrolabe rings & radial triangulation ticks.
+      ctx.lineWidth = 0.85;
+      for (let k = 1; k <= 4; k++) {
+        const rk = R * (0.34 * k) * (0.9 + 0.1 * glitchFrame.radiusNorm);
+        ctx.strokeStyle = k === 3 ? `rgba(${accentRgb}, 0.28)` : 'rgba(245, 245, 247, 0.10)';
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, TURN);
-        ctx.clip();
-        weave(cx, cy, r, t, tone, quiet);
-        if (!quiet) glitch(cx, cy, r, t, tone);
-        ctx.restore();
-        if (open === 0) number(cx, cy, r, picture.percent);
+        ctx.arc(cx, cy, rk, 0, Math.PI * 2);
+        ctx.stroke();
       }
-      // The ring rides on the edge of the opening until it has left the picture.
-      const reach = Math.hypot(w, h) / 2 / r + 0.25;
-      ring(cx, cy, r * (1 + open * (reach - 1)), picture.percent, tone, t, quiet);
-      if (open <= 0) return;
-      const hole = r * reach * open;
-      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(245, 245, 247, 0.08)';
       ctx.beginPath();
-      for (let i = 0; i <= 120; i++) {
-        const a = (i / 120) * TURN;
-        // The edge is torn in steps, as the glitches are.
-        const torn = quiet ? 0 : (hash(i % 120, Math.floor(t * 20)) > 0.72 ? 0.07 : 0) * r * (1 - open);
-        ctx.lineTo(cx + Math.cos(a) * (hole + torn), cy + Math.sin(a) * (hole + torn));
+      ctx.moveTo(0, cy);
+      ctx.lineTo(w, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, h);
+      ctx.stroke();
+
+      // 1b. Logarithmic CW/CCW orbital spiral arc converging inward with radial decay.
+      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.24 + 0.36 * glitchFrame.glitchIntensity).toFixed(3)})`;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      const spiralSegs = 40;
+      for (let i = 0; i <= spiralSegs; i++) {
+        const u = i / spiralSegs;
+        const a = glitchFrame.angleRad + glitchFrame.direction * u * Math.PI * 2.4;
+        const sr = R * (0.24 + 0.86 * (1 - u) * (0.45 + 0.55 * glitchFrame.radiusNorm));
+        const sx = cx + Math.cos(a) * sr;
+        const sy = cy + Math.sin(a) * sr;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
       }
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
+      ctx.stroke();
+
+      // 2. Gossamer moiré silk-line ribbon bundle folding organically with orbital rotation.
+      const strands = 32;
+      const segs = 36;
+      ctx.lineWidth = 0.75;
+      for (let s = 0; s < strands; s++) {
+        const sf = s / strands;
+        const phase = sf * 1.45 + t * 0.55 * glitchFrame.direction;
+        const alpha = (0.06 + 0.18 * Math.sin(sf * Math.PI)) * (0.75 + 0.25 * Math.sin(t * 1.3 + sf * 4));
+        ctx.strokeStyle = s === 16 ? `rgba(${accentRgb}, 0.44)` : `rgba(245, 245, 247, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = (i / segs) * Math.PI * 2;
+          const wobble =
+            Math.sin(u * 2 + phase * 1.3) * 0.32 +
+            Math.cos(u * 3 - t * 0.7 * glitchFrame.direction + sf * 2.1) * 0.22;
+          let rx = R * (0.82 + wobble) * Math.cos(u + sf * 0.42) + Math.sin(u * 3 + phase) * R * 0.18;
+          let ry =
+            R * (0.58 - wobble * 0.7) * Math.sin(u * 2 - sf * 0.65 + t * 0.28) +
+            Math.cos(u - phase) * R * 0.24;
+          if (path === 1) {
+            // A pair of lobes trading places around the central axis.
+            rx = R * 0.94 * Math.sin(2 * u + phase * 0.55);
+            ry = R * 0.76 * Math.sin(3 * u - phase * 0.4);
+          } else if (path === 2) {
+            // A breathing, five-lobed iris with a hollow centre.
+            const radius = R * (0.66 + 0.23 * Math.cos(5 * u + phase) + 0.14 * Math.sin(phase + sf * 3));
+            rx = radius * Math.cos(u);
+            ry = radius * Math.sin(u);
+          } else if (path === 3) {
+            // Tilted elliptical orbits forming a moving spindle.
+            rx = R * Math.cos(u) * (0.74 + sf * 0.32);
+            ry = R * Math.sin(u) * Math.cos(phase + sf * 1.9) * 0.78;
+          }
+          const rot = glitchFrame.angleRad * 0.18 + sf * 0.22 * glitchFrame.direction;
+          const px = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
+          const py = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // 3. Orbiting triangulation chords & crisp pinpoint telemetry nodes.
+      for (let n = 0; n < 7; n++) {
+        const a =
+          (t * (0.28 + n * 0.07) + glitchFrame.angleRad * 0.25) *
+            (n % 2 === 0 ? glitchFrame.direction : -glitchFrame.direction) +
+          n * 0.9;
+        const rn = R * (0.52 + (n % 3) * 0.26);
+        const nx = cx + Math.cos(a) * rn;
+        const ny = cy + Math.sin(a) * rn;
+        nodeX[n] = nx;
+        nodeY[n] = ny;
+        ctx.strokeStyle = n === 1 ? `rgba(${accentRgb}, 0.48)` : 'rgba(245, 245, 247, 0.42)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rn, a - 0.26, a);
+        ctx.stroke();
+        ctx.fillStyle =
+          n === 0
+            ? ORBITAL_GLITCH_PALETTE.crimsonPulse
+            : n === 1
+              ? variant.accentHex
+              : ORBITAL_GLITCH_PALETTE.monochromeWhite;
+        ctx.beginPath();
+        ctx.arc(nx, ny, n === 0 ? 2.6 : 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(245, 245, 247, 0.14)';
+      ctx.lineWidth = 0.65;
+      for (let i = 0; i < 7; i++) {
+        const j = (i + 2) % 7;
+        ctx.beginPath();
+        ctx.moveTo(nodeX[i] ?? cx, nodeY[i] ?? cy);
+        ctx.lineTo(nodeX[j] ?? cx, nodeY[j] ?? cy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Variant-specific glitch visual signature rendered in viewport space.
+      if (!still && !calm) {
+        sampleOrbitalGlitchFrame(profile, t / GLITCH_SECONDS - index, pulse, false);
+        renderOrbitalGlitchProfile(ctx, w, h, cx, cy, R, t, profile, pulse, accentRgb);
+      }
     },
   };
 }

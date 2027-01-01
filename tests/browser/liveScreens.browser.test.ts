@@ -105,6 +105,7 @@ test('where the browser can, the sign shows the text upright, and new text only 
   );
 
   const element = renderer.domElement.querySelector('[data-testid=live-screens]') as HTMLElement;
+  expect([element.offsetWidth, element.offsetHeight]).toEqual([1920, 1056]);
   const watch = vi.fn();
   const observer = new MutationObserver(watch);
   observer.observe(element, { subtree: true, childList: true, characterData: true });

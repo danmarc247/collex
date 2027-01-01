@@ -21,9 +21,9 @@ for (const name of ['witness', 'trace']) {
   const from = `${process.env.HOME}/.cache/collex/arsenal/${name}`;
   const { paints, models } = JSON.parse(fs.readFileSync(`${from}/game.json`, 'utf8'));
   const { corners, faces } = models[name];
-  for (const [suffix, size] of [
-    ['', 1024],
-    ['_mid', 512],
+  for (const [suffix, size, qColor, qNormal, qFinish] of [
+    ['', 1024, 72, 70, 60],
+    ['_mid', 1024, 64, 60, 52],
   ]) {
     const doc = new Document();
     const buffer = doc.createBuffer();
@@ -41,10 +41,10 @@ for (const name of ['witness', 'trace']) {
     const { width, height } = rough.info;
     const shell = doc
       .createMaterial('Shell')
-      .setBaseColorTexture(await picture('color', sharp(`${from}/color.png`).removeAlpha(), 72))
-      .setNormalTexture(await picture('normal', sharp(`${from}/relief.png`).removeAlpha(), 70))
+      .setBaseColorTexture(await picture('color', sharp(`${from}/color.png`).removeAlpha(), qColor))
+      .setNormalTexture(await picture('normal', sharp(`${from}/relief.png`).removeAlpha(), qNormal))
       .setMetallicRoughnessTexture(
-        await picture('finish', sharp(rough.data, { raw: { width, height, channels: 3 } }), 60),
+        await picture('finish', sharp(rough.data, { raw: { width, height, channels: 3 } }), qFinish),
       );
     const light = [16, 8, 0].map((s) => linear(((0xf5f5f7 >> s) & 255) / 255));
     const slit = doc.createMaterial('Slit').setBaseColorFactor([0, 0, 0, 1]).setEmissiveFactor(light);

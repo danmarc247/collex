@@ -45,26 +45,6 @@ function circleWorker(): Worker | null {
   return worker;
 }
 
-/** File of the thin figures, as the style sheet of the page names it. */
-function figureFont(): string | undefined {
-  for (const sheet of document.styleSheets ?? []) {
-    try {
-      for (const rule of sheet.cssRules) {
-        if (!(rule instanceof CSSFontFaceRule)) continue;
-        const { style } = rule;
-        if (!/Inter/.test(style.getPropertyValue('font-family'))) continue;
-        if (style.getPropertyValue('font-weight') !== '200') continue;
-        if (!/U\+0?0?20-7E/i.test(style.getPropertyValue('unicode-range'))) continue;
-        const file = /url\("?([^")]+)"?\)/.exec(style.getPropertyValue('src'))?.[1];
-        if (file) return new URL(file, sheet.href ?? document.baseURI).href;
-      }
-    } catch {
-      // A sheet of another host cannot be read.
-    }
-  }
-  return undefined;
-}
-
 function size(): { width: number; height: number } {
   const w = window.innerWidth || 1280;
   const h = window.innerHeight || 720;
@@ -82,8 +62,7 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
     seed,
     calm,
     still,
-    boot: plan === 'boot',
-    externalDigits: plan === 'travel' && !!opts.progress,
+    holdAtFull: plan === 'travel',
   };
   const steps = rememberedSteps(plan, opts.steps);
   const listeners = new AbortController();
@@ -119,7 +98,7 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
     offscreen.addEventListener('message', (e: MessageEvent<CircleNews>) => news(e.data), {
       signal: listeners.signal,
     });
-    const start: CircleOrder = { type: 'start', canvas: off, font: figureFont(), ...size(), look, steps };
+    const start: CircleOrder = { type: 'start', canvas: off, ...size(), look, steps };
     offscreen.postMessage(start, [off]);
     send = (order) => offscreen.postMessage(order);
   } else {

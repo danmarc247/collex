@@ -8,7 +8,8 @@ function applyStyles(el: HTMLElement, styles: Record<string, string>): void {
   }
 }
 
-export function introFrame(root: HTMLElement) {
+export function introFrame(root: HTMLElement, mode: HTMLElement | 'travel') {
+  const travel = mode === 'travel';
   const frame = document.createElement('div');
   frame.className = 'intro-loader-frame';
   applyStyles(frame, {
@@ -35,7 +36,7 @@ export function introFrame(root: HTMLElement) {
 
   const kicker = document.createElement('span');
   kicker.className = 'intro-loader-kicker';
-  kicker.textContent = 'SYS // 04 — OUTPOST-04 TELEMETRY';
+  kicker.textContent = travel ? 'SYS // 04 — TRANSIT TELEMETRY' : 'SYS // 04 — OUTPOST-04 TELEMETRY';
   applyStyles(kicker, {
     fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
     fontSize: '0.625rem',
@@ -76,10 +77,12 @@ export function introFrame(root: HTMLElement) {
 
   header.append(kicker, logo, tagline);
 
-  const bootLines = getOutpostBootLines('projection_sanctuary', BUILD_LABEL);
+  const bootLines = travel
+    ? Array<string>(6).fill('')
+    : getOutpostBootLines('projection_sanctuary', BUILD_LABEL);
   const logEl = document.createElement('ul');
   logEl.className = 'intro-loader-log muted small';
-  logEl.setAttribute('data-testid', 'intro-boot-log');
+  logEl.setAttribute('data-testid', travel ? 'travel-log' : 'intro-boot-log');
   applyStyles(logEl, {
     listStyle: 'none',
     margin: '0',
@@ -128,6 +131,12 @@ export function introFrame(root: HTMLElement) {
     color: '#8C8C94',
     textShadow: 'none',
   });
+  if (travel) {
+    tagline.dataset.testid = 'zone-preload-destination';
+    stageEl.dataset.testid = 'zone-preload-status';
+    pctEl.dataset.testid = 'travel-percent';
+  }
+  if (mode !== 'travel') info.append(mode);
   info.append(pctEl, stageEl);
 
   root.append(frame, info);
@@ -141,7 +150,16 @@ export function introFrame(root: HTMLElement) {
   }
 
   return {
+    destination: tagline,
     stage: stageEl,
+    setJourney(name: string, lines: readonly string[]) {
+      tagline.textContent = name;
+      const labels = ['NAV', 'BUS', 'LNK', 'CLK', 'SYN', 'RDY'];
+      const messages = [name, ...lines, 'CARRIER LOCK'];
+      lineEls.forEach((line, i) => {
+        line.textContent = `[0${i + 1}] ${labels[i]} // ${messages[i]}`;
+      });
+    },
     progress(pct: number) {
       pctEl.textContent = `${String(pct).padStart(3, '0')}%`;
       syncBootLines(pct);

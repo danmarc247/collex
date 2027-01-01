@@ -102,7 +102,7 @@ test('Table values across the five device tiers', () => {
   expect(values).toEqual([
     ['minimal', 0.75, 512, 2, 0, 4, false, false, 0, false, 1, 1_000_000, 16.6],
     ['low', 0.8, 1024, 4, 450, 6, false, false, 0, true, 1.25, 1_400_000, 16.6],
-    ['mid', 0.85, 1024, 4, 300, 8, true, false, 0, true, 1.5, 2_100_000, 16.6],
+    ['mid', 0.85, 2048, 4, 300, 8, true, false, 0, true, 1.5, 2_100_000, 16.6],
     ['high', 0.95, 2048, 5, 450, 12, true, true, 4, false, 1.75, 2_200_000, 8.3],
     ['ultra', 1, 2048, 6, 650, 16, true, true, 4, false, 1.75, 2_500_000, 8.3],
   ]);

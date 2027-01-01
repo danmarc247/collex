@@ -11,7 +11,7 @@ import sharp from 'sharp';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FROM = path.join(ROOT, 'assets-src/materials');
-const SIZE = 512;
+const SIZE = 768;
 /** Order of GRAIN in objectGrain.ts. Fine crystals of oxide serve as cast concrete: grey, porous, no cracks. */
 const LAYERS = ['rubber', 'painted', 'forged', 'oxide'];
 /** Hollows darken the value and roughen it, bare spots do the opposite. */
@@ -54,6 +54,6 @@ async function row(name, index) {
 const rows = await Promise.all(LAYERS.map(row));
 await sharp({ create: { width: SIZE * 2, height: SIZE * LAYERS.length, channels: 3, background: '#808080' } })
   .composite(rows)
-  .webp({ quality: 70, smartSubsample: true, effort: 5 })
+  .webp({ quality: 70, smartSubsample: true, effort: 6 })
   .toFile(out);
 console.log(`${out}: ${(fs.statSync(out).size / 1024).toFixed(0)} KB`);

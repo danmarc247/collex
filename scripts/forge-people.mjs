@@ -57,7 +57,7 @@ const DUST = [0.05, 0.055, 0.06];
 const DUSTY = 0.55;
 /** The crew in the order of `HUB_CREW_IDS`, and the texels of one map on its sheet. */
 const CREW = ['pell', 'solis', 'kroll', 'sump_sweeper', 'offshift_runner', 'crate_courier'];
-const SHEET = 512;
+const SHEET = 1024;
 const STAFF = [
   'op_quartermaster',
   'op_optics_tech',
@@ -66,7 +66,7 @@ const STAFF = [
   'op_records_clerk',
 ];
 const CACHE = path.join(os.homedir(), '.cache/collex/foundry');
-const OUT = path.join(ROOT, 'public/assets/characters');
+const OUT = process.env.COLLEX_PEOPLE_OUT ?? path.join(ROOT, 'public/assets/characters');
 const JOINTS = { hips: 'Hips', spine: 'Spine', chest: 'Chest', head: 'Head', gear: 'Gear' };
 const LIMBS = { upperarm: 'Arm', lowerarm: 'ForeArm', upperleg: 'UpLeg', lowerleg: 'Leg' };
 
@@ -349,7 +349,7 @@ async function write(id, name, made, geometryOf, limit) {
   );
 }
 
-for (const id of ids) await forge(id);
+if (!process.argv.includes('--maps-only')) for (const id of ids) await forge(id);
 for (const id of ids) if (STAFF.includes(id)) await writeSheet(`${id}_maps.webp`, [id]);
 if (ids.some((id) => id.startsWith('crew_')))
   await writeSheet(

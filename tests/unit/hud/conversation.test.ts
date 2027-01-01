@@ -618,7 +618,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
     const tweenVars = fromToSpy.mock.calls[0]?.[2] as { ease?: string } | undefined;
     expect(tweenVars?.ease).toBe('expo.out');
 
-    // Updating the open conversation with new lines animates the new lines/choices smoothly.
+    // An open dialogue must not fade the replies back to invisible on each new page.
     const callsAfterOpen = fromToSpy.mock.calls.length;
     part.update(
       makeState({
@@ -629,7 +629,7 @@ describe('Outpost-04 operator conversation dialog (src/game/hud/conversation.ts)
         },
       }),
     );
-    expect(fromToSpy.mock.calls.length).toBeGreaterThan(callsAfterOpen);
+    expect(fromToSpy.mock.calls.length).toBe(callsAfterOpen);
     part.dispose?.();
 
     // 2. ?test=1 bypasses GSAP tweening.

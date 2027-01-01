@@ -5,13 +5,11 @@ export function getDefaultLocalStorage(): Storage | null {
     if (typeof globalThis === 'undefined') {
       return null;
     }
-    const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-    // In Node 22+, globalThis.localStorage is a getter that warns unless --localstorage-file is set.
-    if (typeof window === 'undefined' && !desc?.value) {
-      return null;
-    }
-    const store =
-      (typeof window !== 'undefined' ? window.localStorage : undefined) ?? globalThis.localStorage;
+    // A partial window can lack storage. Only accept an injected value as a fallback,
+    // since Node's global getter warns when no storage file is configured.
+    const store: Storage | undefined =
+      (typeof window !== 'undefined' ? window.localStorage : undefined) ??
+      Object.getOwnPropertyDescriptor(globalThis, 'localStorage')?.value;
     if (!store || typeof store.getItem !== 'function' || typeof store.setItem !== 'function') {
       return null;
     }

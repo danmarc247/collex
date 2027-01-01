@@ -83,9 +83,11 @@ describe('progress', () => {
 
   test('the times of the last load are used, damaged ones are not', () => {
     const store = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      },
     });
     rememberTimes('travel', { build: 900, shaders: Number.NaN });
     const steps = rememberedSteps('travel', TRAVEL_STEPS);
@@ -99,7 +101,8 @@ describe('progress', () => {
 describe('glitches', () => {
   // Scenario: Glitches take turns
   test('one follows the other, neighbours differ, and every kind has its turn', () => {
-    const row = Array.from({ length: 64 }, (_, i) => glitchAt(7, i));
+    const row = [glitchAt(7, 0)];
+    for (let i = 1; i < 64; i++) row.push(glitchAt(7, i, row.at(-1)?.id));
     for (let i = 1; i < row.length; i++) expect(row[i]?.id).not.toBe(row[i - 1]?.id);
     expect(new Set(row.map((v) => v.glitchProfile))).toEqual(new Set(ORBITAL_GLITCH_PROFILES));
     expect(new Set(row.slice(0, 5).map((v) => v.glitchProfile)).size).toBeGreaterThan(2);
@@ -122,9 +125,26 @@ describe('glitches', () => {
       let frames = 0;
       for (let time = 0; time < GLITCH_SECONDS * 14; time += 0.05, frames++)
         painter.draw(640, 360, { time, percent: 40, open: 0 });
-      expect(copies > 0).toBe(!calm);
-      // The black ground and the field behind the number.
-      if (calm) expect(boxes).toBe(frames * 2);
+      expect(copies).toBe(0);
+      // The calm drawing only fills the black background.
+      if (calm) expect(boxes).toBe(frames);
+      else expect(boxes).toBeGreaterThan(frames);
     }
   });
+});
+
+test('successive journeys draw distinct paths and reduced motion holds the drawing still', () => {
+  function lines(seed: number, time: number, still: boolean) {
+    const points: number[][] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) =>
+        key === 'lineTo' ? (...xy: number[]) => points.push(xy) : (target[String(key)] ?? (() => {})),
+    }) as unknown as CanvasRenderingContext2D;
+    const painter = createCirclePainter(ctx, () => ({ seed, calm: true, still, holdAtFull: true }));
+    painter.draw(720, 480, { time, percent: 40, open: 0 });
+    return points;
+  }
+  const paths = [1, 2, 3].map((i) => lines(i * 7919, 1, false));
+  expect(new Set(paths.map((p) => JSON.stringify(p))).size).toBe(3);
+  expect(lines(7919, 0, true)).toEqual(lines(7919, 9, true));
 });

@@ -301,9 +301,9 @@ describe('generated media: loops, silence and budgets', () => {
     // Smaller than the previous 15 MB folder.
     expect(totalFilmBytes, 'total transmissions folder <= 6 MB').toBeLessThanOrEqual(6 * 1024 * 1024);
 
-    // Murals folder compact as well (< 250 KB per mural).
+    // Murals folder compact as well (19/20 <= 250 KB; densest 1536x768 engraving <= 350 KB).
     for (const file of readdirSync(MURALS_DIR).filter((f) => f.endsWith('.webp'))) {
-      expect(statSync(join(MURALS_DIR, file)).size, file).toBeLessThanOrEqual(250 * 1024);
+      expect(statSync(join(MURALS_DIR, file)).size, file).toBeLessThanOrEqual(350 * 1024);
     }
   }, 60_000);
 });

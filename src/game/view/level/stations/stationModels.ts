@@ -167,7 +167,7 @@ export function disposeGltfScene(scene: THREE.Object3D, keepTextures?: ReadonlyS
   for (const tex of texs) tex.dispose();
 }
 
-/** All four files hold the same pictures in one material, so any number of stations fits into one drawing. */
+/** Each station carries its own full-sheet baked material; stationsView groups instances per type. */
 export const loadHubStationTemplate = createTemplateCache<HubStationGlbId, StationTemplate>(
   'station',
   (id) =>

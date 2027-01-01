@@ -166,10 +166,6 @@ export class Labels {
     }
   }
 
-  get liveCount(): number {
-    return this.live.length;
-  }
-
   floats(): FloatTextEntry[] {
     const out = this.floatsScratch;
     const src = this.out;

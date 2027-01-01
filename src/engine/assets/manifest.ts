@@ -246,7 +246,7 @@ export const SURFACES: Record<SurfaceId, SurfaceAsset> = {
     color: 'assets/textures/forge_drafting_vellum_color.webp',
     normal: 'assets/textures/forge_drafting_vellum_normal.webp',
     orm: 'assets/textures/forge_drafting_vellum_orm.webp',
-    bytes: 135540,
+    bytes: 425838,
     tile: 6,
   },
   ph_extra_metal_grate_rusty: {

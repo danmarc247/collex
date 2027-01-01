@@ -1,5 +1,4 @@
 /** The clock of the loading circle. Runs in a worker; without one, in the page. */
-import { createAstrolabe } from './astrolabe';
 import type { CircleLook, CircleNews, CircleOrder } from './messages';
 import { createCirclePainter, OPEN_SECONDS, type Paint2D } from './paint';
 import { createLoadProgress, type LoadStep } from './progress';
@@ -18,7 +17,7 @@ export function runCircle(
 ): (order: Exclude<CircleOrder, { type: 'start' }>) => void {
   let now = look;
   const progress = createLoadProgress(steps);
-  const painter = look.boot ? createAstrolabe(ctx, () => now) : createCirclePainter(ctx, () => now);
+  const painter = createCirclePainter(ctx, () => now);
   let displayed = -1;
   let completedAt = -1;
   let last = performance.now();
@@ -59,7 +58,7 @@ export function runCircle(
     if (progress.full && !told && at - completedAt >= 150) {
       told = true;
       news('full');
-      if (look.externalDigits) return;
+      if (look.holdAtFull) return;
     }
     if (opened >= OPEN_SECONDS) {
       news('gone');

@@ -124,7 +124,7 @@ test('black text on a red bar is readable in High-Contrast', () => {
 describe('signature', () => {
   test.each([
     'src/game/hud/menus/title.ts',
-    'src/game/overlays/loadingCircle/circle.css',
+    'src/game/overlays/introFrame.ts',
     'src/game/hud/styles/base.css',
   ])('%s keeps the Bodoni Moda serif', (file) => {
     expect(readFileSync(file, 'utf8')).toContain('"Bodoni Moda"');

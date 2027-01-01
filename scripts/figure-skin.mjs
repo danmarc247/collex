@@ -82,7 +82,7 @@ export async function packMaps(cache, out, id) {
     for (let quality = least; quality <= 96; quality += 2) {
       const packed = await sharp(path.join(cache, `skin-${id}_${name}.png`))
         .removeAlpha()
-        .resize(id === 'boss_01_ochre_sovereign' && name === 'mask' ? 768 : 1024)
+        .resize(1024)
         .webp({ quality, smartSubsample: true, effort: 6 })
         .toBuffer();
       fs.writeFileSync(to, packed);

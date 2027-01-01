@@ -2,7 +2,10 @@
  * Packs a baked machine (scripts/blender/machine_bake.py) as one GLB: one mesh, one material, Meshopt and WebP.
  * node scripts/forge-machine.mjs <id> <public/assets/... .glb> [picture size, 1024] [strength of its light, 1]
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP, KHRMaterialsEmissiveStrength } from '@gltf-transform/extensions';
 import { meshopt, prune, weld } from '@gltf-transform/functions';
@@ -14,22 +17,32 @@ const [id, target, size, strength] = process.argv.slice(2);
 if (!target) throw Error('usage: forge-machine.mjs <id> <file.glb>');
 const from = `${process.env.HOME}/.cache/collex/machines/${id}`;
 const SIZE = Number(size ?? 1024);
-/** Smaller pictures are for Zones that are nearly full, so they are packed harder as well. */
-const LESS = SIZE < 1024 ? 10 : 0;
+// Keep full-size UV detail in constrained zones. Spend more bits on the relief than the finish.
+const compact = !['biome_cyanotype_arch', 'biome_prism_spire'].includes(id);
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const read = (name) =>
-  sharp(`${from}/${name}.png`)
-    .resize(SIZE, SIZE, { kernel: 'cubic' })
-    .removeAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer();
+// AILAB OpenImageIO resamples the original Blender maps without applying a display transform.
+const temp = fs.mkdtempSync(join(tmpdir(), 'collex-sheet-'));
+async function read(name) {
+  const file = join(temp, `${name}.png`);
+  execFileSync('oiiotool', [
+    '--threads',
+    '2',
+    `${from}/${name}.png`,
+    '--resize:filter=blackman-harris',
+    `${SIZE}x${SIZE}`,
+    '-d',
+    'uint8',
+    '-o',
+    file,
+  ]);
+  return sharp(file).removeAlpha().toColourspace('srgb').raw().toBuffer();
+}
 const [color, rough, metal, normal, glow, ao] = await Promise.all(
   ['color', 'rough', 'metal', 'normal', 'glow', 'ao'].map(read),
-);
+).finally(() => fs.rmSync(temp, { recursive: true, force: true }));
 twoEnds(rough, SIZE);
 const pigment = Buffer.alloc(SIZE * SIZE * 3);
 const finish = Buffer.alloc(SIZE * SIZE * 3);
@@ -42,10 +55,7 @@ for (let i = 0; i < SIZE * SIZE * 3; i += 3) {
   finish[i + 2] = metal[i];
 }
 const raw = { raw: { width: SIZE, height: SIZE, channels: 3 } };
-const webp = (data, quality) =>
-  sharp(data, raw)
-    .webp({ quality: quality - LESS, effort: 6 })
-    .toBuffer();
+const webp = (data, quality) => sharp(data, raw).webp({ quality, effort: 6 }).toBuffer();
 
 const doc = await io.read(`${from}/mesh.glb`);
 doc.createExtension(EXTTextureWebP).setRequired(true);
@@ -56,9 +66,9 @@ const picture = async (name, data, quality) =>
     .setMimeType('image/webp');
 const surface = doc
   .createMaterial(id)
-  .setBaseColorTexture(await picture('Pigment', pigment, 86))
-  .setMetallicRoughnessTexture(await picture('Finish', finish, 82))
-  .setNormalTexture(await picture('Relief', normal, 90))
+  .setBaseColorTexture(await picture('Pigment', pigment, compact ? 76 : 86))
+  .setMetallicRoughnessTexture(await picture('Finish', finish, compact ? 64 : 82))
+  .setNormalTexture(await picture('Relief', normal, compact ? 74 : 90))
   .setEmissiveTexture(await picture('Light', glow, 80))
   .setEmissiveFactor([1, 1, 1])
   .setMetallicFactor(1)

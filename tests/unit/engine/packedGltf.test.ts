@@ -51,7 +51,7 @@ test('enemy kits read the same hound clips from production and development banks
   }
 });
 
-test('all shipping GLBs return byte for byte and share one station atlas', async () => {
+test('all shipping GLBs return byte for byte with no redundant station atlas split', async () => {
   const { readdirSync } = await import('node:fs');
   const { restoreModel } = await import('../../../src/engine/assets/packedGltf');
   const dir = mkdtempSync(join(tmpdir(), 'collex-glbs-'));
@@ -70,7 +70,7 @@ test('all shipping GLBs return byte for byte and share one station atlas', async
         file,
       ).toBe(true);
     }
-    expect(getAtlas).toHaveBeenCalledTimes(1);
+    expect(getAtlas).toHaveBeenCalledTimes(0);
   } finally {
     vi.unstubAllGlobals();
     rmSync(dir, { recursive: true, force: true });

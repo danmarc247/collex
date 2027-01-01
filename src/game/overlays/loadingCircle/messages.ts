@@ -5,8 +5,6 @@ export type CircleOrder =
   | {
       type: 'start';
       canvas: OffscreenCanvas;
-      /** File of the thin figures; without it the system font is used. */
-      font?: string;
       width: number;
       height: number;
       look: CircleLook;
@@ -26,9 +24,8 @@ export type CircleNews = 'full' | 'gone' | number;
 
 export interface CircleLook {
   readonly seed: number;
-  readonly boot?: boolean;
-  readonly externalDigits?: boolean;
-  /** No flicker: the ring and the number only. */
+  readonly holdAtFull?: boolean;
+  /** No flicker: turning lines without glitches. */
   readonly calm: boolean;
   /** Reduced motion: nothing turns, and the circle does not open. */
   readonly still: boolean;

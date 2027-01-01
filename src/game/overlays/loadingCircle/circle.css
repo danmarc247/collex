@@ -37,65 +37,8 @@ body:has(> .zone-preload-overlay.is-settling) :is(.layer-play, .zone-overlay, .d
   width: 100%;
   height: 100%;
 }
-.loading-words {
-  position: absolute;
-  inset: 0;
-  transition: opacity 180ms ease-out;
-}
-/* The game shows through the opening circle. */
 .is-opening {
   background: transparent;
-  pointer-events: none;
-}
-.is-opening .loading-words {
-  opacity: 0;
-}
-.loading-words .logo,
-.zone-preload-destination {
-  position: absolute;
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-family: "Bodoni Moda", "Didot", Georgia, serif;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  text-indent: 0.18em;
-}
-.loading-words .logo {
-  top: 6vh;
-  font-size: clamp(1.8rem, 5.5vh, 4rem);
-  line-height: 1.05;
-}
-.zone-preload-destination {
-  top: 7vh;
-  font-size: clamp(1.1rem, 3.4vh, 2.4rem);
-  line-height: 1.2;
-}
-.zone-preload-status {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 7vh;
-  text-align: center;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.22em;
-  color: var(--ui-ink-soft, #b4b4bc);
-}
-
-.travel-value {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  color: #f5f5f7;
-  font:
-    200 11.34vmin / 1 Inter,
-    system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 @property --travel-iris {

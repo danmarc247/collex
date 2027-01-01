@@ -213,6 +213,7 @@ export function createPlaceDownloads(
     async prepare(sim, hasProgress, report) {
       if (disposed || !placeFiles || !files.enabled) return;
       const request = ++generation;
+      const active = () => !disposed && request === generation;
       const seed = sim.level.seed;
       const place = resolveTileset(sim.level).id;
       const places = nextPlaces({ place, onTitle: true, hasProgress, clearedZones: new Set() });
@@ -225,9 +226,14 @@ export function createPlaceDownloads(
           placeFiles(place, tier, 'title'),
           ...places.map((id) => placeFiles(id, tier, 'level')),
         ]);
+        if (!active()) return 'done';
         const wanted = lists.flatMap((list) => (list.status === 'fulfilled' ? list.value : []));
         report('files', 0);
-        await files.fetchNow(wanted, (share) => report('files', share));
+        await files.fetchNow(wanted, (share) => {
+          if (active()) report('files', share);
+        });
+        if (!active()) return 'done';
+        prepared = true;
         const slices = buildTitleWarmupSlices(request, hasProgress, place, seed);
         report('models', 0);
         // Independent decoders and the generation worker can run while other models are in flight.
@@ -244,8 +250,15 @@ export function createPlaceDownloads(
         );
         return 'done';
       };
-      prepared = (await Promise.race([load(), late])) === 'done';
-      clearTimeout(timer);
+      try {
+        const result = await Promise.race([load(), late]);
+        if (active()) prepared = result === 'done';
+      } finally {
+        clearTimeout(timer);
+        // In-flight requests may still populate the cache after the deadline, but
+        // their callbacks must not replace the build or shader status.
+        if (active()) generation++;
+      }
     },
     shown(sim, now) {
       if (disposed || !placeFiles || !files.enabled) return;

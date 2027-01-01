@@ -80,7 +80,7 @@ test('the sheet falls into one layer per person and map', () => {
   for (let y = 0; y < 4; y++)
     for (let x = 0; x < 4; x++)
       sheet.fill((y < 2 ? 0 : 10) + (x < 2 ? 1 : 2), (y * 4 + x) * 4, (y * 4 + x + 1) * 4);
-  const [normal, mask] = rowsOf(sheet, 2, 2);
+  const [normal, mask] = rowsOf((i) => sheet.subarray(i * 32, (i + 1) * 32), 2, 2);
   expect([...normal]).toEqual([...Array(16).fill(1), ...Array(16).fill(11)]);
   expect([...mask]).toEqual([...Array(16).fill(2), ...Array(16).fill(12)]);
 });

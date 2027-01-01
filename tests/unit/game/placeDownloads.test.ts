@@ -105,3 +105,29 @@ test('outpost and descent prefetch the forecast floor without reopening the zone
   expect(list).toHaveBeenCalledWith(zone, 'high', 'landmark', { seed: second?.seed, depth: 2 });
   downloads.dispose();
 });
+
+test('a late title download cannot overwrite the next stage or begin warming models', async () => {
+  vi.useFakeTimers();
+  let resolve!: (response: Response) => void;
+  const response = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  const downloads = createPlaceDownloads(async () => ['slow.glb'], 'mid', {
+    base: '/',
+    fetchFile: () => response,
+  });
+  const report = vi.fn();
+  try {
+    const prepared = downloads.prepare(sim, false, report);
+    await vi.advanceTimersByTimeAsync(45001);
+    await prepared;
+    expect(report).toHaveBeenCalledWith('files', 0);
+    report.mockClear();
+    resolve(new Response('late'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(report).not.toHaveBeenCalled();
+  } finally {
+    downloads.dispose();
+    vi.useRealTimers();
+  }
+});

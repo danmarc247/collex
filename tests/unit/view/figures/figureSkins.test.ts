@@ -12,11 +12,12 @@ import { wearPlain } from '../../../../src/game/view/actors/skin/plain';
 import { SKIN } from '../../../../src/game/view/actors/skin/surface';
 import { placeFiles } from '../../../../src/game/view/level/placeFiles';
 import { SECTORS } from '../../../../src/game/view/level/tilesets';
+import { ZONE_DOWNLOAD_BUDGET_BYTES } from '../../../shared/downloadBudget';
 
 const ZONES = [...SECTORS.flatMap((s) => s.zones), 'wet_room_finale'] as const;
 const IDS = [...new Set(ZONES.flatMap((zone) => Object.values(kitsOfZone(zone) ?? {})))];
 /** A Zone downloads at most this much (GAME.md, Quality bar). */
-const ZONE_BYTES = 10e6;
+const ZONE_BYTES = ZONE_DOWNLOAD_BUDGET_BYTES;
 
 let io: NodeIO;
 beforeAll(async () => {

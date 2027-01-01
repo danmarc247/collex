@@ -41,32 +41,44 @@ test.each(OUTPOSTS)(
   },
 );
 
-test.each(OUTPOSTS)('Models in outpost %i: six stations, one drawing, each at its place', async (depth) => {
-  await outpost(depth, (part, level) => {
-    expect(meshOf(part, 'stations-stand-ins')).toBeUndefined();
-    const at = meshOf(part, 'stations-models')?.geometry.getAttribute('position');
-    if (!at) throw new Error('no models');
-    for (const s of level.stations.filter((s) => s.kind !== 'gate')) {
-      const reach = { side: 0, depth: 0, top: 0 };
-      const turn = (s.rot * Math.PI) / 2;
-      for (let i = 0; i < at.count; i++) {
-        const [dx, dz] = [at.getX(i) - s.x, at.getZ(i) - s.z];
-        if (Math.hypot(dx, dz) > 2) continue;
-        reach.side = Math.max(reach.side, Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn)));
-        reach.depth = Math.max(reach.depth, Math.abs(dx * Math.sin(turn) + dz * Math.cos(turn)));
-        reach.top = Math.max(reach.top, at.getY(i));
+test.each(OUTPOSTS)(
+  'Models in outpost %i: six stations, grouped by type, each at its place',
+  async (depth) => {
+    await outpost(depth, (part, level) => {
+      expect(meshOf(part, 'stations-stand-ins')).toBeUndefined();
+      const models = part.mesh?.getObjectByName('stations-models');
+      if (!models) throw new Error('no models');
+      const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+      models.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) meshes.push(obj);
+      });
+      expect(meshes.length).toBeGreaterThan(0);
+      expect(meshes.length).toBeLessThanOrEqual(4);
+      for (const s of level.stations.filter((s) => s.kind !== 'gate')) {
+        const reach = { side: 0, depth: 0, top: 0 };
+        const turn = (s.rot * Math.PI) / 2;
+        for (const mesh of meshes) {
+          const at = mesh.geometry.getAttribute('position');
+          for (let i = 0; i < at.count; i++) {
+            const [dx, dz] = [at.getX(i) - s.x, at.getZ(i) - s.z];
+            if (Math.hypot(dx, dz) > 2) continue;
+            reach.side = Math.max(reach.side, Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn)));
+            reach.depth = Math.max(reach.depth, Math.abs(dx * Math.sin(turn) + dz * Math.cos(turn)));
+            reach.top = Math.max(reach.top, at.getY(i));
+          }
+        }
+        expect(reach.top, s.kind).toBeGreaterThan(1.6);
+        // Same footprint: no wider than the counters and booths of before.
+        expect(reach.side, s.kind).toBeLessThan(1.25);
+        expect(reach.depth, s.kind).toBeLessThan(0.9);
       }
-      expect(reach.top, s.kind).toBeGreaterThan(1.6);
-      // Same footprint: no wider than the counters and booths of before.
-      expect(reach.side, s.kind).toBeLessThan(1.25);
-      expect(reach.depth, s.kind).toBeLessThan(0.9);
-    }
-  });
-});
+    });
+  },
+);
 
 test('Models out of view: one station in view draws the mesh, none in view does not', async () => {
   await outpost(3, (part, level) => {
-    const models = meshOf(part, 'stations-models');
+    const models = part.mesh?.getObjectByName('stations-models');
     const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 100);
     const look = (kind: string, x: number) => {
       const s = level.stations.find((s) => s.kind === kind);

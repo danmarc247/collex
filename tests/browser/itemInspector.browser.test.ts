@@ -211,7 +211,7 @@ test.each([
     const image = cell.querySelector('img');
     if (!image) throw Error('missing portrait');
     await image.decode();
-    expect(image.naturalWidth).toBe(1280);
+    expect(image.naturalWidth).toBe(2560);
     // The portrait shows on its load event, which may come after decode() resolves.
     await expect.poll(() => image.parentElement?.hasAttribute('data-ready')).toBe(true);
     const details = host.querySelector<HTMLDetailsElement>('.ucs-extras');

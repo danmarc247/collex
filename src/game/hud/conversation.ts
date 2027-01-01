@@ -198,7 +198,8 @@ export function createConversation(
   };
 
   /** Draws the current page. The choices belong to the last one. */
-  const renderPage = (skipTyping = false) => {
+  const renderPage = (skipTyping = false, opening = false) => {
+    if (!opening) cancelConversationLines(el);
     if (!current) return;
     const { conv, origin, reducedMotion } = current;
     const more = pager.hasNext();
@@ -294,7 +295,7 @@ export function createConversation(
     }
 
     if (!skipTyping && !reducedMotion && typeof el.querySelectorAll === 'function') {
-      animateConversationLines(el);
+      if (opening) animateConversationLines(el);
       typing.play(reducedMotion);
     }
   };
@@ -403,7 +404,7 @@ export function createConversation(
       replyStart = 0;
       current = { conv, origin, reducedMotion: s.settings.reducedMotion };
       pager.open(conv.lines);
-      renderPage();
+      renderPage(false, justOpened);
 
       if (justOpened) {
         syncBackdropBinding();

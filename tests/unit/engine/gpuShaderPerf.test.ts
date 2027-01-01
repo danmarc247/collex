@@ -134,7 +134,7 @@ function makeFloorLevel(w: number, h: number, surfaceKind: number = Surface.ASPH
 }
 
 describe('GPU shader & post-processing performance optimizations', () => {
-  test('pre-baked 256x256 RGBA wear LUT is cached, tileable, varied across all 4 channels, and sampled by wear presets', () => {
+  test('pre-baked 512x512 RGBA wear LUT is cached, tileable, varied across all 4 channels, and sampled by wear presets', () => {
     const t0 = performance.now();
     const lut = getWearLutTexture();
     const elapsedMs = performance.now() - t0;
@@ -143,8 +143,10 @@ describe('GPU shader & post-processing performance optimizations', () => {
     expect(elapsedMs).toBeLessThan(200);
     expect(lut.wrapS).toBe(THREE.RepeatWrapping);
     expect(lut.wrapT).toBe(THREE.RepeatWrapping);
-    expect(lut.minFilter).toBe(THREE.LinearFilter);
+    expect(lut.minFilter).toBe(THREE.LinearMipmapLinearFilter);
     expect(lut.magFilter).toBe(THREE.LinearFilter);
+    expect(lut.generateMipmaps).toBe(true);
+    expect(lut.anisotropy).toBe(4);
 
     const img = lut.image as { width: number; height: number; data: Uint8Array };
     expect(img.width).toBe(WEAR_LUT_SIZE);

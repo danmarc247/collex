@@ -6,6 +6,15 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 ---
 
+## 1 January 2027 (late) — texture sharpness, full-screen travel, silhouette AA & dialogue fix
+
+Verified on `main` across all 10 completed beads (`Collex-ewe2`, `Collex-l6hc`, `Collex-l6hc.1`, `Collex-2sfm`, `Collex-gr72`, `Collex-iymo`, `Collex-q1ns`, `Collex-9lsq`, `Collex-9ql9`, `Collex-xf01`). Only `Collex-z9ut` remains deferred pending an upstream `@beads/bd` release embedding Dolt >= 2.9.0.
+
+- **Blender 3D UV packing & GLB re-bakes (`Collex-ewe2`, `Collex-gr72`, `Collex-iymo`):** `scripts/blender/machine_bake.py` now uses Blender 5.3 concave packing (`margin_method='ADD'`, `shape_method='CONCAVE'`) + `SLICE_INDEX`/`SLICE_STEP` per-station baking + `parent_clear(type='CLEAR_KEEP_TRANSFORM')` high-poly join. `devices/gallery.glb` is `2048 px` (`140.2 px/m` world-space, UV fill `23.4% → 57.9%`, `1.334 MB`), `devices/foundry.glb` is `1536 px` (`266.2 px/m`, `768.3 KB`), all 4 `props/grit_station_*.glb` carry their own `1024 px` sheet (`162.2–192.9 px/m`, UV fill `5.7–8.8% → 67.5–76.8%`, total `-219 KB` to `1.37 MB`; `stationsView.ts` groups per station type, obsolete `splitAtlas` removed from `scripts/vite-packAnims.mjs`). Nine landmarks re-baked (`biome_corroded_pylon`, `subdeck_numbered_column`, `biome_ferrofluid_vat` at `1536 px`); `field/{trace_mid,witness_mid}.glb` raised `768 → 1024 px`.
+- **Surfaces, atlases, media & procedural LUTs (`Collex-ewe2`):** `forge_drafting_vellum_{color,normal,orm}.{webp,ktx2}` upgraded `1024 → 2048 px` (`341.3 px/m`, 12-mip KTX2); `arsenal_{color,relief}.webp` `3072×1536` (`768 px/tile`) and `_mid` `2048×1024` (`512 px/tile`); `wear.webp` `2048×2048` (`256 px/decal`); `grain.webp` `1536×3072` (`768 px/layer`); `inventory.webp` `2560×1024` (`512 px/tile`); `library.webp` stayed `512 px/layer` and `metal_floor` untouched. All 20 `murals/*.webp` upscaled to `1536×768` (`oiiotool lanczos3` + OKLab hue-ray snap, WebP `smartSubsample: false`, `4.018 MB`) and all 8 `transmissions/*.webm` to `1280×640` (`5.934 MB`, silent VP9, metadata preserved). `tslTextures.ts` baker split into `src/engine/materials/wearLut.ts` (`512 px`, mipmaps, anisotropy 4); `wearAtlas.ts` `1024 px` (`196.9 px/m`); `paintGrain.ts` `512 px`; `liveScreens/sheet.ts` `DENSITY=2` (`1920×1056`); `QUALITY.mid.shadowMapSize` `1024 → 2048` (`resolutionScale` and `TEST_QUALITY` unchanged).
+- **Gameplay, UI & hygiene (`Collex-l6hc`, `Collex-2sfm`, `Collex-q1ns`, `Collex-9lsq`, `Collex-9ql9`, `Collex-xf01`):** Unified full-screen orbital loader (`full-screen-travel` archived, `loading-circle` `Consistent travel` covered), Outpost II dialogue stability fix, `src/engine/playerEdges.ts` selective anti-aliasing near K-04, unused code/warning cleanup, and `placeDownloads.ts` `prepared` guard after `fetchNow`.
+- **Budgets & verification:** All 21 places `< 12.00 MB` (`projection_sanctuary` `11.43 MB`, `TITLE` `18.42 / 25.00 MB`, cold start transfer `23.02 MB`). Fresh checks: `typecheck`, `lint` (`3,746` files), `depcruise` (`2,283` modules), `size:check` (`2,239` files), `policy:check`, `policy:test`, `build`, unit `994/994` active files (`9,958 passed | 15 skipped`), Chromium `238/238` active files (`1,965` + `itemInspector` `9/9` = `1,974 passed | 103 skipped`), E2E `109/110` + verified `tests/golden/scene-hub.webp` update (`322 px`, strictly on the 4 re-baked stations) + `test:visual` `5/5`, `openspec validate --all` (`198/198`), `spec:coverage` (`0` open across `3,062` scenarios), `spec:trace` (`0` gaps). Fresh Outpost III & IV captures inspected locally in `review/2027-01-01/texture-sharpness/`.
+
 ## 1 January 2027 — campaign release and spec reconciliation
 
 The deployed game includes the autorun wall stop, outpost nameplates, level gains and Zone loot notices, updated figures, service fittings and skyline. A held click into a blocked corner must settle to idle. The regression lives in `tests/e2e/autorun-wall.spec.ts`. Level and loot notices stay silent. A run restored from a save without a tally counts only subsequent drops.
@@ -308,6 +317,8 @@ Sector IV and V floor hazards remain opt-in for review.
 ---
 
 ## 3. In flight: sessions and file areas
+
+1 January 2027: Collex-9lsq architecture review (read only), Collex-xf01 unused code and assets, Collex-9ql9 compile warnings. Lead owns loading overlays and texture exports.
 
 The lead session and its helpers share this checkout on `main`; the first part of this file names the
 helpers and their areas. Read the live claims with `npx bd list --status in_progress --limit 0`. If this

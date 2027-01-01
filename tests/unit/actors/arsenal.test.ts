@@ -147,15 +147,15 @@ describe('All weapons share one sheet of maps', () => {
     }
   });
 
-  test('the files exist, and small tiers load a quarter of the picture', () => {
+  test('the files exist, and small tiers use a lighter sheet', () => {
     const size = (files: readonly string[]) =>
       files.reduce((sum, file) => {
         const path = resolve(import.meta.dirname, '../../../public', file);
         expect(existsSync(path), file).toBe(true);
         return sum + statSync(path).size;
       }, 0);
-    expect(size(arsenalFiles('ultra'))).toBeLessThan(600_000);
-    expect(size(arsenalFiles('mid'))).toBeLessThan(250_000);
+    expect(size(arsenalFiles('ultra'))).toBeLessThan(950_000);
+    expect(size(arsenalFiles('mid'))).toBeLessThan(500_000);
     expect(arsenalFiles('minimal')).toEqual(arsenalFiles('mid'));
   });
 

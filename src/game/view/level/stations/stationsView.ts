@@ -97,7 +97,8 @@ export function createStations(level: Level, material: THREE.Material, detail = 
   const operatorAnchors: HubOperatorAnchor[] = [];
   const signs = tileset === 'hub_foundry' ? bag.track(createFoundrySigns(level.stations)) : null;
   if (signs) root.add(signs.group);
-  let models: THREE.Mesh | null = null;
+  let modelsGroup: THREE.Group | null = null;
+  const models: { mesh: THREE.Mesh; spheres: THREE.Sphere[] }[] = [];
   const modelSpheres: THREE.Sphere[] = [];
   let disposed = false;
 
@@ -121,25 +122,42 @@ export function createStations(level: Level, material: THREE.Material, detail = 
   }
 
   const addModels = (loaded: ReadonlyMap<HubStationGlbId, StationTemplate | null>): void => {
-    const parts: THREE.BufferGeometry[] = [];
+    // Each station GLB holds its own full-sheet texture atlas, so merge instances per station type.
+    const groups = new Map<
+      HubStationGlbId,
+      { source: THREE.MeshStandardNodeMaterial; parts: THREE.BufferGeometry[]; spheres: THREE.Sphere[] }
+    >();
     const missing: THREE.BufferGeometry[] = [];
-    let source: THREE.MeshStandardNodeMaterial | null = null;
     for (const s of level.stations) {
       const spec = HUB_STATION_ASSETS[s.kind];
       if (!spec) continue;
       const template = loaded.get(spec.stationGlb);
       if (template) {
-        source ??= template.material;
-        parts.push(template.geometry.clone().applyMatrix4(placeOf(s)));
-        modelSpheres.push(new THREE.Sphere(new THREE.Vector3(s.x, 1, s.z), MODEL_RADIUS));
+        let entry = groups.get(spec.stationGlb);
+        if (!entry) {
+          entry = { source: template.material, parts: [], spheres: [] };
+          groups.set(spec.stationGlb, entry);
+        }
+        const sphere = new THREE.Sphere(new THREE.Vector3(s.x, 1, s.z), MODEL_RADIUS);
+        entry.parts.push(template.geometry.clone().applyMatrix4(placeOf(s)));
+        entry.spheres.push(sphere);
+        modelSpheres.push(sphere);
       } else missing.push(kitGeometry(s, standIn));
     }
-    if (source) {
-      const look = bag.material(createStationMaterial(source, palette));
-      models = mergedMesh('stations-models', parts, look);
-      if (contoursOn()) withContour(models.geometry);
-      inked(look);
-      addMesh(models);
+    if (groups.size > 0) {
+      modelsGroup = new THREE.Group();
+      modelsGroup.name = 'stations-models';
+      for (const [id, { source, parts, spheres }] of groups) {
+        const look = bag.material(createStationMaterial(source, palette));
+        const mesh = mergedMesh(`stations-models-${id}`, parts, look);
+        if (contoursOn()) withContour(mesh.geometry);
+        inked(look);
+        bag.geometry(mesh.geometry);
+        modelsGroup.add(mesh);
+        models.push({ mesh, spheres });
+      }
+      root.add(modelsGroup);
+      freezeStaticSubtree(modelsGroup);
     }
     if (missing.length > 0) addMesh(mergedMesh('stations-stand-ins', missing, material));
   };
@@ -196,9 +214,17 @@ export function createStations(level: Level, material: THREE.Material, detail = 
       if (disposed) return;
       signs?.update(Number.isFinite(time) ? time : 0, scene?.calm);
       if (!scene) return;
-      // The mesh spans the whole outpost, so its own bounds would never leave the picture.
+      // The meshes span the whole outpost, so their own bounds would never leave the picture.
       const seen = sharedFrustum ?? frustumOf(scene.camera);
-      if (models) models.visible = modelSpheres.some((sphere) => seen.intersectsSphere(sphere));
+      if (modelsGroup) {
+        let anyVisible = false;
+        for (const entry of models) {
+          const visible = entry.spheres.some((sphere) => seen.intersectsSphere(sphere));
+          entry.mesh.visible = visible;
+          if (visible) anyVisible = true;
+        }
+        modelsGroup.visible = anyVisible;
+      }
       for (const operator of operators) operator.update(time, scene, seen);
     },
     dispose() {

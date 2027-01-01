@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { ramps, toLab } from './colour.mjs';
 
-export const SIZE = { width: 1024, height: 512 };
+export const SIZE = { width: 1536, height: 768 };
+/** Reference width keeping hatch frequency physically constant across mural and film resolutions. */
+const HATCH_REF_WIDTH = 1024;
 /** Per picture values stand in pictures.data.mjs under `look`. */
 export const LOOK = {
   lead: 'light',
@@ -100,7 +102,7 @@ export function grade(data, w, h, place, own = {}, levels) {
   const wide = blur(tone, w, h, 4);
   const [first, other] = ramps(place, look.lead);
   const out = Buffer.alloc(n * 3);
-  const scale = w / SIZE.width;
+  const scale = w / HATCH_REF_WIDTH;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -141,7 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { out } = grade(data, width, height, place, own);
   const picture = sharp(out, { raw: { width, height, channels: 3 } });
   await (file.endsWith('.webp')
-    ? picture.webp({ quality: 86, effort: 6, smartSubsample: true })
+    ? picture.webp({ quality: 86, effort: 6, smartSubsample: false })
     : picture.png()
   ).toFile(file);
 }

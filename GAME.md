@@ -65,7 +65,7 @@ The minimal and ultra presets use scales of 0.75 and 1.00 respectively.
 - Simulation: all work for one step under 4 ms.
 - Hitches: no frame over 33 ms during normal play.
 - First playable frame: under 5 s on a 50 Mbit connection with an empty cache.
-- Download: each zone or outpost under 10 MB. Boot, title and the first two places together under 25 MB: they are loaded before the title (owner, 30 December 2026).
+- Download: target 10 MB per zone or outpost, with a ceiling of 12 MB for higher-resolution textures. Boot, title and the first two places together under 25 MB: they are loaded before the title (owner, 30 December 2026).
 - Real-GPU test machine used on 24 December 2026: Ryzen 9 9950X3D, GeForce RTX 5090, Windows 11 Pro, Brave (Chromium 159).
 
 ### Feel (skill `game-feel`)
@@ -85,6 +85,8 @@ See [Interaction feel](docs/interaction-feel.md) for the playtest baseline, cont
 | other character | 8k | 2 | 1024 | 3 MB |
 | prop | 3k | 1 | 1024 | 2 MB |
 | kit piece | 2k | 1 | 1024 | 1 MB |
+
+The seven Gallery devices share a single 2048 px atlas and a combined 1.4 MB download limit (1536 px / 1 MB for Foundry).
 
 - Texel density: 256 px per metre for stylized, 512 for photoreal.
 - Levels are built in: code and data

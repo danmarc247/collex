@@ -14,22 +14,23 @@ import {
   mix,
   Plane,
   rngFrom,
-  SIZE,
   smooth,
   tileFbm,
   tileNoise,
   writeSurface,
 } from './lib/surface-forge.mjs';
 
-/** Metres covered by one repeat. One pixel is about 6 mm. */
+/** Pixels along one side of the drafting vellum maps (341 px/m over 6 m). */
+const MAP_SIZE = 2048;
+/** Metres covered by one repeat. One pixel is about 3 mm. */
 const TILE = 6;
-const PIXEL = TILE / SIZE;
+const PIXEL = TILE / MAP_SIZE;
 const r = rngFrom('forge_drafting_vellum');
 const TURN = Math.PI / 180;
 
-const graphite = new Plane();
-const crimson = new Plane();
-const cyan = new Plane();
+const graphite = new Plane(MAP_SIZE);
+const crimson = new Plane(MAP_SIZE);
+const cyan = new Plane(MAP_SIZE);
 
 /** Presses a pen of `width` metres on the point (x, y), in metres. Strokes that cross do not add up. */
 function pen(ink, x, y, width, strength) {
@@ -163,7 +164,7 @@ const across = tileNoise(r, 28, 380);
 const along = tileNoise(r, 380, 28);
 const fibre = (u, v) => Math.max(smooth(0.72, 0.95, across(u, v)), smooth(0.76, 0.97, along(u, v)));
 
-const height = new Plane().fill(
+const height = new Plane(MAP_SIZE).fill(
   (u, v, i) =>
     0.0045 * wave(u, v) +
     0.0011 * grain(u, v) +
@@ -180,6 +181,7 @@ const CRIMSON = linear(0xb02a44);
 const CYAN = linear(0x1f7fa6);
 
 await writeSurface('forge_drafting_vellum', {
+  size: MAP_SIZE,
   tile: TILE,
   height,
   color: (u, v, i) => {

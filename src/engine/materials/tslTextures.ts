@@ -1,9 +1,9 @@
 /**
- * Surface-wear TSL adapter for Collex (`tsl-textures@3.0.6` + pre-baked 256x256 wear LUT).
+ * Surface-wear TSL adapter for Collex (`tsl-textures@3.0.6` + pre-baked 512x512 wear LUT).
  *
  * Hot floor/wall presets (`wet-concrete-wear`, `brushed-metal-wear`, `voronoi-cracks`) sample a
- * deterministic, seamless, tileable 256x256 RGBA `DataTexture` pre-baked once on CPU at startup
- * (<5 ms) instead of evaluating 5-108 runtime 3D Worley/fBM noises per fragment.
+ * deterministic, seamless, tileable 512x512 RGBA `DataTexture` pre-baked once on CPU at startup
+ * instead of evaluating 5-108 runtime 3D Worley/fBM noises per fragment.
  */
 
 import { clamp, color, float, mix, positionGeometry, smoothstep, texture, vec2, vec3 } from 'three/tsl';
@@ -12,6 +12,9 @@ import * as THREE from 'three/webgpu';
 import { clouds, fordite } from 'tsl-textures';
 import type { FloatNode, Vec2Node, Vec3Node } from '../fx';
 import { markUsed } from '../libraryRegistry';
+import { getWearLutTexture, WEAR_LUT_SIZE } from './wearLut';
+
+export { getWearLutTexture, WEAR_LUT_SIZE };
 
 /** Canonical Collex palette hex values used as defaults across procedural surface presets. */
 export const COLLEX_SURFACE_PALETTE = Object.freeze({
@@ -25,9 +28,6 @@ export const COLLEX_SURFACE_PALETTE = Object.freeze({
   industrialCyan: 0x18e0d0,
   neonMagenta: 0xff2e88,
 });
-
-/** Resolution (width = height) of the pre-baked tileable surface-wear RGBA lookup texture. */
-export const WEAR_LUT_SIZE = 256;
 
 export type TslTexturePresetId =
   'wet-concrete-wear' | 'brushed-metal-wear' | 'oil-slick-grime' | 'voronoi-cracks';
@@ -101,146 +101,6 @@ type TslForditeFn = (params: {
 
 const tslClouds = clouds as TslCloudsFn;
 const tslFordite = fordite as TslForditeFn;
-
-function hash2i(ix: number, iy: number, seed: number): number {
-  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-
-function smoothstepCpu(edge0: number, edge1: number, x: number): number {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-}
-
-function buildPeriodicGrid(gx: number, gy: number, seed: number): Float32Array {
-  const grid = new Float32Array(gx * gy);
-  for (let y = 0; y < gy; y++) {
-    const row = y * gx;
-    for (let x = 0; x < gx; x++) grid[row + x] = hash2i(x, y, seed);
-  }
-  return grid;
-}
-
-function samplePeriodicGrid(grid: Float32Array, gx: number, gy: number, u: number, v: number): number {
-  const fx = u * gx;
-  const fy = v * gy;
-  const x0 = fx | 0;
-  const y0 = fy | 0;
-  const tx = fx - x0;
-  const ty = fy - y0;
-  const sx = tx * tx * (3 - 2 * tx);
-  const sy = ty * ty * (3 - 2 * ty);
-  const x1 = (x0 + 1) & (gx - 1);
-  const y1 = (y0 + 1) & (gy - 1);
-  const r0 = y0 * gx;
-  const r1 = y1 * gx;
-  const a = (grid[r0 + x0] ?? 0) + ((grid[r0 + x1] ?? 0) - (grid[r0 + x0] ?? 0)) * sx;
-  const b = (grid[r1 + x0] ?? 0) + ((grid[r1 + x1] ?? 0) - (grid[r1 + x0] ?? 0)) * sx;
-  return a + (b - a) * sy;
-}
-
-function buildWorleyPoints(cells: number, seed: number): Float32Array {
-  const pts = new Float32Array(cells * cells * 2);
-  for (let cy = 0; cy < cells; cy++) {
-    for (let cx = 0; cx < cells; cx++) {
-      const i = (cy * cells + cx) * 2;
-      pts[i] = 0.14 + 0.72 * hash2i(cx, cy, seed);
-      pts[i + 1] = 0.14 + 0.72 * hash2i(cx, cy, seed + 193);
-    }
-  }
-  return pts;
-}
-
-function worleyEdge(pts: Float32Array, cells: number, u: number, v: number): number {
-  const px = u * cells;
-  const py = v * cells;
-  const cx0 = px | 0;
-  const cy0 = py | 0;
-  const mask = cells - 1;
-  let d1 = 1e9;
-  let d2 = 1e9;
-  for (let oy = -1; oy <= 1; oy++) {
-    const row = ((cy0 + oy) & mask) * cells;
-    const baseY = cy0 + oy;
-    for (let ox = -1; ox <= 1; ox++) {
-      const idx = (row + ((cx0 + ox) & mask)) * 2;
-      const dx = cx0 + ox + (pts[idx] ?? 0.5) - px;
-      const dy = baseY + (pts[idx + 1] ?? 0.5) - py;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < d1) {
-        d2 = d1;
-        d1 = distSq;
-      } else if (distSq < d2) {
-        d2 = distSq;
-      }
-    }
-  }
-  return Math.sqrt(d2) - Math.sqrt(d1);
-}
-
-let cachedWearLut: THREE.DataTexture | null = null;
-
-/**
- * Lazily bakes and caches the deterministic, tileable 256x256 RGBA surface-wear LUT:
- * R = Voronoi cracks, G = anisotropic brushed metal + rust, B = 4-octave fBM clouds, A = micro-grain.
- */
-export function getWearLutTexture(): THREE.DataTexture {
-  if (cachedWearLut) return cachedWearLut;
-  const size = WEAR_LUT_SIZE;
-  const invSize = 1 / size;
-  const data = new Uint8Array(size * size * 4);
-  const worley8 = buildWorleyPoints(8, 101);
-  const worley16 = buildWorleyPoints(16, 211);
-  const g4 = buildPeriodicGrid(4, 4, 307);
-  const g8 = buildPeriodicGrid(8, 8, 409);
-  const g16 = buildPeriodicGrid(16, 16, 521);
-  const g32 = buildPeriodicGrid(32, 32, 631);
-  const g64 = buildPeriodicGrid(64, 64, 743);
-  const satinA = buildPeriodicGrid(4, 64, 853);
-  const satinB = buildPeriodicGrid(8, 128, 967);
-  const rustA = buildPeriodicGrid(8, 8, 1087);
-  const rustB = buildPeriodicGrid(16, 16, 1201);
-
-  let o = 0;
-  for (let py = 0; py < size; py++) {
-    const v = py * invSize;
-    for (let px = 0; px < size; px++, o += 4) {
-      const u = px * invSize;
-      const vein1 = 1 - smoothstepCpu(0.02, 0.24, worleyEdge(worley8, 8, u, v));
-      const vein2 = 1 - smoothstepCpu(0.02, 0.22, worleyEdge(worley16, 16, u, v));
-      const brushed =
-        samplePeriodicGrid(satinA, 4, 64, u, v) * 0.58 + samplePeriodicGrid(satinB, 8, 128, u, v) * 0.42;
-      const rustPatch =
-        samplePeriodicGrid(rustA, 8, 8, u, v) * 0.65 + samplePeriodicGrid(rustB, 16, 16, u, v) * 0.35;
-      const fbm =
-        samplePeriodicGrid(g4, 4, 4, u, v) * 0.48 +
-        samplePeriodicGrid(g8, 8, 8, u, v) * 0.27 +
-        samplePeriodicGrid(g16, 16, 16, u, v) * 0.15 +
-        samplePeriodicGrid(g32, 32, 32, u, v) * 0.1;
-      const grit =
-        samplePeriodicGrid(g32, 32, 32, u, v) * 0.58 + samplePeriodicGrid(g64, 64, 64, u, v) * 0.42;
-      data[o] = Math.round(clamp01(vein1 * 0.72 + vein2 * 0.38) * 255);
-      data[o + 1] = Math.round(clamp01((brushed * 0.62 + rustPatch * 0.38 - 0.16) / 0.68) * 255);
-      data[o + 2] = Math.round(clamp01((fbm - 0.18) / 0.64) * 255);
-      data[o + 3] = Math.round(clamp01((grit - 0.14) / 0.72) * 255);
-    }
-  }
-
-  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.name = 'tsl-wear-lut-256';
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearFilter;
-  tex.generateMipmaps = false;
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.needsUpdate = true;
-  cachedWearLut = tex;
-  return tex;
-}
 
 function clampFinite(value: number | undefined, minVal: number, maxVal: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;

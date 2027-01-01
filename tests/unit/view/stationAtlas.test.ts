@@ -1,4 +1,4 @@
-/** The stations of an outpost share one material, so the files must hold the same pictures. */
+/** Each outpost station carries one material with its own full-sheet baked atlas. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -24,11 +24,11 @@ function pictures(path: string): string[] {
   });
 }
 
-test('One drawing for all stations: their files hold one material with the same pictures', () => {
+test('Stations keep one material each and distinct full-sheet atlases', () => {
   const files = new Set(
     Object.values(HUB_STATION_ASSETS).map((s) => `public/assets/props/${s.stationGlb}.glb`),
   );
   expect(files.size).toBe(4);
   const found = new Set([...files].map((f) => pictures(f).join()));
-  expect(found.size).toBe(1);
+  expect(found.size).toBe(4);
 });

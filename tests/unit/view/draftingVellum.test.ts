@@ -21,15 +21,19 @@ const pixels = async (path: string) => sharp(onDisk(path)).removeAlpha().raw().t
  * The usual ratio of the two says little here: the sheet is so even that one level more already doubles it.
  */
 async function edgeStep(path: string): Promise<number> {
-  const px = await pixels(path);
+  const { data: px, info } = await sharp(onDisk(path))
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const size = info.width;
   const at = (x: number, y: number, c: number) =>
-    px[(((y + 1024) % 1024) * 1024 + ((x + 1024) % 1024)) * 3 + c] ?? 0;
+    px[(((y + size) % size) * size + ((x + size) % size)) * 3 + c] ?? 0;
   const step = (i: number, down: boolean) => {
     let sum = 0;
-    for (let j = 0; j < 1024; j++)
+    for (let j = 0; j < size; j++)
       for (let c = 0; c < 3; c++)
         sum += Math.abs(down ? at(j, i, c) - at(j, i - 1, c) : at(i, j, c) - at(i - 1, j, c));
-    return sum / 1024 / 3;
+    return sum / size / 3;
   };
   const beside = [-3, -2, -1, 1, 2, 3];
   const extra = (down: boolean) =>
@@ -47,21 +51,23 @@ describe('drafting vellum', () => {
       expect(await placeFiles(id, 'low')).toEqual(expect.arrayContaining([color, normal, orm]));
   });
 
-  test('Seamless and small: three pictures of 1024 px, no seam, smaller than the scan before', async () => {
+  test('Seamless and small: three pictures of 2048 px, no seam, smaller than the scan before', async () => {
     let bytes = 0;
     for (const file of [color, normal, orm]) {
       const { width, height } = await sharp(onDisk(file)).metadata();
-      expect([width, height], file).toEqual([1024, 1024]);
+      expect([width, height], file).toEqual([2048, 2048]);
       expect(await edgeStep(file), file).toBeLessThan(2);
       bytes += statSync(onDisk(file)).size;
     }
     expect(bytes).toBe(SURFACES[ID].bytes);
-    expect(bytes).toBeLessThan(575_502);
+    expect(bytes).toBeLessThan(500_000);
   });
 
   test('Arcs are no warnings: coloured ink is rare and never as wide as 3 cm', async () => {
+    const size = 2048;
+    const block = 10; // 10 px at 2048 over 6 m = 2.93 cm (< 3 cm)
     const px = await pixels(color);
-    const inked = new Uint8Array(1024 * 1024);
+    const inked = new Uint8Array(size * size);
     for (let i = 0; i < inked.length; i++) {
       const c = [px[i * 3] ?? 0, px[i * 3 + 1] ?? 0, px[i * 3 + 2] ?? 0];
       inked[i] = Math.max(...c) - Math.min(...c) > 40 ? 1 : 0;
@@ -69,12 +75,13 @@ describe('drafting vellum', () => {
     const share = inked.reduce((a, b) => a + b, 0) / inked.length;
     expect(share).toBeGreaterThan(0.0005);
     expect(share).toBeLessThan(0.01);
-    const at = (x: number, y: number) => inked[((y + 1024) % 1024) * 1024 + ((x + 1024) % 1024)];
+    const at = (x: number, y: number) => inked[((y + size) % size) * size + ((x + size) % size)];
     let blocks = 0;
-    for (let y = 0; y < 1024; y++)
-      for (let x = 0; x < 1024; x++) {
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
         let all = 1;
-        for (let k = 0; k < 25 && all; k++) all = at(x + (k % 5), y + Math.floor(k / 5)) ?? 0;
+        for (let k = 0; k < block * block && all; k++)
+          all = at(x + (k % block), y + Math.floor(k / block)) ?? 0;
         blocks += all;
       }
     expect(blocks).toBe(0);

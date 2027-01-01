@@ -28,7 +28,7 @@ import type { LevelUniforms } from '../uniforms';
 const GLASS = {
   /** Light of a letter, of the haze round it and of the hatching behind it. */
   letter: 1.9,
-  haze: 0.22,
+  haze: 0.1,
   hatch: 0.1,
   /** Sideways step of the torn band in widths of the sheet, and the seconds it takes to pass. */
   tear: 0.0075,

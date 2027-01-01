@@ -1,12 +1,8 @@
 /** Present the progress on the page even when the GPU holds back an OffscreenCanvas frame.
  * Coalesce queued messages, then catch up in small steps after a long main-thread task. */
-export function travelReadout(root: HTMLElement) {
-  const digits = document.createElement('span');
-  digits.className = 'travel-value';
-  digits.dataset.testid = 'travel-percent';
-  digits.textContent = '000';
-  digits.setAttribute('aria-hidden', 'true');
-  root.append(digits);
+export function travelReadout(root: HTMLElement, render: (value: number) => void) {
+  let disposed = false;
+  render(0);
   let frame = 0,
     shown = 0,
     target = 0;
@@ -19,7 +15,7 @@ export function travelReadout(root: HTMLElement) {
     const advance = Math.floor(remainder);
     remainder -= advance;
     shown = Math.min(target, shown + advance);
-    digits.textContent = String(shown).padStart(3, '0');
+    render(shown);
     if (shown < target) frame = requestAnimationFrame(draw);
   };
   function progress(value: number) {
@@ -31,16 +27,22 @@ export function travelReadout(root: HTMLElement) {
     async finish() {
       progress(100);
       const start = performance.now();
-      while (digits.isConnected && !document.hidden && shown < 100 && performance.now() - start < 1800)
+      while (
+        !disposed &&
+        root.isConnected &&
+        !document.hidden &&
+        shown < 100 &&
+        performance.now() - start < 1800
+      )
         await new Promise<void>((resolve) => setTimeout(resolve, 16));
-      if (!digits.isConnected || document.hidden) return;
+      if (disposed || !root.isConnected || document.hidden) return;
       shown = 100;
-      digits.textContent = '100';
+      render(100);
       await new Promise<void>((resolve) => setTimeout(resolve, 180));
     },
     dispose() {
       cancelAnimationFrame(frame);
-      digits.remove();
+      disposed = true;
     },
   };
 }

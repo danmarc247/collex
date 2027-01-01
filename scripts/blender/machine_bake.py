@@ -13,6 +13,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+from mathutils import Matrix, Vector
 
 recipe, master, ident = sys.argv[sys.argv.index("--") + 1:]
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,33 @@ for o in list(S.objects):
 high = list(S.objects)
 if not high:
     raise SystemExit("no object of the master is marked")
+
+
+SLICE_ENV = os.environ.get("SLICE_INDEX")
+SLICE_INDEX = int(SLICE_ENV) if SLICE_ENV is not None and SLICE_ENV != "" else None
+SLICE_STEP = float(os.environ.get("SLICE_STEP", "4"))
+if SLICE_INDEX is not None:
+    shift = SLICE_INDEX * SLICE_STEP
+    kept_high = []
+    drop_high = []
+    for o in high:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        cx = (min(p.x for p in pts) + max(p.x for p in pts)) * 0.5
+        if round(cx / SLICE_STEP) == SLICE_INDEX:
+            kept_high.append(o)
+        else:
+            drop_high.append(o)
+    kept_set = set(kept_high)
+    for o in kept_high:
+        if o.parent is None or o.parent not in kept_set:
+            o.matrix_world = Matrix.Translation((-shift, 0.0, 0.0)) @ o.matrix_world
+    for o in drop_high:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.context.view_layer.update()
+    high = kept_high
+    if not high:
+        raise SystemExit(f"slice {SLICE_INDEX} (step {SLICE_STEP}) has no high-poly objects")
+    print(f"slice {SLICE_INDEX}: kept {len(high)} high objects, dropped {len(drop_high)}", flush=True)
 
 
 kit = Kit()
@@ -57,6 +85,19 @@ bm = bmesh.new()
 bm.from_mesh(low.data)
 bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
 bmesh.ops.triangulate(bm, faces=bm.faces)
+if SLICE_INDEX is not None:
+    shift = SLICE_INDEX * SLICE_STEP
+    drop_faces = [f for f in bm.faces if round(f.calc_center_median().x / SLICE_STEP) != SLICE_INDEX]
+    if drop_faces:
+        bmesh.ops.delete(bm, geom=drop_faces, context="FACES")
+    loose_verts = [v for v in bm.verts if not v.link_faces]
+    if loose_verts:
+        bmesh.ops.delete(bm, geom=loose_verts, context="VERTS")
+    for v in bm.verts:
+        v.co.x -= shift
+    if not bm.faces:
+        bm.free()
+        raise SystemExit(f"slice {SLICE_INDEX} (step {SLICE_STEP}) has no low-poly faces")
 bm.to_mesh(low.data)
 bm.free()
 triangles = len(low.data.polygons)
@@ -65,13 +106,55 @@ if triangles > LIMIT:
 m = low.modifiers.new("sharp", "EDGE_SPLIT")
 m.split_angle = .75
 bpy.ops.object.modifier_apply(modifier="sharp")
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.003, area_weight=.3)
-bpy.ops.uv.select_all(action="SELECT")
-bpy.ops.uv.average_islands_scale()
-bpy.ops.uv.pack_islands(margin=.003, rotate=True)
-bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def pack_uvs(angle_limit):
+    while low.data.uv_layers:
+        low.data.uv_layers.remove(low.data.uv_layers[0])
+    low.data.uv_layers.new(name="UVMap")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(
+        angle_limit=angle_limit,
+        island_margin=0.001,
+        area_weight=0.0,
+        correct_aspect=True,
+        scale_to_bounds=False,
+    )
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(
+        rotate=True,
+        rotate_method="ANY",
+        scale=True,
+        margin_method="ADD",
+        margin=0.0012,
+        shape_method="CONCAVE",
+    )
+    bpy.ops.object.mode_set(mode="OBJECT")
+    uv_data = low.data.uv_layers.active.data
+    area = 0.0
+    for p in low.data.polygons:
+        u0 = uv_data[p.loop_indices[0]].uv
+        for i in range(1, len(p.loop_indices) - 1):
+            u1 = uv_data[p.loop_indices[i]].uv
+            u2 = uv_data[p.loop_indices[i + 1]].uv
+            area += 0.5 * abs((u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x))
+    return area
+
+
+angle_env = os.environ.get("UV_ANGLE")
+candidates = [float(angle_env)] if angle_env else [1.05, 0.75]
+scores = [(pack_uvs(a), a) for a in candidates]
+best_area, best_angle = max(scores)
+if candidates[-1] != best_angle:
+    best_area = pack_uvs(best_angle)
+print(
+    f"uv pack: angle={best_angle} fill={best_area * 100:.1f}% (candidates: "
+    + ", ".join(f"{a}:{ar * 100:.1f}%" for ar, a in scores)
+    + ")",
+    flush=True,
+)
 
 # --- surfaces of the master ------------------------------------------------------------------------------------
 LIB = ROOT / "assets-src/materials"
@@ -220,8 +303,10 @@ target.node_tree.nodes.active = node
 bpy.ops.object.select_all(action="DESELECT")
 for o in high:
     o.select_set(True)
-if len(high) > 200:
-    # A bake looks through every object for every pixel, so a large master is baked as one.
+if len(high) > 1:
+    # A bake looks through every object for every pixel, so always bake a multi-object master as one mesh.
+    print(f"joining {len(high)} high-poly objects", flush=True)
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.context.view_layer.objects.active = high[0]
     bpy.ops.object.convert(target="MESH")
     bpy.ops.object.join()

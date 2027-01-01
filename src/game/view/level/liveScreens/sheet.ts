@@ -7,6 +7,8 @@ import type { TerminalFact } from './facts';
 /** How many facts there are. */
 export const FACTS = 4;
 /** CSS pixels. A large cell has the shape of a sign, a small one that of a monitor. */
+/** Rasterize letters at higher density without changing the UV rectangles. */
+const DENSITY = 2;
 const SIGN = { w: 384, h: 264 } as const;
 const MONITOR = { w: 192, h: 122 } as const;
 export const SHEET = { w: SIGN.w * 2 + MONITOR.w, h: SIGN.h * 2 } as const;
@@ -54,6 +56,7 @@ function cell(kind: 'sign' | 'crt', fact: number): HTMLDivElement {
     position: 'absolute',
     boxSizing: 'border-box',
     overflow: 'hidden',
+    zoom: String(DENSITY),
     left: `${x}px`,
     top: `${y}px`,
     width: `${w}px`,
@@ -137,8 +140,8 @@ export function createSheet(): Sheet {
     position: 'absolute',
     left: '0',
     top: '0',
-    width: `${SHEET.w}px`,
-    height: `${SHEET.h}px`,
+    width: `${SHEET.w * DENSITY}px`,
+    height: `${SHEET.h * DENSITY}px`,
     background: '#000',
     color: '#fff',
     webkitTextStroke: '2.4px #fff',

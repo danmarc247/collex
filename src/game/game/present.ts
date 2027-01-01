@@ -106,6 +106,7 @@ export function createPresent(deps: {
     c.flash = still ? 0 : flash.level;
     c.flashColor.setHex(flash.color);
     c.wound = still ? undefined : wound.frame;
+    c.player = entrance.running || terminal.captured ? undefined : at;
     c.focus = pictureFocus(rig.camera.position, at, entrance.view ?? terminal.framing);
   };
 
