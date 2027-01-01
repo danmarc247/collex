@@ -6,9 +6,14 @@ import { UNNAMED_BOSS_NAME } from '../contracts/bossHudState';
 import { bossDisplayName } from '../contracts/bossName';
 
 export function noticeLine(
-  e: Extract<SimEvent, { type: 'bark' | 'rarityUnlock' }>,
+  e: Extract<SimEvent, { type: 'bark' | 'rarityUnlock' | 'zoneFinds' }>,
   tilesetId: string | undefined,
 ): [string, string] {
+  if (e.type === 'zoneFinds')
+    return [
+      'Zone cleared',
+      `${e.count} ${e.count === 1 ? 'item' : 'items'} dropped · Best ${TIER_NAMES[e.best]}`,
+    ];
   if (e.type === 'bark') {
     // The simulation names the kind of a boss; the player knows it by the name in the boss bar.
     const boss = e.speaker === 'understudy';

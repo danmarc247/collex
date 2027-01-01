@@ -145,6 +145,8 @@ export interface Bark {
 }
 
 export interface LevelUpLine {
+  hp: number;
+  damagePct: number;
   id: number;
   level: number;
 }

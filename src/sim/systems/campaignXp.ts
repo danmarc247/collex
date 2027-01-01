@@ -126,6 +126,10 @@ function activePlan(sim: SimInternal): FloorPlan | null {
   return plan && plan.level === sim.level ? plan : null;
 }
 
+export function campaignFloorZone(sim: SimInternal): string | undefined {
+  return activePlan(sim)?.zoneId;
+}
+
 export interface CampaignFloorInput {
   readonly zoneId: string;
   readonly floor: number;

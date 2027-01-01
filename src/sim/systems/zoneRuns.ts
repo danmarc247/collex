@@ -5,10 +5,12 @@
  */
 import { z } from 'zod';
 import { deriveSeed } from '../core';
+import type { Tier } from '../items';
 import type { Sim } from '../world/sim';
 import { CONTRACT_IDS, type ContractId } from './replayContracts/types';
 
 export interface ZoneRunRecord {
+  finds?: { count: number; best: Tier };
   /** Seed of the open run; null between two runs. */
   seed: number | null;
   /** Runs finished so far; each one gives the next run other floors. */
@@ -34,6 +36,13 @@ export const ZoneRunsSchema = z
   .record(
     z.string().min(1).max(MAX_ZONE_RUN_KEY_LENGTH),
     z.object({
+      finds: z
+        .object({
+          count: z.number().int().positive(),
+          best: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
+        })
+        .optional()
+        .catch(undefined),
       seed: z.number().int().nullable(),
       finished: z.number().int().min(0),
       opened: ZoneRunOpenedSchema,
@@ -65,6 +74,7 @@ export function previewZoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, 
 /** Seed of the Zone's open run. Without one, a run starts and gets its seed from `label`. */
 export function zoneRunSeed(sim: Sim, zoneId: string, worldSeed: number, label: string): number {
   const record = recordOf(sim, zoneId);
+  if (record.seed === null) delete record.finds;
   record.seed ??= previewZoneRunSeed(sim, zoneId, worldSeed, label);
   return record.seed;
 }
@@ -78,6 +88,24 @@ export function isZoneRunOpen(sim: Sim, zoneId: string): boolean {
 /** Seed of the Zone's open run; null between two runs. Starts nothing. */
 export const openRunSeed = (sim: Sim, zoneId: string): number | null =>
   (sim as SimWithZoneRuns).zoneRuns?.[zoneId]?.seed ?? null;
+
+/** Equipment on the floor counts even when the bag is full. */
+export function noteGearDrop(sim: Sim, zone: string, tier: Tier): void {
+  const record = (sim as SimWithZoneRuns).zoneRuns?.[zone];
+  if (record?.seed == null) return;
+  record.finds ??= { count: 0, best: tier };
+  const finds = record.finds;
+  finds.count++;
+  if (tier > finds.best) finds.best = tier;
+}
+
+/** The boss death closes the seed before the separate clearance award is created. */
+export function takeZoneFinds(sim: Sim, zone: string) {
+  const record = recordOf(sim, zone);
+  const finds = record.finds;
+  delete record.finds;
+  return finds;
+}
 
 export function endZoneRun(sim: Sim, zoneId: string): void {
   const record = recordOf(sim, zoneId);

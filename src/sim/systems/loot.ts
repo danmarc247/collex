@@ -24,9 +24,11 @@ import { PICKUP } from '../tuning';
 import { isLineClear, type NavGrid, walkable } from '../world/nav';
 import type { Sim } from '../world/sim';
 import { Drop, Health, Player, Position, PrevPosition } from '../world/traits';
+import { campaignFloorZone } from './campaignXp';
 import { foundryItemTiers } from './foundryTiers';
 import { emit, inventory, must, run, type SimInternal } from './internal';
 import { rarityPacingOf } from './rarityProgress';
+import { noteGearDrop } from './zoneRuns';
 
 /** Auto-vacuum radius in metres for currency drops (Scrip, Alloy & Bolts, Cipher Keys). */
 export const CURRENCY_VACUUM_RADIUS = 2.5;
@@ -103,6 +105,8 @@ export function spawnDrops(sim: SimInternal, x: number, z: number, rolls: readon
       PrevPosition({ x: px, z: pz }),
     );
     out.push(e);
+    const zone = roll.item && campaignFloorZone(sim);
+    if (zone && roll.item) noteGearDrop(sim, zone, roll.item.tier);
     emit(sim, {
       type: 'drop',
       entity: e as number,

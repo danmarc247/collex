@@ -1,6 +1,7 @@
 /** Spec sector-clearance-boss, "Exit unlocked upon boss defeat": the payout is guaranteed (Collex-1mp0). */
 import { expect, test } from 'vitest';
 import type { SimInternal } from '../../../src/sim/create';
+import { generateItem } from '../../../src/sim/items';
 import { killEnemy } from '../../../src/sim/systems/combat';
 import {
   deployLateZone,
@@ -12,7 +13,9 @@ import {
   getSector2FloorDescent,
   getSector3FloorDescent,
 } from '../../../src/sim/systems/flow';
+import { spawnDrops } from '../../../src/sim/systems/loot';
 import { DEFAULT_BOSS_LOOT_PAYOUT } from '../../../src/sim/systems/sectorClearance';
+import { applyZoneRuns, ZoneRunsSchema, zoneRunsToSave } from '../../../src/sim/systems/zoneRuns';
 import { Drop, Enemy, Health, Player, Position, Run } from '../../../src/sim/world/traits';
 import { ROUTE, saveAt } from '../fixtures/campaignRoute';
 import { actions, inv, makeSim, must, placePlayer, player, run, runState } from './helpers';
@@ -95,4 +98,33 @@ test('the gear lies where the boss fell', () => {
   expect(paid).toHaveLength(1);
   const p = must(paid[0]).at;
   expect(Math.hypot(p.x - at.x, p.z - at.z)).toBeLessThan(1.5);
+});
+
+// Scenario: A resumed run pays out
+test.each([0, 1, 2, 3, 4])(
+  'a resumed Sector index %i counts earlier gear and the final award once',
+  (sector) => {
+    const sim = atBoss(sector, 25);
+    const zone = must(ROUTE[sector]).zones[0].id;
+    const saved = must(zoneRunsToSave(sim));
+    must(saved[zone]).finds = { count: 7, best: 6 };
+    applyZoneRuns(sim, ZoneRunsSchema.parse(saved));
+    const before = gear(sim).length;
+    killEnemy(sim, must(enemies(sim)[0]), false);
+    const events = run(sim, actions(), 3);
+    const lines = events.map((row) => row.ev).filter((e) => e.type === 'zoneFinds');
+    expect(lines).toEqual([{ type: 'zoneFinds', count: 7 + gear(sim).length - before, best: 6 }]);
+    expect(must(zoneRunsToSave(sim))[zone]?.finds).toBeUndefined();
+  },
+);
+
+test('only actual gear goes into the saved run total', () => {
+  const sim = atBoss(0, 25);
+  const item = generateItem(sim.rng.loot, inv(sim), { tier: 3, level: 25, friction: 0 });
+  spawnDrops(sim, sim.level.start.x, sim.level.start.z, [
+    { what: 'item', amount: 1, tier: item.tier, item },
+    { what: 'scrip', amount: 40, tier: 0, item: null },
+  ]);
+  const saved = ZoneRunsSchema.parse(zoneRunsToSave(sim));
+  expect(saved.corroded_noir?.finds).toEqual({ count: 1, best: item.tier });
 });

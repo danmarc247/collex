@@ -26,9 +26,10 @@ afterEach(() => {
 });
 
 test('in a fight the line shows the new level away from the hero and takes no input', () => {
-  store.setState({ levelUp: { id: 1, level: 3 } });
+  store.setState({ levelUp: { id: 1, level: 3, hp: 12, damagePct: 7.4 } });
   const line = find('level-up') as HTMLElement;
   expect(line.textContent).toContain('Level 3');
+  expect(line.textContent).toContain('+12 HP · +7.4% damage');
   const box = line.getBoundingClientRect();
   expect(box.height).toBeGreaterThan(0);
   // The hero stands in the middle of the picture; a third of its height around it stays free.
@@ -40,8 +41,8 @@ test('in a fight the line shows the new level away from the hero and takes no in
 });
 
 test('two in a row show the newest level in the same line', () => {
-  store.setState({ levelUp: { id: 1, level: 3 } });
-  store.setState({ levelUp: { id: 2, level: 4 } });
+  store.setState({ levelUp: { id: 1, level: 3, hp: 12, damagePct: 7.4 } });
+  store.setState({ levelUp: { id: 2, level: 4, hp: 12, damagePct: 6.9 } });
   expect(host.querySelectorAll('.level-up')).toHaveLength(1);
   expect(find('level-up')?.textContent).toContain('Level 4');
 });

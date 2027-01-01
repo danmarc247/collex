@@ -57,7 +57,7 @@ export function createFloats(project: Project) {
           add(hero.x, hero.z, meterText('Entropy', e.delta, e.reason), 'friction');
         } else if (e.type === 'preciseDodge') {
           add(hero.x, hero.z, energyText(e.energy), 'pickup');
-        } else if (e.type === 'bark' || e.type === 'rarityUnlock') {
+        } else if (e.type === 'bark' || e.type === 'rarityUnlock' || e.type === 'zoneFinds') {
           bark(...noticeLine(e, tilesetId));
         } else if (e.type === 'level') {
           floats.length = 0;

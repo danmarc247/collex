@@ -12,12 +12,14 @@ import type { HudState, UnlockInfo } from './state';
 import './levelUp.css';
 
 export function createLevelUpLine(): Part {
+  const gains = h('span', { class: 'level-up-gains' });
   const level = h('strong', { class: 'level-up-level' });
   const el = h(
     'div',
     { class: 'level-up', 'data-testid': 'level-up', role: 'status', hidden: true },
     h('span', { class: 'level-up-label', text: TEXT.label }),
     level,
+    gains,
   );
   let shown: number | null = null;
   return {
@@ -26,7 +28,10 @@ export function createLevelUpLine(): Part {
       const line = s.levelUp;
       if ((line?.id ?? null) === shown) return;
       shown = line?.id ?? null;
-      if (line) setText(level, TEXT.level(line.level));
+      if (line) {
+        setText(level, TEXT.level(line.level));
+        setText(gains, TEXT.gains(line.hp, line.damagePct));
+      }
       setHidden(el, !line);
     },
   };

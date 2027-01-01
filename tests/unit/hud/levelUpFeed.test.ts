@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { resolveSound, SOUNDS } from '../../../src/engine/audio/sounds';
 import { createLevelUpFeed, LEVEL_UP_LINE_SECONDS } from '../../../src/game/hudSync/levelUp';
+import { noticeLine } from '../../../src/game/hudSync/noticeLine';
 import { describeUnlock } from '../../../src/game/hudSync/unlockText';
 import { TIER_NAMES } from '../../../src/sim/items';
 import { CHASSIS_PROFILES } from '../../../src/sim/systems/chassisProfiles';
@@ -76,4 +77,21 @@ test('every id the simulation can unlock has a name and an effect', () => {
 test('a level-up has a sound of its own', () => {
   expect(resolveSound(up(2, 3))).toBe('level_up');
   expect(SOUNDS.level_up).toBeDefined();
+});
+
+// Scenario: Several levels at once
+test('a jump from level two to four shows both levels of health and relative weapon damage', () => {
+  const feed = createLevelUpFeed();
+  expect(feed.read(run, [up(2, 4)], 1 / 60).line).toMatchObject({ level: 4, hp: 24, damagePct: 14.8 });
+});
+
+test('clearance names the highest tier and uses the singular for one item', () => {
+  expect(noticeLine({ type: 'zoneFinds', count: 1, best: 4 }, undefined)).toEqual([
+    'Zone cleared',
+    '1 item dropped · Best Epic',
+  ]);
+  expect(noticeLine({ type: 'zoneFinds', count: 13, best: 6 }, undefined)).toEqual([
+    'Zone cleared',
+    '13 items dropped · Best Artifact',
+  ]);
 });

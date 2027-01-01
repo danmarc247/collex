@@ -14,6 +14,21 @@
   display: none;
 }
 
+.level-up-gains {
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .level-up-label {
+    display: none;
+  }
+  .level-up-level {
+    font-size: 1rem;
+  }
+}
+
 .level-up-label {
   font-size: 0.8rem;
 }

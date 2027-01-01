@@ -1,4 +1,6 @@
 /** Turns level-up events into the HUD line and the list of unlocks the player has yet to read. */
+import { maxHpFor } from '../../sim/systems/rating';
+import { weaponLevelMult } from '../../sim/systems/sheetNumbers';
 import type { SimEvent } from '../../sim/world/events';
 import type { LevelUpLine, UnlockInfo } from '../contracts/hudState';
 import { describeUnlock } from './unlockText';
@@ -36,7 +38,12 @@ export function createLevelUpFeed() {
       for (let i = 0; i < events.length; i++) {
         const e = events[i];
         if (e?.type !== 'levelUp') continue;
-        line = { id: nextId++, level: e.to };
+        line = {
+          id: nextId++,
+          level: e.to,
+          hp: maxHpFor(e.to, 0) - maxHpFor(e.from, 0),
+          damagePct: Math.round(1000 * (weaponLevelMult(e.to) / weaponLevelMult(e.from) - 1)) / 10,
+        };
         left = LEVEL_UP_LINE_SECONDS;
         const fresh = e.unlocks.map(describeUnlock).filter((u) => u !== null);
         if (fresh.length) unlocks = [...unlocks, ...fresh];

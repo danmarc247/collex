@@ -28,6 +28,7 @@ export const armorLost = (percent: number) => `ARMOR −${percent}%`;
 
 export const levelUp = {
   label: 'Level up',
+  gains: (hp: number, damagePct: number) => `+${hp} HP · +${damagePct}% damage`,
   level: (level: number) => `Level ${level}`,
   heading: 'New since you last looked',
   tag: 'NEW',
