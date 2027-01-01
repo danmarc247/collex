@@ -174,6 +174,9 @@ async function boot(): Promise<void> {
   if (review?.id === 'sound-comparison' && modules.audio) {
     (await import('../overlays/soundComparison')).showSoundComparison(modules.audio);
   }
+  if (review?.id === 'effect-states' && modules.audio) {
+    (await import('../overlays/effectReview')).showEffectReview(modules.audio, loadedSettings);
+  }
   loader.step('game');
   fatal.signal.throwIfAborted();
   const settings = calibratedTier ? { ...loadedSettings, quality: calibratedTier } : loadedSettings;

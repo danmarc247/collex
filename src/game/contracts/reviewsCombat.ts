@@ -4,6 +4,13 @@ export const outpost = { scene: 'hub', level: 1, weapon: 'halberd', seed: 7 } as
 export const combatReviews = [
   {
     ...outpost,
+    id: 'effect-states',
+    issue: 'Collex-qkuh.7',
+    check:
+      'Press Play to hear a shot and explosion in different rooms and conditions. The last examples isolate local faults and a warning.',
+  },
+  {
+    ...outpost,
     id: 'drop-room',
     level: 30,
     issue: 'Collex-p9k0.1',
