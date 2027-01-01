@@ -264,3 +264,25 @@ describe('the layer itself', () => {
     }
   });
 });
+
+test.each(['chalk_standin', 'noir_standin'])(
+  '%s keeps its head behind the contact plane while its hand strikes',
+  async (kit) => {
+    const p = await puppet('standin', { kit });
+    p.stance.playerDistance = 0.8;
+    p.play('chase', 40);
+    for (let turn = 0; turn < 2; turn++) {
+      let front = 0,
+        hand = 0;
+      const read = () => {
+        front = Math.max(front, p.at('head').z, p.at('chest').z);
+        hand = Math.max(hand, p.hand('l').z, p.hand('r').z);
+      };
+      p.play('windup', p.stats.windup, {}, read)
+        .play('strike', p.stats.active, {}, read)
+        .play('recover', p.stats.recover, {}, read);
+      expect(front).toBeLessThan(0.42);
+      expect(hand).toBeGreaterThan(0.5);
+    }
+  },
+);

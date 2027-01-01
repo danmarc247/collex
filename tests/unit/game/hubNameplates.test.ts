@@ -119,3 +119,41 @@ test('after Pell, contextual mode keeps the gate beam on screen and points to di
   gate.x = 200;
   expect(labels()).toMatchObject([{ kind: 'gate', footY: 200, direction: '' }]);
 });
+
+test('first arrival keeps available contacts and gate visible, with exactly one guide', () => {
+  const pointer = { inside: false, x: 0, y: 0 };
+  const read = createHubLabels((_, x, y) => ({ x, y: 200 - y * 30, ok: true }), pointer);
+  const crew = [
+    { id: 'kroll' as const, x: 100, z: 0 },
+    { id: 'pell' as const, x: 200, z: 0 },
+    { id: 'solis' as const, x: 300, z: 0 },
+  ];
+  const labels = (always: boolean, beat: 'kroll_briefing' | 'gear_draw' | 'gate_deploy', x = 0) =>
+    read(
+      [
+        { kind: 'gate', x: 350, z: 0 },
+        { kind: 'merchant', x: 180, z: 0 },
+      ],
+      true,
+      '',
+      always,
+      {} as CameraRig,
+      { w: 400, h: 400 },
+      crew,
+      { x, z: 0 },
+      true,
+      beat,
+      undefined,
+      1,
+      0,
+    );
+  for (const beat of ['kroll_briefing', 'gear_draw', 'gate_deploy'] as const) {
+    const shown = labels(true, beat);
+    expect(shown.map((l) => l.x)).toEqual([350, 100, 200]);
+    expect(shown.filter((l) => l.footY !== undefined)).toHaveLength(1);
+    expect(labels(false, beat)).toHaveLength(1);
+  }
+  expect(labels(false, 'kroll_briefing', 200)).toHaveLength(2);
+  pointer.inside = true;
+  expect(labels(false, 'kroll_briefing').map((l) => l.x)).toEqual([100, 200]);
+});

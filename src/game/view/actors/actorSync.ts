@@ -36,7 +36,7 @@ import {
 import { ReactionSync } from './reactions/sync';
 import { casterStance, Turns } from './stance/droneStance';
 import { flierOf } from './stance/fliers';
-import { deathSigns, fallSteps, gazeAt } from './stance/signs';
+import { deathSigns, fallSteps, gazeAt, playerDistance } from './stance/signs';
 import { tempoOf } from './stance/tempo';
 import type { SupportGear } from './supportGear';
 import { CROWD, DISSOLVE_STEPS, ENEMY_MESH, figureSize, PLAYER_HEIGHT } from './tuning';
@@ -373,6 +373,7 @@ export function createActorSync({
         const vx = row.velocity?.x ?? 0;
         const vz = row.velocity?.z ?? 0;
         a.stance.unit = figureScale(a.meshId, figureSize(sk, elite) * a.size);
+        if (sk === 'standin') a.stance.playerDistance = playerDistance(lookup.player, a.x, a.z);
         a.stance.heading = vx || vz ? Math.atan2(vx, vz) - yaw : 0;
         if (state === 'stagger' && a.reactions?.reacting) enemyAnimParams.state = 'chase';
         a.stance.follow(enemyAnimParams, yaw, gazeAt(lookup.player, a.x, a.z, yaw));

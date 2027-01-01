@@ -65,6 +65,8 @@ export class Stance {
   /** Metres in a skeleton unit, and the way it goes against the way it faces. Set before `follow`. */
   unit = 1;
   heading = 0;
+  /** Metres to the player. Close attacks keep the weight over the planted feet. */
+  playerDistance = Infinity;
   private readonly steps: Footwork;
   /** Its own speed against that of its kind. The simulation is not touched by it. */
   private readonly own: number;
@@ -187,6 +189,12 @@ export class Stance {
     if (upright) {
       this.live(dt);
       if (this.tempo.ticks && !this.calm()) this.cut();
+      if (this.role === 'standin' && this.playerDistance < 1.3) {
+        const close = Math.min(1, (1.3 - this.playerDistance) / 0.5);
+        // Keep the coil and hand targets. Shorten only the positive hip drive.
+        const ahead = this.drawn[AT.ahead] as number;
+        if (ahead > 0) this.drawn[AT.ahead] = ahead * (1 - 0.8 * close);
+      }
     }
   }
 

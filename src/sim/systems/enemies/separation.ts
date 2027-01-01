@@ -164,13 +164,14 @@ export function separate(
       if (d2 < min * min) {
         let ux = ddx;
         let uz = ddz;
-        let d = Math.sqrt(d2);
+        const distance = Math.sqrt(d2);
+        let d = distance;
         if (d < 1e-6) {
           ux = i % 2 === 0 ? 1 : -1;
           uz = 0;
           d = 1;
         }
-        const push = min - d;
+        const push = min - distance;
         moveEnemy(sim.nav, scratchPos, (ux / d) * push, (uz / d) * push, ri);
         moved = true;
       }

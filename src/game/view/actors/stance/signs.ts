@@ -4,13 +4,14 @@ import type { StanceSigns } from './index';
 /** Farther than this (m) it does not watch the player. */
 const SEES = 16;
 
+type PlayerSpot = { readonly x: number; readonly z: number; readonly ok: boolean };
+
+export function playerDistance(player: PlayerSpot, x: number, z: number): number {
+  return player.ok ? Math.hypot(player.x - x, player.z - z) : Infinity;
+}
+
 /** Way from `yaw` to the player as an angle, 0 when there is nobody to look at. */
-export function gazeAt(
-  player: { readonly x: number; readonly z: number; readonly ok: boolean },
-  x: number,
-  z: number,
-  yaw: number,
-): number {
+export function gazeAt(player: PlayerSpot, x: number, z: number, yaw: number): number {
   const dx = player.x - x;
   const dz = player.z - z;
   const far = dx * dx + dz * dz;

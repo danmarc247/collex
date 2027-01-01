@@ -53,7 +53,6 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       const name = 'id' in anchor ? NPC_METADATA[anchor.id].displayName : '';
       if (kind === 'exit') continue;
       if (!stationAvailable(kind ?? service ?? '', depth, training)) continue;
-      if (training === 0 && target && !guided) continue;
       const top = project(rig, x, 2.2, z, vp);
       if (!top.ok) continue;
       // The projector reuses its result, so save the anchor before projecting the base.
