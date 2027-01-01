@@ -108,6 +108,7 @@ test.each(cases)('%s specifies %s', (name, scenario, bead, outcome) => {
     : `openspec/changes/${name}`;
   if (archived) {
     expect(readFileSync(`${dir}/proposal.md`, 'utf8')).toContain('Deferred on 31 December 2026');
+    expect(readFileSync(`${dir}/proposal.md`, 'utf8')).toContain('Retired by the owner on 1 January 2027');
     expect(existsSync(`openspec/specs/${name}`)).toBe(false);
   }
   const active = existsSync(dir);

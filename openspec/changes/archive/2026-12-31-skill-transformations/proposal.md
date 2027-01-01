@@ -1,6 +1,6 @@
 # Choose a projectile behaviour early
 
-**Deferred on 31 December 2026. A variant picker in the opening levels conflicts with the gradual introduction of skills. The design is retained for later review.**
+**Deferred on 31 December 2026. Retired by the owner on 1 January 2027. The early variant picker conflicts with gradual skill progression. Collex-ttzh and its six tasks were closed as superseded.**
 
 ## Why
 

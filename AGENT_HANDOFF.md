@@ -319,7 +319,7 @@ file and Beads disagree, Beads is right: fix this file in the same commit.
 | Relay partners | `relay-partners` | `src/sim/systems/relayPartners` |
 | Rogue inspectors | `rogue-inspectors` | `src/sim/systems/rogueInspectors` |
 
-After these land: `bench-preview`, `skill-transformations`, `stacks-blackout-routes`.
+The bench preview shipped. The Stacks routes were withdrawn on 31 December. On 1 January 2027 the owner retired the early skill picker (Collex-ttzh) to keep the gradual introduction of builds.
 
 ## 4. Worth knowing
 

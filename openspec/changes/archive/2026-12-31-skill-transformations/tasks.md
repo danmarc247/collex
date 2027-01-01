@@ -1,3 +1,4 @@
+> Retired on 1 January 2027. All six tasks were cancelled. The original scope is preserved below.
 
 ## 1. Choose a projectile behaviour early
 - [ ] 1.1 Implement exclusive projectile behaviours and test targeting, damage and proc limits
