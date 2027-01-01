@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@beads/bd": "1.4.2",
+    "@beads/bd": "1.5.1",
     "@biomejs/biome": "2.6.12",
     "@fission-ai/openspec": "2.5.0",
     "@gltf-transform/cli": "4.5.1",
@@ -85,10 +85,10 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "6.0.0",
-    "@fontsource/ibm-plex-mono": "6.0.1",
-    "@fontsource/inter": "6.0.1",
-    "@fontsource/noto-sans": "6.0.1",
+    "@fontsource-variable/bodoni-moda": "6.0.2",
+    "@fontsource/ibm-plex-mono": "6.0.2",
+    "@fontsource/inter": "6.0.3",
+    "@fontsource/noto-sans": "6.0.2",
     "@homie-rocks/scatter": "0.1.0",
     "@yantra-core/sutra": "1.8.0",
     "camera-controls": "3.1.2",
@@ -129,6 +129,6 @@
     }
   },
   "allowScripts": {
-    "@beads/bd@1.4.2": true
+    "@beads/bd@1.5.1": true
   }
 }

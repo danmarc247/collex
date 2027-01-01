@@ -5,7 +5,9 @@ description: Use when picking the next piece of work, creating, claiming, updati
 
 # Tasks and project memory with Beads
 
-Tool: `@beads/bd@1.4.2` (MIT), run as `npx bd`. Storage: an embedded Dolt database in `.beads/embeddeddolt/` (ignored by git), synced through the git remote. Everything below was run during testing unless marked.
+Tool: `@beads/bd@1.5.1` (MIT), run as `npx bd`. Storage: an embedded Dolt database in `.beads/embeddeddolt/` (ignored by git), synced through the git remote. Everything below was run during testing unless marked.
+
+The shared database migrated to schema v75 on 1 January 2027. Use the pinned CLI in older checkouts after updating the package and lockfile. Pull the published schema from the shared remote. Do not independently force the same migration in another clone.
 
 ## Session start
 

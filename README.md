@@ -326,10 +326,10 @@ Every runtime library is also inspectable live inside the in-game Debug Console 
 | **UI & Motion** | `d3-interpolate` | `3.0.2` | Chart transitions (`src/game/hud/character/d3Adapter.ts`) |
 | **UI & Motion** | `d3-force` | `3.0.1` | Ink graph layout (`src/game/hud/debug/d3Graph.ts`) |
 | **UI & Motion** | `gsap` | `3.15.1` | Kinetic editorial typography & staggered UI choreography (`src/engine/gsapUi.ts`) |
-| **UI & Motion** | `@fontsource-variable/bodoni-moda` | `6.0.0` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/ibm-plex-mono` | `6.0.1` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/inter` | `6.0.1` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
-| **UI & Motion** | `@fontsource/noto-sans` | `6.0.1` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource-variable/bodoni-moda` | `6.0.2` | Titles and editorial marks, variable with optical size (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/ibm-plex-mono` | `6.0.2` | Stats, coordinates and telemetry (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/inter` | `6.0.3` | Headings, labels and buttons (`src/game/hud/fonts.css`) |
+| **UI & Motion** | `@fontsource/noto-sans` | `6.0.2` | Fallback for letters the other families lack (`src/game/hud/fonts.css`) |
 | **Audio & Story** | `tracery-grammar` | `2.8.4` | Lore, encounters and barks (`src/sim/lore/traceryLore.ts`) |
 | **Audio & Story** | `inkjs` | `2.4.1` | Non-linear sci-fi narrative runtime (`src/game/story/index.ts`, `story/*.ink`) |
 | **Audio & Story** | `tone` | `15.1.22` | 80-layer procedural environmental ambience (non-music) (`src/engine/audio/boot.ts`) |

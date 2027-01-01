@@ -101,7 +101,7 @@ Always installed:
 | Tests | `vitest@5.1.2`, `@vitest/browser-playwright@5.1.2`, `fast-check@5.0.1`, `@playwright/test@1.66.1` |
 | Lint, format | `@biomejs/biome@2.6.12` |
 | ECS, validation | `koota@0.6.6`, `zod@4.6.7` |
-| Specs, tasks | `@fission-ai/openspec@2.5.0`, `@beads/bd@1.4.2` (embeds Dolt) |
+| Specs, tasks | `@fission-ai/openspec@2.5.0`, `@beads/bd@1.5.1` (embeds Dolt) |
 
 Add when a feature needs it:
 

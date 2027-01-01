@@ -10,6 +10,7 @@
     "nx@24.2.1": true
   },
   "overrides": {
-    "minimatch": "11.0.27"
+    "minimatch": "11.0.33",
+    "@isaacs/nonrecursive-glob-match": "1.1.15"
   }
 }

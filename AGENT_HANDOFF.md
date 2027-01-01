@@ -10,7 +10,7 @@ This file holds what the tracking systems do not: the verified state of the chec
 
 The deployed game includes the autorun wall stop, outpost nameplates, level gains and Zone loot notices, updated figures, service fittings and skyline. A held click into a blocked corner must settle to idle. The regression lives in `tests/e2e/autorun-wall.spec.ts`. Level and loot notices stay silent. A run restored from a save without a tally counts only subsequent drops.
 
-`npm run verify` passed on `c0eeef8c1` with 9,940 unit, 1,967 Chromium and 110 end-to-end passes. The 16 changes archived on 1 January had 119 reconciled tasks and 326 verification rows. Their consolidated specs cover 3,059 scenarios across 198 capabilities. Beads remains pinned to 1.4.2 on schema v74 by owner decision (Collex-gpxj). Collex-z9ut tracks the upstream Dolt release condition.
+`npm run verify` passed on `c0eeef8c1` with 9,940 unit, 1,967 Chromium and 110 end-to-end passes. The 16 changes archived on 1 January had 119 reconciled tasks and 326 verification rows. Their consolidated specs cover 3,059 scenarios across 198 capabilities. Beads 1.5.1 is installed through npm and Homebrew. The shared database is on schema v75 (Collex-gpxj). Upgrade older clients before syncing. The standalone Dolt CLI is 2.9.1. Both Beads builds still embed Dolt revision `05e6bceb1a21`, so Collex-z9ut remains deferred.
 
 [Early fight measurements](docs/engineering/first-kills-2027-01-01.md) and [the 190-enemy stress run](openspec/changes/archive/2027-01-01-hero-motion/crowd.md) document remaining frame spikes. The normal 50-enemy checks passed. The stress run did exceed 16.7 ms at p95. Review-only weather and machinery recordings remain outside the live mix.
 
