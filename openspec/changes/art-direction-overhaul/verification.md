@@ -124,3 +124,7 @@ The full and crowd files cover five roles per Sector and three in the finale. Th
 The table now derives from all 25 Sector roles and all three court roles. The test explicitly includes wet_room_finale and requires the complete roster. It initially found the three plain court bodies and the Stalker, Sentinel and Warden. All six full bodies have 1024 px maps from figure_bake.py. The court uses the ceramic layer explicitly. Crowd files remain untextured, use the neutral corner in a shared draw and stay at or below 700 triangles. See tests/unit/view/figures/figureSkins.test.ts, tests/browser/figureSkins.browser.test.ts, enemyKits.browser.test.ts and minorFigures.browser.test.ts.
 
 The initial pass was checked on 146 browser cases in a fresh Vite process. A process started before the files were created had a stale public asset list and failed to decode the newly added maps. The final ceramic pass and two boss bakes were followed by 199 passing unit cases and five conditional skips. The largest affected download including bosses is 9,267,016 bytes on Forge. Triptych uses 9,222,691 bytes and the finale 6,534,896 bytes. Pictures are in review/2027-01-01/figures/.
+
+### Release check on 1 January 2027
+
+`npm run verify` passed on `c0eeef8c1`. There were 9,940 unit, 1,967 Chromium and 110 end-to-end passes, with 13 unit and 103 browser cases skipped. The trace check covered 326 rows with no gaps. The deployed models match the build in the Dreadnought and court stand-in samples.

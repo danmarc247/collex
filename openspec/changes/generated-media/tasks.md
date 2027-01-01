@@ -16,4 +16,4 @@
 
 ## 4. Release
 
-- [ ] 4.1 Sources, credits, skills `assets-sourcing` and `game-audio`, full verification, release
+- [x] 4.1 Sources, credits, skills `assets-sourcing` and `game-audio`, full verification, release

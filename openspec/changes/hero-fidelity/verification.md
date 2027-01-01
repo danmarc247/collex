@@ -38,3 +38,7 @@
 ## 1 January 2027
 
 Local comparisons are `review/2026-12-30/hero/inventory-before-after.png` and `review/2026-12-30/hero/play-before-after.png`. Both views use the same skeleton. The combined build passed the browser checks for the character screen and character sheet fit. The updated high-density timings in the hero-motion report include the rest of the scene and do not isolate the cost of the hero.
+
+### Release check on 1 January 2027
+
+`npm run verify` passed on `c0eeef8c1`. There were 9,940 unit, 1,967 Chromium and 110 end-to-end passes, with 13 unit and 103 browser cases skipped. The trace check covered 326 rows with no gaps. The deployed models match the build in the Dreadnought and court stand-in samples.

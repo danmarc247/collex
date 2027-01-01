@@ -17,4 +17,4 @@
 - [x] 4.2 Show one recorded apparition as splats sampled from a game model (depends: 1.1)
 
 ## 5. Close
-- [ ] 5.1 Add REVIEW jumps with before and after pictures, run `npm run verify` and measure against the budgets (depends: 1.2, 2.1, 2.3, 3.3, 4.1, 4.2)
+- [x] 5.1 Add REVIEW jumps with before and after pictures, run `npm run verify` and measure against the budgets (depends: 1.2, 2.1, 2.3, 3.3, 4.1, 4.2)

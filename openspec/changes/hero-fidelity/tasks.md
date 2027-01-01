@@ -9,4 +9,4 @@
 
 ## 3. Close
 - [x] 3.1 Add a REVIEW jump for each view and measure old against new on the graphics card (depends: 1.2, 2.2, 2.3)
-- [ ] 3.2 Run `npm run verify` and attach pictures (depends: 3.1)
+- [x] 3.2 Run `npm run verify` and attach pictures (depends: 3.1)

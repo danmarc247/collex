@@ -77,3 +77,7 @@ The 512-file check measured at most 1,034,068 bytes for core plus a Sector.
 ## 1 January 2027
 
 Checked the thirteen source tiles with `tests/unit/content/patternLibrary.test.ts` and the comparisons under `review/2026-12-30/media-patterns/`. The independent measurement report is `review/2026-12-30/media-sound-audit/REPORT.md`. These checks cover production of the recordings and their measured comparison. The review-only machinery and weather candidates remain outside the game mix. No sound changes.
+
+### Release check on 1 January 2027
+
+`npm run verify` passed on `c0eeef8c1`. There were 9,940 unit, 1,967 Chromium and 110 end-to-end passes, with 13 unit and 103 browser cases skipped. The trace check covered 326 rows with no gaps. The deployed models match the build in the Dreadnought and court stand-in samples.

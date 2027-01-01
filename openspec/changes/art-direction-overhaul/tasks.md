@@ -26,4 +26,4 @@
 ## 5. Audit and proof
 - [x] 5.1 Compare every visible element with its reference in one table and fix the weakest ones (depends: 1.3, 2.2, 3.3, 4.1)
 - [x] 5.2 Add REVIEW jumps with before and after pictures for figures, paint, white Zones, neon and menus (depends: 1.7, 5.1)
-- [ ] 5.3 Close: run `npm run verify`, measure frame time against the budgets and attach the pictures (depends: 5.2)
+- [x] 5.3 Close: run `npm run verify`, measure frame time against the budgets and attach the pictures (depends: 5.2)

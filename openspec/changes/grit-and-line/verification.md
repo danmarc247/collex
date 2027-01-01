@@ -29,3 +29,7 @@ One row per scenario; the tasks that build a scenario fill in its evidence.
 ## 1 January 2027
 
 The review jumps `floor-litter`, `surface-wear`, `fight-traces`, `ink-line` and `neon-pictures` have GPU comparisons under `review/2026-12-30/` in `litter`, `wear`, `traces`, `ink` and `pictures`. The white floor has its own `fight-traces-white` view.
+
+### Release check on 1 January 2027
+
+`npm run verify` passed on `c0eeef8c1`. There were 9,940 unit, 1,967 Chromium and 110 end-to-end passes, with 13 unit and 103 browser cases skipped. The trace check covered 326 rows with no gaps. The deployed models match the build in the Dreadnought and court stand-in samples.

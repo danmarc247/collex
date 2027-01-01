@@ -14,4 +14,4 @@
 
 ## 4. Proof
 - [x] 4.1 Add REVIEW jumps with before and after pictures from the graphics card (depends: 1.2, 2.2, 2.3, 3.2, 3.3)
-- [ ] 4.2 Close: run `npm run verify`, measure frame time on the graphics card against the budgets (depends: 4.1)
+- [x] 4.2 Close: run `npm run verify`, measure frame time on the graphics card against the budgets (depends: 4.1)

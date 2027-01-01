@@ -42,3 +42,7 @@ Registering atlases on five Forge and six Noir batches took 6.695 and 6.138 ms r
 Local WebGPU captures in `review/2027-01-01/rendering/` compare the same high tier with contact shading, local light and detail transitions disabled and enabled. The controls are feature switches in a temporary build. They do not reconstruct an older release. The pairs use the `contact-shade`, `neon-on-bodies` and `detail-crossfade` review jumps.
 
 The 12-second `crossfade.mp4` shows the hard switch on the left and the current transition on the right. The hero walks from x 5.31 to the crate at x 36.11, pauses against it and returns. Each side contains 180 frames with four simulation ticks per frame. `positions.txt` records matching sample positions. This checks the moving camera and visible props and enemies. The clip does not isolate a landmark transition.
+
+### Release check on 1 January 2027
+
+`npm run verify` passed on `c0eeef8c1`. There were 9,940 unit, 1,967 Chromium and 110 end-to-end passes, with 13 unit and 103 browser cases skipped. The trace check covered 326 rows with no gaps. The deployed models match the build in the Dreadnought and court stand-in samples.
