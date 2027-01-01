@@ -125,7 +125,10 @@ describe('rulebook feedback timing', () => {
 });
 
 test('the composition root delegates hit-stop and shake tuning', () => {
-  const game = readFileSync('src/game/game/index.ts', 'utf8');
+  const game =
+    readFileSync('src/game/game/index.ts', 'utf8') +
+    '\n' +
+    readFileSync('src/game/game/startRuntime.ts', 'utf8');
   expect(game).not.toMatch(/GAME\.(hitStop|shake)\b|rig\.addShake\(\s*[.\d]/);
 });
 

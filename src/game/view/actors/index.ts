@@ -1,57 +1,38 @@
-import * as THREE from 'three/webgpu';
+import type * as THREE from 'three/webgpu';
 import { loadCharacter } from '../../../engine/assets/loader';
 import { CHARACTERS, type CharacterId } from '../../../engine/assets/manifest';
 import { observedEnemy, observeWorld } from '../../../sim/observations';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
 import type { FeedbackOptions, FloatTextEntry, LootLabelEntry, PoseLamp } from '../../contracts';
-import { type ActorLookup, Fx } from '../fx';
+import type { ActorLookup } from '../fx';
 import { showBreakup } from '../fx/breakupCues';
 import type { BossDeathArchetype } from '../fx/deathChoreography';
-import { CameraBasis, viewTime } from '../fx/shared';
-import { inked } from '../ink/hatch';
-import { setInkTier } from '../ink/look';
+import { viewTime } from '../fx/shared';
 import { resolveTileset } from '../level/tilesets';
 import type { FrameInfo, View, ViewContext } from '../types';
-import { WallOutlines } from '../wallVisibility/outlines';
 import { createActorLifecycle } from './actorLifecycle';
-import { type Actor, type ActorRoster, ENEMY_WEAPON_KEY, rigKey } from './actorState';
+import { actorResources } from './actorResources';
+import type { ActorRoster } from './actorState';
 import { createActorSync } from './actorSync';
 import type { ActorsDebug } from './actorsDebug';
-import { createAffixOverlays } from './affixOverlays';
 import { Afterimages, isAfterimageTier } from './afterimage';
 import { ailmentTime } from './ailmentSurface';
-import { uncannyHand } from './arsenal/impossible/hand';
-import { setArsenalTier } from './arsenal/maps';
-import { createArsenalMaterial, createDropMaterial, createEnemyArsenalMaterial } from './arsenal/material';
 import { setEnemySeam } from './arsenal/seam';
 import { type BossArchetypeId, bossSpecForTileset, loadBossModel } from './bossModels';
 import { releaseBossWarmup } from './bossWarmup';
-import { RigPool } from './character';
-import { CloakView } from './cloak';
 import { createCrowdDraw } from './crowdDraw';
-import { Drones } from './drones';
-import { addChassisBatches } from './enemyMesh';
-import { FigureBatches } from './figureBatches';
 import { loadHero } from './heroFile';
 import { setStudioZone } from './heroStudio';
 import { setWhiteFloor } from './hitTone';
 import { disposeSharedHubNpcCache } from './hubNpcView';
-import { createInspectorGear } from './inspectorGear';
-import { EnemyKits } from './kits';
 import { lookOf } from './kits/look';
-import { Labels } from './labels';
 import { prepareRigs, prewarmRigs } from './minorRigs';
-import { createOrnamentLibrary, FlyingMarks } from './ornaments';
-import { createPlayerGlowRig } from './playerGlow';
 import { createProvingDisplay } from './provingDisplay';
-import type { RigTemplate } from './rig';
 import { setFigureTones } from './skin/tone';
 import { UNNAMED_ITEM } from './strings';
-import { createSupportGear } from './supportGear';
-import { CROWD, ENEMY_MESH } from './tuning';
-import { acquireSharedWeaponCache, releaseSharedWeaponCache } from './weaponMounts';
-import { WeaponLibrary } from './weapons';
+import { CROWD } from './tuning';
+import { releaseSharedWeaponCache } from './weaponMounts';
 
 const NO_LAMPS: readonly PoseLamp[] = [];
 
@@ -74,7 +55,6 @@ export interface ActorsView extends View {
 }
 
 /** Figures drawn at once; those past it (the farthest) are left out. */
-const FIGURE_CAP = 256;
 
 const BOSS_DEATH_ARCHETYPE_BY_MODEL: Readonly<Record<BossArchetypeId, BossDeathArchetype>> = {
   boss_01_ochre_sovereign: 'ochre_sovereign',
@@ -96,106 +76,38 @@ function hasUnderstudyEntity(sim: Sim): boolean {
 }
 
 export function createActorsView(ctx: ViewContext, sim: Sim): ActorsView {
-  const group = new THREE.Group();
-  group.name = 'actors';
-  ctx.scene.add(group);
-  setArsenalTier(ctx.quality.tier);
-  acquireSharedWeaponCache();
-  setInkTier(ctx.quality.tier);
-
-  const thrown = createEnemyArsenalMaterial();
-  const tinted: THREE.Material[] = [];
-  const fx = new Fx(
-    ctx.quality,
+  const {
+    group,
     thrown,
-    (t) => {
-      const m = createDropMaterial(t);
-      tinted.push(m);
-      return m;
-    },
-    undefined,
-    {
-      reducedMotion: ctx.reducedMotion,
-      callbacks: {
-        onComplete(entity) {
-          const a = actors.get(entity);
-          if (a?.corpse) {
-            a.deathFinished = true;
-            a.deathFlash = 0;
-            a.rig.mesh.userData.dissolve = 1;
-            a.rig.mesh.userData.flash = 0;
-            if (a.ornament) a.ornament.visible = false;
-            if (a.bossVisual || a.sciFiChassis) a.rig.root.visible = false;
-          }
-        },
-      },
-    },
-  );
-  fx.drops.loot = ctx.loot;
-  group.add(fx.group);
-  const cloaks = new CloakView();
-  const compact = ctx.quality.tier === 'low' || ctx.quality.tier === 'minimal';
-  const drones = new Drones(96, cloaks, compact);
-  group.add(drones.mesh);
-
-  const actors = new Map<number, Actor>();
-  const overlays = createAffixOverlays(group, ctx, actors);
-  const playerGlowRig = createPlayerGlowRig(group);
-  // Keep light.visible = true permanently to avoid TSL light-count shader recompiles; dim via intensity.
-  playerGlowRig.light.intensity = 0;
-  const labels = new Labels();
-  const labelSize = new THREE.Vector2();
+    tinted,
+    fx,
+    cloaks,
+    compact,
+    drones,
+    actors,
+    overlays,
+    playerGlowRig,
+    labels,
+    labelSize,
+    pool,
+    carried,
+    arsenal,
+    weapons,
+    uncanny,
+    batches,
+    chassis,
+    ornaments,
+    supportGear,
+    inspectorGear,
+    outlines,
+    kits,
+    cam,
+    merged,
+  } = actorResources(ctx);
   let labelsDirty = false;
   let lastLabelTime = 0;
   let lastLabelFocusX = 0;
   let lastLabelFocusZ = 0;
-  const pool = new RigPool();
-  const carried = createEnemyArsenalMaterial();
-  inked(carried);
-  const arsenal = createArsenalMaterial();
-  inked(arsenal);
-  const weapons = new WeaponLibrary(carried, arsenal);
-  const uncanny = uncannyHand(ctx, group);
-  fx.drops.own = uncanny.floor;
-  const batches = new FigureBatches();
-  group.add(batches.group);
-  const chassis = addChassisBatches(batches, FIGURE_CAP, compact);
-  for (const key of Object.values(ENEMY_WEAPON_KEY)) {
-    const geometry = weapons.geometry(key);
-    if (!geometry) continue;
-    batches.add({
-      key: `weapon_${key}`,
-      geometry,
-      material: carried,
-      capacity: FIGURE_CAP,
-      castShadow: true,
-    });
-  }
-  const ornaments = createOrnamentLibrary(batches, FIGURE_CAP);
-  drones.marks = new FlyingMarks(batches);
-  const supportGear = createSupportGear(batches, thrown, FIGURE_CAP);
-  const inspectorGear = createInspectorGear(batches);
-  const outlines = new WallOutlines(group, {
-    batches,
-    compactOutlines: compact,
-    droneGeometry: drones.mesh.geometry,
-    markers: fx.decalsAlpha,
-    bossLines: fx.bossTelegraphs.lines,
-  });
-  const kits = new EnemyKits(
-    batches,
-    FIGURE_CAP,
-    (clips) => {
-      // The hounds: the only figures that keep the short skeleton for good.
-      const runner = rigKey(ENEMY_MESH.runner, false);
-      merged.get(runner)?.addClips?.(clips);
-      for (const rig of pool.waiting(runner)) rig.bindClips(clips.map((c) => c.name));
-    },
-    compact,
-  );
-  drones.kits = kits;
-  const cam = new CameraBasis();
-  const merged = new Map<string, RigTemplate>();
   let afterimages: Afterimages | null = null;
   let loaded = false;
   let disposed = false;

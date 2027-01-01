@@ -238,7 +238,10 @@ describe('LevelView dither reveal wiring', () => {
   });
 
   test('level/index.ts stays strictly on three/webgpu without WebGL/GLSL leaks', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/game/view/level/index.ts'), 'utf8');
+    const source =
+      readFileSync(resolve(process.cwd(), 'src/game/view/level/index.ts'), 'utf8') +
+      '\n' +
+      readFileSync(resolve(process.cwd(), 'src/game/view/level/levelResources.ts'), 'utf8');
     expect(source).toContain("from 'three/webgpu'");
     expect(source).not.toMatch(/from\s+['"]three['"]/);
     expect(source).not.toMatch(

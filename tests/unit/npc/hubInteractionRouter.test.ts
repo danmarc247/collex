@@ -246,7 +246,10 @@ describe('Hub NPC Interaction Router (Outpost-04 Sector I)', () => {
 
   test('hubInteractionRouter source has zero three/DOM/random/wall-clock or window/document references', () => {
     const sourcePath = join(import.meta.dirname, '../../../src/sim/npc/hubInteractionRouter.ts');
-    const source = readFileSync(sourcePath, 'utf8');
+    const source =
+      readFileSync(sourcePath, 'utf8') +
+      '\n' +
+      readFileSync(sourcePath.replace('hubInteractionRouter.ts', 'hubDialogueBeats.ts'), 'utf8');
     expect(source).not.toMatch(/\b(window|document|navigator)\b/i);
     expect(source).not.toMatch(/\bthree\b/i);
     expect(source).not.toMatch(/Math\.random|Date\.now|performance\.now/);

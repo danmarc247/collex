@@ -1,0 +1,162 @@
+/* Side-by-Side Comparison Tooltip */
+.hud .ucs-compare-tooltip {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding: var(--sp-md);
+  background: var(--ucs-surface-base);
+  border: 1px solid var(--ucs-border-strong);
+  min-height: 92px;
+}
+
+.hud .ucs-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-md);
+}
+
+.hud .ucs-compare-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.hud .ucs-compare-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  padding: var(--sp-sm);
+  background: var(--ucs-surface-elevated);
+  border: 1px solid var(--ucs-border-subtle);
+  min-width: 0;
+}
+
+.hud .ucs-compare-pane-tag {
+  font-family: var(--ucs-font-mono);
+  font-size: max(var(--ucs-font-min), 0.86em);
+  letter-spacing: 0.14em;
+  color: var(--ucs-ink-muted);
+}
+
+.hud .ucs-deltas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2xs);
+  padding-top: var(--sp-sm);
+  border-top: 1px solid var(--ucs-border-subtle);
+}
+
+.hud .ucs-delta-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-sm);
+  font-family: var(--ucs-font-mono);
+  font-size: max(var(--ucs-font-min), 0.86em);
+}
+
+.hud .ucs-delta-row.is-up {
+  color: var(--ucs-delta-up);
+}
+
+.hud .ucs-delta-row.is-down {
+  color: var(--ucs-delta-down);
+}
+
+/* Wide layout: bag and comparison share the column, and the item actions never scroll away. */
+@media (min-width: 1121px) {
+  .hud .inv-col-bag {
+    overflow: hidden;
+  }
+  .hud .ucs-bag {
+    flex: 1 1 0;
+    min-height: 118px;
+    max-height: none;
+  }
+  .hud .ucs-compare-tooltip {
+    flex: 0 1 auto;
+    overflow-y: auto;
+  }
+}
+.hud .ucs-compare-tooltip .item-actions {
+  position: sticky;
+  bottom: -10px;
+  margin: 0 calc(-1 * var(--sp-md)) calc(-1 * var(--sp-md));
+  padding: var(--sp-sm) var(--sp-md) var(--sp-md);
+  background: var(--ucs-surface-base);
+}
+.hud .inv-rig-head .cs-h {
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+}
+/* The verdict comes before the details. */
+.hud .ucs-compare-tooltip .ucs-deltas {
+  order: -1;
+  flex-flow: row wrap;
+  gap: var(--sp-2xs) var(--sp-md);
+  padding: 0 0 var(--sp-sm);
+  border-top: 0;
+  border-bottom: 1px solid var(--ucs-border-subtle);
+}
+
+/* Calibration sits next to the tier pips: the top corner belongs to the item level. */
+.hud .ucs-doll .cell-cal {
+  top: auto;
+  right: 8px;
+  bottom: 7px;
+}
+
+/* A lone tab is not a choice, so it takes no row. */
+.hud .inv-tabs:not(:has(> :nth-child(2))) {
+  display: none;
+}
+
+/* Persistent Currency Footer */
+.hud .ucs-currency-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--ucs-surface-base);
+  border: 1px solid var(--ucs-border-strong);
+  font-family: var(--ucs-font-mono);
+  font-size: max(var(--ucs-font-min), 0.86em);
+}
+
+.hud .ucs-currency-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-sm);
+}
+
+.hud .ucs-currency-label {
+  color: var(--ucs-ink-muted);
+  letter-spacing: 0.1em;
+}
+
+.hud .ucs-currency-val {
+  color: var(--ucs-ink);
+  font-weight: 600;
+}
+
+/* Extension Tab & Drawer Containers */
+.hud .ucs-ext-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-md);
+  background: var(--ucs-surface-elevated);
+  border: 1px solid var(--ucs-border-subtle);
+}
+
+.hud .ucs-ext-panel[hidden] {
+  display: none;
+}
+
+.hud .ucs-ext-drawers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+}

@@ -189,7 +189,10 @@ afterEach(() => {
 
 describe('Ailment & Survival Passive HUD Chips (src/game/hud/statusChips.ts)', () => {
   test('is strictly read-only, never imports three or koota, and never mutates input snapshots', () => {
-    const source = readFileSync(resolve(process.cwd(), 'src/game/hud/statusChips.ts'), 'utf8');
+    const source =
+      readFileSync(resolve(process.cwd(), 'src/game/hud/statusChips.ts'), 'utf8') +
+      '\n' +
+      readFileSync(resolve(process.cwd(), 'src/game/hud/statusRows.ts'), 'utf8');
     expect(source).not.toMatch(/from\s+['"]three/);
     expect(source).not.toMatch(/from\s+['"]koota/);
 

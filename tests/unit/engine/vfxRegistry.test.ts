@@ -35,7 +35,10 @@ const EXPECTED_CORE_IDS_BY_CATEGORY: Readonly<
 
 describe('VFX Debug Registry', () => {
   test('remains pure TypeScript with zero three or DOM references', () => {
-    const src = readFileSync(resolve(process.cwd(), 'src/engine/vfxRegistry.ts'), 'utf8');
+    const src =
+      readFileSync(resolve(process.cwd(), 'src/engine/vfxRegistry.ts'), 'utf8') +
+      '\n' +
+      readFileSync(resolve(process.cwd(), 'src/engine/vfxCatalog.ts'), 'utf8');
     expect(src).not.toMatch(/from\s+['"]three/);
     expect(src).not.toMatch(/\b(window|document|HTMLElement)\b/);
   });

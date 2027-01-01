@@ -14,6 +14,7 @@
 
 import './character/character.css';
 import './character/characterScreen.css';
+import './character/characterComparison.css';
 
 export { createInventory } from './inventory/panel';
 export type { InventoryPanel } from './inventory/types';

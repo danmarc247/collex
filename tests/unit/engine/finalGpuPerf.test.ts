@@ -383,10 +383,11 @@ describe('wallMaterial LUT shader optimization vs ?test=1 parity', () => {
   });
 });
 
-describe('level/index.ts static matrix freeze hygiene', () => {
+describe('level view static matrix freeze hygiene', () => {
   test('freezes portalVortex.mesh and lightWalls.meshes before mounting', () => {
     const levelSrc = readFileSync(resolve(process.cwd(), 'src/game/view/level/index.ts'), 'utf8');
-    expect(levelSrc).toMatch(
+    const resources = readFileSync(resolve(process.cwd(), 'src/game/view/level/levelResources.ts'), 'utf8');
+    expect(resources).toMatch(
       /if\s*\(\s*portalVortex\.mesh\s*\)\s*\{[^}]*freezeStatic\(\s*portalVortex\.mesh\s*\)/,
     );
     expect(levelSrc).toMatch(

@@ -92,7 +92,10 @@ describe('live death choreography wiring — WebGPU hygiene & integration', () =
 
   test('fx/index.ts and actors/index.ts use WebGPU-only Three imports without legacy WebGL or raw GLSL', () => {
     const fxSrc = readFileSync(resolve(process.cwd(), 'src/game/view/fx/index.ts'), 'utf8');
-    const actorsSrc = readFileSync(resolve(process.cwd(), 'src/game/view/actors/index.ts'), 'utf8');
+    const actorsSrc =
+      readFileSync(resolve(process.cwd(), 'src/game/view/actors/index.ts'), 'utf8') +
+      '\n' +
+      readFileSync(resolve(process.cwd(), 'src/game/view/actors/actorResources.ts'), 'utf8');
     const deathPool = readFileSync(resolve(process.cwd(), 'src/game/view/fx/deathPool.ts'), 'utf8');
     for (const src of [fxSrc, deathPool, actorsSrc]) {
       expect(src).not.toMatch(

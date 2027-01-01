@@ -1,0 +1,337 @@
+import {
+  ORBITAL_GLITCH_VARIANTS,
+  type OrbitalGlitchProfile,
+  type OrbitalGlitchVariant,
+} from './orbitalGlitchVariants';
+
+export const VFX_CATEGORIES = [
+  'orbital_glitch',
+  'ailment_glow',
+  'combat_fx',
+  'boss_telegraph',
+  'locomotion_fx',
+  'hub_vfx',
+  'environment_fx',
+] as const;
+
+export type VfxCategory = (typeof VFX_CATEGORIES)[number];
+
+export type VfxMode = 'trigger' | 'toggle';
+
+export interface VfxEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly category: VfxCategory;
+  readonly mode: VfxMode;
+  readonly description: string;
+  /** Part of a place and always on there: no button, the menu names the place. */
+  readonly seenAt?: string;
+  readonly reducedMotionSafe: boolean;
+  readonly tags: readonly string[];
+}
+
+export const VFX_CATEGORY_LABELS: Readonly<Record<VfxCategory, string>> = Object.freeze({
+  orbital_glitch: 'ORBITAL GLITCH',
+  ailment_glow: 'AILMENT GLOW',
+  combat_fx: 'COMBAT FX',
+  boss_telegraph: 'BOSS TELEGRAPH',
+  locomotion_fx: 'LOCOMOTION FX',
+  hub_vfx: 'HUB VFX',
+  environment_fx: 'ENVIRONMENT FX',
+});
+
+const PROFILE_LABELS: Readonly<Record<OrbitalGlitchProfile, string>> = {
+  distortion: 'Distortion Warp',
+  jitter: 'High-Frequency Jitter',
+  noise: 'Curl Noise Static',
+  slice_shear: 'Horizontal Slice Shear',
+  chromatic_split: 'Chromatic RGB Split',
+  block_quantize: 'Block Quantization',
+  phosphor_persistence: 'Phosphor Persistence',
+  signal_dropout: 'Signal Dropout Gate',
+};
+
+const UPPERCASE_WORDS = new Set(['crt', 'cw', 'ccw', 'hp', 'rgb', 'fx', 'vfx']);
+
+function formatVariantLabel(variant: OrbitalGlitchVariant): string {
+  const dirLabel = variant.direction === 1 ? 'CW' : 'CCW';
+  const baseId = variant.id.replace(/_(cw|ccw)$/i, '');
+  const words = baseId.split('_').map((part) => {
+    const lower = part.toLowerCase();
+    if (UPPERCASE_WORDS.has(lower)) return lower.toUpperCase();
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  });
+  return `${words.join(' ')} (${dirLabel})`;
+}
+
+function buildOrbitalGlitchEntry(variant: OrbitalGlitchVariant): VfxEntry {
+  const dirCode = variant.direction === 1 ? 'CW' : 'CCW';
+  const dirWord = variant.direction === 1 ? 'clockwise' : 'counter-clockwise';
+  const profileLabel = PROFILE_LABELS[variant.glitchProfile];
+
+  return Object.freeze({
+    id: variant.id,
+    label: formatVariantLabel(variant),
+    category: 'orbital_glitch',
+    mode: 'trigger',
+    description: `${dirCode} (${dirWord}) orbital glitch transition using ${profileLabel} (${variant.glitchProfile}) profile, ${variant.baseTurns} turns, accent ${variant.accentHex}.`,
+    reducedMotionSafe: false,
+    tags: Object.freeze([
+      'orbital',
+      'transition',
+      'glitch',
+      dirCode.toLowerCase(),
+      dirWord,
+      variant.glitchProfile,
+      profileLabel.toLowerCase(),
+      variant.accentHex.toLowerCase(),
+    ]),
+  });
+}
+
+export const ORBITAL_GLITCH_ENTRIES: readonly VfxEntry[] =
+  ORBITAL_GLITCH_VARIANTS.map(buildOrbitalGlitchEntry);
+
+export const CORE_VFX_ENTRIES: readonly VfxEntry[] = [
+  // Ailment Glow
+  Object.freeze({
+    id: 'ailment_burn_glow',
+    label: 'Burn Ailment Glow',
+    category: 'ailment_glow',
+    mode: 'toggle',
+    description:
+      'K-04 player point light and TSL emissive burn aura (#FF6A1F to #FF8A2A); clamps to steady glow under reduced motion.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['ailment', 'burn', 'fire', 'emissive', 'player', 'glow']),
+  }),
+  Object.freeze({
+    id: 'ailment_poison_glow',
+    label: 'Poison Ailment Glow',
+    category: 'ailment_glow',
+    mode: 'toggle',
+    description:
+      'K-04 corrosive emerald-green poison aura (#36D96A to #24B868) with slow toxic pulse; steady when reduced motion is active.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['ailment', 'poison', 'toxic', 'emissive', 'player', 'glow']),
+  }),
+  Object.freeze({
+    id: 'ailment_shock_glow',
+    label: 'Shock Ailment Glow',
+    category: 'ailment_glow',
+    mode: 'toggle',
+    description:
+      'K-04 ultraviolet/cyan electric shock aura (#7A3CFF to #18E0D0); suppresses arc flicker to steady glow under reduced motion.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['ailment', 'shock', 'electric', 'arc', 'player', 'glow']),
+  }),
+  Object.freeze({
+    id: 'ailment_low_hp_glow',
+    label: 'Low HP Warning Glow',
+    category: 'ailment_glow',
+    mode: 'toggle',
+    description:
+      'K-04 critical integrity warning tint (#D63A2F) below 35% HP; renders steady crimson accent in reduced motion mode.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['ailment', 'low_hp', 'warning', 'crimson', 'player', 'glow']),
+  }),
+
+  // Combat FX
+  Object.freeze({
+    id: 'quarks_hit_burst',
+    label: 'Quarks Hit Burst',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'Pooled three.quarks directional spark burst emitted at melee or projectile impact point.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'quarks', 'particles', 'hit', 'sparks', 'impact']),
+  }),
+  Object.freeze({
+    id: 'quarks_crit_burst',
+    label: 'Quarks Critical Burst',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'High-energy pooled three.quarks critical hit radial flare and secondary shrapnel burst.',
+    reducedMotionSafe: false,
+    tags: Object.freeze(['combat', 'quarks', 'particles', 'crit', 'critical', 'burst']),
+  }),
+  Object.freeze({
+    id: 'hitstop_pulse',
+    label: 'Hitstop Frame Pulse',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'Short deterministic hit-freeze impact pulse emphasizing heavy weapon contact.',
+    reducedMotionSafe: false,
+    tags: Object.freeze(['combat', 'hitstop', 'freeze', 'feel', 'impact']),
+  }),
+  Object.freeze({
+    id: 'camera_trauma_kick',
+    label: 'Camera Trauma Kick',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'Decaying rotational and translational camera trauma shake impulse for heavy hits.',
+    reducedMotionSafe: false,
+    tags: Object.freeze(['combat', 'camera', 'trauma', 'shake', 'feel']),
+  }),
+  Object.freeze({
+    id: 'world_text_damage_crit',
+    label: 'World Text Crit Pop',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'Floating world-space critical damage telemetry readout anchored above the target.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'world_text', 'damage', 'crit', 'numbers', 'telemetry']),
+  }),
+  Object.freeze({
+    id: 'proving_dummy_flash',
+    label: 'Proving Dummy Hit Flash',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description: 'Proving Bay target emissive impact flash and kinetic recoil feedback.',
+    seenAt: 'Outpost I, Proving Bay: hit a dummy',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'proving_bay', 'dummy', 'flash', 'hit']),
+  }),
+  Object.freeze({
+    id: 'boss_death_climax',
+    label: 'Boss Death Climax',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description:
+      '4-beat boss death choreography: hydraulic lock, emissive overload, shockwave collapse with loot ejection, and Bayer dither dissolve.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'boss', 'death', 'climax', 'choreography', 'dither', 'dissolve']),
+  }),
+  Object.freeze({
+    id: 'rare_death_burst',
+    label: 'Rare Death Burst',
+    category: 'combat_fx',
+    mode: 'trigger',
+    description:
+      'Snappy rare enemy death burst across scanline shear, filigree ink unravel, capacitor shortout, and thermal slag meltdown variants.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['combat', 'rare', 'elite', 'death', 'burst', 'choreography', 'dissolve']),
+  }),
+
+  // Boss Telegraph
+  Object.freeze({
+    id: 'boss_slam_ring',
+    label: 'Boss Slam Ring',
+    category: 'boss_telegraph',
+    mode: 'toggle',
+    description: 'Expanding radial Line2NodeMaterial ground ring telegraphing an incoming boss slam AoE.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['boss', 'telegraph', 'slam', 'ring', 'aoe', 'halo']),
+  }),
+  Object.freeze({
+    id: 'boss_cone_sweep',
+    label: 'Boss Cone Sweep',
+    category: 'boss_telegraph',
+    mode: 'toggle',
+    description: 'Animated sector arc ribbons marking a wide boss cleave/cone sweep danger zone.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['boss', 'telegraph', 'cone', 'cleave', 'sweep', 'arc']),
+  }),
+  Object.freeze({
+    id: 'boss_ground_fissure',
+    label: 'Boss Ground Fissure',
+    category: 'boss_telegraph',
+    mode: 'toggle',
+    description: 'Jagged branches of the floor hazard a boss is about to split open.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['boss', 'telegraph', 'fissure', 'hazard', 'zone']),
+  }),
+  Object.freeze({
+    id: 'boss_piercing_lance',
+    label: 'Boss Piercing Lance',
+    category: 'boss_telegraph',
+    mode: 'toggle',
+    description: 'Long beams marking the lines of an incoming boss lance.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['boss', 'telegraph', 'lance', 'beam', 'line']),
+  }),
+
+  // Locomotion FX
+  Object.freeze({
+    id: 'dodge_afterimage_burst',
+    label: 'Dodge Afterimage Burst',
+    category: 'locomotion_fx',
+    mode: 'trigger',
+    description: 'Deterministic translucent TSL silhouette trail spawned during K-04 dodge roll.',
+    reducedMotionSafe: false,
+    tags: Object.freeze(['locomotion', 'dodge', 'roll', 'afterimage', 'trail', 'ghost']),
+  }),
+
+  // Hub VFX
+  Object.freeze({
+    id: 'hub_tactical_hologram',
+    label: 'Hub Tactical Hologram',
+    category: 'hub_vfx',
+    mode: 'toggle',
+    description:
+      'Central rotunda Sector 01 tactical hologram diorama with wing status nodes and threat core.',
+    seenAt: 'Outpost I, rotunda',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['hub', 'rotunda', 'hologram', 'diorama', 'sector_01']),
+  }),
+  Object.freeze({
+    id: 'hub_debrief_beacon',
+    label: 'Hub Debrief Beacon',
+    category: 'hub_vfx',
+    mode: 'toggle',
+    description: 'Pulsing marker above a crew member who has a debrief for the player.',
+    seenAt: 'Outpost I, above a crew member with news',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['hub', 'debrief', 'beacon', 'supervisor', 'ultraviolet']),
+  }),
+  Object.freeze({
+    id: 'hub_rig_inspection_pad',
+    label: 'Rig Inspection Pad',
+    category: 'hub_vfx',
+    mode: 'toggle',
+    description: 'Proving Bay rig inspection floor projection grid and alignment ring.',
+    seenAt: 'Outpost I, Proving Bay',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['hub', 'rig', 'inspection', 'pad', 'proving_bay']),
+  }),
+
+  // Environment FX
+  Object.freeze({
+    id: 'hub_skylight_rain',
+    label: 'Hub Skylight Rain',
+    category: 'environment_fx',
+    mode: 'toggle',
+    description: 'Outpost-04 skylight rain streaks, shaft mist, and wet grate puddle ripples.',
+    seenAt: 'Outpost I, under the skylight',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['environment', 'hub', 'rain', 'skylight', 'wetness', 'ripples']),
+  }),
+  Object.freeze({
+    id: 'hub_steam_vents',
+    label: 'Hub Steam Vents',
+    category: 'environment_fx',
+    mode: 'toggle',
+    description: 'Pressurized industrial steam plumes rising from flooded Outpost-04 floor grates.',
+    seenAt: 'Outpost I, floor grates',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['environment', 'hub', 'steam', 'vents', 'fog', 'atmosphere']),
+  }),
+  Object.freeze({
+    id: 'floor_descent_transition',
+    label: 'Floor Descent Gate Transition',
+    category: 'environment_fx',
+    mode: 'trigger',
+    description:
+      'One-way multi-floor sector descent transition alternating CW/CCW logarithmic orbital glitch sweep.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['orbital', 'glitch', 'transition', 'floor', 'descent', 'no_backtrack']),
+  }),
+  Object.freeze({
+    id: 'zone_tension_climax',
+    label: 'Zone Tension Climax',
+    category: 'environment_fx',
+    mode: 'trigger',
+    description: 'Boss Climax power-dip and vignette tension pulse across active sector lighting.',
+    reducedMotionSafe: true,
+    tags: Object.freeze(['environment', 'tension', 'boss', 'climax', 'power_dip', 'vignette']),
+  }),
+];

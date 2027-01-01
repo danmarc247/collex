@@ -11,10 +11,18 @@ const FILES = [
   ...['dialogs', 'buttons', 'conversation', 'panelOverrides', 'navigation', 'inventory', 'stations'].map(
     (name) => `styles/${name}.css`,
   ),
-  ...['storyPages.css', 'skillLoadoutPanel.css', 'skillNumbers.css', 'worldMap.css', 'stashPanel/styles.ts'],
+  ...[
+    'storyPages.css',
+    'skillLoadoutPanel.css',
+    'skillInspector.css',
+    'skillNumbers.css',
+    'worldMap.css',
+    'stashPanel/styles.ts',
+  ],
   ...[
     'lootFilter.css',
     'character/characterScreen.css',
+    'character/characterComparison.css',
     'inventory/comparison.css',
     'stations/sidePanel.css',
   ],

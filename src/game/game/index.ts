@@ -3,11 +3,9 @@ import { gameBus } from '../../engine/bus';
 import { bindGpuMemory } from '../../engine/gpuMemory';
 import { createInput } from '../../engine/input';
 import { bindInspectorToggle } from '../../engine/inspectorToggle';
-import { createPipeline, type Pipeline } from '../../engine/look';
 import { createStatsOverlay } from '../../engine/statsOverlay';
 import type { Command } from '../../sim/world/actions';
 import { STEP } from '../../sim/world/sim';
-import { createCameraRig } from '../camera';
 import { createCollapseController } from '../collapse';
 import type { HudIntents } from '../contracts/hudState';
 import { destroyLocalSession, playerCommands } from '../contracts/simTransport';
@@ -17,8 +15,6 @@ import { createRefusalNotice } from '../finale';
 import { createFlow } from '../flow';
 import { createHud, createHudStore } from '../hud';
 import { createHudSync } from '../hudSync';
-import { createLootPresentation } from '../lootPresentation';
-import type { ViewContext } from '../view/types';
 import { arrivalWork } from './arrivalWork';
 import * as audioMix from './audioMix';
 import { bossEntrances } from './bossEntrance/wiring';
@@ -31,13 +27,11 @@ import { createFlowIntents } from './intents/flow';
 import { createSettingsIntent } from './intents/settings';
 import { createStoryIntent } from './intents/story';
 import { bindLazyVfxPreview as bindVfxPreview } from './lazyVfxPreview';
-import { gradePreview } from './levelGrade';
 import { createLevelViews } from './levelViews';
 import { createLoop } from './loop';
 import { lazyTransition } from './orbitalTransition';
 import { watchPage } from './pageEvents';
 import { applyPaintDecay } from './paintDecay';
-import { createPlaceDownloads } from './placeDownloads';
 import { createPlayerInput } from './playerInput';
 import { createPresent } from './present';
 import { reactionControls } from './reviewReactions';
@@ -45,12 +39,11 @@ import { createSaving } from './saving';
 import { createScreenFeedback } from './screenFeedback';
 import { createSimSteps } from './simSteps';
 import { createSlowGame } from './slowGame';
-import { loadStartPanels, readyFirstPlace, startQuality, startSession } from './startHelpers';
-import { createStartState } from './startState';
+import { readyFirstPlace, startSession } from './startHelpers';
+import { startRuntime } from './startRuntime';
 import { createStoryFrame } from './storyFrame';
 import { createTitleView } from './titleView';
-import type { Game, GameOptions, LiveSettings } from './types';
-import { createViewport } from './viewport';
+import type { Game, GameOptions } from './types';
 import { createZoneTension } from './zoneTension';
 
 export { hasStartRequest, reloadAndStart } from './characterSession';
@@ -59,49 +52,33 @@ export { bindPreloadRenderer } from './placeDownloads';
 export { GAME } from './tuning.data';
 export type { Game, GameOptions, ZoneTensionTelemetry } from './types';
 export async function createGame(opts: GameOptions): Promise<Game> {
-  const [panels, terminalMod, hubMod, preloadMod, cursorMod, sculptureMod, musicMod, autoplayMod, envMod] =
-    await Promise.all([
-      loadStartPanels(opts),
-      import('./worldTerminal'),
-      import('./hubAccess'),
-      import('../overlays/zonePreloadOverlay'),
-      import('../view/cursor'),
-      import('../view/titleSculpture'),
-      import('./ownerMusic'),
-      import('./autoplay'),
-      import('../view/level/atmosphere/environment'),
-    ]);
-  opts.fatalSignal?.throwIfAborted();
   const { canvas, renderer, testMode, modules, fatalSignal, backend } = opts;
-  const settings: LiveSettings = { current: opts.settings };
-  const quality = startQuality(opts);
-  const prepare = opts.review ? (await import('./reviewStart')).prepareReview : undefined;
-  const { sim, session, save, useSaves } = createStartState(opts, prepare);
-  const loot = createLootPresentation(sim, () => settings.current.lootFilter.rules);
   const scene = new THREE.Scene();
   scene.name = 'world';
   scene.background = new THREE.Color(0x07090c);
-  const rig = createCameraRig(1);
-  const pipeline: Pipeline = createPipeline(renderer, scene, rig.camera, {
-    ...quality,
-    grade: gradePreview(testMode, globalThis.location?.search ?? '', opts.review),
-  });
-  const viewport = createViewport({ canvas, renderer, rig, quality, testMode });
-  renderer.info.autoReset = false;
-  const ctx: ViewContext = {
-    loot,
-    renderer,
-    scene,
-    camera: rig.camera,
+  const {
+    settings,
     quality,
-    testMode,
-    reducedMotion: settings.current.reducedMotion,
-    reduceFlashing: settings.current.reduceFlashing,
-    combatText: settings.current.combatText,
-  };
-  const downloads = testMode
-    ? null
-    : createPlaceDownloads(modules.placeFiles, quality.tier, { base: import.meta.env.BASE_URL });
+    loot,
+    rig,
+    pipeline,
+    viewport,
+    ctx,
+    downloads,
+    panels,
+    terminalMod,
+    hubMod,
+    preloadMod,
+    cursorMod,
+    sculptureMod,
+    musicMod,
+    autoplayMod,
+    envMod,
+    sim,
+    session,
+    save,
+    useSaves,
+  } = await startRuntime(opts, scene);
   /* ---------- flow, HUD, input ---------- */
   const flow = createFlow(!!opts.review || (testMode && !opts.testTitle));
   const store = createHudStore();

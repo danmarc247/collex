@@ -1,0 +1,216 @@
+/* Inspector Pane */
+.slc-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-md);
+  padding-bottom: var(--sp-sm);
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.slc-inspector-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+
+.slc-inspector-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(32 * var(--ui-px));
+  height: calc(32 * var(--ui-px));
+  font-size: var(--fs-xl);
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-accent-primary);
+  color: var(--ui-accent-primary);
+}
+
+.slc-inspector-name {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.slc-inspector-source {
+  font-size: var(--fs-xs);
+  color: var(--ui-ink-soft);
+}
+
+.slc-lock-banner {
+  padding: var(--sp-sm) var(--sp-md);
+  background: color-mix(in srgb, var(--ui-danger-soft) 12%, transparent);
+  border: 1px solid var(--ui-danger-soft);
+  color: var(--ui-danger-soft);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.slc-inspector-desc {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--ui-ink);
+}
+
+.slc-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-sm);
+}
+
+.slc-metric {
+  padding: var(--sp-sm) var(--sp-sm);
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2xs);
+}
+
+.slc-metric-label {
+  font-size: var(--fs-xs);
+  color: var(--ui-ink-soft);
+  text-transform: uppercase;
+}
+
+.slc-metric-val {
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ui-ink);
+}
+
+.slc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-sm);
+}
+
+.slc-tag {
+  padding: var(--sp-2xs) var(--sp-sm);
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  color: var(--ui-ink-soft);
+}
+
+.slc-tag.is-paint {
+  color: var(--ui-accent-warn);
+  border-color: var(--ui-accent-warn);
+}
+
+.slc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-sm);
+}
+
+.slc-btn {
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-none);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.slc-btn.is-primary {
+  border-color: var(--ui-accent-primary);
+  color: var(--ui-accent-primary);
+}
+
+.slc-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slc-btn:focus-visible,
+.slc-btn:hover:not([aria-disabled="true"]) {
+  border-color: var(--ui-accent-primary);
+  outline: 2px solid var(--ui-accent-primary);
+  outline-offset: 2px;
+}
+
+.slc-modifiers-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding-top: var(--sp-sm);
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.slc-section-heading {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-ink-soft);
+}
+
+.slc-modifier-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+}
+
+.slc-modifier-node {
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--ui-surface-base);
+  border: 1px solid var(--ui-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+}
+
+.slc-modifier-node.is-active {
+  border-left: 2px solid var(--ui-accent-primary);
+}
+
+.slc-modifier-node.is-inactive {
+  opacity: 0.65;
+}
+
+.slc-modifier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-sm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.slc-modifier-summary {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--ui-ink-soft);
+}
+
+@media (max-width: 780px) {
+  .slc-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slc-close-btn,
+  .slc-slot-tile,
+  .slc-tab,
+  .slc-skill-card,
+  .slc-btn {
+    transition: none;
+  }
+}
