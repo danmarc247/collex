@@ -1,0 +1,1 @@
+Keep all entrances on the floor and all seven station positions. Measure a walkable route over adjacent hexes. Use the existing kit material for static cases and moving parts. Select wall positions once and leave the floor and navigation untouched.

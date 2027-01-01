@@ -7,7 +7,7 @@ import type { SurfaceMaps } from '../../../../engine/assets/loader';
 import { freezeStaticSubtree } from '../../../../engine/freezeStatic';
 import type { Level } from '../../../../sim/level';
 import { DRAW_ORDER } from '../../wallVisibility/behindMaterials';
-import { createLowWalls, lowShareNode, placeLowWalls } from '../../wallVisibility/lowWalls';
+import { createLowWalls, lowHeight, lowShareNode, placeLowWalls } from '../../wallVisibility/lowWalls';
 import { isFinaleArena } from '../finaleHall/layout';
 import type { TilesetSpec } from '../tilesets';
 import type { LevelUniforms } from '../uniforms';
@@ -20,6 +20,7 @@ export interface WallPart {
   readonly mesh: THREE.Mesh | null;
   /** Both shared materials (vertical sides and ceiling caps) for scene overrides like `lowerWalls`. */
   readonly materials: readonly THREE.NodeMaterial[];
+  heightAt(x: number, z: number): number;
   /** Lowers the walls between the camera and the player. */
   update(eye: THREE.Vector3, player: { readonly x: number; readonly z: number }, calm: boolean): void;
   dispose(): void;
@@ -76,6 +77,7 @@ export function createWalls(
     meshes,
     mesh: firstSide ?? meshes[0] ?? null,
     materials: [sideMat, capMat],
+    heightAt: (x, z) => lowHeight(low, x, z, top),
     update: (eye, player, calm) => placeLowWalls(low, eye, player, top, calm, level),
     dispose() {
       for (const c of chunks) {

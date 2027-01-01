@@ -23,6 +23,7 @@ import { TRIAL_START_RING } from '../../sim/world/provingTrials.data';
 import type { Sim } from '../../sim/world/sim';
 import { INSPECTION_PAD_SPOT } from '../contracts/inspectionPad';
 import type { Review } from '../contracts/reviews';
+import { mounts } from '../contracts/shiftMachines';
 import { TELEMETRY_WALL_SPOT } from '../contracts/telemetryWall';
 import { packWorkshop } from './reviewItems';
 import { prepareRepairReview } from './reviewRepair';
@@ -75,6 +76,14 @@ export function prepareOutpostReview(
   review: Review,
   inv: InventoryState | undefined,
 ): { x: number; z: number } | null {
+  if (review.id.startsWith('shift-')) {
+    const p = must(mounts(sim.level.depth)[0]);
+    for (const d of [2.4, 1.5, 0.6]) {
+      const spot = { x: p.x + d * Math.sin(p.yaw), z: p.z + d * Math.cos(p.yaw) };
+      if (sim.nav.walk[cellAt(sim.nav, spot.x, spot.z)] === 1) return spot;
+    }
+    throw Error('Machine has no review point');
+  }
   if (review.id === 'telemetry-wall') {
     lightTelemetryWall(sim as SimInternal);
     return { x: TELEMETRY_WALL_SPOT.x, z: TELEMETRY_WALL_SPOT.z + 1 };

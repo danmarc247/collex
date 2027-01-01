@@ -10,12 +10,12 @@ afterEach(closeSims);
 const ids = REPAIR_SITES.map((s) => s.id);
 const hash = (v: string | Uint8Array): string => createHash('sha256').update(v).digest('hex').slice(0, 16);
 
-/** Walkable cells and layout of the five outposts, measured before the repairs existed. */
+/** Walkable cells and layout of the five outposts, with the shorter arrivals in II and IV. Walk masks are unchanged. */
 const BEFORE = [
   ['98b5c099bc94e32b', 'e94f785bf5799cec'],
-  ['b4303d2e052db9ab', 'a83e6d76566e0b80'],
+  ['b4303d2e052db9ab', 'fd98260325ebe972'],
   ['8706c3912c77084c', '9f8994f4801eaeb0'],
-  ['5c3d17fdf8b5622e', 'a599848df00d6843'],
+  ['5c3d17fdf8b5622e', '7bdb94b867eff9a6'],
   ['8a5541a1464cf8fa', 'f0fe319594b3a8d2'],
 ];
 

@@ -153,3 +153,5 @@ The Subdeck twin-spool transport and Cyanotype contact printer are original asse
 ### Service equipment and shaft sounds, 31 December 2026
 
 Original pressure manifold and oscilloscope geometry in src/game/view/level/props/presses.ts, built from the game's materials. Original local AILAB ChucK and Csound synthesis in assets-src/sounds/signal/shafts.py and stems.orc produces the eight fault_fire and fault_sump mono Opus clips in public/assets/sounds/machine. No external samples.
+
+The five working outpost machines and their drives are original Collex models (AGPL-3.0). Baked on AILAB with Blender 5.3.1 into foundry.kit on 2027-01-01. Run `blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/blender/kit/build.py -- shift_machines` to rebuild from scripts/blender/kit/shift_machines.py.

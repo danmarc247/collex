@@ -14,6 +14,7 @@ import type { PropKind } from '../../../sim/level';
 import { observeWorld } from '../../../sim/observations';
 import type { SimEvent } from '../../../sim/world/events';
 import type { Sim } from '../../../sim/world/sim';
+import { mounts } from '../../contracts/shiftMachines';
 import { createSectorLoader, type SectorLoader } from '../../sectors/registry';
 import { setLampBars } from '../lampBars';
 import type { FrameInfo, View, ViewContext } from '../types';
@@ -35,6 +36,7 @@ import { withVariety } from './props/propVariety';
 import { makeExhibit } from './reliquary';
 import { growAtWalls } from './roots/dress';
 import { mountFittings } from './serviceDrops';
+import { createShiftMachines } from './shiftMachines';
 import { createLandmark, type FadingLandmark } from './stations/landmarkFade';
 import { calmLight } from './stations/lightWallLight';
 import { landmarkLines } from './stations/lightWallReport';
@@ -117,6 +119,7 @@ export function createLevelView(
     prologueMarkers,
     contactLight,
   } = levelResources(ctx, sim);
+  let machines: ReturnType<typeof createShiftMachines> | undefined;
   let fittings: THREE.InstancedMesh[] = [];
 
   // Textured parts arrive asynchronously.
@@ -232,6 +235,10 @@ export function createLevelView(
       recolour(repairSite.broken.geometry, palette, 'dark');
       recolour(repairSite.repaired.geometry, palette);
     }
+    if (level.theme === 'hub') {
+      machines = createShiftMachines(mounts(level.depth), kitMat, palette);
+      fittings.push(...machines.meshes);
+    }
     fittings.forEach(place);
     // The light is steeper than 45 degrees. A wall shadow travels less than its height.
     for (const m of [...floor.meshes, ...walls.meshes]) {
@@ -346,6 +353,7 @@ export function createLevelView(
       lightWalls?.update(uniforms.airTime.value, calm, frustum, !!frame.posing);
       outpostHub?.update(s, frame);
       contactLight?.update(s, frame);
+      machines?.update(frame.time, calm, walls?.heightAt);
       repairSite?.sync(s);
       syncFoundryHub(foundryHub, s, ctx.reducedMotion ? 0 : frame.dt, calm);
       groundHazards.update(s, events, frame, calm);
