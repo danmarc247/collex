@@ -10,7 +10,8 @@ const { ZZFX } = await import('zzfx');
 const build: BuildSamples = (...params) => ZZFX.buildSamples(...params);
 
 /** Silent on purpose: faded paint, and story cues that other sounds and voices already carry. */
-const SILENT = ['finale', 'paintExpire'];
+// The Zone summary shares the existing drop cues, including the clearance prize.
+const SILENT = ['finale', 'paintExpire', 'zoneFinds'];
 
 test('every event type has a sound or is silent on purpose', () => {
   const source = readFileSync('src/shared/protocol.ts', 'utf8');
