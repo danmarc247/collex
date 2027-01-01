@@ -4,7 +4,12 @@ import { dropDrawn } from '../../../../../engine/forgetDrawn';
 import { addContour } from '../../../ink/contour';
 import { createImpossibleMaterial } from './material';
 
-const dot = (): THREE.Texture => new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1);
+function dot(): THREE.Texture {
+  const texture = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1);
+  // Nearest-only maps omit WebGPU sampler bindings. Match the filtered GLB maps before the first equip.
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
 
 /** Same number types as in the files, or the graphics card would need another program. */
 function speck(): THREE.BufferGeometry {

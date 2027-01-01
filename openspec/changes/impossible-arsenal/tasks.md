@@ -8,4 +8,4 @@
 - [x] 2.1 Build the Legendary and Artifact armour parts and fit them to every movement of the hero (depends: 1.2)
 
 ## 3. Close
-- [ ] 3.1 New icons, REVIEW jumps that show all models, frame measurements and pictures (depends: 1.4, 2.1)
+- [x] 3.1 New icons, REVIEW jumps that show all models, frame measurements and pictures (depends: 1.4, 2.1)
