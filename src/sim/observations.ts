@@ -2,7 +2,7 @@
 import { createQuery, type Entity, getStore, type Trait, type TraitRecord, type World } from 'koota';
 import type { ObservationHeader, ObservedEntity, ObservedMotion } from '../shared/observations';
 import { entityIndex } from './core';
-import { type InventoryState, type Item, sameItem, sameItems } from './items';
+import { type InventoryState, type Item, sameInventoryContents, sameItem } from './items';
 import * as S from './systems';
 import { Q_DECOY_POS, Q_ENEMY_POS, Q_PROJ_POS, Q_PROP_POS } from './world/queries';
 import type { Sim } from './world/sim';
@@ -58,11 +58,8 @@ const Q_DROP_POS = createQuery(T.Drop, T.Position);
 const Q_NPC = createQuery(T.Npc);
 const EMPTY: readonly never[] = Object.freeze([]);
 const NO_EFFECTS = Object.freeze({ gallery: null, bleach: null, collapse: null, zone: null, contract: null });
-const EQUIP_SLOTS = ['weapon', 'head', 'chest', 'gloves', 'boots', 'lanyard'] as const;
 const STOCK_LISTS = ['merchant', 'gaffer', 'supervisor', 'buyback'] as const;
 const K_STOCK = 'stimPrice gamblePrice restockPrice'.split(' ');
-const K_INV = 'stims stimCooldown nextId sovereignCatalysts'.split(' ');
-const K_CUR = 'scrip tape redactions'.split(' ');
 const K_AIL = 'buildup active stacks remainingSteps tickTimer immunitySteps sinceBuildupSteps'.split(' ');
 const K_PT = 'kind x z seen used near ambush friction progress started'.split(' ');
 const K_LIVE1 = 'shieldPool maxShieldPool shieldRegenDelaySteps ferroArmor'.split(' ');
@@ -137,18 +134,20 @@ function readStock(st: StockRec | null): StockRec | null {
   stockCache.set(st, { copy, refs: [st.merchant, st.gaffer, st.supervisor, st.buyback] });
   return copy;
 }
-const invCache = new WeakMap<InventoryState, { copy: InventoryState; items: unknown; rec: unknown }>();
+const invCache = new WeakMap<InventoryState, InventoryState>();
 function readInventory(inv: InventoryState | null, fast: boolean): InventoryState | null {
   if (!inv) return null;
-  const c = invCache.get(inv);
-  const p = c?.copy;
-  if (fast && p && c.items === inv.items && c.rec === inv.recovery && eqK(p, inv, K_INV)) {
-    const ok = eqK(p.currencies, inv.currencies, K_CUR) && sameItems(inv.items, p.items);
-    if (ok && sameItems(inv.recovery, p.recovery))
-      if (EQUIP_SLOTS.every((k) => sameItem(inv.equipped[k], p.equipped[k]))) return p;
+  const p = invCache.get(inv);
+  if (fast && p && sameInventoryContents(inv, p)) {
+    if (p.stimCooldown === inv.stimCooldown) return p;
+    if (inv.stimCooldown !== undefined) {
+      const next = Object.freeze({ ...p, stimCooldown: inv.stimCooldown });
+      invCache.set(inv, next);
+      return next;
+    }
   }
   const copy = copyRecord(inv);
-  if (fast || c) invCache.set(inv, { copy, items: inv.items, rec: inv.recovery });
+  if (fast || p) invCache.set(inv, copy);
   return copy;
 }
 function readAilments(a: S.AilmentState, fast: boolean): S.AilmentState {

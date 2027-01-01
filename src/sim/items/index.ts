@@ -88,7 +88,7 @@ export { type RarityStatus, rarityStatusFor } from './rarityStatus';
 export { type RelicSwap, relicSwap } from './relicTradeoffs';
 export { freezeReturns, limitPurchase, salvageYield, scrapValue } from './resale';
 export { PEAK_CHANCE, peakCap } from './rollTierRole';
-export { sameItem, sameItems } from './sameItem';
+export { sameInventoryContents, sameItem, sameItems } from './sameItem';
 export {
   payAffixes,
   recordSignatureKill,

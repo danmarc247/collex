@@ -93,3 +93,35 @@ test('an item changed in place without a new value or price is copied again', ()
     destroySim(sim);
   }
 });
+
+test('a stim tick updates the timer without hiding simultaneous workshop or stat edits', () => {
+  const sim = createSim({ seed: 7, scene: 'hub' });
+  try {
+    const inv = sim.world.get(Inventory);
+    if (!inv?.equipped.weapon) throw Error('Missing starting weapon');
+    const read = () => withObservationFrame(sim, () => observeWorld(sim).inventory);
+    inv.stimCooldown = 900;
+    const start = read();
+    inv.stimCooldown--;
+    const second = read();
+    expect(second?.stimCooldown).toBe(899);
+    expect(start?.stimCooldown).toBe(900);
+    expect(second?.equipped).toBe(start?.equipped);
+    expect(read()).toBe(second);
+    inv.workshop = { orders: 1 };
+    expect(read()?.workshop?.orders).toBe(1);
+    inv.workshop.orders++;
+    inv.stimCooldown--;
+    inv.equipped.weapon.stats.armor = 17;
+    const changed = read();
+    expect(changed?.workshop?.orders).toBe(2);
+    expect(changed?.equipped.weapon?.stats.armor).toBe(17);
+    expect(second?.equipped.weapon?.stats.armor).not.toBe(17);
+    inv.equipped.weapon.stats.armor = 19;
+    expect(read()?.equipped.weapon?.stats.armor).toBe(19);
+    delete inv.stimCooldown;
+    expect(read()).not.toHaveProperty('stimCooldown');
+  } finally {
+    destroySim(sim);
+  }
+});
