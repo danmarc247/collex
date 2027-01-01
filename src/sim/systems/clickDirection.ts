@@ -13,6 +13,9 @@ const CLICK_STALL_LIMIT = 10;
 interface ClickState {
   walkRevision: number;
   stallSteps: number;
+  stallRevision: number;
+  anchorX: number;
+  anchorZ: number;
   lastGoalX: number;
   lastGoalZ: number;
 }
@@ -22,7 +25,15 @@ const clickStates = new WeakMap<SimInternal, ClickState>();
 function clickStateOf(sim: SimInternal): ClickState {
   let st = clickStates.get(sim);
   if (!st) {
-    st = { walkRevision: -1, stallSteps: 0, lastGoalX: Number.NaN, lastGoalZ: Number.NaN };
+    st = {
+      walkRevision: -1,
+      stallSteps: 0,
+      stallRevision: -1,
+      anchorX: 0,
+      anchorZ: 0,
+      lastGoalX: Number.NaN,
+      lastGoalZ: Number.NaN,
+    };
     clickStates.set(sim, st);
   }
   return st;
@@ -67,10 +78,25 @@ export function clickDirection(
     state.stallSteps = 0;
     return null;
   }
-  if (goal.x !== state.lastGoalX || goal.z !== state.lastGoalZ) {
+  // A held pointer drifts with the follow camera, even at a stationary wall.
+  const tolerance = goal.smooth ? 0.12 : 0;
+  if (
+    !state.stallSteps ||
+    Math.abs(goal.x - state.lastGoalX) > tolerance ||
+    Math.abs(goal.z - state.lastGoalZ) > tolerance ||
+    state.stallRevision !== (sim.nav.walkRevision ?? 0) ||
+    Math.hypot(x - state.anchorX, z - state.anchorZ) > 0.045
+  ) {
+    state.stallRevision = sim.nav.walkRevision ?? 0;
+    state.anchorX = x;
+    state.anchorZ = z;
     state.lastGoalX = goal.x;
     state.lastGoalZ = goal.z;
     state.stallSteps = 0;
+  }
+  if (state.stallSteps >= CLICK_STALL_LIMIT) {
+    actions.moveTo = null;
+    return null;
   }
   const dx = goal.x - x;
   const dz = goal.z - z;
@@ -175,22 +201,22 @@ export function resolveMoveIntent(
   return moveIntent;
 }
 
-/** Stops single-click moveTo cleanly if the player makes no progress for consecutive steps. */
-export function noteClickMoveProgress(sim: SimInternal, actions: Actions, moved: number): void {
-  const goal = actions.moveTo;
+/** Count only obstructed steps. Adjacent hex faces can trade tiny slides back
+ * and forth forever, so clickDirection checks net travel from the first contact. */
+export function noteClickMoveProgress(
+  sim: SimInternal,
+  actions: Actions,
+  moved: number,
+  attempted: number,
+): boolean {
+  if (!actions.moveTo) return false;
   const state = clickStateOf(sim);
-  if (!goal || goal.smooth) {
+  if (moved >= 1e-3 && moved >= attempted - 1e-6) {
     state.stallSteps = 0;
-    return;
+    return false;
   }
-  if (moved < 1e-3) {
-    state.stallSteps++;
-    if (state.stallSteps >= CLICK_STALL_LIMIT) {
-      actions.moveTo = null;
-      state.stallSteps = 0;
-      sim.p.moveGoal = -1;
-    }
-  } else {
-    state.stallSteps = 0;
-  }
+  if (++state.stallSteps < CLICK_STALL_LIMIT) return false;
+  actions.moveTo = null;
+  sim.p.moveGoal = -1;
+  return true;
 }

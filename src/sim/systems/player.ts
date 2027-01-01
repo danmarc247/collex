@@ -420,7 +420,15 @@ export function playerStep(sim: SimInternal, actions: Actions): void {
   }
 
   const moved = moveAndSlidePlayer(sim.nav, pos, vel, mx, mz, bodyRadius, dodging);
-  if (!dodging && !dashSkill) noteClickMoveProgress(sim, actions, moved);
+  if (
+    !dodging &&
+    !dashSkill &&
+    actions.moveTo &&
+    noteClickMoveProgress(sim, actions, moved, Math.hypot(mx, mz))
+  ) {
+    vel.x = 0;
+    vel.z = 0;
+  }
   P.speed = moved / STEP_S;
   if (P.state !== 'dodge' && moved < 1e-4 && (mx !== 0 || mz !== 0)) {
     vel.x = 0;
