@@ -55,4 +55,10 @@ Films (graphics card, play view, true speed, before = before this change): `revi
 
 Round 4, same conditions, in `review/2026-12-30/animation/`: `trooper-before-after.mp4`, `usher-before-after.mp4`, `weaver-before-after.mp4`, `leviathan-before-after.mp4`, `colossus-before-after.mp4` (its "after" side already wears the new white body, which is still being made). Not filmed after the change: fork, prism, arbiter, Dreadnought, Wraith, Pale Sovereign, and none of the smaller bosses; those were judged on still strips. Jumps: `motion-boss-*`, `motion-body-*`.
 
-Open: the footsteps and splashes in play, the footsteps by ear, frame time with 190 enemies on `mid` (performance worker), golden pictures that show K-04.
+Footsteps and splashes still need a listening judgement in play. The crowd timings and scene comparisons follow below.
+
+## 1 January 2027
+
+Confirmed the twelve playable films in `review/2026-12-30/animation/` and tested the motion jumps in `tests/unit/game/reviewMotion.test.ts`. The nine-second comparison shows stagger, idle and braking on the same actor. The generated takes did not clearly improve the existing performance. No replacement shipped.
+
+[Mid-tier stress test with 190 additional enemies](crowd.md)

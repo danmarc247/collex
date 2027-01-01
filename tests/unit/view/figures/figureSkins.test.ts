@@ -13,7 +13,7 @@ import { SKIN } from '../../../../src/game/view/actors/skin/surface';
 import { placeFiles } from '../../../../src/game/view/level/placeFiles';
 import { SECTORS } from '../../../../src/game/view/level/tilesets';
 
-const ZONES = SECTORS.flatMap((s) => s.zones);
+const ZONES = [...SECTORS.flatMap((s) => s.zones), 'wet_room_finale'] as const;
 const IDS = [...new Set(ZONES.flatMap((zone) => Object.values(kitsOfZone(zone) ?? {})))];
 /** A Zone downloads at most this much (GAME.md, Quality bar). */
 const ZONE_BYTES = 10e6;
@@ -30,6 +30,10 @@ async function wears(version: 'parts' | 'crowd', id: string): Promise<boolean> {
     .listMeshes()
     .some((m) => m.listPrimitives().some((p) => p.getAttribute('_SKIN')));
 }
+
+test('Every campaign role has a baked surface', () => {
+  expect([...TEXTURED_KITS].sort()).toEqual([...IDS].sort());
+});
 
 test.each(IDS)('%s has maps only if the table says so, and never on its crowd version', async (id) => {
   const textured = TEXTURED_KITS.has(id);

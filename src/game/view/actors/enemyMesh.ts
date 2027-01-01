@@ -103,7 +103,7 @@ const LIMBS: readonly [
   ['upperArm', 'upperarm', [0.38, 1.7, -0.006], ALONG_ARM, 0.78, 1.15],
   ['forearm', 'lowerarm', [0.71, 1.7, -0.007], ALONG_ARM, 0.74, 0.98],
   ['thigh', 'upperleg', [0.108, 0.83, 0.006], 0, 0.82, 1.52],
-  ['shin', 'lowerleg', [0.114, 0.355, -0.002], 0, 0.78, 1.66],
+  ['shin', 'lowerleg', [0.114, 0.355, -0.002], 0, 0.78, 1.76],
   ['boot', 'foot', [0.115, 0, 0], 0, 0.78, 1],
 ];
 

@@ -210,7 +210,7 @@ export function prepareReview(sim: Sim, review: Review) {
   }
   if (
     review.id === 'floor-litter' ||
-    review.id === 'noir-towers' ||
+    review.id.endsWith('-towers') ||
     review.id === 'neon-pictures' ||
     review.id === 'generated-media' ||
     review.id.startsWith('objects-') ||

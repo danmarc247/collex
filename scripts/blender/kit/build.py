@@ -30,6 +30,8 @@ names = only.split(',') if only else list(bench.MODELS)
 built = {}
 for name in names:
     pack.fit(name, bench.MODELS[name])
-    built[name] = pack.entries(bench.MODELS[name])
+    # Only remove down-facing polygons at y=0 for objects that actually sit on the floor.
+    grounded = name not in bench.SUSPENDED
+    built[name] = pack.entries(bench.MODELS[name], grounded=grounded)
     print('%-26s %5d triangles' % (name, sum(len(e[2]) // 3 for e in built[name])))
 pack.write(built, drop.split(',') if drop else (), kit=Path(kit) if kit else pack.KIT)

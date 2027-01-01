@@ -110,3 +110,17 @@ Checked beyond the scenarios:
 | Heads turn to the player | `tests/unit/actors/crewMotion.test.ts`: turns to a near player, not behind, back when the player is gone | Collex-xohe | Passed 2026-12-30 |
 | Loose ends follow late | `tests/unit/actors/crewMotion.test.ts`: lag, swing past rest, never past half a radian, rest | Collex-xohe | Passed 2026-12-30 |
 | Zones keep their own look | `tests/browser/surfaceWear.browser.test.ts`: the mean colour of floor and wall of each Zone within 0.01 OKLab of build 131, no two Zones closer by a tenth | Collex-xohe | Passed 2026-12-30 |
+
+## 1 January 2027 — visual comparison
+
+Paths in the table are relative to review/2026-12-30. Numbers refer to the owner's style-refs as indexed in the design and MOOD.md. The captures are historical pairs from the respective work sessions. They show the scope of each change, including the remaining shortcomings.
+
+[Visual comparison](comparison.md)
+
+The full and crowd files cover five roles per Sector and three in the finale. The two quadrupeds retain their own skeletons. Missing files still use the recovery chassis required by named-enemy-kits. The seated witness reuses a warmed kit. The crowd draw check compares 60 instances against one in tests/browser/minorFigures.browser.test.ts. Stance tests measure planted feet and outline reach. The walking clip limitation at slow stroll speeds remains recorded in design.md.
+
+## Surface completion
+
+The table now derives from all 25 Sector roles and all three court roles. The test explicitly includes wet_room_finale and requires the complete roster. It initially found the three plain court bodies and the Stalker, Sentinel and Warden. All six full bodies have 1024 px maps from figure_bake.py. The court uses the ceramic layer explicitly. Crowd files remain untextured, use the neutral corner in a shared draw and stay at or below 700 triangles. See tests/unit/view/figures/figureSkins.test.ts, tests/browser/figureSkins.browser.test.ts, enemyKits.browser.test.ts and minorFigures.browser.test.ts.
+
+The initial pass was checked on 146 browser cases in a fresh Vite process. A process started before the files were created had a stale public asset list and failed to decode the newly added maps. The final ceramic pass and two boss bakes were followed by 199 passing unit cases and five conditional skips. The largest affected download including bosses is 9,267,016 bytes on Forge. Triptych uses 9,222,691 bytes and the finale 6,534,896 bytes. Pictures are in review/2027-01-01/figures/.

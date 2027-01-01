@@ -10,16 +10,16 @@
 | PBR Texture Sets | `public/assets/textures/` | 26 (79 maps) | 10.86 MB | Scanned and generated sets with packed ORM and optional emission |
 | Sectors & Tilesets | `src/game/view/level/tilesets.ts` | 5 / 21 | — | 5 Outpost Hubs + 16 Zones (incl. Finale) |
 | Hero & Character Rigs | `public/assets/characters/` + `heroMesh.ts` | 27 GLBs (+ Unit K-04 rig) | 2.86 MB | Unit K-04, the people of the Outposts, one shared skeleton and its 51 clips |
-| Sector Bosses | `public/assets/bosses/` | 6 | 733.9 KB | 5 Sector Sovereigns + Finale Sovereign |
-| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.17 MB | Hard-surface & bio-mechanical combat units |
+| Sector Bosses | `public/assets/bosses/` | 6 | 732.6 KB | 5 Sector Sovereigns + Finale Sovereign |
+| Enemy Part Kits | `public/assets/enemies/` | 56 | 4.15 MB | Hard-surface & bio-mechanical combat units |
 | Biome Landmarks | `public/assets/landmarks/` | 36 | 5.61 MB | Monumental focal structures per sector |
 | Environment Props | `public/assets/props/` | 41 | 3.56 MB | Environment and sector props |
 | Light Wall Pictures | `public/assets/murals/` | 20 | 2996.1 KB | Pictures of the landmark light walls: `amber_dew.webp`, `astrolabe_abyss.webp`, `bloom_gallery.webp`, `corroded_noir.webp`, `cyanotype_vault.webp`, `ferrofluid_forge.webp`, `frost_monolith.webp`, `hub_bleach.webp`, `hub_collapse.webp`, `hub_foundry.webp`, `hub_gallery.webp`, `polarized_prism.webp`, `projection_sanctuary.webp`, `schematic_vellum.webp`, `sodium_lightbox.webp`, `splintered_web.webp`, `subdeck_media.webp`, `synaptic_cortex.webp`, `triptych_monolith.webp`, `white_void.webp` |
 | Surface maps and sculptures | `public/assets/field/` | 13 | 2.64 MB | Engraving, alloy, suspended heads |
 | Relief patterns | `public/assets/patterns/` | 3 | 1.04 MB | Fine relief on walls, landmark plates and machine housings |
 | Silent projections | `public/assets/transmissions/` | 8 | 4.01 MB | Shared wall and floor films |
-| Weapons, floor devices, towers and figure maps | `public/assets/` | 118 | 30.89 MB | Listed in 5.6 |
-| **Total Packaged Assets** | `public/assets/` | **407 files** | **69.27 MB** | WebGPU + WebGL 2 compatible |
+| Weapons, floor devices, towers and figure maps | `public/assets/` | 134 | 34.81 MB | Listed in 5.6 |
+| **Total Packaged Assets** | `public/assets/` | **423 files** | **73.18 MB** | WebGPU + WebGL 2 compatible |
 
 ## 2. PBR Surface Library (`public/assets/textures/`)
 
@@ -145,8 +145,8 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | File | Sovereign Title | Assignment | Target Height | Accent Hex | Size |
 |---|---|---|---:|---|---:|
 | `boss_01_ochre_sovereign.glb` | **OCHRE SOVEREIGN** | Sector 1 | 2.75m | `#C8A258` | 143.2 KB |
-| `boss_02_cobalt_leviathan.glb` | **COBALT LEVIATHAN** | Sector 2 | 2.85m | `#18E0D0` | 136.8 KB |
-| `boss_03_chrome_dreadnought.glb` | **CHROME DREADNOUGHT** | Sector 3 | 3.05m | `#FF2442` | 133.3 KB |
+| `boss_02_cobalt_leviathan.glb` | **COBALT LEVIATHAN** | Sector 2 | 2.85m | `#18E0D0` | 133.9 KB |
+| `boss_03_chrome_dreadnought.glb` | **CHROME DREADNOUGHT** | Sector 3 | 3.05m | `#FF2442` | 134.9 KB |
 | `boss_04_ink_colossus.glb` | **INK COLOSSUS** | Sector 4 | 2.95m | `#B088FF` | 90.9 KB |
 | `boss_05_masked_wraith.glb` | **MASKED WRAITH** | Sector 5 | 2.80m | `#FFB347` | 89.6 KB |
 | `boss_06_pale_sovereign.glb` | **PALE SOVEREIGN** | Sector V Finale (`wet_room_finale`) | 3.20m | `#D4F4FF` | 140.0 KB |
@@ -168,7 +168,7 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `crowd/gallery_usher.glb` | Part kit of a named enemy | 56.9 KB |
 | `crowd/meridian_enforcer.glb` | Part kit of a named enemy | 57.3 KB |
 | `crowd/monochrome_auditor.glb` | Part kit of a named enemy | 58.7 KB |
-| `crowd/monolith_warden.glb` | Part kit of a named enemy | 53.3 KB |
+| `crowd/monolith_warden.glb` | Part kit of a named enemy | 53.2 KB |
 | `crowd/noir_drone.glb` | Part kit of a named enemy | 33.7 KB |
 | `crowd/noir_enforcer.glb` | Part kit of a named enemy | 60.3 KB |
 | `crowd/noir_heretic.glb` | Part kit of a named enemy | 59.1 KB |
@@ -185,9 +185,9 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `crowd/void_fracture_hound.glb` | Part kit of a named enemy | 53.6 KB |
 | `parts/astrolabe_arbiter.glb` | Part kit of a named enemy | 65.6 KB |
 | `parts/chalk_standin.glb` | Part kit of a named enemy | 117.5 KB |
-| `parts/court_enforcer.glb` | Part kit of a named enemy | 118.7 KB |
-| `parts/court_heretic.glb` | Part kit of a named enemy | 123.8 KB |
-| `parts/court_standin.glb` | Part kit of a named enemy | 107.8 KB |
+| `parts/court_enforcer.glb` | Part kit of a named enemy | 114.5 KB |
+| `parts/court_heretic.glb` | Part kit of a named enemy | 117.3 KB |
+| `parts/court_standin.glb` | Part kit of a named enemy | 103.7 KB |
 | `parts/cryo_lock_warden.glb` | Part kit of a named enemy | 114.2 KB |
 | `parts/drafting_drone.glb` | Part kit of a named enemy | 59.2 KB |
 | `parts/ferrofluid_hound.glb` | Part kit of a named enemy | 99.9 KB |
@@ -196,15 +196,15 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `parts/gallery_usher.glb` | Part kit of a named enemy | 100.3 KB |
 | `parts/meridian_enforcer.glb` | Part kit of a named enemy | 110.4 KB |
 | `parts/monochrome_auditor.glb` | Part kit of a named enemy | 118.2 KB |
-| `parts/monolith_warden.glb` | Part kit of a named enemy | 95.9 KB |
+| `parts/monolith_warden.glb` | Part kit of a named enemy | 97.0 KB |
 | `parts/noir_drone.glb` | Part kit of a named enemy | 66.3 KB |
 | `parts/noir_enforcer.glb` | Part kit of a named enemy | 116.7 KB |
 | `parts/noir_heretic.glb` | Part kit of a named enemy | 115.9 KB |
 | `parts/noir_runner.glb` | Part kit of a named enemy | 110.8 KB |
 | `parts/noir_standin.glb` | Part kit of a named enemy | 112.0 KB |
-| `parts/optic_stalker.glb` | Part kit of a named enemy | 106.3 KB |
+| `parts/optic_stalker.glb` | Part kit of a named enemy | 102.6 KB |
 | `parts/prism_caster.glb` | Part kit of a named enemy | 45.7 KB |
-| `parts/refractive_sentinel.glb` | Part kit of a named enemy | 112.5 KB |
+| `parts/refractive_sentinel.glb` | Part kit of a named enemy | 109.5 KB |
 | `parts/slag_brute.glb` | Part kit of a named enemy | 108.6 KB |
 | `parts/sodium_arc_drone.glb` | Part kit of a named enemy | 60.0 KB |
 | `parts/splinter_standin.glb` | Part kit of a named enemy | 109.4 KB |
@@ -382,6 +382,10 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/arsenal/shotgun_gape.webp` | 11.8 KB |
 | `public/assets/bosses/maps/boss_01_ochre_sovereign_mask.webp` | 150.1 KB |
 | `public/assets/bosses/maps/boss_01_ochre_sovereign_normal.webp` | 145.3 KB |
+| `public/assets/bosses/maps/boss_02_cobalt_leviathan_mask.webp` | 217.9 KB |
+| `public/assets/bosses/maps/boss_02_cobalt_leviathan_normal.webp` | 152.6 KB |
+| `public/assets/bosses/maps/boss_03_chrome_dreadnought_mask.webp` | 222.8 KB |
+| `public/assets/bosses/maps/boss_03_chrome_dreadnought_normal.webp` | 182.8 KB |
 | `public/assets/bosses/maps/boss_04_ink_colossus_color.webp` | 87.9 KB |
 | `public/assets/bosses/maps/boss_04_ink_colossus_normal.webp` | 139.2 KB |
 | `public/assets/bosses/maps/boss_04_ink_colossus_orm.webp` | 164.4 KB |
@@ -404,6 +408,12 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/enemies/maps/astrolabe_arbiter_normal.webp` | 271.9 KB |
 | `public/assets/enemies/maps/chalk_standin_mask.webp` | 225.9 KB |
 | `public/assets/enemies/maps/chalk_standin_normal.webp` | 274.7 KB |
+| `public/assets/enemies/maps/court_enforcer_mask.webp` | 249.0 KB |
+| `public/assets/enemies/maps/court_enforcer_normal.webp` | 283.8 KB |
+| `public/assets/enemies/maps/court_heretic_mask.webp` | 246.4 KB |
+| `public/assets/enemies/maps/court_heretic_normal.webp` | 300.0 KB |
+| `public/assets/enemies/maps/court_standin_mask.webp` | 241.5 KB |
+| `public/assets/enemies/maps/court_standin_normal.webp` | 279.6 KB |
 | `public/assets/enemies/maps/cryo_lock_warden_mask.webp` | 233.6 KB |
 | `public/assets/enemies/maps/cryo_lock_warden_normal.webp` | 257.0 KB |
 | `public/assets/enemies/maps/drafting_drone_mask.webp` | 204.9 KB |
@@ -421,6 +431,8 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/enemies/maps/meridian_enforcer_normal.webp` | 275.8 KB |
 | `public/assets/enemies/maps/monochrome_auditor_mask.webp` | 230.5 KB |
 | `public/assets/enemies/maps/monochrome_auditor_normal.webp` | 248.7 KB |
+| `public/assets/enemies/maps/monolith_warden_mask.webp` | 268.3 KB |
+| `public/assets/enemies/maps/monolith_warden_normal.webp` | 311.7 KB |
 | `public/assets/enemies/maps/noir_drone_mask.webp` | 180.6 KB |
 | `public/assets/enemies/maps/noir_drone_normal.webp` | 201.0 KB |
 | `public/assets/enemies/maps/noir_enforcer_mask.webp` | 190.8 KB |
@@ -431,8 +443,12 @@ Complete architectural matrix across all **5 Sectors** (**5 Outpost Hubs** + **1
 | `public/assets/enemies/maps/noir_runner_normal.webp` | 224.7 KB |
 | `public/assets/enemies/maps/noir_standin_mask.webp` | 183.5 KB |
 | `public/assets/enemies/maps/noir_standin_normal.webp` | 226.5 KB |
+| `public/assets/enemies/maps/optic_stalker_mask.webp` | 229.0 KB |
+| `public/assets/enemies/maps/optic_stalker_normal.webp` | 291.8 KB |
 | `public/assets/enemies/maps/prism_caster_mask.webp` | 213.8 KB |
 | `public/assets/enemies/maps/prism_caster_normal.webp` | 247.9 KB |
+| `public/assets/enemies/maps/refractive_sentinel_mask.webp` | 240.3 KB |
+| `public/assets/enemies/maps/refractive_sentinel_normal.webp` | 299.7 KB |
 | `public/assets/enemies/maps/slag_brute_mask.webp` | 187.4 KB |
 | `public/assets/enemies/maps/slag_brute_normal.webp` | 198.0 KB |
 | `public/assets/enemies/maps/sodium_arc_drone_mask.webp` | 161.6 KB |

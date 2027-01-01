@@ -11,6 +11,7 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.geometry import tessellate_polygon
 
 MODELS = {}
+SUSPENDED = set()
 _now = None
 _place = [Matrix.Identity(4)]
 _fine = [False]
@@ -21,9 +22,11 @@ class Piece:
         self.finish, self.verts, self.faces, self.fine = finish, verts, faces, fine
 
 
-def begin(name):
+def begin(name, *, suspended=False):
     global _now
     _now = MODELS[name] = []
+    if suspended:
+        SUSPENDED.add(name)
 
 
 @contextmanager

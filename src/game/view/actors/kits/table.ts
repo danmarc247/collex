@@ -64,24 +64,8 @@ const STOCK_KITS: ReadonlySet<string> = new Set(['ferrofluid_hound', 'void_fract
 
 /** Bodies whose full version wears baked maps and the shared material library (../skin/). */
 export const TEXTURED_KITS: ReadonlySet<string> = new Set([
-  'noir_runner',
-  'noir_heretic',
-  'noir_enforcer',
-  'noir_standin',
-  'noir_drone',
-  'sodium_arc_drone',
-  'prism_caster',
-  'synaptic_weaver',
-  'astrolabe_arbiter',
-  'splinter_standin',
-  'void_fracture_hound',
-  'meridian_enforcer',
-  'foundry_hand',
-  'slag_brute',
-  'foundry_smelter',
-  'ferrofluid_hound',
-  'gallery_usher',
-  ...Object.values(SECTOR_KITS[4]),
+  ...Object.values(SECTOR_KITS).flatMap((roles) => Object.values(roles)),
+  ...Object.values(FINALE_KITS),
 ]);
 
 /** Whether a figure stands on the lean skeleton. The plain chassis (null) does. */

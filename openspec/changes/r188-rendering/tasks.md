@@ -10,7 +10,7 @@
 ## 3. Detail levels
 - [x] 3.1 Crossfade field props and landmarks with their shadows
 - [x] 3.2 Crossfade enemy bodies between full and crowd version per instance (depends: 3.1)
-- [ ] 3.3 Try impostors and the meshlet pipeline on the densest scene, adopt or remove by the numbers (depends: 1.1, 3.2)
+- [x] 3.3 Try impostors and the meshlet pipeline on the densest scene, adopt or remove by the numbers (depends: 1.1, 3.2)
 
 ## 4. Screens and recordings
 - [x] 4.1 Draw live text on Outpost terminals with a fallback picture

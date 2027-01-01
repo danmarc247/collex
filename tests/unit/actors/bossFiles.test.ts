@@ -13,6 +13,10 @@ const CLIPS = ['Attack', 'Death_A', 'Hit_A', 'Idle', 'Run', 'Walk'];
 /** Sector II is the only place whose material may be brown, rust or amber (owner, 30 December 2026). */
 const RUSTED = 'boss_02_cobalt_leviathan';
 
+test.each([1, 2, 3] as const)('Sector %i boss carries relief and wear', (sector) => {
+  expect(BOSS_MODELS[sector].textured).toBe(true);
+});
+
 let io: NodeIO;
 beforeAll(async () => {
   io = await modelReader();

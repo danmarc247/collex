@@ -2,8 +2,8 @@
 - [x] 1.1 Add the pose layer of K-04 for idle, run, start, stop, turn, dash, hit and the three blows of the hammer, with tests
 - [x] 1.2 Let antennas, hoses and pack trail (depends: 1.1)
 - [x] 1.3 Let the standin step into its blow, show light hits and vary the enemies of a kind, with tests
-- [ ] 1.4 Compare generated motion with the present clips and keep only clear winners
-- [ ] 1.5 Add the REVIEW jumps and the films before and after (depends: 1.1, 1.3)
+- [x] 1.4 Compare generated motion with the present clips and keep only clear winners
+- [x] 1.5 Add the REVIEW jumps and the films before and after (depends: 1.1, 1.3)
 - [x] 1.6 Carry the hammer clear of the body while running, with a test on the picture of the play camera (depends: 1.1)
 - [x] 1.7 Let the standin fall from the knees up and walk with hips against shoulders, with tests (depends: 1.3)
 - [x] 1.8 Give the hound a bending back, a gather and a landing on its forelegs, with tests

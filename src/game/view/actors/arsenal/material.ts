@@ -23,7 +23,7 @@ import { lampStreak } from '../../lampBars';
 import { metalBounce } from '../../level/props/fieldSurface';
 import { whiteFloor } from '../hitTone';
 import { arsenalMaps } from './maps';
-import { enemySeam, markPaint } from './seam';
+import { carriedInk, carriedMetal, enemySeam, markPaint } from './seam';
 
 type F = Node<'float'>;
 type V = Node<'vec3'>;
@@ -85,12 +85,21 @@ export function createArsenalMaterial(
   name = 'arsenal',
   gain: number = ARSENAL_LOOK.lamp,
   paint?: V,
+  carried = false,
 ) {
   const m = new THREE.MeshStandardNodeMaterial();
   m.name = name;
   const look = ARSENAL_LOOK;
   const { color: baked, rough, metal, lamp, polished } = arsenalSurface(m);
-  const own = paint ? (baked.mul(paint).min(look.palest) as unknown as V) : baked;
+  // Keep the baked wear and shadows on enemy hardware. A linear grey of 0.4 reaches bare metal.
+  const surface = carried
+    ? (mix(
+        carriedInk,
+        carriedMetal,
+        clamp(dot(baked, vec3(0.2126, 0.7152, 0.0722)).mul(2.5), 0, 1),
+      ) as unknown as V)
+    : baked;
+  const own = paint ? (baked.mul(paint).min(look.palest) as unknown as V) : surface;
   const color = seam ? (mix(own, seam, lamp) as unknown as V) : own;
   const dark = whiteFloor.oneMinus() as unknown as F;
   const unlit = lamp.oneMinus() as F;
@@ -118,7 +127,7 @@ export function createArsenalMaterial(
 
 /** What enemies carry and throw. */
 export const createEnemyArsenalMaterial = () =>
-  createArsenalMaterial(enemySeam as unknown as V, 'arsenal_enemy', ARSENAL_LOOK.seam);
+  createArsenalMaterial(enemySeam as unknown as V, 'arsenal_enemy', ARSENAL_LOOK.seam, undefined, true);
 
 /** Marks of rank, in the colours of the Zone. */
 export const createMarkMaterial = () =>

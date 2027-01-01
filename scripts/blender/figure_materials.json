@@ -1,6 +1,17 @@
 {
   "layers": ["forged", "brushed", "painted", "ceramic", "bone", "rubber", "cloth", "oxide", "slag", "sinew"],
   "paints": {
+    "Grey ceramic": ["ceramic"],
+    "Court ceramic": ["ceramic"],
+    "Red lacquer": ["painted"],
+    "Verdigris hull": ["painted", "forged"],
+    "Wet iron": ["forged"],
+    "Salted steel": ["brushed", "forged"],
+    "Graphite slab": ["painted", "forged"],
+    "Dark slate": ["painted", "forged"],
+    "Black mirror": ["brushed"],
+    "Chrome": ["brushed"],
+    "Worn chrome": ["brushed", "forged"],
     "Black pane": ["bone"],
     "Violet pane": ["bone"],
     "Blank pane": ["bone"],
@@ -100,7 +111,7 @@
     "Violet slate": ["painted", "forged"],
     "Worn steel": ["brushed", "forged"]
   },
-  "smooth": ["Black pane", "Violet pane", "Blank pane", "Smoked pane", "Broken edge"],
+  "smooth": ["Black mirror", "Black pane", "Violet pane", "Blank pane", "Smoked pane", "Broken edge"],
   "recipes": {
     "Black pane": "pane",
     "Violet pane": "pane",

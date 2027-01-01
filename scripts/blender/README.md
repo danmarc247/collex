@@ -42,10 +42,10 @@ bash scripts/blender/inventory-atlas.sh
 
 ## Stations, lamps and traps
 
-`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`, `furniture`, `street`, `devices`, `lowtier`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `lowtier` cuts crates, barrels, skips, cooling units, terminals and floodlights down from the models of `sets.py -- objects`, so run that first. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
+`kit/` holds the parts of `foundry.kit` that are modelled on the newer bench: overlapping shells, hoses, cracked glass, chipped edges, soft normals. Each file is a group (`stations`, `gate`, `lamps`, `outposts`, `signs`, `terminal`, `rack`, `traps`, `floors`, `furniture`, `street`, `devices`, `returns`, `pressings`, `canteen`, `optics`, `markers`, `lowtier`). `build.py` fits every part into its box in `footprints.json`, shades it, leaves out faces nobody sees and puts it into the kit; all other entries stay. `lowtier` cuts crates, barrels, skips, cooling units, terminals and floodlights down from the models of `sets.py -- objects`, so run that first. `look.py` renders parts in the colours of a Zone, on request next to an older kit.
 
 ```bash
-blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- lamps traps
+blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/build.py -- lamps traps returns pressings canteen optics markers
 blender -b -t 6 --python-exit-code 1 -P scripts/blender/kit/look.py -- src/game/view/actors/foundry.kit /tmp/look.png noir fixture_flood trap_column
 ```
 

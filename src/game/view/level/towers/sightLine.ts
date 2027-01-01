@@ -62,7 +62,8 @@ export function floorBehind(floor: Floor, post: Post): Float32Array {
     const dz = (floor.z[i] as number) - post.z;
     const d = Math.hypot(dx, dz);
     if (d - HEX_R >= FAR) continue;
-    const spread = Math.asin(Math.min(1, (post.radius + HEX_R) / d)) + SLICE;
+    // The bounding disc can contain ground beside a rectangular corner.
+    const spread = d <= post.radius + HEX_R ? Math.PI : Math.asin((post.radius + HEX_R) / d) + SLICE;
     const angle = Math.atan2(dx, dz);
     const last = Math.floor((angle + spread) / SLICE);
     for (let k = Math.ceil((angle - spread) / SLICE); k <= last; k++) {
@@ -111,5 +112,13 @@ export function sightCut(
   // A camera right above has its player less than the width of the tower away from it.
   const edge = Math.max(flat * PICTURE[0], flat + 2 * post.radius);
   const out = Math.min(1, Math.max(0, (away + floor - edge) / (flat * (PICTURE[1] - PICTURE[0]))));
-  return cut + Math.max(0, eye.y - cut) * out;
+  const roof = cut + Math.max(0, eye.y - cut) * out;
+  // A wide corner may graze the actual view ray before the sampled floor suggests.
+  // Limit it by the near edge of the post, blending away just outside the ray.
+  const side = Math.abs(dx * (eye.z - focus.z) - dz * (eye.x - focus.x)) / flat;
+  const gap = side - post.radius;
+  if (floor === FAR || gap >= 1 || forward / flat - post.radius >= flat) return roof;
+  const near = Math.max(0, forward / flat - post.radius);
+  const limit = SIGHT + ((eye.y - SIGHT) * near) / flat;
+  return roof - Math.max(0, roof - limit) * (1 - Math.max(0, gap));
 }

@@ -3,12 +3,12 @@ sheared off. The sunken head has one slit and three strokes in the brow: it only
 """
 def dreadnought(key):
     # Values of the Zone palettes of Sector III, or the same hue darker. One plum slit.
-    mirror=paint('Black mirror','222227',.2,.5)
-    slab=paint('Graphite slab','414247',.62,.4)
+    mirror=paint('Black mirror','36363d',.2,.5)
+    slab=paint('Graphite slab','5e6069',.62,.4)
     soot=paint('Rubber','19191d',.86,.02)
     chrome=paint('Chrome','b4b6bc',.24,.95)
-    grey=paint('Worn chrome','7d7f86',.44,.7)
-    violet_=paint('Violet slate','3c3850',.64,.25)
+    grey=paint('Worn chrome','9698a0',.44,.7)
+    violet_=paint('Violet slate','49445e',.64,.25)
     plum=paint('Dark slate','25212d',.7,.2)
     seam_=paint('Ruby slit','a94a5e',.3,0,1)
     principal(key)

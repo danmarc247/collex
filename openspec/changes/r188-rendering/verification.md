@@ -24,7 +24,21 @@
 
 ## Other records of the tasks
 
-- Field prop detail bodies: `tests/unit/detail/propDetail.test.ts`, `tests/browser/detailCrossfade.browser.test.ts`. Pass: every non-rubble kind has a paired economy body sourced from `scripts/blender/field_lod.py`; high/ultra crossfade it, compact tiers keep one body
+- Field prop detail bodies: `tests/unit/detail/propDetail.test.ts`, `tests/browser/detailCrossfade.browser.test.ts`. Pass: every non-rubble kind has a paired economy body sourced from `scripts/blender/kit/`; high/ultra crossfade it, compact tiers keep one body
 - Real-GPU profile: `$S/gpu/bench.sh corroded_noir white_void`, 3 WebGPU runs per Zone, ultra. Current build: median fight GPU time 3.41 ms (Corroded Noir) / 3.26 ms (White Void); current counters 121 / 97 draws and 645k / 673k triangles. Worst frame reached 82.2 / 33.9 ms. The older A build lacks GPUTimer, and its scene counters differ by +23 / +17 draws and +338k / +362k triangles; shared-workspace changes make this A/B delta non-attributable to crossfade.
-- Review gallery and motion clip: GPU captures under `review/2026-12-30/crossfade/`. Open: before/after captures at the prop, enemy and landmark bands, plus a scripted movement clip. The first baseline attempt lacked the development test hook; the staged baseline was rebuilt with it, but the shared GPU lock is currently held by asset renders, so no comparable captures were produced.
+The December images in `review/2026-12-30/crossfade/` are supplemented by the paired captures below.
 - Typecheck: `npm run typecheck`. Stopped by unrelated `Quaternion._onChange` access in `src/game/view/actors/character.ts` and five `generatedMedia.test.ts` diagnostics (`wallReel`, `Tier`, and `LightWallEntry.plate`); no diagnostics in the crossfade paths.
+
+## 3.3 — Density trials, 1 January 2027
+
+Brave WebGPU, 1920 × 1080 ultra, seed 7, 50 added enemies, 300 measured frames after warm-up. These were temporary instrumented builds. The decision threshold was a 10% GPU saving in the densest fight.
+
+[Density trials](comparison.md)
+
+Registering atlases on five Forge and six Noir batches took 6.695 and 6.138 ms respectively. The final counters showed zero active impostors, so those timings cannot establish card cost. A separate forced standalone impostor trial on six Forge and four Noir meshes measured 4.906 versus 4.881 ms in Forge and 3.245 versus 4.423 ms in Noir using its own controls. Most replacements were animated outlines, so the faster Noir result also lost contour fidelity. Concurrent tests add timing noise. Neither trial met the Forge threshold. Keep the existing crossfade and ship neither experimental path.
+
+## Rendering checks on 1 January 2027
+
+Local WebGPU captures in `review/2027-01-01/rendering/` compare the same high tier with contact shading, local light and detail transitions disabled and enabled. The controls are feature switches in a temporary build. They do not reconstruct an older release. The pairs use the `contact-shade`, `neon-on-bodies` and `detail-crossfade` review jumps.
+
+The 12-second `crossfade.mp4` shows the hard switch on the left and the current transition on the right. The hero walks from x 5.31 to the crate at x 36.11, pauses against it and returns. Each side contains 180 frames with four simulation ticks per frame. `positions.txt` records matching sample positions. This checks the moving camera and visible props and enemies. The clip does not isolate a landmark transition.

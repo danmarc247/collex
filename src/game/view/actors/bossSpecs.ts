@@ -52,6 +52,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
     accentColor: 0x18e0d0,
     edge: 1,
     floor: 'dark',
+    textured: true,
   },
   boss_03_chrome_dreadnought: {
     id: 'boss_03_chrome_dreadnought',
@@ -61,6 +62,7 @@ const ARCHETYPE_SPECS: Record<BossArchetypeId, BossModelSpec> = {
     accentColor: 0xff2442,
     edge: 1,
     floor: 'dark',
+    textured: true,
   },
   boss_04_ink_colossus: {
     id: 'boss_04_ink_colossus',

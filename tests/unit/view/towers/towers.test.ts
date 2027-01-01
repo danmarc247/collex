@@ -15,7 +15,7 @@ import { createFloorMask } from '../../../../src/game/view/level/floor/floorMask
 import { ZONE_PALETTES } from '../../../../src/game/view/level/harmony/zonePalettes';
 import { createGlowDecals } from '../../../../src/game/view/level/lights/glowDecals';
 import { keepClear } from '../../../../src/game/view/level/litter/keepClear';
-import type { ZoneTileset } from '../../../../src/game/view/level/litter/litterTable.data';
+import { LITTER, type ZoneTileset } from '../../../../src/game/view/level/litter/litterTable.data';
 import { type Disc, isOpen } from '../../../../src/game/view/level/roots/sites';
 import { createMonoliths } from '../../../../src/game/view/level/towers';
 import { barLamps, placeBars } from '../../../../src/game/view/level/towers/lightBars';
@@ -76,6 +76,10 @@ function crosses(
   // Lowest where the line enters on the side of the player.
   return CAMERA.lookAtY + ((eye.y - CAMERA.lookAtY) * enter) / long < top - 1e-3;
 }
+
+test('every campaign tileset has a skyline and hubs have none', () => {
+  expect(Object.keys(TOWER_ROWS).sort()).toEqual(Object.keys(LITTER).sort());
+});
 
 describe.each(Object.keys(TOWER_ROWS) as ZoneTileset[])('%s', (id) => {
   const row = TOWER_ROWS[id];
@@ -232,8 +236,16 @@ test.each(['noir-gate', 'noir-towers'] as const)(
   },
 );
 
-test('no enemy stands in the jump to the towers, so nobody pushes the hero behind a wall', () => {
-  const review = reviews.find((r) => r.id === 'noir-towers');
+test.each([
+  ['noir-towers', 'corroded_noir'],
+  ['forge-towers', 'ferrofluid_forge'],
+  ['glass-towers', 'triptych_monolith'],
+  ['white-towers', 'white_void'],
+  ['cortex-towers', 'synaptic_cortex'],
+  ['finale-towers', 'wet_room_finale'],
+])('%s starts beside its skyline without enemies', (id, place) => {
+  const review = reviews.find((r) => r.id === id);
+  expect(review).toBeDefined();
   const opts = {
     review,
     settings: DEFAULT_SETTINGS,
@@ -243,7 +255,7 @@ test('no enemy stands in the jump to the towers, so nobody pushes the hero behin
     useSaves: false,
   };
   const { sim } = createStartState(opts as unknown as GameOptions, prepareReview);
-  expect(sim.level.tilesetId).toBe('corroded_noir');
+  expect(sim.level.tilesetId).toBe(place);
   expect([...sim.world.query(Enemy)]).toHaveLength(0);
   destroySim(sim);
 });

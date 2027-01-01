@@ -202,8 +202,9 @@ export function createActorLifecycle({
     kind: EnemyKind | null,
     sizeMul: number,
     crew?: number,
+    costume?: string,
   ): Actor {
-    const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : null;
+    const kitId = kind ? kits.kitOf(currentSim(), ent, kind) : (costume ?? null);
     const key = rigKey(meshId, isLean(kitId));
     const rig = acquire(key);
     const s = figureScale(meshId, sizeMul);
@@ -295,6 +296,7 @@ export function createActorLifecycle({
         null,
         c.crew === undefined ? 1 : 0.91 + i * 0.035,
         c.crew,
+        c.costume,
       );
       a.cast = c;
       a.x = c.x;

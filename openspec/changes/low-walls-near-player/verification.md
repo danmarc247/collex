@@ -10,4 +10,9 @@
 | Same game, same shadow | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "the level is unchanged, the shadow is that of the full wall, and there is no further draw call" | Collex-tq2e.1 | Passed 2026-12-30 |
 | Lowered or covered | `tests/unit/view/wallVisibility/lowWalls.test.ts`: "behind the lowered part nothing has an outline, behind the full part it still does"; `tests/browser/liveGameplay.browser.test.ts`: "a wall beside the player is low and shows the fight, a full wall farther away shows an outline" | Collex-tq2e.1 | Passed 2026-12-30, unit and browser test, and the six cases of `tests/browser/wallMarks.browser.test.ts` |
 
-Open: frame time on `mid` and `high` (task 1.3).
+
+## 1 January 2027
+
+The jumps `low-walls`, `low-walls-noir` and `low-walls-white` reproduce the three trouble spots. Matched captures are in `review/2026-12-30/low-walls/{before,after}/` with additional WebGL 2 captures in `after-webgl2/`. The later pressure gauge correction has its own pair in `review/2026-12-31/gauge/`.
+
+With the wall shader enabled, Sub-Deck Media measured 11.6 ms per frame on mid and 12.1 ms on high in a 50-enemy fight (p95 18.4 and 23.5 ms). Forge measured 13.2 ms on both tiers (p95 29.9 and 30.7 ms). See the 1 January table in ../monolith-scale/verification.md for GPU timing and test conditions. This measures a full frame and does not isolate wall cost.

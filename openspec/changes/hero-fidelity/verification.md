@@ -34,3 +34,7 @@
 | Legs in layers | `tests/unit/content/heroFigure.test.ts`: the shells of the portrait by paint, side and size | Collex-gx74.4 | Passed 2026-12-30 |
 | Edge in the palette of the Zone | `tests/unit/hud/rigStudio.test.ts`: accent of the Zone, then the colour of the warning | Collex-gx74.4 | Passed 2026-12-30 |
 | Still with reduced motion | `tests/unit/hud/rigStudio.test.ts`: camera, weapon and figure | Collex-gx74.4 | Passed 2026-12-30 |
+
+## 1 January 2027
+
+Local comparisons are `review/2026-12-30/hero/inventory-before-after.png` and `review/2026-12-30/hero/play-before-after.png`. Both views use the same skeleton. The combined build passed the browser checks for the character screen and character sheet fit. The updated high-density timings in the hero-motion report include the rest of the scene and do not isolate the cost of the hero.

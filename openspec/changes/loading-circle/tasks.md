@@ -12,6 +12,6 @@
 - [x] 2.3 Build, compile and draw the first place once, unseen
 
 ## 3. Proof
-- [ ] 3.1 Cold start on the graphics card before and after: freezes, waiting times, film
+- [x] 3.1 Cold start on the graphics card before and after: freezes, waiting times, film
 - [x] 3.2 Browser end-to-end tests of title, new character and saved character
-- [ ] 3.3 No download, decode or shader in the first corridor (with the 60 fps work)
+- [x] 3.3 No download, decode or shader in the first corridor (with the 60 fps work)

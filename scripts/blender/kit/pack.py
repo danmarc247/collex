@@ -43,13 +43,13 @@ def tree(pieces):
     return BVHTree.FromPolygons(verts, faces)
 
 
-def seen(piece, tris, blockers):
+def seen(piece, tris, blockers, grounded):
     """Leaves out faces that no eye reaches: buried in other pieces, or lying on the floor."""
     out = []
     for t in tris:
         a, b, c = (piece.verts[i] for i in t)
         n = (b - a).cross(c - a).normalized()
-        if n.y < -.95 and max(a.y, b.y, c.y) < 2:
+        if grounded and n.y < -.95 and max(a.y, b.y, c.y) < 2:
             continue
         mid = (a + b + c) / 3
         spots = (mid, *(mid.lerp(p, .8) for p in (a, b, c)))
@@ -104,10 +104,10 @@ def fit(name, pieces):
             v[k] *= down if v[k] < 0 else up
 
 
-def entries(pieces, reach=420):
+def entries(pieces, reach=420, grounded=True):
     ready = [(p, triangles(p)) for p in pieces]
     blockers = tree(ready)
-    game = [(p, seen(p, tris, blockers)) for p, tris in ready if not p.fine]
+    game = [(p, seen(p, tris, blockers, grounded)) for p, tris in ready if not p.fine]
     merged = {}
     for (p, tris), digits in zip(game, shade(game, blockers, reach)):
         verts, faces, marks = merged.setdefault(p.finish, ([], [], []))

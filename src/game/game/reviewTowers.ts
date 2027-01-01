@@ -4,6 +4,7 @@ import { cellIndex, clearOfWalls, type Level, Tile } from '../../sim/level';
 import type { Sim } from '../../sim/world/sim';
 import type { Review } from '../contracts/reviews';
 import { keepClear } from '../view/level/litter/keepClear';
+import { resolveTileset } from '../view/level/tilesets';
 import { placeBars } from '../view/level/towers/lightBars';
 import { placeMass } from '../view/level/towers/placeTowers';
 import { floorOf } from '../view/level/towers/sightLine';
@@ -43,10 +44,10 @@ function bestPlace(level: Level, score: (at: Spot) => number): Spot {
 
 /** Between the bars before the gate, or before the great mass. null for other reviews. */
 export function spotAmongTowers(sim: Sim, id: Review['id']): Spot | null {
-  if (id !== 'noir-gate' && id !== 'noir-towers' && id !== 'motion-glint') return null;
+  if (id !== 'noir-gate' && !id.endsWith('-towers') && id !== 'motion-glint') return null;
   const { level } = sim;
-  const row = TOWER_ROWS.corroded_noir;
-  if (id === 'noir-towers') {
+  const row = TOWER_ROWS[resolveTileset(level).id];
+  if (id.endsWith('-towers')) {
     const [left, right] = placeMass(level, floorOf(level), row?.mass ?? 0);
     if (!left || !right) return null;
     // The camera looks along -x and -z, so the mass stands in the upper half of the picture.

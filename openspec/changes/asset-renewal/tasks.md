@@ -9,4 +9,4 @@
 - [x] 2.5 Replace the reconstructed recorded figures (depends: 2.2)
 
 ## 3. Close
-- [ ] 3.1 Remove replaced files, exporters and source rows, measure a full fight and attach before and after pictures (depends: 2.1, 2.2, 2.4, 2.5)
+- [x] 3.1 Remove replaced files, exporters and source rows, measure a full fight and attach before and after pictures (depends: 2.1, 2.2, 2.4, 2.5)

@@ -7,4 +7,4 @@
 - [x] 2.3 Add one sound cue per disturbance (depends: 2.1)
 
 ## 3. Close
-- [ ] 3.1 Add a REVIEW jump that plays all seven, check warnings stay readable and measure the frame time (depends: 2.2, 2.3)
+- [x] 3.1 Add a REVIEW jump that plays all seven, check warnings stay readable and measure the frame time (depends: 2.2, 2.3)

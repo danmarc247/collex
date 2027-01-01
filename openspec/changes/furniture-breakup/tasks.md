@@ -15,6 +15,6 @@
 ## 3. Close
 - [x] 3.1 Add the REVIEW jump, pictures and a film from the play camera (depends: 1.3, 2.1)
   - Evidence: jump `furniture-breakup`; `review/2026-12-30/furniture-breakup/before-after.mp4`, `at-rest.jpg`
-- [ ] 3.2 Measure triangles, draw calls and frame time (depends: 2.1)
+- [x] 3.2 Measure triangles, draw calls and frame time (depends: 2.1)
   - Measured on mid: draw calls 84-87 to 86-88, triangles at the end of the film 110,369 to 130,071, peak 159k unchanged
-  - Open: frame time after the last upload fix (4-5 ms before it, 3 ms without the change); the lead measures it with everything else
+  - After the upload fix, mean frame time during the scripted run was 6.31 ms on mid and 6.68 ms on high. See verification.md for tails.

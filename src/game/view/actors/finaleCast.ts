@@ -9,6 +9,7 @@ export function finaleCastFor(level: Level): CastMember[] {
     .filter((p) => p.kind === 'office_chair')
     .map(({ x, z, rot }) => ({
       role: 'actor',
+      costume: 'court_standin',
       x,
       z,
       angle: (rot * Math.PI) / 2,

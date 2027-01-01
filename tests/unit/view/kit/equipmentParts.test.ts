@@ -10,7 +10,7 @@ type Row = readonly [mesh: number, finish: string, x: number, y: number, z: numb
 const kit = JSON.parse(readFileSync('src/game/view/actors/foundry.kit', 'utf8')) as {
   paint: Record<string, readonly [number[], number]>;
   faces: number[][];
-  meshes: (readonly [number[], number])[];
+  meshes: (readonly [number[], number, 1?])[];
   models: Record<string, Row[]>;
 };
 const boxes = JSON.parse(readFileSync('scripts/blender/kit/footprints.json', 'utf8')) as Record<
@@ -18,7 +18,7 @@ const boxes = JSON.parse(readFileSync('scripts/blender/kit/footprints.json', 'ut
   { box: number[]; lit?: number[] }
 >;
 const REBUILT =
-  /^(economy_)?(station_|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|d4_pedestal$|(table|locker|cart|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth|crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$)/;
+  /^(economy_)?(station_|service_drop[01]$|exit_beacon|rack_|terminal_(casing|beacon)$|fixture_|pole_|trap_|floor_|d4_pedestal$|d[0-9]_(plinthPrism|crystal|seal|wingNode|bossCore|zoneNode|core|mBody|floraStem|archSpan|em|frame|plaque|housing|baffle|conduit)$|(table|locker|cart|chair|vending|office_chair|telescreen|pipe|cable_spool|plywood_flat|scaffold|camera_post|rubble|booth|crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$)/;
 test('the preview builds its disc and takes only the light ring from the kit', () => {
   expect(Object.keys(kit.models).filter((key) => key.startsWith('suit_'))).toEqual(['suit_inlay']);
 });
@@ -66,7 +66,33 @@ function box(name: string): number[] {
   return [...low, ...high];
 }
 
+test('the fallback rig has matching joint sets and keeps its soles at zero', () => {
+  const close = Object.keys(kit.models).filter((k) => k.startsWith('frame_'));
+  expect(close).toHaveLength(15);
+  for (const prefix of ['frame_', 'small_']) {
+    const keys = close.map((k) => k.replace('frame_', prefix));
+    const total = keys.reduce((sum, key) => sum + triangles(key), 0);
+    expect(total).toBeLessThanOrEqual(prefix === 'frame_' ? 1300 : 450);
+    expect(box(`${prefix}boot`)[1]).toBe(0);
+    expect(lit(`${prefix}visor`)).toBe(true);
+    for (const key of keys) {
+      expect(triangles(key)).toBeGreaterThan(0);
+      expect(
+        row(key).every(([id]) => mesh(id)[2] === 1),
+        key,
+      ).toBe(true);
+    }
+  }
+});
+
 describe('Rebuilt equipment parts', () => {
+  test.each(['service_drop0', 'service_drop1'])(
+    '%s keeps its fault lamp and uses the machined kit',
+    (name) => {
+      expect(lit(name)).toBe(true);
+      expect(row(name).length).toBeLessThanOrEqual(9);
+    },
+  );
   test('the list is complete', () => {
     expect(names.length).toBeGreaterThan(50);
     expect(names.filter((name) => !boxes[name.replace('economy_', '')])).toEqual([]);
@@ -91,9 +117,9 @@ describe('Rebuilt equipment parts', () => {
   // Scenario: Same outline far away
   test('street objects of the low tier keep their outline and their light far away', () => {
     const street = names.filter((name) =>
-      /^(crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$/.test(name),
+      /^(chair|vending|crate|barrel|barrel_red|dumpster|ac_unit|terminal|floodlight_stand)[01]$/.test(name),
     );
-    expect(street).toHaveLength(14);
+    expect(street).toHaveLength(18);
     for (const name of street) {
       const [near, far] = [box(name), box(`economy_${name}`)];
       for (const axis of [0, 1, 2]) {

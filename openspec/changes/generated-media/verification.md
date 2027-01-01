@@ -73,3 +73,7 @@ The 512-file check measured at most 1,034,068 bytes for core plus a Sector.
 
 - Comparison & review panel (Collex-py2s.7): `tests/browser/audioSamples.browser.test.ts` + `src/game/overlays/soundComparison.ts`. All 128 packaged cues + 6 weather loops + `distant_machinery` grouped and playable OLD vs NEW in `Debug → REVIEW → sound-comparison`. No agent can listen; owner's ear decides.
 - Crowded fight (all 5 Sectors, all 20 warnings) (Collex-py2s.7): Independent Chromium `OfflineAudioContext` 30-enemy mix with combat + enemy + machine banks active. Calibrated 6 under-gained Sector 2/4/5 telegraphs in `world.data.ts`; all 20 active warnings clear bed by +3.03 to +10.68 dB (`telegraph_runner` confirmed masked at −9.65 dB recorded and stays `reviewOnly: true` with +8.30 dB generated fallback). Max limiter reduction 0.247 dB, max 25/28 voices, 0 steals. Full table in `review/2026-12-30/media-sound-audit/REPORT.md`.
+
+## 1 January 2027
+
+Checked the thirteen source tiles with `tests/unit/content/patternLibrary.test.ts` and the comparisons under `review/2026-12-30/media-patterns/`. The independent measurement report is `review/2026-12-30/media-sound-audit/REPORT.md`. These checks cover production of the recordings and their measured comparison. The review-only machinery and weather candidates remain outside the game mix. No sound changes.

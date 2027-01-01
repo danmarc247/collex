@@ -22,6 +22,10 @@ export function enemySeamOf(zone: TilesetId): number {
   return ZONE_PALETTES[WORN[sector] ?? zone].accent;
 }
 
+/** Metalwork follows the individual Zone. Only the signal lamps use the Sector colour. */
+export const carriedInk = uniform(new THREE.Color(ZONE_PALETTES.corroded_noir.ink));
+export const carriedMetal = uniform(new THREE.Color(ZONE_PALETTES.corroded_noir.metal));
+
 export const enemySeam = uniform(new THREE.Color(enemySeamOf('corroded_noir')));
 
 /** The grey in which the plates of a mark are baked, and how far a pale Zone may lift it. */
@@ -39,6 +43,8 @@ export function setEnemySeam(zone: TilesetId): void {
   const share = (wanted: number, baked: number) =>
     THREE.MathUtils.clamp(wanted / baked, LIFT.least, LIFT.most);
   const { base: main, metal, ink, pale } = ZONE_PALETTES[zone];
+  carriedInk.value.setHex(ink);
+  carriedMetal.value.setHex(metal);
   const own = pale ? new THREE.Color(ink) : new THREE.Color(main).lerp(new THREE.Color(metal), 0.5);
   markPaint.value.setRGB(share(own.r, BAKED.r), share(own.g, BAKED.g), share(own.b, BAKED.b));
 }

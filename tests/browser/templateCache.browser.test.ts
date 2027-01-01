@@ -9,13 +9,20 @@ import { loadMergedLandmarkTemplate } from '../../src/game/view/level/stations/l
 import { loadHubOperatorTemplate } from '../../src/game/view/level/stations/operatorModel';
 import { loadHubStationTemplate } from '../../src/game/view/level/stations/stationModels';
 
-test('bosses retain the shared finish map until the last material is disposed', async () => {
+test('low tier bosses retain the shared finish map until the last material is disposed', async () => {
   const [a, b] = [BOSS_MODELS[1], BOSS_MODELS[2]];
   expect(a.id).not.toBe(b.id);
   const loads = vi.spyOn(THREE.TextureLoader.prototype, 'load');
   try {
-    const first = await loadBossModel(a);
-    const second = await loadBossModel(b);
+    // With dedicated masks the finish sheet is unnecessary. The same models
+    // on low share it, and both resolutions can coexist in the template cache.
+    const detailed = await Promise.all([loadBossModel(a), loadBossModel(b)]);
+    expect(detailed.every(Boolean)).toBe(true);
+    expect(loads.mock.calls.some(([url]) => url.endsWith('field/press.webp'))).toBe(false);
+    const first = await loadBossModel(a, false);
+    const second = await loadBossModel(b, false);
+    expect(first).not.toBe(detailed[0]);
+    expect(second).not.toBe(detailed[1]);
     expect(first && second).toBeTruthy();
     const maps = loads.mock.calls.flatMap(([url], i) =>
       /field\/press\.webp$/.test(url) ? [loads.mock.results[i]?.value as THREE.Texture] : [],

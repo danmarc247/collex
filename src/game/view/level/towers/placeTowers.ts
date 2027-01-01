@@ -87,12 +87,21 @@ function massShown(level: Level, floor: Floor, halves: readonly Tower[]): number
 /** The one mass: right behind a wall near the gate, where the way to the gate shows it best. */
 export function placeMass(level: Level, floor: Floor, size: number): Tower[] {
   if (size <= 0) return [];
+  // Narrow the footprint in dense layouts while keeping the landmark tall.
+  for (const width of [size, size * 0.72, size * 0.48, size * 0.3]) {
+    const pair = findMass(level, floor, width, size);
+    if (pair.length) return pair;
+  }
+  return [];
+}
+
+function findMass(level: Level, floor: Floor, size: number, height: number): Tower[] {
   let best: Tower[] = [];
   let most = -1;
   for (let a = 0; a < 24; a++) {
     const [sx, sz] = [Math.sin((a * Math.PI) / 12), Math.cos((a * Math.PI) / 12)];
     const yaw = Math.atan2(-sx, -sz);
-    for (let d = 5; d < 34; d += 0.8) {
+    for (let d = 5; d * d + (MASS.half * size) ** 2 < 900; d += 0.8) {
       const [x, z] = [level.exit.x + sx * d, level.exit.z + sz * d];
       if (!massFits(floor, x, z, yaw, size)) continue;
       const halves = MASS_PARTS.map((part, k): Tower => {
@@ -104,7 +113,7 @@ export function placeMass(level: Level, floor: Floor, size: number): Tower[] {
           radius: Math.hypot(MASS.half, MASS.deep) * size,
           yaw,
           wide: size,
-          tall: size,
+          tall: height,
         };
       });
       const score = massShown(level, floor, halves) - d * 0.004;

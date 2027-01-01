@@ -471,3 +471,16 @@ test('wall silhouettes change from the fallback drone to the loaded flying kit a
     expect(count()).toBe(parts());
   });
 });
+
+test('the seated arbitrator wears the prepared court body and leaves with the arena', async () => {
+  await stage('wet_room_finale', async (s) => {
+    Object.assign(s.sim.level, { props: [{ kind: 'office_chair', x: 1, z: 1, rot: 0 }] });
+    s.view.update(s.sim, [], frame());
+    expect(s.drawn()).toContain('court_standin');
+    const chassis = s.view.group.getObjectByName('figures_chassis')?.userData.batch as JointedBatch;
+    expect(chassis.drawn('torso')).toBe(0);
+    await s.enter('hub_collapse');
+    s.view.update(s.sim, [], frame());
+    expect(s.body('court_standin')).toBeUndefined();
+  });
+});

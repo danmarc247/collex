@@ -43,6 +43,11 @@ describe.each<[string, string[], readonly ModelOrigin[]]>([
     expect(listed.filter((name, i) => !shipped.includes(name) || listed.indexOf(name) !== i)).toEqual([]);
   });
 
+  // Scenario: Closing check
+  test('no superseded mesh remains in the shipped inventory', () => {
+    expect(table.filter(([, , state]) => state === 'old')).toEqual([]);
+  });
+
   test('a kept model says why', () => {
     expect(table.filter(([, , state, reason]) => state === 'kept' && !reason?.trim())).toEqual([]);
   });

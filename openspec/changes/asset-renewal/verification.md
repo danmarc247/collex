@@ -15,13 +15,15 @@
 | On a dark floor | `tests/browser/bossLook.browser.test.ts` | Collex-otsx.6 | Passed 2026-12-30 |
 | Low tier | `tests/browser/bossMapsAway.browser.test.ts`: no detail maps listed for the Zone or fetched by the model, shade from the corners | Collex-otsx.6 | Passed 2026-12-30 |
 | Maps do not load | `tests/browser/bossMapsAway.browser.test.ts`: detail maps gone, same picture as on the low tier; whole paint gone, the boss still draws | Collex-otsx.6 | Passed 2026-12-30 |
+| Closing check | `tests/unit/content/modelOrigins.test.ts`, `tests/unit/view/kit/equipmentParts.test.ts` | Collex-otsx.7 | Passed 2027-01-01. Zero old entries across all three tables. Every published model, part, mesh and triangle list has an owner. |
+| Same replay | `tests/unit/sim/replay.test.ts` and the paired runs below | Collex-otsx.7 | Passed 2027-01-01. Six pairs agreed on all gameplay fields after 510 steps. |
+| Full fight | `tests/e2e/crowd-performance.spec.ts` and the paired runs below | Collex-otsx.7 | Passed 2027-01-01 on WebGPU. The highest triangle count was 471,513. Peak draw counts were unchanged in each Zone. |
+| Object beside an enemy | `tests/unit/level/carriedColours.test.ts`, `tests/unit/level/objectColours.test.ts`, `tests/unit/level/stationColours.test.ts` | Collex-otsx.7 | Passed 2027-01-01. All 21 palettes covered. |
 
-Open:
+## Palette check
 
-- Closing check: the test does not look for models left in the old state; task 3.1 is open.
-- Object beside an enemy: `tests/unit/level/objectColours.test.ts` covers furniture and centrepieces, `tests/unit/level/stationColours.test.ts` stations (passed 2026-12-30). Weapons are not covered: their one sheet serves every Zone, and measured over the surface several pass the limits of furniture in the coldest Zones (the carried rebar has 18 % above the accent of Splintered Web).
-- Same replay: no replay from before the replacements was recorded, so no test can compare with it.
-- Full fight: not measured.
+The previous shared sheet left 18% of the rebar above the Splintered Web accent. Carried and thrown hardware now maps the brightness of that sheet or its vertex fallback between the ink and metal of the current Zone. The test samples the whole range. Signal lamps still match the enemy body. Player weapons and loot keep their colours.
+
 
 ## Stations, lamps, traps and floor devices (tasks 2.3 and 2.4, first delivery)
 
@@ -73,7 +75,7 @@ What rare and better pieces add to K-04's outline: `scripts/blender/kit/gear_rar
 - The sphere mirrors a white hall, stays mostly black, nothing on dark floors: `tests/browser/hallMirror.browser.test.ts`
 - Look: Debug → REVIEW `white-boss-fight`, `motion-boss-colossus`, `entrance-coral`; pictures in `review/2026-12-30/bosses/colossus`
 
-Open: the measured full fight.
+The full fight measurements are recorded below.
 
 ## Main boss of Sector V
 
@@ -81,3 +83,21 @@ Open: the measured full fight.
 - Skeleton, clips, triangles, feet on the floor: `tests/unit/actors/bossFiles.test.ts`
 - Width against the hit volume, movement, hits, bright enough on a dark floor: `tests/browser/bossLook.browser.test.ts`
 - Look: Debug → REVIEW `boss-wraith`, `motion-boss-wraith`, `entrance-parallax`; pictures in `review/2026-12-30/bosses/wraith`
+
+## 1 January 2027 — main bosses and crowd
+
+The Leviathan wears a ruptured pressure ring and hanging hull plates (4,994 triangles). The Dreadnought has broken rails over a graphite bunker (4,496 triangles). Both now carry 1024 px normal and mask maps over the existing joint weights. The first boss retains its smaller mask for Sector I. The full body test checks the first three bosses even when an entry is missing its textured flag. The rig, clip list, floor and map checks run in tests/unit/actors/bossFiles.test.ts. Matched frames from the boss-leviathan and boss-dreadnought jumps are under review/2027-01-01/figures/. The earlier Sovereign pairs are under review/2026-12-30/bosses/ochre/. The Sector III and court bodies share the map pipeline described in ../art-direction-overhaul/verification.md.
+
+## 1 January 2027 — service fittings
+
+The two damaged service returns now use eight finish groups each and retain their wall mounts and floor clearance. The old deck wear exporter was removed. The training targets already use their rebuilt bodies and the retired suit plinth remains absent. See `tests/unit/view/kit/equipmentParts.test.ts` and the model comparison and paired air-steam and repair-outpost-iv frames in `review/2027-01-01/fittings/`.
+
+## 1 January 2027 — kit and replay comparison
+
+Blender 5.3.1 rebuilt the 61 remaining old entries and their distance variants. The near and distant chassis use the same sockets. Their 15 distinct castings total 1,249 and 440 triangles respectively, before repeated limbs. The chair and dispenser pairs keep their deck footprints and their distant versions use 64–111 triangles. Pivoted parts keep the underside faces that the stationary furniture exporter omits. The base exporter also ran against a separate copy of the kit. Compare the old and new pieces in `review/2027-01-01/fittings/{press,canteen,optics}.png`.
+
+The comparison uses the 1 January build with the skyline and melee fixes before the model pass and the 4503 production build after it. Brave WebGPU, RTX 5090, mid, 1920 × 1080, seed 7. Start in god mode, advance 150 frames, spawn ten each of standin, runner, enforcer, heretic and drone at radius 3, advance 60 frames, then hold attack for 300. The second pass sampled triangles on every animation frame. In both passes the only difference in the final snapshots was the renderer triangle counter. The local inputs and logs are in `review/2027-01-01/fights/`.
+
+- Ferrofluid Forge reached 468,121 triangles before and 471,513 after. Both peaked at 148 draws and ended at 44 kills.
+- Sub-Deck Media and Corroded Noir each reached 457,261 triangles before and 460,663 after. All four runs peaked at 134 draws and ended at 30 kills. These two looks share the same fixed floor in this test.
+- Frame timing remains separate. The uninstrumented post-change fights measured p95 intervals of 31.0, 27.5 and 23.6 ms respectively while other verification ran.
