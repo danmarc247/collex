@@ -558,6 +558,7 @@ describe('label glyphs prepared while loading', () => {
       const done = prepareLabelFonts(ctx);
       await Promise.resolve();
       expect(load.mock.calls.map(([font]) => font).join()).toMatch(/Inter.*IBM Plex Mono/);
+      expect(load).toHaveBeenCalledWith('600 90px "Bodoni Moda"', '0123456789');
       expect(stroke, 'painted with a fallback font').not.toHaveBeenCalled();
       fail(new Error('offline'));
       await done;
@@ -587,7 +588,7 @@ describe('label glyphs prepared while loading', () => {
     const load = vi.spyOn(document.fonts, 'load');
     try {
       await prepareLabelFonts(context());
-      expect(load).toHaveBeenCalledTimes(4);
+      expect(load).toHaveBeenCalledTimes(5);
       for (const [font] of load.mock.calls) expect(font).toMatch(/^\d+ \d+px "[^",]+"$/);
     } finally {
       load.mockRestore();

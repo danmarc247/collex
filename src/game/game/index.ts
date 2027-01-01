@@ -431,6 +431,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
     testMode || import.meta.env.DEV
       ? (await import('./testHooks')).createTestHooks({
           ...shared,
+          prepareFigure: hud.prepareFigure,
           fatalSignal,
           viewport,
           scene,

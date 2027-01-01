@@ -58,32 +58,37 @@ export function createRigPreload(
   load: Record<'files' | 'figure', (rest: () => Promise<void>) => Promise<void>>,
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let begun = false;
-  const run = async (): Promise<void> => {
+  let pending: Promise<void> | undefined;
+  let disposed = false;
+  const prepare = async (rest: () => Promise<void>) => {
     const what = await kind();
-    if (what === 'none') return;
-    // The first seconds of a Zone can still compile. The clock runs on meanwhile, so frames count here.
+    if (!disposed && what !== 'none') await load[what](rest);
+  };
+  const run = async (): Promise<void> => {
     await smoothFrames(1000, 15_000);
+    if (disposed || pending) return;
     await idle();
-    await load[what](idle);
+    if (disposed) return;
+    pending ??= prepare(idle);
+    await pending;
   };
   return {
-    /** Behind a loading screen, where no picture can be late: all at once, and nothing is left for play. */
+    /** Loading takes priority over a queued idle job, and joins an upload already in progress. */
     async now(): Promise<void> {
-      if (begun || timer !== undefined) return;
-      begun = true;
-      const what = await kind();
-      if (what !== 'none') await load[what](() => new Promise((resolve) => setTimeout(resolve, 0)));
+      clearTimeout(timer);
+      if (disposed) return;
+      pending ??= prepare(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await pending;
     },
     /** Called with every state of the HUD. */
     update(flow: string): void {
-      if (begun || timer !== undefined || flow !== 'playing') return;
+      if (disposed || pending || timer !== undefined || flow !== 'playing') return;
       timer = setTimeout(() => {
-        // Whatever fails here is tried again when the screen opens.
         run().catch((error) => console.warn('K-04 could not be prepared ahead', error));
       }, CALM_MS);
     },
     dispose(): void {
+      disposed = true;
       clearTimeout(timer);
     },
   };

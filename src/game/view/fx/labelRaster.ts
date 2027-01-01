@@ -44,9 +44,11 @@ const ownFont = (style: WorldTextStyle) => FONT[style].slice(0, FONT[style].inde
 
 async function labelFontsSettled(): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const fonts = Promise.allSettled(
-    (['hit', 'crit', 'boss', 'event'] as const).map((style) => document.fonts.load(ownFont(style))),
-  ).then(() => true);
+  const fonts = Promise.allSettled([
+    ...(['hit', 'crit', 'boss', 'event'] as const).map((style) => document.fonts.load(ownFont(style))),
+    // Entering a Zone directly skips the title, so the first streak could fetch a face during combat.
+    document.fonts.load('600 90px "Bodoni Moda"', '0123456789'),
+  ]).then(() => true);
   const limit = new Promise<boolean>((resolve) => {
     timer = setTimeout(resolve, FONT_WAIT_MS, false);
   });

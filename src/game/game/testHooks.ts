@@ -63,6 +63,7 @@ function nearestEnemy(sim: Sim, from: Point): Probe['enemy'] {
 }
 
 export function createTestHooks(deps: {
+  prepareFigure?(): Promise<void>;
   fatalSignal?: AbortSignal;
   sim: Sim;
   scene: THREE.Scene;
@@ -153,8 +154,10 @@ export function createTestHooks(deps: {
       await nextFrame();
       presentSteps();
     },
-    bench: (frames) =>
-      runBench({
+    async bench(frames) {
+      // Direct test entry skips arrivalWork. Match its inventory uploads before timing play.
+      if (deps.prepareFigure) await deps.prepareFigure();
+      return runBench({
         fatalSignal: deps.fatalSignal,
         viewport: deps.viewport,
         frames,
@@ -164,7 +167,8 @@ export function createTestHooks(deps: {
         scene,
         renderer,
         pipeline,
-      }),
+      });
+    },
     prologueState() {
       return getPrologueHudState(sim);
     },

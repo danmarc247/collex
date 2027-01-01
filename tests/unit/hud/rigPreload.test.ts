@@ -114,3 +114,32 @@ test('behind a loading screen it is prepared at once, and play finds nothing lef
   await vi.advanceTimersByTimeAsync(CALM_MS * 10);
   expect(load.figure).toHaveBeenCalledOnce();
 });
+
+test.each([100, CALM_MS + 100])('loading takes over a scheduled figure after %i ms', async (delay) => {
+  const load = loads();
+  const preload = createRigPreload(() => 'figure', load);
+  preload.update('playing');
+  await vi.advanceTimersByTimeAsync(delay);
+  await preload.now();
+  expect(load.figure).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(CALM_MS * 3);
+  expect(load.figure).toHaveBeenCalledOnce();
+});
+
+test('a second arrival waits for an in-flight upload', async () => {
+  const load = loads();
+  let complete!: () => void;
+  const upload = new Promise<void>((resolve) => {
+    complete = resolve;
+  });
+  load.figure.mockReturnValue(upload);
+  const preload = createRigPreload(() => 'figure', load);
+  const first = preload.now();
+  const ready = vi.fn();
+  const next = preload.now().then(ready);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(ready).not.toHaveBeenCalled();
+  complete();
+  await Promise.all([first, next]);
+  expect(load.figure).toHaveBeenCalledOnce();
+});
