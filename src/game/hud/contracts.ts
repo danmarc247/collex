@@ -27,7 +27,7 @@ export interface Hud {
   /** Gets the figure of the character screen ready. Call behind a loading screen. */
   prepareFigure(): Promise<void>;
   worldMapOpen(): boolean;
-  menuAction(action: Parameters<typeof menuInput>[1]): void;
+  menuAction(action: Parameters<typeof menuInput>[1], scroll?: Parameters<typeof menuInput>[3]): void;
   registerWidget(widget: HudSlotWidget<HudState>): () => void;
   listWidgets(): readonly HudSlotWidgetDescriptor[];
   registerOptionsTab(tab: OptionsTabDefinition): () => void;
@@ -36,6 +36,7 @@ export interface Hud {
   toggleSkillLoadout(open?: boolean): void;
   toggleTacticalMap(open?: boolean): void;
   toggleWorldAtlas(open?: boolean): void;
+  toggleGuide?(open?: boolean): void;
   toggleStash(open?: boolean): void;
   toggleBounties(open?: boolean): void;
   toggleTelemetryWall(open?: boolean): void;

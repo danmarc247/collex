@@ -100,6 +100,7 @@ describe('gamepad mapping', () => {
       mapPressed: false,
       atlasPressed: false,
       pausePressed: false,
+      zoomCyclePressed: false,
       camTurn: 0,
     });
   });
@@ -191,7 +192,7 @@ describe('panels from the gamepad', () => {
     held = [];
     expect(input.pollMenu(901)).toBeNull();
     held = [12];
-    expect(input.pollMenu(902)).toBe('previous');
+    expect(input.pollMenu(902)).toBe('up');
   });
 });
 
@@ -199,12 +200,12 @@ describe('menu pad', () => {
   test('D-pad down repeats at 350 ms then every 110 ms and releases immediately', () => {
     held = [13];
     const moves = [];
-    for (let ms = 0; ms <= 700; ms++) if (input.pollMenu(ms) === 'next') moves.push(ms);
+    for (let ms = 0; ms <= 700; ms++) if (input.pollMenu(ms) === 'down') moves.push(ms);
     expect(moves).toEqual([0, 350, 460, 570, 680]);
     held = [];
     expect(input.pollMenu(790)).toBeNull();
     held = [12];
-    expect(input.pollMenu(791)).toBe('previous');
+    expect(input.pollMenu(791)).toBe('up');
   });
   test('raw stick crosses 0.5 in either direction and disconnect resets repeats', () => {
     for (const y of [0.4, 0.5, -0.5]) {
@@ -212,13 +213,13 @@ describe('menu pad', () => {
       expect(input.pollMenu(0)).toBeNull();
     }
     axes[1] = 0.51;
-    expect(input.pollMenu(1)).toBe('next');
+    expect(input.pollMenu(1)).toBe('down');
     axes[1] = -0.51;
-    expect(input.pollMenu(2)).toBe('previous');
+    expect(input.pollMenu(2)).toBe('up');
     connected = false;
     expect(input.pollMenu(3)).toBeNull();
     connected = true;
-    expect(input.pollMenu(4)).toBe('previous');
+    expect(input.pollMenu(4)).toBe('up');
   });
   test('activation and back are edges, and their held buttons cannot reach gameplay', () => {
     for (const [button, action] of [

@@ -120,20 +120,37 @@ export function createFocusSession(): FocusSession {
   };
 }
 
+const ARROW_INPUT_TYPES = new Set(['text', 'search', 'range', 'number', 'password', 'email', 'url']);
+
 /** Traps Tab and cycles ArrowUp/ArrowDown focusable controls within a dialog element. */
 export function bindDialogKeyboard(el: HTMLElement): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.defaultPrevented) return;
     if (typeof el.closest === 'function') {
       trapTab(el, e);
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+      if (active) {
+        const tag = active.tagName;
+        if (
+          tag === 'SELECT' ||
+          tag === 'TEXTAREA' ||
+          (tag === 'INPUT' && ARROW_INPUT_TYPES.has((active as HTMLInputElement).type)) ||
+          active.isContentEditable ||
+          active.getAttribute?.('contenteditable') === 'true' ||
+          active.getAttribute?.('role') === 'region' ||
+          active.dataset?.scrollRegion === 'true'
+        ) {
+          return;
+        }
+      }
       const items = Array.from(
         el.querySelectorAll<HTMLElement>(
-          'summary, button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled])',
+          'summary, button:not([disabled]):not([hidden]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]',
         ),
       ).filter((n) => n.offsetParent !== null);
       if (items.length === 0) return;
-      const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
       const idx = active ? items.indexOf(active) : -1;
       const step = e.key === 'ArrowDown' ? 1 : -1;
       const next = items[(idx + step + items.length) % items.length];

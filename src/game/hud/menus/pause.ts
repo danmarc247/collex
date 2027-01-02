@@ -44,6 +44,14 @@ export function createPause(
     },
     { key: 'pause:outpost', testid: 'pause-greenroom' },
   );
+  const skipPrologue = ui.button(
+    'SKIP PROLOGUE',
+    () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="prologue-skip"]')?.click();
+      intents.flow('resume');
+    },
+    { key: 'pause:skip-prologue', testid: 'pause-skip-prologue' },
+  );
   const recent = createRecentLines();
   dialog.body.append(
     h(
@@ -61,6 +69,7 @@ export function createPause(
         sound: 'open',
       }),
       outpost,
+      skipPrologue,
       guideBtn,
     ),
     ...(notice ? [notice] : []),
@@ -79,7 +88,9 @@ export function createPause(
     },
     /** The way to the outpost stays hidden until the tutorial is over. */
     update(s: Pick<HudState, 'prologue' | 'barks'>, open: boolean) {
-      setHidden(outpost, Boolean(s.prologue?.active && !s.prologue.prologueCompleted));
+      const inPrologue = Boolean(s.prologue?.active && !s.prologue.prologueCompleted);
+      setHidden(outpost, inPrologue);
+      setHidden(skipPrologue, !inPrologue);
       recent.update(s.barks, open);
       dialog.setOpen(open);
     },

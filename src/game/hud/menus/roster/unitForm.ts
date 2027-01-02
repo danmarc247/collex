@@ -27,6 +27,15 @@ function callsignField(view: RosterView): HTMLElement {
   callsignInput.addEventListener('input', () => {
     view.draftCallsign = (callsignInput as HTMLInputElement).value;
   });
+  callsignInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.repeat) {
+      e.preventDefault();
+      callsignInput
+        .closest('.title-roster-creator')
+        ?.querySelector<HTMLButtonElement>('[data-testid="roster-create-confirm"]')
+        ?.click();
+    }
+  });
 
   const callsignRow = h('label', {}, h('span', { text: 'CALLSIGN' }), callsignInput);
   applyStyles(callsignRow, {

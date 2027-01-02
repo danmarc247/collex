@@ -27,18 +27,29 @@ export interface CircleOptions extends CircleLook {
 /** A painter that has died must not lock the game. */
 const FULL_WAIT_MS = 8000;
 const OPEN_WAIT_MS = 1500;
-const MAX_PIXELS_ACROSS = 1920;
+const MAX_PIXELS_ACROSS = 1280;
 
 type Order = Exclude<CircleOrder, { type: 'start' }>;
 
 let worker: Worker | null = null;
 let workerBroken = false;
+const workerErrorListeners = new Set<() => void>();
+
+function handleWorkerCrash(): void {
+  if (workerBroken && !worker) return;
+  workerBroken = true;
+  worker = null;
+  for (const notify of [...workerErrorListeners]) notify();
+}
 
 function circleWorker(): Worker | null {
   if (workerBroken || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null;
   if (worker) return worker;
   try {
-    worker = new Worker(new URL('./circle.worker.ts', import.meta.url), { type: 'module' });
+    const created = new Worker(new URL('./circle.worker.ts', import.meta.url), { type: 'module' });
+    created.addEventListener('error', handleWorkerCrash);
+    created.addEventListener('messageerror', handleWorkerCrash);
+    worker = created;
   } catch {
     workerBroken = true;
   }
@@ -48,7 +59,7 @@ function circleWorker(): Worker | null {
 function size(): { width: number; height: number } {
   const w = window.innerWidth || 1280;
   const h = window.innerHeight || 720;
-  const scale = Math.min(window.devicePixelRatio || 1, 1.5, MAX_PIXELS_ACROSS / Math.max(w, h));
+  const scale = Math.min(window.devicePixelRatio || 1, 1, MAX_PIXELS_ACROSS / Math.max(w, h));
   return { width: Math.max(2, Math.round(w * scale)), height: Math.max(2, Math.round(h * scale)) };
 }
 
@@ -95,12 +106,26 @@ export function mountLoadingCircle(parent: HTMLElement, opts: CircleOptions): Lo
   const offscreen = typeof canvas.transferControlToOffscreen === 'function' ? circleWorker() : null;
   if (offscreen) {
     const off = canvas.transferControlToOffscreen();
+    const onWorkerError = () => {
+      news('full');
+      news('gone');
+    };
+    workerErrorListeners.add(onWorkerError);
+    listeners.signal.addEventListener('abort', () => workerErrorListeners.delete(onWorkerError), {
+      once: true,
+    });
     offscreen.addEventListener('message', (e: MessageEvent<CircleNews>) => news(e.data), {
       signal: listeners.signal,
     });
     const start: CircleOrder = { type: 'start', canvas: off, ...size(), look, steps };
-    offscreen.postMessage(start, [off]);
-    send = (order) => offscreen.postMessage(order);
+    try {
+      offscreen.postMessage(start, [off]);
+      send = (order) => {
+        if (worker === offscreen && !workerBroken) offscreen.postMessage(order);
+      };
+    } catch {
+      handleWorkerCrash();
+    }
   } else {
     Object.assign(canvas, size());
     const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;

@@ -1,0 +1,11 @@
+# Verification for hub-visibility-and-input-parity
+
+| Scenario | Verification | Bead | Evidence |
+|---|---|---|---|
+| Hub | `tests/unit/level/lightWalls.test.ts` and `tests/browser/lightWalls.browser.test.ts` | Collex-2thv.5 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) — hubs place one 11.7 m light wall facing the resting camera |
+| All five hubs face the resting camera | `tests/unit/level/lightWalls.test.ts` and `tests/browser/lightWalls.browser.test.ts` | Collex-2thv.5 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) plus visual inspection of all five hub screenshots — every hub including `hub_collapse` places a camera-facing north wall with >= 1.0 m floor clearance |
+| Travel circle keeps animating at 100 | `tests/unit/hud/loadingCircle.test.ts` and `tests/browser/loadingCircle.browser.test.ts` | Collex-2thv.8 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) — worker keeps drawing new frames across main-thread block and at 100% until stop |
+| Stationary mouse does not hijack keyboard-only aim | `tests/unit/hud/uiNav.test.ts` | Collex-2thv.13 | Vitest unit passed 2027-01-01 (working tree on 52b1aa994) — WASD + J uses facing aim with stationary mouse while KB+Mouse retains cursor aim until keyboard attack |
+| NPC operator click walks into talk range across all five hubs | `tests/unit/game/operatorClick.test.ts` and `tests/browser/operatorClick.browser.test.ts` | Collex-2thv.5 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) — clicking operators across depths 0..4 walks into talk range and resolves `nearStation` |
+| Unified menu navigation operates sliders, selects, tabs, and 2D grids | `tests/unit/hud/uiNav.test.ts` and `tests/browser/inputParity.browser.test.ts` | Collex-2thv.13 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) — unified `uiNav` handles sliders, selects, tablists, and 2D spatial grids |
+| World terminal and collapse prompt accept gamepad and keyboard actions | `tests/unit/hud/uiNav.test.ts` and `tests/browser/inputParity.browser.test.ts` | Collex-2thv.13 | Vitest unit and Chromium browser passed 2027-01-01 (working tree on 52b1aa994) — loop routes terminal and collapse prompt actions on gamepad and keyboard |

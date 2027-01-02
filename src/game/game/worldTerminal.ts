@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import type { AudioEngine } from '../../engine/audio/api';
 import type { Bindings } from '../../engine/bindings';
+import type { MenuAction } from '../../engine/menuPad';
 import type { Sim } from '../../sim/world/sim';
 import type { CameraFocusOverride, CameraRig } from '../camera';
 import type { Probe } from '../hooks';
@@ -17,6 +18,7 @@ export interface WorldTerminal {
   /** Pointer in normalized device coordinates. Clicking returns true when the terminal was hit. */
   click(ndcX: number, ndcY: number): boolean;
   hover(ndcX: number, ndcY: number): void;
+  menuAction?(action: MenuAction): void;
   update(time: number): void;
   /** Takes the terminal of the old level away. */
   remove(): void;
@@ -73,6 +75,20 @@ export function createWorldTerminal(deps: {
     tryActivate: () => terminal?.tryActivate() ?? false,
     click: (x, y) => terminal?.handlePointerClick(x, y, rig.camera) ?? false,
     hover: (x, y) => void terminal?.handlePointerMove(x, y, rig.camera),
+    menuAction(action) {
+      if (!terminal?.isCaptured()) return;
+      const code =
+        action === 'up'
+          ? 'ArrowUp'
+          : action === 'down'
+            ? 'ArrowDown'
+            : action === 'activate'
+              ? 'Enter'
+              : action === 'back'
+                ? 'Escape'
+                : null;
+      if (code) terminal.handleKeyDown(code);
+    },
     update,
     remove() {
       if (!terminal) return;

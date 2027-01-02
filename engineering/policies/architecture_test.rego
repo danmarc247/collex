@@ -39,3 +39,21 @@ test_three_entry_points if {
 	not architecture.legacy_three_import("three/webgpu")
 	not architecture.legacy_three_import("three/tsl")
 }
+
+test_shared_classification if {
+	architecture.is_known_file("src/shared/tilesets.ts")
+	architecture.layer_for_file("src/shared/tilesets.ts") == "shared"
+}
+
+test_shared_no_outer if {
+	edges := [
+		{"from": "src/shared/x.ts", "to": "src/sim/step.ts"},
+		{"from": "src/shared/x.ts", "to": "src/engine/x.ts"},
+		{"from": "src/shared/x.ts", "to": "src/game/flow.ts"},
+		{"from": "src/shared/x.ts", "to": "node_modules/three/build/three.webgpu.js"},
+		{"from": "src/shared/x.ts", "to": "src/shared/y.ts"},
+	]
+	violations := architecture.derived_violations with input as {"static_dependency_paths": edges}
+	count(violations) == 4
+	{v.rule | some v in violations} == {"shared-no-outer"}
+}

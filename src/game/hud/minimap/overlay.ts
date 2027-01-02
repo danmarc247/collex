@@ -40,6 +40,7 @@ export interface OverlayInput {
 }
 
 import { HOSTILES, type OverlayDeps, overlayControls } from './overlayControls';
+import { bindOverlayPad, handleOverlayCanvasKey } from './overlayPad';
 
 export function createOverlay(deps: OverlayDeps) {
   const { fog } = deps;
@@ -215,22 +216,29 @@ export function createOverlay(deps: OverlayDeps) {
     },
     { passive: false },
   );
+  const padCtx = {
+    el,
+    liveCanvas,
+    travelBtn: travel,
+    size: () => size,
+    pan: (dx: number, dy: number) => {
+      view = panBy(view, dx, dy);
+    },
+    zoomBy: (delta: number) => zoomBy(delta),
+    recentre: () => {
+      if (last) centreOnPlayer(last.s);
+    },
+    placeAtCenter: () => void placeAt(view.cx, view.cz),
+    clearWaypoint: () => deps.setWaypoint(null),
+    redraw,
+    onClose: () => deps.onClose(),
+  };
+  const unregisterPad = bindOverlayPad(padCtx);
   liveCanvas.addEventListener('keydown', (e) => {
-    const step = size / 8;
-    let handled = true;
-    if (e.key === 'ArrowLeft') view = panBy(view, step, 0);
-    else if (e.key === 'ArrowRight') view = panBy(view, -step, 0);
-    else if (e.key === 'ArrowUp') view = panBy(view, 0, step);
-    else if (e.key === 'ArrowDown') view = panBy(view, 0, -step);
-    else if (e.key === 'Home' && last) centreOnPlayer(last.s);
-    else if (e.key === 'Enter') placeAt(view.cx, view.cz);
-    else if (e.key === 'Delete' || e.key === 'Backspace') deps.setWaypoint(null);
-    else handled = false;
-    if (!handled) return;
-    // Keep arrows from also moving the player while the map has focus.
+    if (!handleOverlayCanvasKey(e, padCtx)) return;
+    // Keep arrows and WASD from also moving the player while the map has focus.
     e.preventDefault();
     e.stopPropagation();
-    redraw(true);
   });
 
   function updateHeader(s: HudState, feed: MinimapFeed): void {
@@ -475,6 +483,7 @@ export function createOverlay(deps: OverlayDeps) {
       redraw(true);
     },
     dispose() {
+      unregisterPad();
       viewportCache.dispose();
     },
   };

@@ -414,3 +414,19 @@ test.each(portraitRooms as string[])(
   },
   90000,
 );
+
+// Scenario: All five hubs face the resting camera
+test('Hub 5 light wall renders visible front-facing pixels from the resting camera in the central rotunda', async () => {
+  const v = await open('hub_collapse', 'low', { hero: true });
+  try {
+    expect(v.walls).toHaveLength(1);
+    const w = first(v);
+    expect(w.side).toBe('north');
+    expect(w.nx).toBe(0);
+    expect(w.nz).toBe(1);
+    const rotunda = await withAndWithout(v, [v.panels, v.spill], v.sim.level.start, {});
+    expect(changed(rotunda.shown.data, rotunda.bare.data, 20)).toBeGreaterThan(100);
+  } finally {
+    v.close();
+  }
+}, 120000);

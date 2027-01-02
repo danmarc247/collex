@@ -5,6 +5,7 @@ import { initialHudState } from '../../src/game/hud';
 import { createSettings, type OptionsDialogController } from '../../src/game/hud/settings';
 import { DEFAULT_SETTINGS, type HudIntents } from '../../src/game/hud/state';
 import { createUi } from '../../src/game/hud/ui';
+import { dispatchMenuAction } from '../../src/game/hud/uiNav';
 
 let panel: OptionsDialogController;
 let input: InputState;
@@ -207,16 +208,16 @@ test('resetting a row asks about a displaced default instead of stealing it', ()
   expect(state.settings.bindings.stim).toEqual(['KeyQ']);
 });
 
-test('D-pad moves focus to the next control and A begins capture', async () => {
+test('D-pad moves focus to the next control and A begins capture', () => {
   button('bind-dodge').focus();
-  pad = [13];
-  await new Promise(requestAnimationFrame);
+  pad = [15];
+  dispatchMenuAction(panel.dialog.el, input.pollMenu(10), () => {});
   expect(document.activeElement).toBe(button('remove-dodge-0'));
-  pad = [12];
-  await new Promise(requestAnimationFrame);
+  pad = [14];
+  dispatchMenuAction(panel.dialog.el, input.pollMenu(20), () => {});
   expect(document.activeElement).toBe(button('bind-dodge'));
   pad = [0];
-  await new Promise(requestAnimationFrame);
+  dispatchMenuAction(panel.dialog.el, input.pollMenu(30), () => {});
   expect(panel.isCapturingKeybind()).toBe(true);
   key('Escape');
   expect(panel.isCapturingKeybind()).toBe(false);

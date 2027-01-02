@@ -48,6 +48,35 @@ async function map(file: string, colorSpace: THREE.ColorSpace): Promise<THREE.Te
   return t;
 }
 
+function disposeGltfScene(scene: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+  const closedImages = new Set<object>();
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    if (o.geometry) geometries.add(o.geometry);
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      materials.add(mat);
+      for (const value of Object.values(mat)) {
+        if (value instanceof THREE.Texture) textures.add(value);
+      }
+    }
+  });
+  for (const geometry of geometries) geometry.dispose();
+  for (const texture of textures) {
+    const img = texture.image as { close?: () => void } | null | undefined;
+    texture.dispose();
+    if (img && typeof img === 'object' && typeof img.close === 'function' && !closedImages.has(img)) {
+      closedImages.add(img);
+      img.close();
+    }
+  }
+  for (const material of materials) material.dispose();
+}
+
 async function body(file: string): Promise<THREE.BufferGeometry> {
   // On demand: parts of the menus know this module, and the start page has no use for a model reader.
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
@@ -55,18 +84,22 @@ async function body(file: string): Promise<THREE.BufferGeometry> {
     import('three/addons/libs/meshopt_decoder.module.js'),
   ]);
   const { scene } = await loadPackedGltf(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), address(file));
-  let found: THREE.Mesh | undefined;
-  scene.traverse((o) => {
-    if (o instanceof THREE.Mesh) found = o;
-  });
-  if (!found) throw new Error(`${file} has no mesh`);
-  return heroGeometry(found.geometry);
+  try {
+    let found: THREE.Mesh | undefined;
+    scene.traverse((o) => {
+      if (o instanceof THREE.Mesh) found = o;
+    });
+    if (!found) throw new Error(`${file} has no mesh`);
+    return heroGeometry(found.geometry);
+  } finally {
+    disposeGltfScene(scene);
+  }
 }
 
 /** Plain numbers, each in an attribute of its own, under the names the materials use. */
 export function heroGeometry(packed: THREE.BufferGeometry): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
-  geometry.setIndex(packed.index);
+  geometry.setIndex(packed.index ? packed.index.clone() : null);
   for (const [name, from] of Object.entries(packed.attributes)) {
     const size = from.itemSize;
     const to = new (name === 'skinIndex' ? Uint16Array : Float32Array)(from.count * size);

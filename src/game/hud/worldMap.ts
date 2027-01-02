@@ -16,6 +16,7 @@ import type { Command } from '../../sim/world/actions';
 import { atlasRelics } from './atlasRelics';
 import { createDialog, keepFocus } from './dialog';
 import { h, setText } from './dom';
+import { scrollByKeys } from './menus/keyboard';
 import { createMapKey } from './minimap/mapKey';
 import type { HudIntents, HudState } from './state';
 import { refuse } from './ui';
@@ -159,6 +160,7 @@ export function createWorldMap(intents?: HudIntents, options?: WorldMapOptions) 
   );
 
   const grid = h('div', { class: 'wm-grid' });
+  scrollByKeys(grid, 'Sector overview');
   dialog.body.append(legend, grid);
   dialog.setOpen(false);
 

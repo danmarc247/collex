@@ -13,6 +13,7 @@ import {
   rememberedSteps,
   rememberTimes,
 } from '../../../src/game/overlays/loadingCircle/progress';
+import { runCircle } from '../../../src/game/overlays/loadingCircle/run';
 
 const FRAME = 1 / 60;
 const run = (p: LoadProgress, seconds: number): number[] =>
@@ -20,7 +21,10 @@ const run = (p: LoadProgress, seconds: number): number[] =>
 const largestStep = (values: readonly number[]) =>
   Math.max(...values.map((v, i) => v - (values[i - 1] ?? values[0] ?? 0)));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('progress', () => {
   test('a prepared place opens within 650 ms even from zero, without skipping numbers', () => {
@@ -147,4 +151,39 @@ test('successive journeys draw distinct paths and reduced motion holds the drawi
   const paths = [1, 2, 3].map((i) => lines(i * 7919, 1, false));
   expect(new Set(paths.map((p) => JSON.stringify(p))).size).toBe(3);
   expect(lines(7919, 0, true)).toEqual(lines(7919, 9, true));
+});
+
+// Scenario: Travel circle keeps animating at 100
+test('holdAtFull emits full once and keeps painting until stop', () => {
+  vi.useFakeTimers();
+  let nextId = 1;
+  vi.stubGlobal('requestAnimationFrame', () => nextId++);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  let draws = 0;
+  const ctx = new Proxy({ canvas: { width: 640, height: 360 }, globalAlpha: 1 } as Record<string, unknown>, {
+    get: (target, key) => (key === 'fillRect' ? () => draws++ : (target[String(key)] ?? (() => {}))),
+  }) as unknown as CanvasRenderingContext2D;
+  const events: (string | number)[] = [];
+  const order = runCircle(ctx, { seed: 7, calm: true, still: false, holdAtFull: true }, TRAVEL_STEPS, (e) =>
+    events.push(e),
+  );
+  try {
+    order({ type: 'finish' });
+    vi.advanceTimersByTime(1200);
+    expect(events.filter((e) => e === 'full')).toHaveLength(1);
+    expect(events).not.toContain('gone');
+    const drawsAtFull = draws;
+
+    vi.advanceTimersByTime(500);
+    expect(draws).toBeGreaterThan(drawsAtFull + 10);
+    expect(events.filter((e) => e === 'full')).toHaveLength(1);
+    expect(events).not.toContain('gone');
+
+    order({ type: 'stop' });
+    const drawsAtStop = draws;
+    vi.advanceTimersByTime(500);
+    expect(draws).toBe(drawsAtStop);
+  } finally {
+    order({ type: 'stop' });
+  }
 });

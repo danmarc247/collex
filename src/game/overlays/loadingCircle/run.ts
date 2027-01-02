@@ -4,10 +4,12 @@ import { createCirclePainter, OPEN_SECONDS, type Paint2D } from './paint';
 import { createLoadProgress, type LoadStep } from './progress';
 
 /** The browser may hold back the frames of a worker while the page is busy: then this clock goes on. */
-const SLOWEST_TICK_MS = 34;
+const SLOWEST_TICK_MS = 16;
 
 /** After a stall the number goes on from where it was instead of leaping. */
 const LONGEST_FRAME = 0.1;
+/** Cap visual delta so stalls never cause sudden orbital leaps. */
+const LONGEST_VISUAL_FRAME = 0.05;
 
 export function runCircle(
   ctx: Paint2D,
@@ -26,7 +28,9 @@ export function runCircle(
   let told = false;
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
   const next = (): void => {
+    if (stopped) return;
     frame = requestAnimationFrame(tick);
     timer = setTimeout(tick, SLOWEST_TICK_MS);
   };
@@ -37,10 +41,12 @@ export function runCircle(
 
   const tick = (): void => {
     halt();
+    if (stopped) return;
     const at = performance.now();
     const dt = Math.max(0, Math.min(LONGEST_FRAME, (at - last) / 1000));
+    const visualDt = Math.min(LONGEST_VISUAL_FRAME, dt);
     last = at;
-    time += dt;
+    time += visualDt;
     if (opened >= 0) opened += dt;
     const percent = progress.advance(dt);
     painter.draw(ctx.canvas.width, ctx.canvas.height, {
@@ -58,7 +64,6 @@ export function runCircle(
     if (progress.full && !told && at - completedAt >= 150) {
       told = true;
       news('full');
-      if (look.holdAtFull) return;
     }
     if (opened >= OPEN_SECONDS) {
       news('gone');
@@ -90,6 +95,7 @@ export function runCircle(
         if (opened < 0) opened = 0;
         break;
       case 'stop':
+        stopped = true;
         halt();
         break;
     }

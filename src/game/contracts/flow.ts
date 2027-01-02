@@ -13,6 +13,7 @@ export interface Flow {
   readonly state: HudFlowName;
   send(event: FlowEvent): void;
   subscribe(listener: (state: HudFlowName) => void): () => void;
+  dispose(): void;
 }
 
 export type FlowFactory = (startPlaying: boolean) => Flow;

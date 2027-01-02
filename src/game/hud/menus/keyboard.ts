@@ -1,26 +1,15 @@
 /** Keyboard and pad navigation in vertical menus. */
 
-import type { MenuAction } from '../../../engine/menuPad';
-import { focusables } from '../dom';
+import type { LegacyMenuAction } from '../../../engine/menuPad';
+import { dispatchMenuAction, type NavScroll } from '../uiNav';
 
-export function menuInput(root: HTMLElement | null, action: MenuAction, back: () => void) {
-  if (!root || root.hidden) return;
-  if (action === 'back') {
-    back();
-    return;
-  }
-  const list = focusables(root).filter(
-    (e) => !e.closest('[inert]') && e.getClientRects().length > 0 && !e.matches(':disabled'),
-  );
-  if (!list.length) return;
-  const index = list.indexOf(document.activeElement as HTMLElement);
-  if (action === 'activate') {
-    list[index]?.click();
-    return;
-  }
-  const delta = action === 'next' ? 1 : -1;
-  const target = list[index < 0 ? 0 : (index + delta + list.length) % list.length];
-  target?.focus();
+export function menuInput(
+  root: HTMLElement | null,
+  action: LegacyMenuAction | null,
+  back: () => void,
+  scroll?: NavScroll,
+) {
+  dispatchMenuAction(root, action, back, scroll);
 }
 
 function menuButtonsIn(root: HTMLElement): HTMLButtonElement[] {
@@ -70,9 +59,10 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 /** Lets Tab reach text that scrolls in a small window; the browser scrolls it, the menu keeps out. */
 export function scrollByKeys(text: HTMLElement, label: string): void {
   text.tabIndex = 0;
-  text.setAttribute('role', 'region');
-  text.setAttribute('aria-label', label);
-  text.addEventListener('keydown', (e) => {
+  text.setAttribute?.('role', 'region');
+  text.setAttribute?.('aria-label', label);
+  if (text.dataset) text.dataset.scrollRegion = 'true';
+  text.addEventListener?.('keydown', (e) => {
     if (e.target === text && SCROLL_KEYS.has(e.key)) e.stopPropagation();
   });
 }

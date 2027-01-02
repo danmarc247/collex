@@ -1,6 +1,7 @@
 /** The real-time loop: reads the devices, runs the simulation in fixed steps and draws. Not used in test mode. */
 import type { AudioEngine } from '../../engine/audio/api';
 import type { InputState } from '../../engine/input';
+import type { MenuAction } from '../../engine/menuPad';
 import type { StatsOverlay } from '../../engine/statsOverlay';
 import { type Actions, type Command, noActions } from '../../sim/world/actions';
 import { type Sim, STEP } from '../../sim/world/sim';
@@ -31,6 +32,7 @@ export interface GameLoop {
 export function createLoop(deps: {
   sim: Sim;
   collapsing?(): boolean;
+  collapsePrompt?(): boolean;
   /** Play halts: no devices are read and no steps run. Commands wait for the next step. */
   halted?(): boolean;
   menuInput?(now: number): void;
@@ -44,6 +46,7 @@ export function createLoop(deps: {
     | 'toggleSkillLoadout'
     | 'toggleTacticalMap'
     | 'toggleWorldAtlas'
+    | 'toggleGuide'
   >;
   /** How fast the game runs, and whether it waits while a panel is open. */
   pace?(): { gameSpeed: number; pausePanels: boolean };
@@ -54,7 +57,9 @@ export function createLoop(deps: {
   slowGame?: SlowGame;
   statsOverlay: Pick<StatsOverlay, 'setNote'>;
   autoplay: Autoplay;
-  terminal: Pick<WorldTerminal, 'captured' | 'hover' | 'click'>;
+  terminal: Pick<WorldTerminal, 'captured' | 'hover' | 'click'> & {
+    menuAction?(action: MenuAction): void;
+  };
   playerInput: PlayerInput;
   feedback: Pick<ScreenFeedback, 'holds'>;
   levels: LevelViews;
@@ -98,6 +103,7 @@ export function createLoop(deps: {
     if (input.pressed('skills')) hud.toggleSkillLoadout();
     if (input.pressed('map')) hud.toggleTacticalMap();
     if (input.pressed('atlas')) hud.toggleWorldAtlas();
+    if (input.pressed('guide')) hud.toggleGuide?.();
   };
 
   const readDevices = (dt: number): void => {
@@ -183,7 +189,14 @@ export function createLoop(deps: {
     if (input.gesture && audio && !audio.unlocked && flow.state !== 'title')
       void audio.unlock().catch(() => {});
 
-    if (!deps.collapsing?.() && hud.capturesInput()) deps.menuInput?.(now);
+    const collapsing = Boolean(deps.collapsing?.());
+    const collapsePrompt = Boolean(deps.collapsePrompt?.());
+    if (collapsePrompt || (!collapsing && hud.capturesInput())) {
+      deps.menuInput?.(now);
+    } else if (!collapsing && terminal.captured) {
+      const action = input.pollMenu(now);
+      if (action) terminal.menuAction?.(action);
+    }
     if (autoplay.enabled && !levels.rebuilding && !deps.collapsing?.() && !deps.halted?.())
       autoplay.frame?.(dt);
     const playing = flow.state === 'playing' && !levels.rebuilding;

@@ -49,7 +49,7 @@ function key(code: string, on: boolean): void {
 }
 
 /** Presses the keys that mean these actions. The camera looks along +z. */
-function useKeys(want: Actions): void {
+function useKeys(want: Actions, hero: { x: number; z: number }): void {
   key('KeyW', want.moveZ > 0.4);
   key('KeyS', want.moveZ < -0.4);
   key('KeyD', want.moveX > 0.4);
@@ -57,6 +57,8 @@ function useKeys(want: Actions): void {
   key('KeyJ', want.attack);
   key('Space', want.dodge);
   key('Digit1', want.skill1);
+  input.pointer.x = want.aimX - hero.x;
+  input.pointer.y = want.aimZ - hero.z;
   input.pointer.inside = true;
 }
 
@@ -107,7 +109,7 @@ test.each(TRIAL_IDS.flatMap((id) => [[id, 'keys'] as const, [id, 'pad'] as const
         step(sim, actions({ moveTo: { x: goal.x - 2.2, z: goal.z + 1.2 } }));
         continue;
       }
-      if (device === 'keys') useKeys(want);
+      if (device === 'keys') useKeys(want, focus);
       else usePad(want, focus);
       player.read(1 / 60);
       player.takeLatched();

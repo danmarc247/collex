@@ -59,11 +59,15 @@ A sector SHALL get `clamp(1 + floor(E / 10), 1, 3)` light walls, where E is the 
 - **THEN** the first light wall is in the exit room
 
 ### Requirement: One wall per hub
-A hub SHALL get exactly one, in its largest room by floor area among the rooms with a qualifying run (a start room counts here), with the 30 m and 40 m rules waived; equal rooms are taken in the order of the level, so that a hub looks the same in every game.
+A hub SHALL get one camera-facing (`north` or `west`) wall, preferring `north` closest to `level.start`, never `south` or `east`. If no straight interior wall qualifies, the view SHALL use a qualifying northern outer perimeter wall run (`minRun`, `clearBehind`, and `1.0 m` floor clearance). Equal rooms follow level order for determinism.
 
 #### Scenario: Hub
 - **WHEN** each of the hubs hub_foundry, hub_gallery and projection_sanctuary is built
-- **THEN** it has exactly one light wall, in the room with the most floor cells among those with a qualifying run, 11.7 m tall
+- **THEN** it has exactly one light wall, 11.7 m tall, facing the resting camera from a north or west side
+
+#### Scenario: All five hubs face the resting camera
+- **WHEN** all five hubs (`projection_sanctuary`, `hub_foundry`, `hub_gallery`, `hub_bleach`, `hub_collapse`) are built
+- **THEN** each hub has exactly one light wall on its `north` side facing into the room with no floor cell within 1.0 m behind the rim
 
 ### Requirement: Mural in view
 Every light wall (16 lit tilesets and 4 non-emissive ink tilesets) SHALL show its own Zone-graded mural in `public/assets/murals/`, generated with Ming Image 0.2 Design (`scripts/media/generate.mjs`) and graded to the palette of its Zone (`scripts/media/grade.mjs`). Lit walls SHALL fill the panel from the top of the room's wall to the top of the panel and stay dark below that; ink walls SHALL draw their non-emissive plate inside the hairline frame on the black slab with `brightness: 0`.

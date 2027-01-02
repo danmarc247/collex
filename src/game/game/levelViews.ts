@@ -125,6 +125,11 @@ export function createLevelViews(deps: {
         })
       : Promise.resolve();
 
+  const yieldFrame = async (): Promise<void> => {
+    if (ctx.testMode) return;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  };
+
   // Start both clocks together, after compilation and the final loading frame.
   const arrive = () => {
     const kind = arrivalKind();
@@ -272,6 +277,8 @@ export function createLevelViews(deps: {
     views = prepared;
     // Before the first draw uploads the new textures, so the old ones never add to the peak.
     residencyTracker.evictOldPlaces();
+    await yieldFrame();
+    if (disposed) return;
     group = findGroup();
     terminal.place();
     modules.audio?.setScene(sim.level.theme, sim.level.depth, sim.level.lights, resolveTileset(sim.level).id);
@@ -284,7 +291,11 @@ export function createLevelViews(deps: {
     frame.focus = at;
     frame.dt = 0;
     updateViews([]);
+    await yieldFrame();
+    if (disposed) return;
     const attached = await attachEntryAssets();
+    if (disposed) return;
+    await yieldFrame();
     if (disposed) return;
     if (travelling) await loadingScreen.step('shaders');
     if (disposed) return;
@@ -333,6 +344,8 @@ export function createLevelViews(deps: {
       const prepared = await prepareViews();
       if (!prepared || disposed) return;
       views = prepared;
+      await yieldFrame();
+      if (disposed) return;
       const at = hero.at(1);
       rig.snap(at.x, at.z);
       const kind = arrivalKind(true);
@@ -340,7 +353,11 @@ export function createLevelViews(deps: {
       frame.focus = at;
       frame.dt = 0;
       updateViews([]);
+      await yieldFrame();
+      if (disposed) return;
       await attachEntryAssets();
+      if (disposed) return;
+      await yieldFrame();
       if (disposed) return;
       step('shaders');
       await warm();

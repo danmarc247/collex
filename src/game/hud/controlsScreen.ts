@@ -9,10 +9,11 @@ import {
   lockedCode,
   type PadAction,
 } from '../../engine/bindings';
-import { captureControl, connectedPad, padMask } from '../../engine/controlCapture';
+import { captureControl, connectedPad } from '../../engine/controlCapture';
 import { h, setHidden, setText } from './dom';
 import { DEFAULT_SETTINGS, type HudIntents, type Settings } from './state';
 import { STR } from './strings';
+import { registerNavHandler } from './uiNav';
 
 const text = STR.settings.controls;
 const name = (action: ActionName) =>
@@ -29,8 +30,8 @@ export function createControls(intents: HudIntents) {
   let unknown = false;
   let active = false;
   let frame = 0;
-  let previousMask = 0;
   let stop: (() => void) | undefined;
+  let unregisterNav: (() => void) | undefined;
   let restore: HTMLButtonElement | undefined;
   let confirming = false;
 
@@ -260,23 +261,6 @@ export function createControls(intents: HudIntents) {
   function poll() {
     if (!active) return;
     const pad = connectedPad();
-    const mask = pad ? padMask(pad) : 0;
-    const edges = mask & ~previousMask;
-    previousMask = mask;
-    if (edges && !stop) {
-      const root = confirming ? prompt : list;
-      const buttons = [...root.querySelectorAll<HTMLElement>('button:enabled,summary')].filter(
-        (b) => b.getClientRects().length,
-      );
-      const focused = document.activeElement;
-      const index = focused instanceof HTMLElement ? buttons.indexOf(focused) : -1;
-      const direction = edges & ((1 << 13) | (1 << 15)) ? 1 : edges & ((1 << 12) | (1 << 14)) ? -1 : 0;
-      if (direction && buttons.length) {
-        const next = index < 0 ? 0 : (index + direction + buttons.length) % buttons.length;
-        buttons[next]?.focus();
-      } else if (edges & 1) buttons[index]?.click();
-      else if (edges & 2 && confirming) cancel();
-    }
     const unrecognised = !!pad && pad.mapping !== 'standard';
     if (unknown !== unrecognised) {
       unknown = unrecognised;
@@ -285,12 +269,40 @@ export function createControls(intents: HudIntents) {
     }
     if (typeof requestAnimationFrame === 'function') frame = requestAnimationFrame(poll);
   }
+  function handleNav(action: import('../../engine/menuPad').MenuAction | null): boolean | undefined {
+    if (!active) return false;
+    if (stop) return true;
+    if (!confirming || !action) return false;
+    if (action === 'back') {
+      cancel();
+      return true;
+    }
+    const buttons = [...prompt.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].filter(
+      (b) => !b.hidden,
+    );
+    if (!buttons.length) return true;
+    const cur = document.activeElement as HTMLButtonElement | null;
+    const idx = cur ? buttons.indexOf(cur) : -1;
+    if (action === 'activate') {
+      (buttons[idx] ?? buttons[0])?.click();
+      return true;
+    }
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+      const delta = action === 'down' || action === 'right' ? 1 : -1;
+      const next = buttons[idx < 0 ? 0 : (idx + delta + buttons.length) % buttons.length];
+      next?.focus({ preventScroll: true });
+      return true;
+    }
+    return true;
+  }
   let escapeKeys: AbortController | undefined;
   function show(on: boolean) {
     if (active === on) return;
     active = on;
     if (!on) {
       cancel();
+      unregisterNav?.();
+      unregisterNav = undefined;
       escapeKeys?.abort();
       escapeKeys = undefined;
       if (frame) cancelAnimationFrame(frame);
@@ -299,8 +311,8 @@ export function createControls(intents: HudIntents) {
     }
     escapeKeys = new AbortController();
     window.addEventListener('keydown', onEscape, { capture: true, signal: escapeKeys.signal });
+    unregisterNav = registerNavHandler(el, handleNav);
     render();
-    previousMask = padMask();
     poll();
     const keyboard =
       typeof navigator === 'undefined'

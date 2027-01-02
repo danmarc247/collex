@@ -7,6 +7,7 @@ import type { GuideArticleId } from '../../../sim/systems';
 import { bindDialogKeyboard, createFocusSession } from '../dialog';
 import { h, setAttr, setHidden, toggleClass } from '../dom';
 import { enterPanel, spotOf, switchTab } from '../menuMotion';
+import { scrollByKeys } from '../menus/keyboard';
 import {
   GUIDE_ARTICLE_BY_ID,
   GUIDE_ARTICLES,
@@ -113,6 +114,7 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
     class: 'guide-article',
     'data-testid': 'guide-article',
   });
+  scrollByKeys(articleEl, 'Guide article');
   const body = h('div', { class: 'dlg-body guide-layout' }, tocEl, articleEl);
 
   const el = h(
@@ -170,6 +172,10 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
   }
 
   function renderToc(): void {
+    const activeInToc =
+      typeof document !== 'undefined' && typeof tocEl.contains === 'function'
+        ? tocEl.contains(document.activeElement)
+        : false;
     tocEl.replaceChildren();
     const visible = visibleArticles();
     for (const category of GUIDE_CATEGORIES) {
@@ -205,6 +211,11 @@ export function createGuidePanel(options: GuidePanelOptions): GuidePanel {
         list.append(btn);
       }
       tocEl.append(list);
+    }
+    if (activeInToc && selectedId) {
+      tocEl.querySelector<HTMLButtonElement>(`[data-guide-id="${selectedId}"]`)?.focus({
+        preventScroll: true,
+      });
     }
   }
 

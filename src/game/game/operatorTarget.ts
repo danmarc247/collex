@@ -3,13 +3,18 @@ import { crewServices, type HubCrewAnchor, type HubOperatorAnchor } from '../con
 
 type Point = { readonly x: number; readonly z: number };
 
+export interface OperatorTarget extends Station {
+  readonly talk: true;
+  readonly resolve: () => Point | null;
+}
+
 /** Test the pointer ray from the ground to head height against each upright body. */
 export function operatorTarget(
   ctx: { readonly hubCrew?: readonly HubCrewAnchor[]; readonly hubOperators?: readonly HubOperatorAnchor[] },
   stations: readonly Station[],
   eye: Point & { y: number },
   ground: Point,
-): Station | null {
+): OperatorTarget | null {
   if (eye.y <= 0) return null;
   const dx = (eye.x - ground.x) / eye.y;
   const dz = (eye.z - ground.z) / eye.y;
@@ -17,6 +22,7 @@ export function operatorTarget(
   let nearest = Infinity;
   let kind: StationKind | undefined;
   let target: Point | undefined;
+  let crewId: HubCrewAnchor['id'] | undefined;
   const crew = ctx.hubCrew;
   const staff = ctx.hubOperators;
   const count = crew?.length ?? 0;
@@ -31,8 +37,30 @@ export function operatorTarget(
     if (distance >= nearest) continue;
     nearest = distance;
     target = body;
-    kind = 'id' in body ? crewServices[body.id] : body.kind;
+    if ('id' in body) {
+      crewId = body.id;
+      kind = crewServices[body.id];
+    } else {
+      crewId = undefined;
+      kind = body.kind;
+    }
   }
   const station = kind ? stations.find((s) => s.kind === kind) : undefined;
-  return station && target ? { ...station, x: target.x, z: target.z } : null;
+  if (!station || !target || !kind) return null;
+  const matchKind = kind;
+  const resolve = (): Point | null => {
+    if (crewId) {
+      return (
+        ctx.hubCrew?.find((p) => p.id === crewId) ??
+        ctx.hubOperators?.find((o) => o.kind === matchKind) ??
+        null
+      );
+    }
+    return (
+      ctx.hubOperators?.find((o) => o.kind === matchKind) ??
+      ctx.hubCrew?.find((p) => crewServices[p.id] === matchKind) ??
+      null
+    );
+  };
+  return { ...station, x: target.x, z: target.z, talk: true, resolve };
 }

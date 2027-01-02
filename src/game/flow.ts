@@ -30,6 +30,9 @@ export function createFlow(startPlaying: boolean): Flow {
       const sub = actor.subscribe((snap) => listener(snap.value as HudFlowName));
       return () => sub.unsubscribe();
     },
+    dispose() {
+      actor.stop();
+    },
   };
 }
 

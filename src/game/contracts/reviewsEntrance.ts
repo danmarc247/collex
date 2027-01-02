@@ -1,4 +1,4 @@
-import type { TilesetId } from '../view/level/tilesets';
+import type { TilesetId } from '../../shared/tilesets';
 import { bossReviews } from './reviewsBosses';
 import { outpost } from './reviewsCombat';
 

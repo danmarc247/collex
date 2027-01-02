@@ -8,7 +8,9 @@ import {
 } from '../../../../sim/systems';
 import { updateActiveSlotChassisProfile } from '../../../contracts/rosterStorage';
 import { outpostAt } from '../../../outpostNames';
-import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass, trapTab } from '../../dom';
+import { bindDialogKeyboard } from '../../dialog';
+import { focusFirst, h, setAttr, setHidden, setStyle, setText, toggleClass } from '../../dom';
+import { scrollByKeys } from '../../menus/keyboard';
 import { detachNode, removeStyleWithLastPanel } from '../../scopedStyle';
 import { type CalibrationRespecCost, computeCalibrationRespecCost } from './cost';
 import { createProfileCard, updateProfileCard } from './profileCard';
@@ -125,6 +127,7 @@ export function createCalibrationBenchPanel(
 
   const footer = h('footer', { class: 'cbp-footer' }, statusEl, applyBtn);
   const bodyEl = h('div', { class: 'cbp-body' }, briefingEl, gridEl);
+  scrollByKeys(bodyEl, 'Calibration profiles');
 
   const el = h(
     'section',
@@ -260,19 +263,16 @@ export function createCalibrationBenchPanel(
   };
 
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (disposed || !visible) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      options.onClose?.();
-      return;
-    }
-    trapTab(el, e);
+    if (disposed || !visible || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    options.onClose?.();
   };
 
   applyBtn.addEventListener?.('click', onApplyClick);
   closeBtn.addEventListener?.('click', onCloseClick);
   el.addEventListener?.('keydown', onKeyDown);
+  const unbindKeyboard = bindDialogKeyboard(el);
 
   if (root) root.append(el);
 
@@ -310,6 +310,7 @@ export function createCalibrationBenchPanel(
     applyBtn.removeEventListener?.('click', onApplyClick);
     closeBtn.removeEventListener?.('click', onCloseClick);
     el.removeEventListener?.('keydown', onKeyDown);
+    unbindKeyboard();
     detachNode(el);
 
     removeStyleWithLastPanel(CALIBRATION_BENCH_STYLE_TESTID, '.calibration-bench-panel', injectedStyle, root);

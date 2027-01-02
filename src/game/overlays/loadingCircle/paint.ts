@@ -29,20 +29,14 @@ export function glitchAt(seed: number, index: number, previous?: string): Orbita
   return selectOrbitalGlitchVariant(seed, index, previous);
 }
 
-function accentRgbString(hex: string): string {
-  switch (hex) {
-    case ORBITAL_GLITCH_PALETTE.industrialCyan:
-      return '24, 224, 208';
-    case ORBITAL_GLITCH_PALETTE.crimsonPulse:
-      return '255, 36, 66';
-    case ORBITAL_GLITCH_PALETTE.sodiumAmber:
-      return '255, 179, 71';
-    case ORBITAL_GLITCH_PALETTE.ultraviolet:
-      return '122, 60, 255';
-    default:
-      return '245, 245, 247';
-  }
+function clampAlpha(alpha: number): number {
+  return Math.max(0, Math.min(1, alpha));
 }
+
+function readAlpha(ctx: Paint2D): number {
+  return typeof ctx.globalAlpha === 'number' && Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+}
+
 function renderOrbitalGlitchProfile(
   ctx: Paint2D,
   w: number,
@@ -53,15 +47,17 @@ function renderOrbitalGlitchProfile(
   t: number,
   variant: OrbitalGlitchVariant,
   frame: OrbitalGlitchFrame,
-  accentRgb: string,
+  accentHex: string,
 ): void {
   const intensity = frame.glitchIntensity;
   if (intensity <= 0.002) return;
+  const baseAlpha = readAlpha(ctx);
 
   switch (variant.glitchProfile) {
     case 'distortion': {
       const warpAmp = R * 0.09 * intensity;
-      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.22 + 0.38 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = accentHex;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.22 + 0.38 * intensity);
       ctx.lineWidth = 1.1;
       for (let ring = 0; ring < 2; ring++) {
         const baseR = R * (0.48 + ring * 0.34) * (0.72 + 0.28 * frame.radiusNorm);
@@ -84,11 +80,13 @@ function renderOrbitalGlitchProfile(
       const ox = frame.jitterX * R * 0.065;
       const oy = frame.jitterY * R * 0.065;
       ctx.lineWidth = 0.9;
-      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.3 + 0.45 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = accentHex;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.3 + 0.45 * intensity);
       ctx.beginPath();
       ctx.arc(cx + ox, cy + oy, R * (0.62 + 0.22 * frame.radiusNorm), 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(245, 245, 247, ${(0.18 + 0.25 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.18 + 0.25 * intensity);
       ctx.beginPath();
       ctx.moveTo(cx + ox - R * 0.95, cy + oy);
       ctx.lineTo(cx + ox + R * 0.95, cy + oy);
@@ -100,6 +98,8 @@ function renderOrbitalGlitchProfile(
     case 'noise': {
       const count = 42;
       const stepHash = Math.floor(t * 24) | 0;
+      const accentAlpha = baseAlpha * clampAlpha(0.28 * frame.noiseAmp);
+      const whiteAlpha = baseAlpha * clampAlpha(0.18 * frame.noiseAmp);
       for (let i = 0; i < count; i++) {
         let s = (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(stepHash + 7, 0x85ebca6b)) >>> 0;
         s ^= s >>> 15;
@@ -107,10 +107,13 @@ function renderOrbitalGlitchProfile(
         const rx = ((s & 0xffff) / 65535) * w;
         const ry = (((s >>> 16) & 0xffff) / 65535) * h;
         const tickW = 4 + ((s >>> 8) & 31) * (0.4 + frame.noiseAmp);
-        ctx.fillStyle =
-          i % 4 === 0
-            ? `rgba(${accentRgb}, ${(0.28 * frame.noiseAmp).toFixed(3)})`
-            : `rgba(245, 245, 247, ${(0.18 * frame.noiseAmp).toFixed(3)})`;
+        if (i % 4 === 0) {
+          ctx.fillStyle = accentHex;
+          ctx.globalAlpha = accentAlpha;
+        } else {
+          ctx.fillStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+          ctx.globalAlpha = whiteAlpha;
+        }
         ctx.fillRect(rx, ry, tickW, 1.2);
       }
       break;
@@ -118,14 +121,18 @@ function renderOrbitalGlitchProfile(
     case 'slice_shear': {
       const bands = 7;
       const bandH = Math.max(4, Math.floor(h / 26));
+      const accentAlpha = baseAlpha * clampAlpha(0.14 * intensity);
+      const whiteAlpha = baseAlpha * clampAlpha(0.22 * intensity);
       for (let b = 0; b < bands; b++) {
         const yFrac = 0.14 + (b / (bands - 1)) * 0.72;
         const sy = Math.floor(h * yFrac);
         const dirSign = b % 2 === 0 ? 1 : -1;
         const shift = frame.shearOffset * R * 0.28 * dirSign;
-        ctx.fillStyle = `rgba(${accentRgb}, ${(0.14 * intensity).toFixed(3)})`;
+        ctx.fillStyle = accentHex;
+        ctx.globalAlpha = accentAlpha;
         ctx.fillRect(cx - R * 1.15 + shift, sy, R * 2.3, bandH * 0.35);
-        ctx.fillStyle = `rgba(245, 245, 247, ${(0.22 * intensity).toFixed(3)})`;
+        ctx.fillStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+        ctx.globalAlpha = whiteAlpha;
         ctx.fillRect(cx - R * 0.85 - shift * 0.6, sy + 2, R * 1.7, 1);
       }
       break;
@@ -134,17 +141,19 @@ function renderOrbitalGlitchProfile(
       const delta = frame.chromaShift * R * 0.085;
       const rRing = R * (0.54 + 0.32 * frame.radiusNorm);
       ctx.lineWidth = 1.05;
-      ctx.strokeStyle = `rgba(255, 36, 66, ${(0.42 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.crimsonPulse;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.42 * intensity);
       ctx.beginPath();
       ctx.arc(cx - delta, cy - delta * 0.35, rRing, frame.angleRad, frame.angleRad + Math.PI * 1.55);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(24, 224, 208, ${(0.42 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.industrialCyan;
       ctx.beginPath();
       ctx.arc(cx + delta, cy + delta * 0.35, rRing, frame.angleRad + 0.45, frame.angleRad + Math.PI * 1.85);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(122, 60, 255, ${(0.34 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.ultraviolet;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.34 * intensity);
       ctx.beginPath();
       ctx.arc(cx, cy - delta * 0.7, rRing * 0.82, -frame.angleRad, -frame.angleRad + Math.PI * 1.4);
       ctx.stroke();
@@ -154,14 +163,19 @@ function renderOrbitalGlitchProfile(
       const cell = Math.max(10, Math.floor(R * 0.14));
       const sectors = 12;
       const orbitR = R * (0.48 + 0.46 * frame.radiusNorm);
+      const accentAlpha = baseAlpha * clampAlpha(0.28 * intensity);
+      const whiteAlpha = baseAlpha * clampAlpha(0.14 * intensity);
       for (let i = 0; i < sectors; i++) {
         const a = frame.angleRad + (i / sectors) * Math.PI * 2;
         const gx = Math.round((cx + Math.cos(a) * orbitR) / cell) * cell;
         const gy = Math.round((cy + Math.sin(a) * orbitR) / cell) * cell;
-        ctx.fillStyle =
-          i % 3 === 0
-            ? `rgba(${accentRgb}, ${(0.28 * intensity).toFixed(3)})`
-            : `rgba(245, 245, 247, ${(0.14 * intensity).toFixed(3)})`;
+        if (i % 3 === 0) {
+          ctx.fillStyle = accentHex;
+          ctx.globalAlpha = accentAlpha;
+        } else {
+          ctx.fillStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+          ctx.globalAlpha = whiteAlpha;
+        }
         ctx.fillRect(gx - cell * 0.4, gy - cell * 0.4, cell * 0.8, cell * 0.8);
       }
       break;
@@ -170,16 +184,18 @@ function renderOrbitalGlitchProfile(
       const tailSegments = 8;
       const sweepR = R * (0.64 + 0.24 * frame.radiusNorm);
       ctx.lineWidth = 1.4;
+      ctx.strokeStyle = accentHex;
       for (let i = 0; i < tailSegments; i++) {
         const frac = 1 - i / tailSegments;
         const startA = frame.angleRad - frame.direction * (i * 0.22);
         const endA = startA - frame.direction * 0.2;
-        ctx.strokeStyle = `rgba(${accentRgb}, ${(0.45 * frac * intensity).toFixed(3)})`;
+        ctx.globalAlpha = baseAlpha * clampAlpha(0.45 * frac * intensity);
         ctx.beginPath();
         ctx.arc(cx, cy, sweepR * (0.94 + i * 0.018), Math.min(startA, endA), Math.max(startA, endA));
         ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(245, 245, 247, ${(0.55 * intensity).toFixed(3)})`;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+      ctx.globalAlpha = baseAlpha * clampAlpha(0.55 * intensity);
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -190,18 +206,22 @@ function renderOrbitalGlitchProfile(
     case 'signal_dropout': {
       if (frame.dropoutMask > 0.04) {
         const barCount = 4;
+        const accentAlpha = baseAlpha * clampAlpha(0.5 * frame.dropoutMask);
         for (let b = 0; b < barCount; b++) {
           const by = Math.floor(h * (0.18 + b * 0.21 + 0.03 * Math.sin(t * 19 + b)));
           const bh = Math.max(3, Math.floor(h * 0.025 * frame.dropoutMask));
           ctx.fillStyle = ORBITAL_GLITCH_PALETTE.voidBlack;
+          ctx.globalAlpha = baseAlpha;
           ctx.fillRect(0, by, w, bh);
-          ctx.fillStyle = `rgba(${accentRgb}, ${(0.5 * frame.dropoutMask).toFixed(3)})`;
+          ctx.fillStyle = accentHex;
+          ctx.globalAlpha = accentAlpha;
           ctx.fillRect(cx - R * 1.1, by, R * 2.2, 1);
         }
       }
       break;
     }
   }
+  ctx.globalAlpha = baseAlpha;
 }
 
 export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
@@ -211,7 +231,7 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
   let profile = variant;
   let index = 0;
   const pulse = createOrbitalGlitchFrame();
-  const accentRgb = accentRgbString(variant.accentHex);
+  const accentHex = variant.accentHex;
   const glitchFrame = createOrbitalGlitchFrame();
   const nodeX = new Float64Array(7);
   const nodeY = new Float64Array(7);
@@ -255,12 +275,19 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
       ctx.lineWidth = 0.85;
       for (let k = 1; k <= 4; k++) {
         const rk = R * (0.34 * k) * (0.9 + 0.1 * glitchFrame.radiusNorm);
-        ctx.strokeStyle = k === 3 ? `rgba(${accentRgb}, 0.28)` : 'rgba(245, 245, 247, 0.10)';
+        if (k === 3) {
+          ctx.strokeStyle = accentHex;
+          ctx.globalAlpha = fadeIn * 0.28;
+        } else {
+          ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+          ctx.globalAlpha = fadeIn * 0.1;
+        }
         ctx.beginPath();
         ctx.arc(cx, cy, rk, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(245, 245, 247, 0.08)';
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+      ctx.globalAlpha = fadeIn * 0.08;
       ctx.beginPath();
       ctx.moveTo(0, cy);
       ctx.lineTo(w, cy);
@@ -269,7 +296,8 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
       ctx.stroke();
 
       // 1b. Logarithmic CW/CCW orbital spiral arc converging inward with radial decay.
-      ctx.strokeStyle = `rgba(${accentRgb}, ${(0.24 + 0.36 * glitchFrame.glitchIntensity).toFixed(3)})`;
+      ctx.strokeStyle = accentHex;
+      ctx.globalAlpha = fadeIn * clampAlpha(0.24 + 0.36 * glitchFrame.glitchIntensity);
       ctx.lineWidth = 1.05;
       ctx.beginPath();
       const spiralSegs = 40;
@@ -288,11 +316,18 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
       const strands = 32;
       const segs = 36;
       ctx.lineWidth = 0.75;
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
       for (let s = 0; s < strands; s++) {
         const sf = s / strands;
         const phase = sf * 1.45 + t * 0.55 * glitchFrame.direction;
         const alpha = (0.06 + 0.18 * Math.sin(sf * Math.PI)) * (0.75 + 0.25 * Math.sin(t * 1.3 + sf * 4));
-        ctx.strokeStyle = s === 16 ? `rgba(${accentRgb}, 0.44)` : `rgba(245, 245, 247, ${alpha.toFixed(3)})`;
+        if (s === 16) {
+          ctx.strokeStyle = accentHex;
+          ctx.globalAlpha = fadeIn * 0.44;
+        } else {
+          if (s === 17) ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+          ctx.globalAlpha = fadeIn * clampAlpha(alpha);
+        }
         ctx.beginPath();
         for (let i = 0; i <= segs; i++) {
           const u = (i / segs) * Math.PI * 2;
@@ -337,22 +372,25 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
         const ny = cy + Math.sin(a) * rn;
         nodeX[n] = nx;
         nodeY[n] = ny;
-        ctx.strokeStyle = n === 1 ? `rgba(${accentRgb}, 0.48)` : 'rgba(245, 245, 247, 0.42)';
+        ctx.strokeStyle = n === 1 ? accentHex : ORBITAL_GLITCH_PALETTE.monochromeWhite;
+        ctx.globalAlpha = fadeIn * (n === 1 ? 0.48 : 0.42);
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         ctx.arc(cx, cy, rn, a - 0.26, a);
         ctx.stroke();
+        ctx.globalAlpha = fadeIn;
         ctx.fillStyle =
           n === 0
             ? ORBITAL_GLITCH_PALETTE.crimsonPulse
             : n === 1
-              ? variant.accentHex
+              ? accentHex
               : ORBITAL_GLITCH_PALETTE.monochromeWhite;
         ctx.beginPath();
         ctx.arc(nx, ny, n === 0 ? 2.6 : 2.0, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(245, 245, 247, 0.14)';
+      ctx.strokeStyle = ORBITAL_GLITCH_PALETTE.monochromeWhite;
+      ctx.globalAlpha = fadeIn * 0.14;
       ctx.lineWidth = 0.65;
       for (let i = 0; i < 7; i++) {
         const j = (i + 2) % 7;
@@ -366,7 +404,7 @@ export function createCirclePainter(ctx: Paint2D, look: () => CircleLook) {
       // 4. Variant-specific glitch visual signature rendered in viewport space.
       if (!still && !calm) {
         sampleOrbitalGlitchFrame(profile, t / GLITCH_SECONDS - index, pulse, false);
-        renderOrbitalGlitchProfile(ctx, w, h, cx, cy, R, t, profile, pulse, accentRgb);
+        renderOrbitalGlitchProfile(ctx, w, h, cx, cy, R, t, profile, pulse, accentHex);
       }
     },
   };

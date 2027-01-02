@@ -10,7 +10,7 @@ import {
   standKeys,
 } from './bindings';
 import { captureControl, connectedPad, padMask } from './controlCapture';
-import { createMenuPad, type MenuAction } from './menuPad';
+import { createMenuPad, type MenuAction, menuPadMask, pollMenuScroll } from './menuPad';
 import { anyButtonInMask, deadzoneScale } from './padMath';
 import { createViewportCache } from './viewportCache';
 
@@ -70,11 +70,15 @@ export interface InputState {
     mapPressed: boolean;
     atlasPressed: boolean;
     pausePressed: boolean;
+    zoomCyclePressed?: boolean;
     camTurn: number;
   };
   /** Polls the standard browser Gamepad API once per frame. */
   pollGamepad(): void;
   pollMenu(now: number): MenuAction | null;
+  pollMenuScroll?(): { x: number; y: number };
+  /** Keyboard zoom intent (`[` / `]`): positive zooms out, negative zooms in. */
+  readonly keyZoom?: number;
   /** Maps keyboard skill1..4 and gamepad shoulder-face chords into Actions, respecting capture. */
   readSkillActions(actions: SkillActionFlags, captured?: boolean): void;
   /** Wheel steps since the last endFrame() (positive zooms out). */
@@ -101,17 +105,11 @@ export function mapSkillActions(
   actions: SkillActionFlags,
   captured = false,
 ): void {
-  if (captured) {
-    actions.skill1 = false;
-    actions.skill2 = false;
-    actions.skill3 = false;
-    actions.skill4 = false;
-    return;
-  }
-  actions.skill1 = input.pressed('skill1') || input.pad.skillPressed[0];
-  actions.skill2 = input.pressed('skill2') || input.pad.skillPressed[1];
-  actions.skill3 = input.pressed('skill3') || input.pad.skillPressed[2];
-  actions.skill4 = input.pressed('skill4') || input.pad.skillPressed[3];
+  const s = input.pad.skillPressed;
+  actions.skill1 = !captured && (input.pressed('skill1') || s[0]);
+  actions.skill2 = !captured && (input.pressed('skill2') || s[1]);
+  actions.skill3 = !captured && (input.pressed('skill3') || s[2]);
+  actions.skill4 = !captured && (input.pressed('skill4') || s[3]);
 }
 
 /** LB and LT: held, they turn the face buttons into skills. */
@@ -191,17 +189,24 @@ export function createInput(
       mapPressed: false,
       atlasPressed: false,
       pausePressed: false,
+      zoomCyclePressed: false,
       camTurn: 0,
+    },
+    get keyZoom() {
+      return (down.has('BracketRight') ? 1 : 0) - (down.has('BracketLeft') ? 1 : 0);
+    },
+    pollMenuScroll() {
+      return cancelCapture ? { x: 0, y: 0 } : pollMenuScroll(connectedPad());
     },
     pollMenu(now) {
       const gp = connectedPad();
-      const held = gp ? padMask(gp) : 0;
+      const held = gp ? menuPadMask(gp) : 0;
       const edges = held & ~prevPad;
       prevPad = held;
       // A held confirm must not attack when its click closes the menu.
       suppressedPad = held;
       lastHeld = 0;
-      if (cancelCapture || gp?.mapping !== 'standard') return menuPad(now, 0, 0, EMPTY_AXES);
+      if (cancelCapture || !gp) return menuPad(now, 0, 0, EMPTY_AXES);
       // What was already down during play, such as the press that opened this panel, moves no focus.
       carried &= held;
       return menuPad(now, held & ~carried, edges, gp.axes);
@@ -209,21 +214,12 @@ export function createInput(
     pollGamepad() {
       menuPad(0, 0, 0, EMPTY_AXES);
       const p = state.pad;
-      p.dodgePressed = false;
-      p.interactPressed = false;
-      p.stimPressed = false;
-      p.skillPressed[0] = false;
-      p.skillPressed[1] = false;
-      p.skillPressed[2] = false;
-      p.skillPressed[3] = false;
+      p.dodgePressed = p.interactPressed = p.stimPressed = false;
+      p.skillPressed[0] = p.skillPressed[1] = p.skillPressed[2] = p.skillPressed[3] = false;
       p.inventoryPressed = p.skillsPressed = p.mapPressed = p.atlasPressed = false;
-      p.pausePressed = false;
-      p.moveX = 0;
-      p.moveY = 0;
-      p.aimX = 0;
-      p.aimY = 0;
+      p.pausePressed = p.zoomCyclePressed = false;
+      p.moveX = p.moveY = p.aimX = p.aimY = p.camTurn = 0;
       p.attack = false;
-      p.camTurn = 0;
       const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
       let gp: Gamepad | null = null;
       if (pads) {
@@ -237,23 +233,20 @@ export function createInput(
       }
       if (!gp) {
         p.active = false;
-        prevPad = 0;
-        lastHeld = 0;
-        carried = 0;
-        suppressedPad = 0;
+        prevPad = lastHeld = carried = suppressedPad = 0;
         return;
       }
       p.active = true;
-      const rawLx = gp.axes[0] ?? 0;
-      const rawLy = gp.axes[1] ?? 0;
+      const rawLx = gp.axes[0] ?? 0,
+        rawLy = gp.axes[1] ?? 0;
       const ls = deadzoneScale(rawLx, rawLy, 0.18);
-      const lx = rawLx * ls;
-      const ly = rawLy * ls;
-      const rawRx = gp.axes[2] ?? 0;
-      const rawRy = gp.axes[3] ?? 0;
+      const lx = rawLx * ls,
+        ly = rawLy * ls;
+      const rawRx = gp.axes[2] ?? 0,
+        rawRy = gp.axes[3] ?? 0;
       const rs = deadzoneScale(rawRx, rawRy, 0.22);
-      const rx = rawRx * rs;
-      const ry = rawRy * rs;
+      const rx = rawRx * rs,
+        ry = rawRy * rs;
       if (ls === 0) stickHeld = false;
       p.moveX = stickHeld ? 0 : lx;
       p.moveY = ly === 0 || stickHeld ? 0 : -ly; // Stick up (-1) = screen forward (+1).
@@ -295,6 +288,7 @@ export function createInput(
       p.mapPressed = anyButtonInMask(layout.map, pressedMask);
       p.atlasPressed = anyButtonInMask(layout.atlas, pressedMask);
       p.pausePressed = !!(pressedMask & (1 << 9));
+      p.zoomCyclePressed = !!(pressedMask & (1 << 10));
       p.camTurn =
         Number(anyButtonInMask(layout.camRight, downMask)) -
         Number(anyButtonInMask(layout.camLeft, downMask));
@@ -456,10 +450,19 @@ export function createInput(
   target.addEventListener(
     'pointerdown',
     (e) => {
-      if (cancelCapture) return;
+      if (cancelCapture || e.button >= 3) return;
       setPointer(e);
       if (e.button === 1) orbiting = true;
       else if (e.button === 2) state.rightHeld = true;
+      press(`Mouse${e.button}`);
+    },
+    opts,
+  );
+  // Side buttons (Mouse3/Mouse4) work even over open panels so rebound buttons can toggle them closed.
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (cancelCapture || e.button < 3) return;
       press(`Mouse${e.button}`);
     },
     opts,

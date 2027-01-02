@@ -118,6 +118,68 @@ test('between two places: covered until 100, then it opens and can be used again
   expect(document.querySelector('.zone-preload-overlay')).toBeNull();
 });
 
+function sampleCanvas(canvas: HTMLCanvasElement): Uint8ClampedArray {
+  const probe = document.createElement('canvas');
+  probe.width = 96;
+  probe.height = 54;
+  const ctx = probe.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('no 2d context');
+  ctx.drawImage(canvas, 0, 0, probe.width, probe.height);
+  return ctx.getImageData(0, 0, probe.width, probe.height).data;
+}
+
+function hasVisiblePixel(pixels: Uint8ClampedArray): boolean {
+  for (let i = 0; i < pixels.length; i += 4) {
+    if ((pixels[i] ?? 0) > 8 || (pixels[i + 1] ?? 0) > 8 || (pixels[i + 2] ?? 0) > 8) return true;
+  }
+  return false;
+}
+
+function pixelsDiffer(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
+  return false;
+}
+
+test('travel loading screen keeps painting frames across a main-thread block and at 100%', async () => {
+  const screen = createZonePreloadOverlay(true);
+  try {
+    await screen.show('Outpost', false);
+    const canvas = cover().querySelector<HTMLCanvasElement>('canvas');
+    if (!canvas) throw new Error('no loading circle canvas');
+    await expect.poll(() => hasVisiblePixel(sampleCanvas(canvas)), { timeout: 4000 }).toBe(true);
+
+    const beforeBlock = sampleCanvas(canvas);
+    block(450);
+    await expect.poll(() => pixelsDiffer(beforeBlock, sampleCanvas(canvas)), { timeout: 1000 }).toBe(true);
+
+    const finished = screen.finish(true);
+    await expect
+      .poll(() => cover().querySelector('[data-testid="travel-percent"]')?.textContent, { timeout: 4000 })
+      .toBe('100%');
+    const atFullStart = sampleCanvas(canvas);
+    expect(hasVisiblePixel(atFullStart)).toBe(true);
+
+    let animatedAtFull = false;
+    await expect
+      .poll(
+        () => {
+          const pct = cover().querySelector('[data-testid="travel-percent"]')?.textContent;
+          if (pct === '100%' && cover().dataset.state !== 'hidden') {
+            if (pixelsDiffer(atFullStart, sampleCanvas(canvas))) animatedAtFull = true;
+          }
+          return animatedAtFull;
+        },
+        { timeout: 1500, interval: 40 },
+      )
+      .toBe(true);
+
+    await finished;
+    await expect.poll(() => cover().dataset.state, { timeout: 4000 }).toBe('hidden');
+  } finally {
+    screen.dispose();
+  }
+});
+
 test('a loading screen that is not wanted adds nothing', async () => {
   const screen = createZonePreloadOverlay(false);
   await screen.show('Zone 0');

@@ -42,6 +42,10 @@ is_sim_file(file) if {
 	startswith(file, "src/sim/")
 }
 
+is_shared_file(file) if {
+	startswith(file, "src/shared/")
+}
+
 is_sim_tuning_file(file) if {
 	file == "src/sim/tuning/index.ts"
 }
@@ -156,6 +160,8 @@ is_known_file(file) if {
 } else if {
 	is_sim_file(file)
 } else if {
+	is_shared_file(file)
+} else if {
 	is_hud_css_file(file)
 } else if {
 	is_hud_code_file(file)
@@ -193,6 +199,8 @@ is_known_file(file) if {
 
 layer_for_file(file) := "sim" if {
 	is_sim_file(file)
+} else := "shared" if {
+	is_shared_file(file)
 } else := "assets" if {
 	is_asset_manifest_or_src_file(file)
 } else := "assets" if {
@@ -456,4 +464,11 @@ derived_violations contains violation if {
 	not regex.match(`^src/game/hud/(character/rigViewport/|debug/)`, edge.from)
 	startswith(edge.to, "src/game/view/")
 	violation := {"rule": "hud-view-readers-only", "severity": "error", "from": edge.from, "to": edge.to, "comment": "Only the listed HUD files may read view data."}
+}
+
+derived_violations contains violation if {
+	some edge in object.get(input, "static_dependency_paths", [])
+	is_shared_file(edge.from)
+	regex.match(`^(src/(sim|engine|game)/|node_modules/)`, edge.to)
+	violation := {"rule": "shared-no-outer", "severity": "error", "from": edge.from, "to": edge.to, "comment": "src/shared holds zero-dependency shared types and vocabularies and must not import src/sim, src/engine, src/game, or external packages."}
 }

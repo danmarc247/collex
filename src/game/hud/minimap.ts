@@ -26,6 +26,7 @@ import {
   stepRadarZoom,
 } from './minimap/geometry';
 import { createOverlay } from './minimap/overlay';
+import { triggerOverlayTravel } from './minimap/overlayPad';
 import { createRadarPainter } from './minimap/radar';
 import {
   collectProviderMarkers,
@@ -219,14 +220,15 @@ export function createMinimap(opts: MinimapOptions = {}): MinimapPart {
     invalidateRadar();
   }
 
-  // + and - zoom the overlay from anywhere while it is open; Tab toggles overlay mode; Escape closes it first.
+  // + and - zoom the overlay from anywhere while it is open; O toggles overlay mode; G travels; Escape closes it first.
   const onKey = (e: KeyboardEvent) => {
     if (!overlay.isOpen() || e.defaultPrevented) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') overlay.zoomBy(1);
     else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') overlay.zoomBy(-1);
-    else if (e.key === 'Tab') overlay.toggleMode();
+    else if (e.code === 'KeyO' || e.key === 'o' || e.key === 'O') overlay.toggleMode();
+    else if (e.code === 'KeyG') triggerOverlayTravel(overlay.el);
     else if (e.key === 'Escape') setExpanded(false);
     else return;
     e.preventDefault();

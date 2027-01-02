@@ -1,7 +1,9 @@
 /** The stash panel as a modal dialog: header, status line, sections, focus and visibility. */
 
 import { outpostAt } from '../../outpostNames';
-import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
+import { bindDialogKeyboard } from '../dialog';
+import { focusFirst, h, setAttr, setHidden, setStyle, setText } from '../dom';
+import { scrollByKeys } from '../menus/keyboard';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';
 import { createBagSection } from './bag';
 import { createLoadoutSection } from './loadouts';
@@ -71,6 +73,13 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
   const services = createServiceBar(callbacks, isDisposed);
   const compactorEl = services.el.children[1] as HTMLElement | undefined;
 
+  const bodyEl = h(
+    'div',
+    { class: 'stash-body' },
+    locker.el,
+    h('div', { class: 'stash-side' }, bag.el, loadouts.el),
+  );
+  scrollByKeys(bodyEl, 'Stash locker contents');
   // Root Dialog Element
   const el = h(
     'section',
@@ -87,13 +96,14 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     },
     header,
     statusLineEl,
-    h('div', { class: 'stash-body' }, locker.el, h('div', { class: 'stash-side' }, bag.el, loadouts.el)),
+    bodyEl,
     services.el,
   );
 
   setHidden(el, true);
   setStyle(el, 'display', 'none');
   if (root) root.append(el);
+  const unbindKeyboard = bindDialogKeyboard(el);
 
   el.addEventListener('keydown', (e) => {
     if (disposed || !visible) return;
@@ -101,10 +111,6 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
       e.preventDefault();
       e.stopPropagation();
       callbacks.onClose?.();
-      return;
-    }
-    if (typeof el.querySelectorAll === 'function' && typeof el.closest === 'function') {
-      trapTab(el, e);
     }
   });
 
@@ -164,6 +170,7 @@ export function createStashPanel(callbacks: StashPanelCallbacks = {}, root?: HTM
     if (disposed) return;
     disposed = true;
     visible = false;
+    unbindKeyboard();
     detachNode(el);
     removeStyleWithLastPanel(STASH_PANEL_STYLE_TESTID, '.stash-panel', injectedStyle, root);
   }

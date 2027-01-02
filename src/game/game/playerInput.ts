@@ -20,6 +20,7 @@ import type { WorldTerminal } from './worldTerminal';
 
 /** How far from the hero the aim point lies when no mouse sets it, metres. */
 const AIM_REACH = 6;
+const ZOOM_PRESETS = [10.5, 15.5, 22] as const;
 
 /** Apply the current frame's orbit and zoom input to the camera. */
 export function applyCameraInput(
@@ -31,6 +32,7 @@ export function applyCameraInput(
   if (turn !== 0) rig.rotate(turn * CAMERA.turnRate * dt);
   if (input.orbitDrag !== 0) rig.rotate(-input.orbitDrag * 0.006);
   if (input.wheel !== 0) rig.zoom(input.wheel);
+  if (input.keyZoom) rig.zoom(input.keyZoom * 3 * dt);
 }
 
 export interface PlayerInput {
@@ -123,18 +125,42 @@ export function createPlayerInput(deps: {
 
   const stickAims = () => Math.hypot(input.pad.aimX, input.pad.aimY) > 0.05;
 
-  // The mouse of a gamepad player still rests somewhere over the picture; it must not aim.
+  // The mouse of a gamepad or keyboard-only player still rests somewhere over the picture; it must not aim.
   let padInHand = false;
+  let keyInHand = false;
+  let keyWalked = false;
+  let zoomPreset = 1;
+  let lastPresetDist: number = ZOOM_PRESETS[1];
   const mouse = { x: 0, y: 0 };
   const readDevice = (): void => {
     const { pad, pointer } = input;
     const moved = pointer.x !== mouse.x || pointer.y !== mouse.y;
     mouse.x = pointer.x;
     mouse.y = pointer.y;
-    if (moved || input.leftHeld || input.leftPressed || input.rightHeld) padInHand = false;
-    else if (pad.moveX || pad.moveY || pad.attack || pad.skillPressed.includes(true)) padInHand = true;
+    const keyMove = input.held('up') || input.held('down') || input.held('left') || input.held('right');
+    const keyAttack =
+      (input.held('attack') || input.pressed('attack')) &&
+      !input.leftHeld &&
+      !input.leftPressed &&
+      !input.rightHeld &&
+      !input.rightPressed;
+    if (moved || input.leftHeld || input.leftPressed || input.rightHeld || input.rightPressed) {
+      padInHand = false;
+      keyInHand = false;
+      keyWalked = false;
+    } else if (pad.moveX || pad.moveY || pad.attack || pad.skillPressed.includes(true)) {
+      padInHand = true;
+      keyInHand = false;
+      keyWalked = false;
+    } else {
+      if (keyMove) keyWalked = true;
+      if (keyAttack && keyWalked) {
+        keyInHand = true;
+        padInHand = false;
+      }
+    }
   };
-  const mousePoints = () => input.pointer.inside && !padInHand;
+  const mousePoints = () => input.pointer.inside && !padInHand && !keyInHand;
 
   /** The right stick wins over the mouse while it is deflected. With neither, he aims where he looks. */
   const readAim = (basis: ReturnType<CameraRig['basis']>): void => {
@@ -205,7 +231,10 @@ export function createPlayerInput(deps: {
       input.pollGamepad();
       const { pad } = input;
       const basis = rig.basis();
-      const rooted = input.rightHeld || input.rightPressed;
+      const rooted =
+        input.rightHeld ||
+        input.rightPressed ||
+        (standing() && (input.held('attack') || input.pressed('attack')));
       const walking = readMovement(basis);
       if (rooted) {
         orders.cancel();
@@ -279,6 +308,22 @@ export function createPlayerInput(deps: {
       if (pad.mapPressed) hud.toggleTacticalMap();
       if (pad.atlasPressed) hud.toggleWorldAtlas();
       if (pad.pausePressed) flow.send({ type: 'PAUSE' });
+      if (pad.zoomCyclePressed) {
+        const cur = rig.view?.distance ?? lastPresetDist;
+        if (Math.abs(cur - lastPresetDist) > 3) {
+          let nearest = 0;
+          for (let i = 1; i < ZOOM_PRESETS.length; i++) {
+            const p = ZOOM_PRESETS[i] ?? 15.5;
+            const n = ZOOM_PRESETS[nearest] ?? 15.5;
+            if (Math.abs(p - cur) < Math.abs(n - cur)) nearest = i;
+          }
+          zoomPreset = nearest;
+        }
+        zoomPreset = (zoomPreset + 1) % ZOOM_PRESETS.length;
+        const nextDist = ZOOM_PRESETS[zoomPreset] ?? 15.5;
+        rig.zoom((nextDist - cur) / CAMERA.zoomStep);
+        lastPresetDist = nextDist;
+      }
       applyCameraInput(input, rig, dt);
     },
     takeLatched() {

@@ -14,7 +14,6 @@ import { createDebugAtlas } from './debugAtlas';
 import { createModalBackdrop } from './dialog';
 import { h, setAttr, setHidden, setText } from './dom';
 import { createGuideController } from './guide/toast';
-import type { HudPanel } from './hudKeys';
 import { initialHudState } from './initialState';
 import { createInventory } from './inventory';
 import {
@@ -32,12 +31,8 @@ import { createDeferredTitle } from './menus/deferredTitle';
 import { createPause } from './menus/pause';
 import { createStackView } from './menus/stack';
 import { captureOverlayInput } from './overlayInput';
-import {
-  createOverlayController,
-  isOutpostPanel,
-  type OutpostPanelKind,
-  type OverlayState,
-} from './overlayMachine';
+import { createOverlayController, isOutpostPanel, type OverlayState } from './overlayMachine';
+import { createPanelToggles } from './panelToggles';
 import { createPlayLayer } from './playLayer';
 import { bindRootPresentation } from './rootPresentation';
 import { createSettings } from './settings';
@@ -89,7 +84,7 @@ export function createHud(
     backdrop,
     overlay,
     menusOpen: () => !menus.empty,
-    openAtlas,
+    openAtlas: () => openAtlas(),
     onToggleSkillLoadout: () => togglePlayPanel('skillLoadout'),
   });
   const { decayFx, playing, overlayZone, slotRegistry, minimap, conversation, collapseOverlay, fps } =
@@ -276,41 +271,26 @@ export function createHud(
   });
 
   const rerender = () => render(store.getState());
-  const toggleWithFocus = (
-    type: 'TOGGLE_INVENTORY' | 'TOGGLE_SKILL_LOADOUT' | 'TOGGLE_SETTINGS',
-    open: boolean,
-  ) => {
-    if (mustAnswer()) return;
-    overlay.send({ type, open, returnFocusEl: open ? activeTriggerEl() : undefined });
-  };
-  const setInventory = (open: boolean) => toggleWithFocus('TOGGLE_INVENTORY', open);
-  const setSkillLoadout = (open: boolean) => togglePlayPanel('skillLoadout', open);
-  const setSettings = (open: boolean) => toggleWithFocus('TOGGLE_SETTINGS', open);
-
-  /** Opens or closes a panel of play, from a button or a binding. */
-  function togglePlayPanel(kind: HudPanel, open?: boolean): void {
-    if (store.getState().flow !== 'playing' || mustAnswer()) return;
-    const next = open ?? !overlay.isOpen(kind);
-    if (next && kind === 'skillLoadout' && (store.getState().training ?? 30) < 2) return;
-    const returnFocusEl = next ? activeTriggerEl() : undefined;
-    overlay.send({ type: 'TOGGLE', overlay: kind, open: next, returnFocusEl });
-    rerender();
-  }
-
-  function setOutpostPanel(kind: OutpostPanelKind, open?: boolean): void {
-    if (mustAnswer()) return;
-    const s = store.getState();
-    const next = open ?? !overlay.isOpen(kind);
-    if (next === overlay.isOpen(kind) || (next && s.flow !== 'playing')) return;
-    ui.sound(next ? 'open' : 'close');
-    overlay.send({
-      type: 'TOGGLE',
-      overlay: kind,
-      open: next,
-      returnFocusEl: next && !isOutpostPanel(overlay.state) ? activeTriggerEl() : undefined,
-    });
-    rerender();
-  }
+  const {
+    setInventory,
+    setSkillLoadout,
+    setSettings,
+    togglePlayPanel,
+    setOutpostPanel,
+    toggleGuide,
+    openAtlas,
+    closeStation,
+  } = createPanelToggles({
+    store,
+    overlay,
+    mustAnswer,
+    sound: (name) => ui.sound(name),
+    rerender,
+    isOutpostPanel,
+    setSuppressStationIntent: (value) => {
+      suppressStationIntent = value;
+    },
+  });
 
   dismissActiveOverlay = (reason) => {
     if (!overlay.isOpen() || mustAnswer()) return;
@@ -319,15 +299,6 @@ export function createHud(
     overlay.send({ type: reason === 'escape' ? 'ESCAPE' : 'BACKDROP_CLICK' });
     rerender();
   };
-
-  function closeStation() {
-    suppressStationIntent = true;
-    try {
-      overlay.send({ type: 'TOGGLE_STATION', open: false });
-    } finally {
-      suppressStationIntent = false;
-    }
-  }
 
   const input = capture.connect({
     store,
@@ -408,12 +379,6 @@ export function createHud(
     setAttr(el, 'data-collapse', (s.collapsePhase ?? 'idle') === 'idle' ? 'off' : 'on');
   }
 
-  function openAtlas(): void {
-    if (mustAnswer()) return;
-    overlay.send({ type: 'OPEN', overlay: 'worldMap', returnFocusEl: activeTriggerEl() });
-    rerender();
-  }
-
   let disposed = false;
   const unsubscribe = store.subscribe(render);
   render(store.getState());
@@ -478,6 +443,7 @@ export function createHud(
     toggleSkillLoadout: (open) => togglePlayPanel('skillLoadout', open),
     toggleTacticalMap: (open) => togglePlayPanel('localMap', open),
     toggleWorldAtlas: (open) => togglePlayPanel('worldMap', open),
+    toggleGuide,
     toggleStash: (open) => setOutpostPanel('stash', open),
     toggleBounties: (open) => setOutpostPanel('bounty', open),
     toggleTelemetryWall: (open) => setOutpostPanel('telemetry', open),

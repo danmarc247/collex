@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three/webgpu';
 import { createTemplateCache, floatGeometry, loadPackedGltf } from '../../../../engine/assets';
+import { OPERATOR_STAND_OFFSET } from '../../../../shared/operatorStand';
 import type { StationKind } from '../../../../sim/level';
 import type { TilesetId } from '../tilesets';
 
@@ -39,15 +40,14 @@ export interface HubStationAssetSpec {
 export const HUB_STATION_ASSETS: Partial<Record<StationKind, HubStationAssetSpec>> = {
   merchant: {
     stationGlb: 'grit_station_supply_locker',
-    operator: { glb: 'op_quartermaster', x: -1.32, z: 0.35, yaw: 0.38 },
+    operator: { glb: 'op_quartermaster', ...OPERATOR_STAND_OFFSET.merchant, yaw: 0.38 },
   },
   gaffer: {
     stationGlb: 'grit_station_workbench',
     operator: {
       glb: 'op_optics_tech',
       elsewhere: { hub_foundry: 'op_lamp_rigger', hub_bleach: 'op_lamp_rigger' },
-      x: -1.48,
-      z: 0.35,
+      ...OPERATOR_STAND_OFFSET.gaffer,
       yaw: 0.38,
     },
   },
@@ -61,8 +61,7 @@ export const HUB_STATION_ASSETS: Partial<Record<StationKind, HubStationAssetSpec
         hub_bleach: 'op_records_clerk',
         hub_collapse: 'op_records_clerk',
       },
-      x: -1.48,
-      z: 0.35,
+      ...OPERATOR_STAND_OFFSET.supervisor,
       yaw: 0.38,
     },
   },

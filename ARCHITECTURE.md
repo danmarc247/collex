@@ -1,8 +1,9 @@
 # ARCHITECTURE
 
 Collex’s module boundaries, runtime data flow and release checks. The source inventory
-covers `cef4f946` on 23 December 2026. The `npm run arch:report` command counts
-1,533 TypeScript files and 191,886 physical lines in `src/`.
+covers `52b1aa994` (plus the 1 January 2027 audit fixes) on 1 January 2027. The
+`npm run arch:report` command counts 2,146 TypeScript files and 261,005 physical lines
+in `src/` (baseline prior to audit fixes: 260,966 lines; 93 CSS files / 8,726 lines).
 
 ## 1. Purpose and how to read this file
 
@@ -74,22 +75,23 @@ The dependency checker reports no layer violations on the measured revision.
 
 ```mermaid
 flowchart LR
-  engine -->|19| shared
-  game -->|6| build_ts
-  game -->|206| engine
-  game -->|9| shared
-  game -->|769| sim
-  sim -->|58| shared
+  engine -->|27| shared
+  game -->|4| __
+  game -->|7| build_ts
+  game -->|347| engine
+  game -->|41| shared
+  game -->|1110| sim
+  sim -->|70| shared
 ```
 
 | Layer | Responsibility | Other source layers it imports | Files | Lines |
 |---|---|---|---:|---:|
-| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 731 | 92,932 |
-| `src/sim` | Deterministic ECS world and level generation | shared | 657 | 78,989 |
-| `src/engine` | Rendering, input, audio, assets and motion | shared | 130 | 19,085 |
-| `src/shared` | Vocabulary, protocols and session diagnostics | none | 10 | 771 |
-| `src/build.ts` | Build identity | none | 1 | 7 |
-| `src/types` | Ambient declarations | none | 4 | 102 |
+| `src/game` | Boot, orchestration, views, HUD and story | engine, sim, shared, build.ts | 1,199 | 144,796 |
+| `src/sim` | Deterministic ECS world and level generation | shared | 741 | 90,287 |
+| `src/engine` | Rendering, input, audio, assets and motion | shared | 188 | 24,619 |
+| `src/shared` | Vocabulary, protocols and session diagnostics | none | 12 | 1,175 |
+| `src/build.ts` | Build identity | none | 1 | 6 |
+| `src/types` | Ambient declarations | none | 5 | 122 |
 
 ## 4. Module catalogue (as built)
 
@@ -100,76 +102,78 @@ in that folder. Named entry files also exist, including `sim/step.ts`,
 
 | Folder | Files | Lines | Entry |
 |---|---:|---:|---|
-| `src/build.ts` | 1 | 7 | - |
-| `src/engine` | 30 | 4825 | - |
-| `src/engine/assets` | 9 | 1188 | `src/engine/assets/index.ts` |
-| `src/engine/audio` | 73 | 11574 | `src/engine/audio/index.ts` |
-| `src/engine/fx` | 7 | 183 | `src/engine/fx/index.ts` |
-| `src/engine/materials` | 7 | 1156 | `src/engine/materials/index.ts` |
+| `src/build.ts` | 1 | 6 | - |
+| `src/engine` | 50 | 6377 | - |
+| `src/engine/assets` | 15 | 1590 | `src/engine/assets/index.ts` |
+| `src/engine/audio` | 109 | 14809 | `src/engine/audio/index.ts` |
+| `src/engine/debug` | 1 | 40 | - |
+| `src/engine/fx` | 1 | 164 | `src/engine/fx/index.ts` |
+| `src/engine/materials` | 8 | 1359 | `src/engine/materials/index.ts` |
 | `src/engine/physics` | 2 | 44 | `src/engine/physics/index.ts` |
-| `src/engine/sectors` | 2 | 115 | - |
-| `src/game` | 34 | 3583 | - |
-| `src/game/boot` | 4 | 136 | - |
-| `src/game/contracts` | 24 | 2993 | `src/game/contracts/index.ts` |
-| `src/game/finale` | 4 | 141 | - |
-| `src/game/game` | 53 | 4128 | - |
-| `src/game/hud` | 276 | 37346 | `src/game/hud/index.ts` |
-| `src/game/hudSync` | 25 | 1967 | - |
-| `src/game/sectors` | 7 | 468 | - |
-| `src/game/storage` | 3 | 159 | - |
-| `src/game/story` | 10 | 1556 | `src/game/story/index.ts` |
-| `src/game/view` | 283 | 38867 | - |
-| `src/game/worldUi` | 8 | 1588 | `src/game/worldUi/index.ts` |
-| `src/shared` | 10 | 771 | `src/shared/index.ts` |
-| `src/sim` | 13 | 1782 | - |
-| `src/sim/ai` | 12 | 1227 | `src/sim/ai/index.ts` |
-| `src/sim/autoplayBot` | 21 | 1617 | `src/sim/autoplayBot/index.ts` |
-| `src/sim/content` | 4 | 725 | - |
-| `src/sim/core` | 9 | 467 | `src/sim/core/index.ts` |
-| `src/sim/economy` | 30 | 3419 | `src/sim/economy/index.ts` |
-| `src/sim/enemies` | 87 | 11158 | `src/sim/enemies/index.ts` |
-| `src/sim/items` | 35 | 3890 | `src/sim/items/index.ts` |
-| `src/sim/level` | 51 | 7074 | `src/sim/level/index.ts` |
+| `src/engine/sectors` | 2 | 236 | - |
+| `src/game` | 18 | 1750 | - |
+| `src/game/boot` | 11 | 671 | `src/game/boot/index.ts` |
+| `src/game/contracts` | 113 | 8492 | `src/game/contracts/index.ts` |
+| `src/game/finale` | 1 | 144 | `src/game/finale/index.ts` |
+| `src/game/game` | 112 | 10807 | `src/game/game/index.ts` |
+| `src/game/hud` | 306 | 40038 | `src/game/hud/index.ts` |
+| `src/game/hudSync` | 36 | 3448 | `src/game/hudSync/index.ts` |
+| `src/game/overlays` | 20 | 2872 | - |
+| `src/game/sectors` | 7 | 469 | - |
+| `src/game/storage` | 9 | 1001 | `src/game/storage/index.ts` |
+| `src/game/story` | 9 | 1603 | `src/game/story/index.ts` |
+| `src/game/view` | 549 | 71711 | - |
+| `src/game/worldUi` | 8 | 1790 | `src/game/worldUi/index.ts` |
+| `src/shared` | 12 | 1175 | `src/shared/index.ts` |
+| `src/sim` | 24 | 2814 | - |
+| `src/sim/ai` | 12 | 1187 | `src/sim/ai/index.ts` |
+| `src/sim/autoplayBot` | 24 | 2024 | `src/sim/autoplayBot/index.ts` |
+| `src/sim/content` | 4 | 724 | - |
+| `src/sim/core` | 9 | 475 | `src/sim/core/index.ts` |
+| `src/sim/economy` | 32 | 3808 | `src/sim/economy/index.ts` |
+| `src/sim/enemies` | 74 | 11128 | `src/sim/enemies/index.ts` |
+| `src/sim/items` | 43 | 4986 | `src/sim/items/index.ts` |
+| `src/sim/level` | 57 | 7643 | `src/sim/level/index.ts` |
 | `src/sim/lore` | 1 | 90 | - |
 | `src/sim/math` | 3 | 62 | - |
-| `src/sim/npc` | 16 | 2307 | - |
-| `src/sim/save` | 13 | 1020 | - |
-| `src/sim/sectors` | 7 | 1444 | `src/sim/sectors/index.ts` |
+| `src/sim/npc` | 18 | 2393 | - |
+| `src/sim/save` | 13 | 1611 | - |
+| `src/sim/sectors` | 7 | 1452 | `src/sim/sectors/index.ts` |
 | `src/sim/spatial` | 1 | 203 | - |
-| `src/sim/systems` | 333 | 39873 | `src/sim/systems/index.ts` |
-| `src/sim/tuning` | 7 | 623 | `src/sim/tuning/index.ts` |
-| `src/sim/world` | 14 | 2008 | - |
-| `src/types` | 4 | 102 | - |
+| `src/sim/systems` | 395 | 46911 | `src/sim/systems/index.ts` |
+| `src/sim/tuning` | 7 | 644 | `src/sim/tuning/index.ts` |
+| `src/sim/world` | 17 | 2132 | - |
+| `src/types` | 5 | 122 | - |
 
 ### 4.1 Folder dependencies
 
-The report finds two cycles when it groups imports by folder. Files in one
-folder can import different files in another without a circular file dependency.
-Dependency-cruiser checks the individual module graph separately.
+The report finds one cycle when it groups imports by folder (moving `reviewsEntrance.ts`
+to `src/shared/tilesets.ts` closed the former `game`, `game/contracts`, `game/view` cycle).
+Files in one folder can import different files in another without a circular file dependency.
+Dependency-cruiser checks the individual module graph separately and reports 0 file cycles.
 
-- `engine`, `engine/physics`
-- `game`, `game/boot`, `game/finale`, `game/game`, `game/hud`, `game/hudSync`, `game/storage`, `game/view`
+- `engine`, `engine/assets`
 
 There are 0 imports past a folder index; contract files (section 9) do not count.
 The full list and all edges are available from `npm run arch:report`.
-The report identifies 77 TypeScript files above 400 lines. These are the ten largest.
+The report identifies 81 TypeScript files above 400 lines. These are the ten largest.
 
 | File | Lines |
 |---|---:|
-| `src/game/hud/skillLoadoutPanel.ts` | 791 |
-| `src/engine/audio/placeAmbience.ts` | 729 |
-| `src/sim/systems/sectorFloorDescent.ts` | 716 |
-| `src/game/hud/statusChips.ts` | 713 |
-| `src/sim/systems/sector4Behaviours.ts` | 708 |
-| `src/sim/systems/zones/opticZones.ts` | 685 |
-| `src/game/hud/introLoader.ts` | 683 |
-| `src/sim/npc/hubInteractionRouter.ts` | 677 |
-| `src/game/hud/minimap/overlay.ts` | 674 |
-| `src/game/hud/hubInteractionRouter.ts` | 669 |
+| `src/game/hud/index.ts` | 500 |
+| `src/game/story/narrator.ts` | 500 |
+| `src/game/view/level/stations/landmarkAnchor.ts` | 500 |
+| `src/game/contracts/rosterStorage.ts` | 499 |
+| `src/game/story/index.ts` | 499 |
+| `src/sim/observations.ts` | 499 |
+| `src/game/hud/debug/stressBenchTab.ts` | 498 |
+| `src/game/view/actors/actorSync.ts` | 498 |
+| `src/sim/systems/player.ts` | 498 |
+| `src/sim/world/nav.ts` | 498 |
 
 The [size check](scripts/file-size-check.ts) covers TypeScript, TSX and CSS.
-New files must stay within 500 lines. At this revision 46 files still have a
-higher [stored limit](engineering/file-size-limits.json).
+All 2,239 checked files (2,146 TS + 93 CSS) are within 500 lines, with 0 files
+carrying a stored limit above 500 lines.
 
 ## 5. Third-party libraries and their adapters
 
@@ -185,10 +189,10 @@ for runtime diagnostics.
 
 | Package | Version | Licence | Permitted adapter paths |
 |---|---|---|---|
-| `@fontsource-variable/bodoni-moda` | 5.3.1 | OFL-1.1 | `src/game/hud/fonts.css` |
-| `@fontsource/ibm-plex-mono` | 5.3.2 | OFL-1.1 | `src/game/hud/fonts.css` |
-| `@fontsource/inter` | 5.3.2 | OFL-1.1 | `src/game/hud/fonts.css` |
-| `@fontsource/noto-sans` | 5.3.1 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource-variable/bodoni-moda` | 6.0.2 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/ibm-plex-mono` | 6.0.2 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/inter` | 6.0.3 | OFL-1.1 | `src/game/hud/fonts.css` |
+| `@fontsource/noto-sans` | 6.0.2 | OFL-1.1 | `src/game/hud/fonts.css` |
 | `@homie-rocks/scatter` | 0.1.0 | Apache-2.0 | `src/sim/level/scatterAdapter.ts` |
 | `@yantra-core/sutra` | 1.8.0 | AGPL-3.0 | `src/sim/ai/sutraRules.ts`, `src/sim/npc/` |
 | `camera-controls` | 3.1.2 | MIT | `src/engine/cameraRig.ts` |
@@ -984,13 +988,20 @@ peak VRAM use.
 
 | Directory | Files | MiB |
 |---|---:|---:|
-| `bosses/` | 6 | 1.74 |
-| `characters/` | 15 | 3.07 |
-| `enemies/` | 44 | 9.28 |
-| `landmarks/` | 45 | 3.52 |
-| `props/` | 95 | 18.78 |
-| `textures/` | 219 | 39.24 |
-| `weapons/` | 9 | 1.12 |
+| `arsenal/` | 50 | 16.84 |
+| `bosses/` | 18 | 2.64 |
+| `characters/` | 39 | 7.24 |
+| `devices/` | 2 | 2.05 |
+| `enemies/` | 113 | 17.44 |
+| `field/` | 13 | 4.06 |
+| `landmarks/` | 36 | 8.26 |
+| `murals/` | 20 | 4.02 |
+| `patterns/` | 3 | 1.42 |
+| `props/` | 41 | 3.41 |
+| `sounds/` | 594 | 3.17 |
+| `textures/` | 158 | 55.13 |
+| `towers/` | 1 | 0.12 |
+| `transmissions/` | 8 | 5.93 |
 
 The [loader](src/engine/assets/loader.ts) estimates texture bytes from dimensions
 and mipmaps, geometry bytes from buffers, and animation bytes from tracks. The

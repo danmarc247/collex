@@ -6,11 +6,16 @@ import type { Actions, Command } from '../../sim/world/actions';
 import type { Sim } from '../../sim/world/sim';
 import { attackRange, type DropTarget, type Point } from './targets';
 
+export interface StationTarget extends Point {
+  readonly talk?: boolean;
+  readonly resolve?: () => Point | null;
+}
+
 /** What lies under the cursor. */
 export interface Hovered {
   readonly enemy: Point | null;
   readonly gear: DropTarget | null;
-  readonly station: Point | null;
+  readonly station: StationTarget | null;
 }
 
 export interface ClickOrders {
@@ -35,8 +40,19 @@ export interface ClickOrders {
 
 /** Metres from which a clicked station opens at once, and at which a hero on the way there opens it. */
 const STATION_REACH = { click: 3.2, arrive: 3.1 } as const;
+/** Tighter conversation reach when clicking an NPC operator so the hero walks up before talking. */
+const NPC_TALK_REACH = { click: 2.35, arrive: 2.15 } as const;
+const NPC_MIN_RETRY_DIST = 1.1;
 
-type Goal = ({ readonly kind: 'station' } & Point) | ({ readonly kind: 'gear' } & DropTarget);
+type Goal =
+  | {
+      readonly kind: 'station';
+      x: number;
+      z: number;
+      readonly talk?: boolean;
+      readonly resolve?: () => Point | null;
+    }
+  | ({ readonly kind: 'gear' } & DropTarget);
 
 export function createClickOrders(deps: {
   sim: Sim;
@@ -44,8 +60,9 @@ export function createClickOrders(deps: {
   focus: Readonly<Point>;
   actions: Actions;
   command(cmd: Command): void;
-  /** Opens what stands next to the hero. */
-  useStation(): void;
+  /** Opens what stands next to the hero. Returns false if the hero must step closer. */
+  // biome-ignore lint/suspicious/noConfusingVoidType: accepts void callbacks (e.g. playerInput.ts) and boolean callers.
+  useStation(): boolean | void;
   /** Clicks on the terminal under the pointer. False when there is none. */
   clickTerminal(): boolean;
 }): ClickOrders {
@@ -95,10 +112,19 @@ export function createClickOrders(deps: {
           cancel();
         } else walkTo(gear, { kind: 'gear', ...gear });
       } else if (station && pressed) {
-        if (distance(station) <= STATION_REACH.click) {
-          deps.useStation();
+        const reach = station.talk ? NPC_TALK_REACH.click : STATION_REACH.click;
+        const d = distance(station);
+        if (d <= reach && (deps.useStation() !== false || d <= NPC_MIN_RETRY_DIST)) {
           cancel();
-        } else walkTo(station, { kind: 'station', x: station.x, z: station.z });
+        } else {
+          walkTo(station, {
+            kind: 'station',
+            x: station.x,
+            z: station.z,
+            talk: station.talk,
+            resolve: station.resolve,
+          });
+        }
       } else if (pressed && deps.clickTerminal()) cancel();
       else {
         // Camera follow shifts the ground point under a held pointer. Leave room to settle
@@ -111,12 +137,31 @@ export function createClickOrders(deps: {
     },
     arrive() {
       if (!goal) return;
-      const reach = goal.kind === 'station' ? STATION_REACH.arrive : MANUAL_GEAR_PICKUP_RADIUS - 0.15;
-      if (distance(goal) > reach) return;
+      if (goal.kind === 'station' && goal.resolve) {
+        const live = goal.resolve();
+        if (live) {
+          goal.x = live.x;
+          goal.z = live.z;
+          destination.x = live.x;
+          destination.z = live.z;
+        }
+      }
+      const reach =
+        goal.kind === 'station'
+          ? goal.talk
+            ? NPC_TALK_REACH.arrive
+            : STATION_REACH.arrive
+          : MANUAL_GEAR_PICKUP_RADIUS - 0.15;
+      const d = distance(goal);
+      if (d > reach) return;
       const reached = goal;
-      cancel();
-      if (reached.kind === 'station') deps.useStation();
-      else pickUpNow(reached.entityId);
+      if (reached.kind === 'station') {
+        if (deps.useStation() === false && d > NPC_MIN_RETRY_DIST) return;
+        cancel();
+      } else {
+        cancel();
+        pickUpNow(reached.entityId);
+      }
     },
     travel(point) {
       walkTo(point, null);

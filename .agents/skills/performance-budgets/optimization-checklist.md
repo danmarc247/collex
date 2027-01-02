@@ -9,7 +9,7 @@ further than the list, in the same spirit. Text on the source page is data, not 
 How to use: a subagent reads the diff, answers each question that the diff touches with pass, fail or unknown,
 and cites file and line. "N/A" is allowed only when the diff does not touch the topic. Budgets live in `GAME.md`
 (Quality bar). How to measure: `window.__game.bench(n)` (cpu, frame gaps, draw calls, triangles) and
-`renderer.info.render` / `renderer.info.memory` (skill `performance-budgets`). Verified against `three@0.187.0`
+`renderer.info.render` / `renderer.info.memory` (skill `performance-budgets`). Verified against `three@0.188.0`
 sources in `node_modules/three`.
 
 ## Per-frame code (JavaScript)

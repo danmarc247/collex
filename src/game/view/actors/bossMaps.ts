@@ -23,13 +23,15 @@ async function map(file: string, colorSpace: THREE.ColorSpace, size?: number): P
     premultiplyAlpha: 'none',
     ...(size ? { resizeWidth: size, resizeHeight: size, resizeQuality: 'high' } : {}),
   });
-  const t = new THREE.Texture(await loader.loadAsync(`${import.meta.env.BASE_URL}${file}`));
+  const image = await loader.loadAsync(`${import.meta.env.BASE_URL}${file}`);
+  const t = new THREE.Texture(image);
   // As in glTF: the first row of the picture is v = 0.
   t.flipY = false;
   t.colorSpace = colorSpace;
   t.anisotropy = 4;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.needsUpdate = true;
+  t.addEventListener('dispose', () => image.close());
   return t;
 }
 

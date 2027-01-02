@@ -21,6 +21,103 @@ interface Mounted {
   attach(onDismiss?: () => void, reduceFlashing?: Promise<boolean>): void;
 }
 
+function bootReadout(render: (value: number) => void) {
+  let disposed = false;
+  let frame = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waitTimer: ReturnType<typeof setTimeout> | undefined;
+  let waitResolve: (() => void) | undefined;
+  let shown = 0;
+  let target = 0;
+  let previous = performance.now();
+  let remainder = 0;
+
+  render(0);
+
+  const cancelTick = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  };
+
+  const clearWait = () => {
+    if (waitTimer !== undefined) {
+      clearTimeout(waitTimer);
+      waitTimer = undefined;
+    }
+    const resolve = waitResolve;
+    waitResolve = undefined;
+    resolve?.();
+  };
+
+  const schedule = () => {
+    if (disposed || frame || timer !== undefined || shown >= target) return;
+    frame = requestAnimationFrame(step);
+    timer = setTimeout(step, 16);
+  };
+
+  const step = () => {
+    cancelTick();
+    if (disposed) return;
+    const at = performance.now();
+    remainder += Math.min(3, Math.max(0, at - previous) * 0.16);
+    previous = at;
+    const advance = Math.floor(remainder);
+    remainder -= advance;
+    if (advance > 0) {
+      shown = Math.min(target, shown + advance);
+      render(shown);
+    }
+    if (shown < target) schedule();
+  };
+
+  return {
+    progress(value: number) {
+      if (disposed) return;
+      if (!frame && timer === undefined) previous = performance.now();
+      target = Math.max(target, Math.min(100, value));
+      schedule();
+    },
+    async finish() {
+      if (disposed) return;
+      if (document.hidden) {
+        cancelTick();
+        shown = 100;
+        target = 100;
+        render(100);
+        return;
+      }
+      if (!frame && timer === undefined) previous = performance.now();
+      target = 100;
+      schedule();
+      const start = performance.now();
+      while (!disposed && !document.hidden && shown < 100 && performance.now() - start < 1200) {
+        await new Promise<void>((resolve) => {
+          waitResolve = resolve;
+          waitTimer = setTimeout(() => {
+            waitTimer = undefined;
+            waitResolve = undefined;
+            resolve();
+          }, 16);
+        });
+      }
+      if (disposed) return;
+      cancelTick();
+      shown = 100;
+      render(100);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelTick();
+      clearWait();
+    },
+  };
+}
+
 /** Opened by the first script of the page, before the game itself has been read. */
 let early: Mounted | null = null;
 
@@ -43,10 +140,11 @@ function mount(): Mounted | null {
   count.setAttribute('aria-hidden', 'true');
 
   const { stage, progress } = introFrame(root, count);
+  const digits = bootReadout(progress);
   // Quiet until the stored settings allow flicker.
   const circle: LoadingCircle = mountLoadingCircle(root, {
     plan: 'boot',
-    progress,
+    progress: (value) => digits.progress(value),
     steps: BOOT_STEPS,
     seed: Date.now() & 0xffff,
     calm: true,
@@ -69,6 +167,7 @@ function mount(): Mounted | null {
     if (over) return;
     over = true;
     silence();
+    digits.dispose();
     circle.dispose();
     document.body?.classList?.remove('intro-active');
     root.remove();
@@ -102,6 +201,8 @@ function mount(): Mounted | null {
         ending = true;
         root.classList.remove('is-counting');
         void circle.finish().then(async () => {
+          if (over) return;
+          await digits.finish();
           if (over) return;
           silence();
           root.classList.add('is-opening');

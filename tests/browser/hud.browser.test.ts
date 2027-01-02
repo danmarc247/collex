@@ -768,12 +768,13 @@ test('the menu owns stick, D-pad, A, B and rebound Enter until release', () => {
 
 test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move focus in %s', (menu) => {
   let button = -1,
+    x = 0,
     y = 0;
   const source = vi.spyOn(navigator, 'getGamepads').mockImplementation(() => [
     {
       mapping: 'standard',
       connected: true,
-      axes: [0, y],
+      axes: [x, y],
       buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === button, value: i === button ? 1 : 0 })),
     } as unknown as Gamepad,
   ]);
@@ -812,10 +813,11 @@ test.each(['pause', 'merchant', 'bag'] as const)('D-pad and stick visibly move f
       expect(parseFloat(getComputedStyle(target).outlineWidth)).toBeGreaterThanOrEqual(2);
       expect(getComputedStyle(target).outlineStyle).not.toBe('none');
     }
-    button = 13;
+    button = menu === 'bag' ? 15 : 13;
     move(1, second);
     button = -1;
-    y = -0.9;
+    if (menu === 'bag') x = -0.9;
+    else y = -0.9;
     move(2, first);
     expect(calls.commands).toHaveLength(0);
   } finally {

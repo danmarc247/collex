@@ -329,9 +329,25 @@ export function captureOverlayInput(signal: AbortSignal) {
     }
 
     return {
-      menuAction(action) {
-        if (!settings.isCapturingKeybind())
-          menuInput(activeOverlayElement(overlay.state) ?? menus.rootElement, action, goBack);
+      menuAction(action, scroll) {
+        if (settings.isCapturingKeybind()) return;
+        const s = store.getState();
+        if (action === 'pause' && overlay.state === 'none' && s.flow === 'paused') {
+          intents.flow('resume');
+          return;
+        }
+        if (action === 'toggleInventory' && overlay.isOpen('inventory')) {
+          setInventory(false);
+          rerender();
+          return;
+        }
+        const root =
+          s.collapsePhase === 'prompt'
+            ? typeof document !== 'undefined'
+              ? document.querySelector<HTMLElement>('[data-testid="collapse-overlay"]')
+              : null
+            : (activeOverlayElement(overlay.state) ?? menus.rootElement);
+        menuInput(root, action, goBack, scroll);
       },
       panelOpen: () => overlay.isOpen() && !overlay.isOpen('conversation'),
       capturesInput() {

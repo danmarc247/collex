@@ -71,6 +71,7 @@ function fail(reason: unknown) {
 
 async function disposeRenderer(renderer: typeof activeRenderer): Promise<void> {
   if (!renderer) return;
+  await import('../../engine/assets').then(({ disposeKtx2Loader }) => disposeKtx2Loader()).catch(() => {});
   await import('../view/level/atmosphere/environment')
     .then(({ disposeNeonEnvironment }) => disposeNeonEnvironment(renderer))
     .catch(() => {});

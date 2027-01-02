@@ -51,7 +51,10 @@ export function createSaveNotice(recovery: Recovery) {
     button('OK', () => dialog.close());
   }
   function show() {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({ preventScroll: true });
+    }
   }
   return {
     show,

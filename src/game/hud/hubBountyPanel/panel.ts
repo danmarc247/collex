@@ -8,7 +8,9 @@ import {
   type Sector1ThreatDossier,
 } from '../../../sim/systems';
 import { outpostAt } from '../../outpostNames';
-import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
+import { bindDialogKeyboard } from '../dialog';
+import { focusFirst, h, setAttr, setHidden, setStyle, setText } from '../dom';
+import { scrollByKeys } from '../menus/keyboard';
 import { detachNode, mountScopedStyle, removeStyleWithLastPanel } from '../scopedStyle';
 import { createBountiesSection } from './bounties';
 import { captureFocusKey, restoreFocusKey, safeFocus } from './domGuards';
@@ -107,6 +109,7 @@ export function createHubBountyPanel(
     h('div', { class: 'hub-bounty-col' }, bounties.el, sector2.dispatchEl),
     h('div', { class: 'hub-bounty-col' }, dossier1.el, sector2.dossierEl),
   );
+  scrollByKeys(bodyEl, 'Bounties and threat dossier');
 
   const el = h(
     'section',
@@ -130,16 +133,11 @@ export function createHubBountyPanel(
   if (root) root.append(el);
 
   closeBtn.addEventListener('click', emitClose);
+  const unbindKeyboard = bindDialogKeyboard(el);
   el.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (disposed || !visible) return;
-    if (e.key === 'Escape') {
-      e.preventDefault?.();
-      emitClose();
-      return;
-    }
-    if (e.key === 'Tab' && typeof (el as { closest?: unknown }).closest === 'function') {
-      trapTab(el, e);
-    }
+    if (disposed || !visible || e.key !== 'Escape') return;
+    e.preventDefault?.();
+    emitClose();
   });
 
   function setVisible(on: boolean): void {
@@ -218,6 +216,7 @@ export function createHubBountyPanel(
     if (disposed) return;
     disposed = true;
     visible = false;
+    unbindKeyboard();
     detachNode(el);
     removeStyleWithLastPanel(HUB_BOUNTY_PANEL_STYLE_TESTID, '.hub-bounty-panel', injectedStyle, root);
   }

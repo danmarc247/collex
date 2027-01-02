@@ -331,9 +331,18 @@ export function step(sim: Sim, actions: Actions, _dt?: number): void {
   for (const mod of listSectorModules()) {
     mod.onStep?.(s);
   }
-  interactStep(s, actions);
+  let pickedDropNearExit = false;
+  if (interactPressed) {
+    const rExit = run(s.world);
+    if (rExit.flow === 'playing' && rExit.nearStation === 'exit' && rExit.exitOpen) {
+      pickedDropNearExit = pickupNearestItemDrop(s, 1.6);
+    }
+  }
+  if (!pickedDropNearExit) interactStep(s, actions);
   const pointTookInteract =
-    pointStep(s, interactPressed && !s.traveled) || repairStep(s, interactPressed && !s.traveled);
+    pickedDropNearExit ||
+    pointStep(s, interactPressed && !s.traveled) ||
+    repairStep(s, interactPressed && !s.traveled);
   if (interactPressed && !s.traveled && !pointTookInteract) {
     const r = run(s.world);
     const stationHasPriority = r.nearStation !== '' && (r.nearStation !== 'exit' || r.exitOpen);

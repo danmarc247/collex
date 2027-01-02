@@ -6,6 +6,7 @@ import {
   type LightWall,
   lightWallCount,
   lightWallWidth,
+  outerNorthRun,
   qualifyingRuns,
   resolveLightWalls,
 } from '../../../src/game/view/level/stations/lightWall';
@@ -139,7 +140,7 @@ describe('placement', () => {
   });
   test('behind the rim: no floor within 1 m of any part, and it faces the room', () => {
     let seen = 0;
-    for (const level of [...SECTORS, ...[0, 1, 2, 3].map((d) => buildLevel('hub', 7, d))])
+    for (const level of [...SECTORS, ...[0, 1, 2, 3, 4].map((d) => buildLevel('hub', 7, d))])
       for (const wall of resolveLightWalls(level, 'corroded_noir')) {
         seen++;
         const room = roomOf(level, wall);
@@ -202,29 +203,39 @@ describe('count and spacing', () => {
     expect(first(all.slice(0, 3))).toBe('boss');
     expect(first(all.slice(0, 2))).toBe('anchor');
   });
-  test('each hub has one wall, 11.7 m tall, in its largest room with a long wall', () => {
-    for (const [depth, id] of [
-      [0, 'projection_sanctuary'],
-      [1, 'hub_foundry'],
-      [2, 'hub_gallery'],
-      [3, 'hub_bleach'],
-      [4, 'hub_collapse'],
-    ] as const) {
+  // Scenario: All five hubs face the resting camera
+  test('each hub has one north-facing wall, 11.7 m tall, visible from the resting camera', () => {
+    const expected = [
+      [0, 'projection_sanctuary', 1],
+      [1, 'hub_foundry', 2],
+      [2, 'hub_gallery', 1],
+      [3, 'hub_bleach', 1],
+      [4, 'hub_collapse', 0],
+    ] as const;
+    for (const [depth, id, expectedRoom] of expected) {
       const level = buildLevel('hub', 7, depth);
       const walls = resolveLightWalls(level, id);
       expect(walls, id).toHaveLength(1);
       const wall = walls[0] as LightWall;
-      expect(wall.top).toBeCloseTo(11.7);
-      const floor = (r: Room) => {
-        let n = 0;
-        for (let y = r.y; y < r.y + r.h; y++)
-          for (let x = r.x; x < r.x + r.w; x++) if (level.tiles[y * level.w + x] === Tile.FLOOR) n++;
-        return n;
-      };
-      const most = Math.max(...level.rooms.filter((r) => qualifyingRuns(level, r).length).map(floor));
-      expect(floor(roomOf(level, wall)), id).toBe(most);
-      expect(resolveLightWalls(buildLevel('hub', 99, depth), id)).toEqual(walls);
+      expect(wall.side, id).toBe('north');
+      expect(wall.nx, id).toBe(0);
+      expect(wall.nz, id).toBe(1);
+      expect(wall.room, id).toBe(expectedRoom);
+      expect(wall.top, id).toBeCloseTo(11.7);
+      expect(resolveLightWalls(buildLevel('hub', 99, depth), id), id).toEqual(walls);
     }
+    const collapse = buildLevel('hub', 7, 4);
+    const rotunda = collapse.rooms[0] as Room;
+    expect(qualifyingRuns(collapse, rotunda)).toEqual([]);
+    const outer = outerNorthRun(collapse, rotunda);
+    expect(outer).not.toBeNull();
+    expect(outer?.side).toBe('north');
+    expect(outer?.nx).toBe(0);
+    expect(outer?.nz).toBe(1);
+    // A hub whose only qualifying walls face south or east gets none.
+    const southOnly = levelOf([{ x: 20, y: 20, w: 24, h: 6, kind: 'start' }], [[24, 19]], 64, 'hub');
+    expect(qualifyingRuns(southOnly, southOnly.rooms[0] as Room).map((r) => r.side)).toEqual(['south']);
+    expect(resolveLightWalls(southOnly, 'projection_sanctuary')).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ import { enterPanel } from '../menuMotion';
 import type { HudIntents } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
+import { registerNavHandler } from '../uiNav';
 import { createCredits } from './credits';
 import { applyStyles, bindMenuKeyboard } from './keyboard';
 import { createTitleRosterSection } from './roster/section';
@@ -268,13 +269,25 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
   });
 
   dialog.body.append(rosterSection, menuButtons, footer);
+  const dismissSubView = (): boolean => {
+    const target =
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid="credits-back"]') ??
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid="roster-create-cancel"]') ??
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid^="roster-delete-cancel-"]') ??
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid="roster-backup-close"]') ??
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid="roster-import-cancel"]') ??
+      dialog.el.querySelector<HTMLButtonElement>('[data-testid="roster-backups"][aria-expanded="true"]');
+    if (!target) return false;
+    target.click();
+    return true;
+  };
+  const unregisterNav = registerNavHandler(dialog.el, (action) =>
+    action === 'back' ? dismissSubView() : false,
+  );
   dialog.el.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const back = dialog.el.querySelector<HTMLButtonElement>('[data-testid=credits-back]');
-      if (back) {
-        e.preventDefault();
-        back.click();
-      }
+    if (e.key === 'Escape' && dismissSubView()) {
+      e.preventDefault();
+      e.stopPropagation();
     }
   });
   // Reattaching the roster after Credits must not replay the boot animation.
@@ -291,6 +304,7 @@ export function createTitle(ui: Ui, intents: HudIntents, openSettings: () => voi
       dialog.setOpen(next);
     },
     dispose() {
+      unregisterNav();
       offDebugReveal?.();
       offDebugReveal = null;
       dialog.dispose();

@@ -3,7 +3,9 @@
 import type { Outpost2ServiceHudStateContract } from '../../../sim/content/contracts';
 import type { DebriefBeaconsSnapshot, HubTelemetryWall } from '../../../sim/npc/hubProgression';
 import { outpostAt } from '../../outpostNames';
-import { focusFirst, h, setAttr, setHidden, setStyle, setText, trapTab } from '../dom';
+import { bindDialogKeyboard } from '../dialog';
+import { focusFirst, h, setAttr, setHidden, setStyle, setText } from '../dom';
+import { scrollByKeys } from '../menus/keyboard';
 import { createDebriefs } from './debriefs';
 import { resolveClearedZoneSet } from './record';
 import { createSector1Record } from './sector1Record';
@@ -51,6 +53,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
   const sector2 = createSector2();
 
   const bodyEl = h('div', { class: 'twp-body' }, zones.el, record.el, debriefStatus.el, sector2.el);
+  scrollByKeys(bodyEl, 'Telemetry and trophy wall');
 
   const el = h(
     'section',
@@ -82,18 +85,15 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
   };
 
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (disposed || !visible) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      emitClose();
-      return;
-    }
-    trapTab(el, e);
+    if (disposed || !visible || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    emitClose();
   };
 
   closeBtn.addEventListener?.('click', onCloseClick);
   el.addEventListener?.('keydown', onKeyDown);
+  const unbindKeyboard = bindDialogKeyboard(el);
 
   if (root) root.append(el);
 
@@ -143,6 +143,7 @@ export function createTelemetryWallPanel(options?: TelemetryWallPanelOptions): T
     disposed = true;
     closeBtn.removeEventListener?.('click', onCloseClick);
     el.removeEventListener?.('keydown', onKeyDown);
+    unbindKeyboard();
     detachNode(el);
     removeStyleWithLastPanel(injectedStyle, root);
   }

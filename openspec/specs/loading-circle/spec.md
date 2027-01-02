@@ -49,3 +49,10 @@ At 100 the game SHALL hold the completed travel picture before the camera begins
 #### Scenario: HUD painted under cover and released on opening
 - **WHEN** the finished level settles
 - **THEN** the HUD receives a covered paint without input and follows the camera fade when the cover opens
+
+### Requirement: Continuous worker animation until reveal completes
+When `holdAtFull` is enabled for travel transitions, the loading worker SHALL emit `'full'` exactly once and keep painting the orbital animation continuously at target cadence until explicitly stopped, while recovering cleanly from worker errors without stalling on the full-wait timeout.
+
+#### Scenario: Travel circle keeps animating at 100
+- **WHEN** `runCircle` runs with `holdAtFull: true` and reaches `progress.full`
+- **THEN** it posts `'full'` once and continues calling `painter.draw` on subsequent ticks until `{ type: 'stop' }` is received

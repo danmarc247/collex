@@ -236,18 +236,28 @@ export function createPlaceDownloads(
         prepared = true;
         const slices = buildTitleWarmupSlices(request, hasProgress, place, seed);
         report('models', 0);
-        // Independent decoders and the generation worker can run while other models are in flight.
+        if (!active()) return 'done';
+        // Bound CPU-heavy warmup concurrency and yield between slices so the main thread stays responsive.
+        const concurrency = Math.min(2, slices.length);
+        let nextIndex = 0;
         let completed = 0;
-        await Promise.allSettled(
-          slices.map(async (slice) => {
-            if (disposed || request !== generation) return;
+        const worker = async (): Promise<void> => {
+          while (nextIndex < slices.length && active()) {
+            const slice = slices[nextIndex++];
+            if (!slice) break;
             try {
               await slice();
+            } catch {
+              // Individual warmup slice failures must not block remaining slices.
             } finally {
-              if (!disposed && request === generation) report('models', ++completed / slices.length);
+              if (active()) report('models', ++completed / slices.length);
             }
-          }),
-        );
+            if (nextIndex < slices.length && active()) {
+              await new Promise<void>((resolve) => setTimeout(resolve, 0));
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
         return 'done';
       };
       try {

@@ -34,6 +34,7 @@ export function createCollapseOverlay(intents: HudIntents): Part {
     text,
   );
 
+  let prevMode = 'idle';
   return {
     el,
     update(s: HudState) {
@@ -49,6 +50,10 @@ export function createCollapseOverlay(intents: HudIntents): Part {
       const showBlack = transition || mode === 'hold' || mode === 'prompt';
       setHidden(el, !showBlack);
       setHidden(btn, mode !== 'prompt');
+      if (mode === 'prompt' && prevMode !== 'prompt' && typeof btn.focus === 'function') {
+        btn.focus({ preventScroll: true });
+      }
+      prevMode = mode;
     },
   };
 }

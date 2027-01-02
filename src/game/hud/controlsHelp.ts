@@ -65,6 +65,20 @@ export function controlsHelpRows(keybinds?: Keybinds): ControlsHelpRow[] {
         ]
       : []),
     row(single.pause, ['pause']),
+    { keys: 'Pad LS / RS', label: 'Move / Aim (gamepad)', actions: [] },
+    { keys: 'Pad A / RT · B / LB · X · Y / RB', label: 'Attack · Dodge · Interact · Stim', actions: [] },
+    { keys: 'Pad LB/LT + X / Y / B / A', label: 'Skills 1–4 (chord)', actions: [] },
+    {
+      keys: 'Pad Back / RS / D-pad ↑ ↓ / Start',
+      label: 'Inventory / Skills / Map / Overview / Pause',
+      actions: [],
+    },
+    { keys: 'Pad L3 · [ / ]', label: 'Cycle zoom preset · Zoom camera', actions: [] },
+    {
+      keys: 'Pad D-pad / A / B / LB·RB / RS',
+      label: 'Menus: Move / Select / Back / Switch tabs / Scroll',
+      actions: [],
+    },
   ];
 }
 

@@ -6,9 +6,11 @@ import { createTicker } from '../character/ticker';
 import { createDialog, keepFocus } from '../dialog';
 import { h, setHidden } from '../dom';
 import { equipmentSig } from '../itemview';
+import { scrollByKeys } from '../menus/keyboard';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
 import type { Ui } from '../ui';
+import { registerNavHandler } from '../uiNav';
 import { bagSignature, createBagCells } from './bagCells';
 import { createBagColumn } from './bagColumn';
 import { createBagToolbar } from './bagToolbar';
@@ -98,6 +100,80 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     compare: characterUpdates.compare,
   });
   let selectedBagId: number | null = null;
+  let lastPinnedKey: string | null = null;
+  scrollByKeys(bagColumn.inspector, 'Item comparison');
+  const focusInspector = (source: HTMLElement | null): boolean => {
+    if (source?.dataset.key) lastPinnedKey = source.dataset.key;
+    const btn = bagColumn.inspector.querySelector<HTMLButtonElement>('button:not([disabled]):not([hidden])');
+    if (btn) btn.focus({ preventScroll: true });
+    return Boolean(btn);
+  };
+  const returnToPinned = (): boolean => {
+    if (!lastPinnedKey) return false;
+    const target = dialog.el.querySelector<HTMLElement>(`[data-key="${lastPinnedKey}"]`);
+    if (!target) return false;
+    target.focus({ preventScroll: true });
+    return true;
+  };
+  const pinElement = (cell: HTMLElement): boolean => {
+    if (cell.dataset.itemId) {
+      const id = Number(cell.dataset.itemId);
+      if (Number.isFinite(id)) {
+        inspect({ kind: 'bag', id });
+        return focusInspector(cell);
+      }
+    }
+    const slot = cell.dataset.slot as ItemSlot | undefined;
+    if (slot && state?.equipped[slot]) {
+      inspect({ kind: 'slot', id: state.equipped[slot].id, slot });
+      return focusInspector(cell);
+    }
+    return false;
+  };
+  const onDialogKey = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (!t) return;
+    if (e.key === 'Escape' && bagColumn.inspector.contains(t) && returnToPinned()) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (
+      (e.key === ' ' || e.code === 'Space') &&
+      (t.classList?.contains('bag-item') || t.classList?.contains('slot'))
+    ) {
+      e.preventDefault();
+      if (!e.repeat) pinElement(t);
+    }
+  };
+  dialog.el.addEventListener('keydown', onDialogKey);
+  const unregisterNav = registerNavHandler(dialog.el, (action) => {
+    const active = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    if (!active || !dialog.el.contains(active)) return false;
+    if (action === 'back' && bagColumn.inspector.contains(active)) {
+      return returnToPinned();
+    }
+    if (
+      action === 'activate' &&
+      (active.classList?.contains('bag-item') || active.classList?.contains('slot'))
+    ) {
+      return pinElement(active);
+    }
+    if (active.classList?.contains('bag-item') && active.dataset.itemId) {
+      const id = Number(active.dataset.itemId);
+      if (action === 'actionY') {
+        ui.sound('click');
+        intents.command({ type: 'toggle_lock', itemId: id });
+        return true;
+      }
+      if (action === 'actionX') {
+        ui.sound('click');
+        intents.command({ type: 'toggle_junk', itemId: id });
+        return true;
+      }
+    }
+    return false;
+  });
   const cellActions: CellActions = {
     ui,
     intents,
@@ -219,6 +295,7 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
       syncSheetActivity();
       if (!o) {
         selectedBagId = null;
+        lastPinnedKey = null;
         preview = null;
         pinned.reset();
         characterUpdates.reset();
@@ -249,6 +326,8 @@ export function createInventory(ui: Ui, intents: HudIntents, onClose: () => void
     dispose() {
       if (disposed) return;
       disposed = true;
+      unregisterNav();
+      dialog.el.removeEventListener?.('keydown', onDialogKey);
       unsubscribeRegistry();
       charts.dispose();
       tabs.dispose();

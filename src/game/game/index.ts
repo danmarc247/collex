@@ -383,9 +383,11 @@ export async function createGame(opts: GameOptions): Promise<Game> {
   const loop = createLoop({
     ...shared,
     pace: () => settings.current,
+    collapsePrompt: () => collapse.phase === 'prompt',
     menuInput(now) {
       const action = input.pollMenu(now);
-      if (action) hud.menuAction(action);
+      const scroll = input.pollMenuScroll?.();
+      if (action || (scroll && (scroll.x !== 0 || scroll.y !== 0))) hud.menuAction(action, scroll);
     },
     collapsing,
     halted: entrance.hold,
@@ -456,7 +458,7 @@ export async function createGame(opts: GameOptions): Promise<Game> {
       cursor.dispose();
       pipeline.dispose();
       envMod.disposeNeonEnvironment(renderer);
-      for (const d of [collapse, score, audio]) d?.dispose();
+      for (const d of [collapse, score, audio, flow]) d?.dispose();
       destroyLocalSession(sim);
     },
   };

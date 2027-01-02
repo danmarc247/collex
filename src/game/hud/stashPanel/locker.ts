@@ -3,6 +3,7 @@
 import { STASH_SLOTS_PER_TAB, STASH_TABS, type StashItem } from '../../../sim/economy';
 import { h, setAttr, setText, toggleClass } from '../dom';
 import { spotOf, switchTab } from '../menuMotion';
+import { tabIndexFor } from '../tabKeys';
 import { createSlot, describeItem, focusedSlot, refocusSlot, renderSlot } from './slots';
 import type { StashData, StashPanelCallbacks } from './types';
 
@@ -40,10 +41,9 @@ export function createLocker(
       selectTab(i);
     });
     tabBtn.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const next = tabIndexFor(e.key, i, STASH_TABS);
+      if (next < 0) return;
       e.preventDefault();
-      const delta = e.key === 'ArrowRight' ? 1 : -1;
-      const next = (i + delta + STASH_TABS) % STASH_TABS;
       selectTab(next);
       if (typeof tabButtons[next]?.focus === 'function') {
         tabButtons[next].focus({ preventScroll: true });

@@ -92,8 +92,13 @@ export function createHubLabels(project: Project, pointer: HudSyncOptions['point
       }
       label.name = name;
       label.idleLine = idleLine;
+      const desk = service ? stations.find((s) => s.kind === service) : undefined;
+      const inTalkRange =
+        focus !== undefined &&
+        (Math.hypot(focus.x - x, focus.z - z) <= PLAYER.stationRange ||
+          (desk !== undefined && Math.hypot(focus.x - desk.x, focus.z - desk.z) <= PLAYER.stationRange));
       label.speaker = Boolean(service || operator);
-      label.talkKey = !!talk && !outside && (kind ?? service) === talk && label.speaker;
+      label.talkKey = !!talk && !outside && (kind ?? service) === talk && label.speaker && inTalkRange;
       label.footY = guided ? base.y : undefined;
       label.kind = kind;
       label.x = left;

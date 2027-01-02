@@ -10,6 +10,7 @@ import { clear, h, setAttr, toggleClass } from '../dom';
 import { spotOf, switchTab } from '../menuMotion';
 import type { HudIntents, HudState } from '../state';
 import { STR } from '../strings';
+import { tabIndexFor } from '../tabKeys';
 import type { Ui } from '../ui';
 
 export const PRIMARY_TAB_ID = 'character-gear';
@@ -89,13 +90,13 @@ export function createSheetTabs(options: SheetTabsOptions) {
   }
 
   function handleTabKeydown(tabId: string, e: KeyboardEvent): void {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const entries = allTabEntries();
     if (entries.length <= 1) return;
-    e.preventDefault();
     const idx = entries.findIndex((entry) => entry.id === tabId);
-    const delta = e.key === 'ArrowRight' ? 1 : -1;
-    const next = entries[(idx + delta + entries.length) % entries.length];
+    const nextIdx = tabIndexFor(e.key, idx, entries.length);
+    if (nextIdx < 0) return;
+    e.preventDefault();
+    const next = entries[nextIdx];
     if (next) selectTab(next.id, true);
   }
 

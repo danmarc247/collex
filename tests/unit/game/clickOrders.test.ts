@@ -108,4 +108,62 @@ describe('orders of the left button', () => {
     orders.pickUp(e, 20, 0);
     expect(commands).toEqual([{ type: 'pickup_item', dropEntityId: e }]);
   });
+
+  test('an NPC talk click uses tighter reach and tracks live resolved coordinates', () => {
+    const live = { x: 8, z: 0 };
+    orders.hold({ ...NOTHING, station: { x: 2.8, z: 0, talk: true } }, GROUND, CLICK);
+    expect(useStation).not.toHaveBeenCalled();
+    expect(actions.moveTo).toEqual({ x: 2.8, z: 0 });
+    focus.x = 0.5;
+    orders.arrive();
+    expect(useStation).not.toHaveBeenCalled();
+    focus.x = 0.7;
+    orders.arrive();
+    expect(useStation).toHaveBeenCalledTimes(1);
+
+    useStation.mockClear();
+    focus.x = 0;
+    orders.hold(
+      { ...NOTHING, station: { x: live.x, z: live.z, talk: true, resolve: () => live } },
+      GROUND,
+      CLICK,
+    );
+    live.x = 12;
+    live.z = 1;
+    orders.arrive();
+    expect(actions.moveTo).toEqual({ x: 12, z: 1 });
+    expect(useStation).not.toHaveBeenCalled();
+    focus.x = 10.5;
+    focus.z = 1;
+    orders.arrive();
+    expect(useStation).toHaveBeenCalledTimes(1);
+    focus.z = 0;
+  });
+
+  test('when useStation returns false within talk reach, keeps walking closer down to 1.1 m', () => {
+    let calls = 0;
+    const retryOrders = createClickOrders({
+      sim,
+      focus,
+      actions,
+      command: (cmd) => commands.push(cmd),
+      useStation: () => {
+        calls++;
+        return false;
+      },
+      clickTerminal: () => terminalHit,
+    });
+    focus.x = 0;
+    retryOrders.hold({ ...NOTHING, station: { x: 2.0, z: 0, talk: true } }, GROUND, CLICK);
+    expect(calls).toBe(1);
+    expect(actions.moveTo).toEqual({ x: 2.0, z: 0 });
+    focus.x = 0.5;
+    retryOrders.arrive();
+    expect(calls).toBe(2);
+    expect(actions.moveTo).toEqual({ x: 2.0, z: 0 });
+    focus.x = 1.0;
+    retryOrders.arrive();
+    expect(calls).toBe(3);
+    expect(actions.moveTo).toBeNull();
+  });
 });

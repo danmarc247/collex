@@ -97,6 +97,7 @@ export function createOrbitInput(orbit: RigOrbitState, isRunning: () => boolean)
             keyMask |= 1;
             orbit.stepKeyOrbit({ left: true }, 1 / 60);
             e.preventDefault();
+            e.stopPropagation();
             break;
           case 'ArrowRight':
           case 'e':
@@ -104,22 +105,26 @@ export function createOrbitInput(orbit: RigOrbitState, isRunning: () => boolean)
             keyMask |= 2;
             orbit.stepKeyOrbit({ right: true }, 1 / 60);
             e.preventDefault();
+            e.stopPropagation();
             break;
           case 'ArrowUp':
             keyMask |= 4;
             orbit.stepKeyOrbit({ up: true }, 1 / 60);
             e.preventDefault();
+            e.stopPropagation();
             break;
           case 'ArrowDown':
             keyMask |= 8;
             orbit.stepKeyOrbit({ down: true }, 1 / 60);
             e.preventDefault();
+            e.stopPropagation();
             break;
           case 'r':
           case 'R':
           case 'Home':
             orbit.resetOrbit();
             e.preventDefault();
+            e.stopPropagation();
             break;
         }
       },

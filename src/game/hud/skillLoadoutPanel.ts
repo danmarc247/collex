@@ -8,9 +8,11 @@ import {
 import { catalogue, skillBadge } from './skillCatalogue';
 import './skillLoadoutPanel.css';
 import './skillInspector.css';
-import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass, trapTab } from './dom';
+import { bindDialogKeyboard } from './dialog';
+import { clear, focusFirst, h, setAttr, setHidden, setText, toggleClass } from './dom';
 import { createLoadoutView } from './loadoutView';
 import { beginChange, enterPanel, spotOf, switchTab, travel } from './menuMotion';
+import { scrollByKeys } from './menus/keyboard';
 import {
   createLoadoutDirtyGuard,
   isHudState,
@@ -27,6 +29,7 @@ import {
   type SkillProviderContext,
 } from './skillProviderRegistry';
 import type { HudState } from './state';
+import { tabIndexFor } from './tabKeys';
 import { refuse } from './ui';
 
 const SELECTED_TAB = '.slc-tab[aria-selected="true"]';
@@ -99,6 +102,8 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   } = createLoadoutView();
 
   if (root) root.append(el);
+  scrollByKeys(inspectorPaneEl, 'Skill details');
+  const unbindKeyboard = bindDialogKeyboard(dialogEl);
 
   function findCatalogItem(skillId: string | null): SkillCatalogItem | null {
     if (!skillId) return null;
@@ -176,6 +181,20 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
         onUiSound?.('tab');
         renderCategoryTabsAndGrid();
         switchTab(from, tabsEl.querySelector?.<HTMLElement>(SELECTED_TAB), gridEl);
+      });
+      tabBtn.addEventListener('keydown', (e) => {
+        const idx = lastCategories.findIndex((c) => c.id === cat.id);
+        const nextIdx = tabIndexFor(e.key, idx, lastCategories.length);
+        const nextCat = nextIdx >= 0 ? lastCategories[nextIdx] : undefined;
+        if (!nextCat) return;
+        e.preventDefault();
+        activeCategoryId = nextCat.id;
+        showAll = false;
+        onUiSound?.('tab');
+        renderCategoryTabsAndGrid();
+        tabsEl
+          .querySelector?.<HTMLElement>(`[data-category-id="${nextCat.id}"]`)
+          ?.focus({ preventScroll: true });
       });
       if (focusedCategoryId !== null && cat.id === focusedCategoryId) focusTarget = tabBtn;
       tabsEl.append(tabBtn);
@@ -270,16 +289,10 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
   };
 
   const handleKeyDown = (e: KeyboardEvent): void => {
-    if (disposed || !open) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onUiSound?.('close');
-      onClose();
-      return;
-    }
-    if (e.key === 'Tab') {
-      trapTab(dialogEl, e);
-    }
+    if (disposed || !open || e.key !== 'Escape') return;
+    e.preventDefault();
+    onUiSound?.('close');
+    onClose();
   };
 
   const handleAssignClick = (): void => {
@@ -459,6 +472,7 @@ export function createSkillLoadoutPanel(options: SkillLoadoutPanelOptions): Skil
     el.removeEventListener('click', handleBackdropClick);
     closeBtn.removeEventListener('click', handleCloseClick);
     dialogEl.removeEventListener('keydown', handleKeyDown);
+    unbindKeyboard();
     assignBtn.removeEventListener('click', handleAssignClick);
     swapBtn.removeEventListener('click', handleSwapBtnClick);
     clearSlotBtn.removeEventListener('click', handleClearSlotClick);

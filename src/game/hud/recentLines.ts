@@ -1,6 +1,7 @@
 /** The last story lines, to read again on the pause screen. */
 import { formatSpeakerDisplayName } from './conversation';
 import { h, setHidden } from './dom';
+import { scrollByKeys } from './menus/keyboard';
 import type { Bark } from './state';
 import { STR } from './strings';
 
@@ -8,6 +9,7 @@ export const RECENT_LINES = 20;
 
 export function createRecentLines() {
   const list = h('ol', { class: 'recent-lines', tabindex: 0, 'aria-label': STR.pause.recentLines });
+  scrollByKeys(list, STR.pause.recentLines);
   const el = h('section', { 'data-testid': 'recent-lines' }, h('h3', { text: STR.pause.recentLines }), list);
   setHidden(el, true);
   let lastId = Number.NEGATIVE_INFINITY;

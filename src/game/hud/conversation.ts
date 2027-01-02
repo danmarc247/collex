@@ -101,13 +101,21 @@ export function createConversation(
   let pageIndex = 0;
   const replyLimit = 3;
   let replyStart = 0;
+  const focusChoice = () => {
+    const btn =
+      typeof choicesEl.querySelector === 'function'
+        ? choicesEl.querySelector<HTMLButtonElement>('button:not([disabled])')
+        : (choicesEl.firstElementChild as HTMLButtonElement | null);
+    if (btn && typeof btn.focus === 'function') btn.focus({ preventScroll: true });
+    else focusSession.focusInto(el);
+  };
   const moreReplies = () => {
     if (!current) return;
     const count = current.conv.choices.length;
     replyStart = replyStart + replyLimit < count ? replyStart + replyLimit : 0;
     ui.sound('click');
     renderPage(true);
-    (choicesEl.firstElementChild as HTMLButtonElement | null)?.focus();
+    focusChoice();
   };
   let lastCueKey = '';
   let activeMood: 'hush' | 'hold' | 'void' | null = null;
@@ -180,7 +188,7 @@ export function createConversation(
     pageIndex++;
     pager.next();
     renderPage();
-    (choicesEl.firstElementChild as HTMLButtonElement | null)?.focus();
+    focusChoice();
   };
 
   const continueButton = () => {
@@ -394,7 +402,7 @@ export function createConversation(
         }
         if (justOpened) {
           syncBackdropBinding();
-          focusSession.focusInto(el);
+          focusChoice();
         }
         return;
       }
@@ -408,7 +416,7 @@ export function createConversation(
 
       if (justOpened) {
         syncBackdropBinding();
-        focusSession.focusInto(el);
+        focusChoice();
       }
     },
     isOpen: () => isOpen,

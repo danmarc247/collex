@@ -44,9 +44,22 @@ function mountCell(id: number, actions: CellActions, getState: () => HudState | 
 
   cell.addEventListener('click', () => inspect({ kind: 'bag', id }));
   cell.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    if (!event.repeat) activateBagItem();
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) activateBagItem();
+    } else if (event.code === 'KeyL') {
+      event.preventDefault();
+      if (!event.repeat) {
+        ui.sound('click');
+        intents.command({ type: 'toggle_lock', itemId: id });
+      }
+    } else if (event.key === 'Delete') {
+      event.preventDefault();
+      if (!event.repeat) {
+        ui.sound('click');
+        intents.command({ type: 'toggle_junk', itemId: id });
+      }
+    }
   });
   cell.addEventListener('dblclick', activateBagItem);
   let hovered = false;
